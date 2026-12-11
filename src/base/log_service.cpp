@@ -6,6 +6,7 @@
 #include <ctime>
 #include <list>
 #include <clocale>
+#include <utility>
 
 
 static ZLogger* s_defaultLog = NULL;
@@ -58,8 +59,12 @@ ZLogger::ZLogger(const ZString& logDirectory, const ZString& moduleName, const Z
 {
     m_enableDebugLog = true;
 	m_logFd = NULL;
-    m_enableConsole = true;
+    // trayit 是托盘程序：默认不写控制台，由 --log-console 显式开启
+    m_enableConsole = false;
     m_errorAsWarning = false;
+    m_minLevel = LOG_LEVEL_INFO;
+    m_ringTotal = 0;
+    m_nextObserverHandle = 1;
 
     _initAll(logDirectory, moduleName, switchEnv);
 }
@@ -210,7 +215,11 @@ bool ZLogger::_initAll(const ZString& logDirectory, const ZString& moduleName, c
     m_switchFile = zbase_utils::format1024(ZTEXT("%s%s.log.on"), m_logDirectory.c_str(), m_moduleName.c_str());
 
 	if (zbase_utils::pathExists(m_switchFile) || zgetenv(switchEnv.c_str()))
+	{
 		m_enableDebugLog = true;
+		// 开关文件/环境变量存在时放开到最详细级别，方便现场排查
+		m_minLevel = LOG_LEVEL_TRACE;
+	}
 
 	return true;
 }
@@ -227,8 +236,8 @@ void ZLogger::_uninitAll()
 
 void ZLogger::_writeLog(ELogLevel level, const ZChar* msg)
 {
-	bool isError = (level >= LOG_LEVEL_ERROR);
-	if (!m_enableDebugLog && !isError)
+	// 运行时级别过滤：低于最低级别的日志直接丢弃（--log-level 控制）
+	if (level < m_minLevel)
 		return;
 
 	if (!msg)
@@ -247,6 +256,9 @@ void ZLogger::_writeLog(ELogLevel level, const ZChar* msg)
 	const ZChar* levelString = ZTEXT("INFO");
 	switch (level)
 	{
+	case LOG_LEVEL_TRACE:
+		levelString = ZTEXT("TRAC");
+		break;
 	case LOG_LEVEL_INFO:
 		levelString = ZTEXT("INFO");
 		break;
@@ -324,6 +336,9 @@ void ZLogger::_writeLog(ELogLevel level, const ZChar* msg)
             writeConsoleMessage(msgPtr);
         //}
     }
+
+    // 环形缓冲 + 观察者通知（UI 日志页增量拉取用）
+    _notifyRingAndObservers(level, msgPtr);
 }
 
 void ZLogger::writef(ELogLevel level, const ZChar* fmt, ...)
@@ -350,12 +365,12 @@ void ZLogger::writev(ELogLevel level, const ZChar* fmt, va_list args)
 
 void ZLogger::debug(const ZChar* fmt, ...)
 {
-#if defined(_DEBUG)
+    // 级别过滤在 _writeLog 内按 m_minLevel 运行时判定，不再按 _DEBUG 编译期裁剪，
+    // 这样 release 构建也能用 --log-level=debug 打开详细日志
     va_list args;;
     va_start(args, fmt);
     writev(LOG_LEVEL_DEBUG, fmt, args);
     va_end(args);
-#endif
 }
 
 void ZLogger::info(const ZChar* fmt, ...)
@@ -415,7 +430,6 @@ void ZLogger::writevIf(bool cond, ELogLevel level, const ZChar* fmt, va_list arg
 
 void ZLogger::debugIf(bool cond, const ZChar* fmt, ...)
 {
-#if defined(_DEBUG)
     if (!cond)
         return;
 
@@ -423,7 +437,6 @@ void ZLogger::debugIf(bool cond, const ZChar* fmt, ...)
     va_start(args, fmt);
     writev(LOG_LEVEL_DEBUG, fmt, args);
     va_end(args);
-#endif
 }
 
 void ZLogger::infoIf(bool cond, const ZChar* fmt, ...)
@@ -475,4 +488,124 @@ ZString ZLogger::filePath() const
     }
 
     return path;
+}
+
+// ---------------------------------------------------------------------------
+// trayit 扩展：TRACE 级别、运行时级别控制、日志环形缓冲与观察者
+// ---------------------------------------------------------------------------
+
+void ZLogger::trace(const ZChar* fmt, ...)
+{
+    va_list args;;
+    va_start(args, fmt);
+    writev(LOG_LEVEL_TRACE, fmt, args);
+    va_end(args);
+}
+
+void ZLogger::traceIf(bool cond, const ZChar* fmt, ...)
+{
+    if (!cond)
+        return;
+
+    va_list args;;
+    va_start(args, fmt);
+    writev(LOG_LEVEL_TRACE, fmt, args);
+    va_end(args);
+}
+
+void ZLogger::setMinLevel(ELogLevel level)
+{
+    m_minLevel = level;
+}
+
+ELogLevel ZLogger::minLevel() const
+{
+    return m_minLevel;
+}
+
+bool ZLogger::setMinLevelByName(const ZChar* name)
+{
+    if (!name || !*name)
+        return false;
+
+    if (zstricmp(name, ZTEXT("trace")) == 0) { m_minLevel = LOG_LEVEL_TRACE; return true; }
+    if (zstricmp(name, ZTEXT("debug")) == 0) { m_minLevel = LOG_LEVEL_DEBUG; return true; }
+    if (zstricmp(name, ZTEXT("info")) == 0) { m_minLevel = LOG_LEVEL_INFO; return true; }
+    if (zstricmp(name, ZTEXT("warn")) == 0 || zstricmp(name, ZTEXT("warning")) == 0) { m_minLevel = LOG_LEVEL_WARN; return true; }
+    if (zstricmp(name, ZTEXT("error")) == 0) { m_minLevel = LOG_LEVEL_ERROR; return true; }
+    if (zstricmp(name, ZTEXT("fatal")) == 0) { m_minLevel = LOG_LEVEL_FATAL; return true; }
+    return false;
+}
+
+ZString ZLogger::minLevelName() const
+{
+    switch (m_minLevel)
+    {
+    case LOG_LEVEL_TRACE: return ZTEXT("trace");
+    case LOG_LEVEL_DEBUG: return ZTEXT("debug");
+    case LOG_LEVEL_INFO: return ZTEXT("info");
+    case LOG_LEVEL_WARN: return ZTEXT("warn");
+    case LOG_LEVEL_ERROR: return ZTEXT("error");
+    case LOG_LEVEL_FATAL: return ZTEXT("fatal");
+    }
+    return ZTEXT("info");
+}
+
+long ZLogger::addObserver(const ZLogObserver& observer)
+{
+    ZLockGuard guard(&m_ringMutex);
+    long handle = m_nextObserverHandle++;
+    m_observers[handle] = observer;
+    return handle;
+}
+
+bool ZLogger::removeObserver(long handle)
+{
+    ZLockGuard guard(&m_ringMutex);
+    return m_observers.erase(handle) > 0;
+}
+
+long ZLogger::getRecentLogs(int count, std::vector<ZString>* lines) const
+{
+    ZLockGuard guard(&m_ringMutex);
+    if (!lines)
+        return m_ringTotal;
+
+    lines->clear();
+    if (count <= 0)
+        count = RING_CAPACITY;
+    int take = (int)m_ringLines.size();
+    if (take > count)
+        take = count;
+    long startIndex = m_ringTotal - (long)take;
+    for (size_t i = m_ringLines.size() - take; i < m_ringLines.size(); ++i)
+        lines->push_back(m_ringLines[i]);
+    return startIndex;
+}
+
+long ZLogger::logTotalCount() const
+{
+    ZLockGuard guard(&m_ringMutex);
+    return m_ringTotal;
+}
+
+void ZLogger::_notifyRingAndObservers(ELogLevel level, const ZString& line)
+{
+    // 先入环形缓冲并快照观察者，再在锁外回调，避免观察者内部再写日志时长时间持锁
+    std::vector<std::pair<long, ZLogObserver> > snapshot;
+    {
+        ZLockGuard guard(&m_ringMutex);
+        m_ringTotal++;
+        m_ringLines.push_back(line);
+        while ((int)m_ringLines.size() > RING_CAPACITY)
+            m_ringLines.pop_front();
+        for (std::map<long, ZLogObserver>::const_iterator it = m_observers.begin(); it != m_observers.end(); ++it)
+            snapshot.push_back(*it);
+    }
+
+    for (size_t i = 0; i < snapshot.size(); ++i)
+    {
+        if (snapshot[i].second)
+            snapshot[i].second(level, line);
+    }
 }

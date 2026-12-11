@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Lang name="en" displayName="English">
+  <Strings>
+    <S key="tooltip.self">trayit</S>
+    <S key="menu.options">Options(O)...</S>
+    <S key="menu.exit">Exit(X)</S>
+    <S key="menu.restore">Restore Window</S>
+    <S key="menu.windowAttributes">Window Attributes(W)...</S>
+
+    <S key="tab.options">Options</S>
+    <S key="tab.windows">Managed Windows</S>
+    <S key="tab.profiles">Profiles</S>
+    <S key="tab.logs">Logs</S>
+
+    <S key="opt.singleClickActivate">Single-click tray icon to activate</S>
+    <S key="opt.minimizeWhenForeground">Minimize window when icon clicked in foreground</S>
+    <S key="opt.showIconOnlyWhenMinimized">Show tray icon only when minimized</S>
+    <S key="opt.useProfileNameAsTooltip">Use profile name as tooltip</S>
+    <S key="opt.showWindowHandler">Show window handler</S>
+    <S key="opt.shiftInsteadOfCtrl">Use Shift instead of Ctrl for temporary tray</S>
+    <S key="opt.selfTrayIcon">Show trayit's own tray icon</S>
+    <S key="opt.runAtStartup">Run at startup</S>
+    <S key="opt.groupIcons">Group icons by application</S>
+    <S key="opt.disableQuickMinimize">Disable quick minimize</S>
+    <S key="opt.windowAttributesMenu">Show window attributes in menu</S>
+    <S key="opt.statusMonitorFallback">Status monitor fallback</S>
+    <S key="opt.unhookableExtraProcessing">Extra processing for unhookable windows</S>
+
+    <S key="lbl.optionsSection">Global Options</S>
+    <S key="lbl.language">UI Language</S>
+    <S key="lbl.logLevel">Log Level</S>
+    <S key="lbl.scanInterval">Scan Interval (ms)</S>
+    <S key="lbl.runtimeSection">Runtime</S>
+
+    <S key="col.title">Title</S>
+    <S key="col.app">App</S>
+    <S key="col.profile">Profile</S>
+    <S key="col.state">State</S>
+    <S key="col.actions">Actions</S>
+    <S key="st.hidden">Hidden</S>
+    <S key="st.visible">Visible</S>
+    <S key="st.temporary">Temporary</S>
+    <S key="btn.restore">Restore</S>
+    <S key="btn.refresh">Refresh</S>
+    <S key="msg.noWindows">No managed windows</S>
+
+    <S key="lbl.profiles">Profiles</S>
+    <S key="btn.newProfile">New</S>
+    <S key="btn.saveProfile">Save</S>
+    <S key="btn.deleteProfile">Delete</S>
+    <S key="btn.enabled">Enabled</S>
+    <S key="btn.showInTray">Place in Tray</S>
+    <S key="btn.openLogFolder">Open Log Folder</S>
+
+    <S key="pf.name">Name</S>
+    <S key="pf.appName">App name (upper case, e.g. NOTEPAD.EXE)</S>
+    <S key="pf.classPattern">Class pattern</S>
+    <S key="pf.titlePattern">Title pattern</S>
+    <S key="pf.iconPath">Icon file path</S>
+    <S key="pf.createdAt">Created at</S>
+    <S key="pf.windowCount">Managed windows</S>
+    <S key="pf.startMinimized">Start minimized</S>
+    <S key="pf.setAttrsOnStart">Apply window attributes on start</S>
+    <S key="pf.topmost">Always on top</S>
+    <S key="pf.layered">Layered window</S>
+    <S key="pf.transparency">Transparency (0-9)</S>
+    <S key="pf.handleSdi">Handle SDI apps</S>
+    <S key="pf.safeMode">Safe mode</S>
+    <S key="pf.unhookableExtra">Unhookable extra processing</S>
+    <S key="pf.compat64Bit">64-bit compatibility</S>
+    <S key="pf.statusMonitorFallback">Status monitor fallback</S>
+    <S key="pf.onlyWindowsWithChildren">Only windows with children</S>
+    <S key="pf.lockSettings">Lock settings</S>
+    <S key="pf.useProfileNameAsTooltip">Use name as tooltip</S>
+    <S key="pf.complexityEnabled">Complexity filter</S>
+    <S key="pf.complexity">Complexity value</S>
+
+    <S key="logs.recent">Recent Logs</S>
+    <S key="logs.autoRefresh">Auto Refresh</S>
+    <S key="lbl.minLevel">Current Level</S>
+    <S key="lbl.logFile">Log File</S>
+
+    <S key="msg.saved">Saved</S>
+    <S key="msg.confirmDelete">Delete this profile?</S>
+    <S key="msg.selectProfile">Select or create a profile</S>
+    <S key="msg.appNameRequired">App name is required</S>
+    <S key="msg.nameRequired">Name is required</S>
+    <S key="msg.loadFailed">Load failed</S>
+  </Strings>
+</Lang>

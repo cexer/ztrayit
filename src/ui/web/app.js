@@ -1,0 +1,414 @@
+// trayit 主窗口逻辑：选项 / 托管窗口 / Profile 编辑器 / 日志
+(function () {
+    "use strict";
+
+    var S = {};
+    var BOOT = null;
+    var WINDOWS = [];
+    var PROFILES = [];
+    var SEL_PROFILE = null;
+    var ACTIVE_TAB = "options";
+    var LOG_TIMER = null;
+
+    var OPTION_KEYS = [
+        "singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized",
+        "useProfileNameAsTooltip", "showWindowHandler", "shiftInsteadOfCtrl",
+        "selfTrayIcon", "runAtStartup", "groupIcons", "disableQuickMinimize",
+        "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing"
+    ];
+
+    var PROFILE_FLAG_KEYS = [
+        "enabled", "showInTray", "startMinimized", "setAttrsOnStart", "topmost",
+        "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit",
+        "statusMonitorFallback", "onlyWindowsWithChildren", "lockSettings",
+        "useProfileNameAsTooltip", "complexityEnabled"
+    ];
+
+    function T(key) { return (S && S[key]) ? S[key] : key; }
+    function $(id) { return document.getElementById(id); }
+    function call(name, args) { return window.callNative(name, args || {}); }
+    function setStatus(msg) { $("status").textContent = msg || ""; }
+
+    // ---------- 通用：i18n 静态文案 ----------
+    function applyStaticI18n() {
+        var els = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < els.length; i++) {
+            els[i].textContent = T(els[i].getAttribute("data-i18n"));
+        }
+    }
+
+    // ---------- 选项页 ----------
+    function renderOptions() {
+        var box = $("optChecks");
+        box.innerHTML = "";
+        var o = (BOOT && BOOT.options) || {};
+        for (var i = 0; i < OPTION_KEYS.length; i++) {
+            (function (key) {
+                var label = document.createElement("label");
+                label.className = "inline";
+                var cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.checked = !!o[key];
+                cb.setAttribute("data-opt", key);
+                cb.addEventListener("change", onOptionChanged);
+                label.appendChild(cb);
+                label.appendChild(document.createTextNode(" " + T("opt." + key)));
+                box.appendChild(label);
+            })(OPTION_KEYS[i]);
+        }
+        if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
+    }
+
+    function onOptionChanged() {
+        var o = {};
+        var cbs = document.querySelectorAll("#optChecks input[data-opt]");
+        for (var i = 0; i < cbs.length; i++) {
+            o[cbs[i].getAttribute("data-opt")] = cbs[i].checked;
+        }
+        var si = parseInt($("scanInterval").value, 10);
+        var args = { options: o };
+        if (!isNaN(si)) args.scanIntervalMs = si;
+        var r = call("setOptions", args);
+        if (r && r.ok) {
+            setStatus(T("msg.saved"));
+            if (BOOT) {
+                for (var k in o) { if (BOOT.options) BOOT.options[k] = o[k]; }
+                if (!isNaN(si)) BOOT.scanIntervalMs = si;
+            }
+        }
+    }
+
+    function renderRuntimeSelects() {
+        if (!BOOT) return;
+        var langSel = $("languageSelect");
+        langSel.innerHTML = "";
+        var langs = BOOT.languages || [];
+        for (var i = 0; i < langs.length; i++) {
+            var op = document.createElement("option");
+            op.value = langs[i].name;
+            op.textContent = langs[i].displayName || langs[i].name;
+            if (langs[i].name === BOOT.language) op.selected = true;
+            langSel.appendChild(op);
+        }
+        var levelSel = $("logLevelSelect");
+        levelSel.innerHTML = "";
+        var levels = BOOT.logLevels || [];
+        for (var j = 0; j < levels.length; j++) {
+            var op2 = document.createElement("option");
+            op2.value = levels[j];
+            op2.textContent = levels[j];
+            if (levels[j] === BOOT.logLevel) op2.selected = true;
+            levelSel.appendChild(op2);
+        }
+    }
+
+    // ---------- 托管窗口页 ----------
+    function refreshWindows() {
+        var r = call("getManagedWindows");
+        WINDOWS = (r && r.windows) || [];
+        renderWindows();
+    }
+
+    function renderWindows() {
+        var tbody = $("winRows");
+        tbody.innerHTML = "";
+        if (!WINDOWS.length) {
+            $("winEmpty").style.display = "block";
+            $("winTable").style.display = "none";
+            return;
+        }
+        $("winEmpty").style.display = "none";
+        $("winTable").style.display = "table";
+        for (var i = 0; i < WINDOWS.length; i++) {
+            (function (w) {
+                var tr = document.createElement("tr");
+                tr.appendChild(cell(w.title || ""));
+                tr.appendChild(cell(w.appName || ""));
+                tr.appendChild(cell(w.profileName || ""));
+
+                var stateTd = document.createElement("td");
+                stateTd.appendChild(document.createTextNode(w.hidden ? T("st.hidden") : T("st.visible")));
+                if (w.temporary) {
+                    var tag = document.createElement("span");
+                    tag.className = "tag";
+                    tag.textContent = T("st.temporary");
+                    stateTd.appendChild(document.createTextNode(" "));
+                    stateTd.appendChild(tag);
+                }
+                tr.appendChild(stateTd);
+
+                var actTd = document.createElement("td");
+                var btn = document.createElement("button");
+                btn.textContent = T("btn.restore");
+                btn.addEventListener("click", function () {
+                    call("restoreWindow", { hwnd: w.hwnd });
+                    refreshWindows();
+                });
+                actTd.appendChild(btn);
+                tr.appendChild(actTd);
+                tbody.appendChild(tr);
+            })(WINDOWS[i]);
+        }
+    }
+
+    function cell(text) {
+        var td = document.createElement("td");
+        td.textContent = text;
+        td.className = "clip";
+        return td;
+    }
+
+    // ---------- Profile 页 ----------
+    function refreshProfiles(keepSelection) {
+        var r = call("getProfiles");
+        PROFILES = (r && r.profiles) || [];
+        renderProfileList();
+        if (keepSelection && SEL_PROFILE) selectProfile(SEL_PROFILE, true);
+    }
+
+    function renderProfileList() {
+        var ul = $("profileList");
+        ul.innerHTML = "";
+        for (var i = 0; i < PROFILES.length; i++) {
+            (function (p) {
+                var li = document.createElement("li");
+                if (p.name === SEL_PROFILE) li.className = "selected";
+
+                var main = document.createElement("div");
+                main.className = "profile-main";
+                main.textContent = p.name + "  (" + p.windowCount + ")";
+                main.addEventListener("click", function () { selectProfile(p.name); });
+                li.appendChild(main);
+
+                var toggles = document.createElement("div");
+                toggles.className = "profile-toggles";
+
+                var cbEnabled = makeToggle(p.enabled, T("btn.enabled"), function (v) {
+                    call("toggleProfile", { name: p.name, field: "enabled", value: v });
+                    refreshProfiles(true);
+                });
+                var cbTray = makeToggle(p.showInTray, T("btn.showInTray"), function (v) {
+                    call("toggleProfile", { name: p.name, field: "showInTray", value: v });
+                    refreshProfiles(true);
+                });
+
+                toggles.appendChild(cbEnabled);
+                toggles.appendChild(cbTray);
+                li.appendChild(toggles);
+                ul.appendChild(li);
+            })(PROFILES[i]);
+        }
+    }
+
+    function makeToggle(checked, labelText, onChange) {
+        var label = document.createElement("label");
+        label.className = "inline";
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !!checked;
+        cb.addEventListener("change", function () { onChange(cb.checked); });
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(" " + labelText));
+        return label;
+    }
+
+    function findProfile(name) {
+        for (var i = 0; i < PROFILES.length; i++) {
+            if (PROFILES[i].name === name) return PROFILES[i];
+        }
+        return null;
+    }
+
+    function selectProfile(name, keepForm) {
+        SEL_PROFILE = name;
+        var p = findProfile(name);
+        renderProfileList();
+        if (!p) { showEditor(false); return; }
+        if (!keepForm) fillProfileForm(p);
+        showEditor(true);
+    }
+
+    function showEditor(show) {
+        $("profileEditor").className = show ? "editor" : "editor hidden";
+        $("profileEmpty").style.display = show ? "none" : "block";
+    }
+
+    function fillProfileForm(p) {
+        $("pfName").value = p.name || "";
+        $("pfAppName").value = p.appName || "";
+        $("pfClassPattern").value = p.classPattern || "";
+        $("pfTitlePattern").value = p.titlePattern || "";
+        $("pfIconPath").value = p.iconPath || "";
+        $("pfComplexity").value = p.complexity || 0;
+        $("pfTransparency").value = p.transparency || 0;
+        $("pfWindowCount").textContent = String(p.windowCount || 0);
+        $("pfCreatedAt").textContent = p.createdAt || "-";
+
+        var box = $("pfFlags");
+        box.innerHTML = "";
+        for (var i = 0; i < PROFILE_FLAG_KEYS.length; i++) {
+            (function (key) {
+                var label = document.createElement("label");
+                label.className = "inline";
+                var cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.checked = !!p[key];
+                cb.setAttribute("data-pf", key);
+                label.appendChild(cb);
+                label.appendChild(document.createTextNode(" " + T("pf." + key)));
+                box.appendChild(label);
+            })(PROFILE_FLAG_KEYS[i]);
+        }
+    }
+
+    function newProfile() {
+        SEL_PROFILE = null;
+        renderProfileList();
+        fillProfileForm({ name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0, createdAt: "" });
+        showEditor(true);
+        $("pfAppName").focus();
+    }
+
+    function readProfileForm() {
+        var p = {
+            name: $("pfName").value.trim(),
+            appName: $("pfAppName").value.trim().toUpperCase(),
+            classPattern: $("pfClassPattern").value.trim(),
+            titlePattern: $("pfTitlePattern").value.trim(),
+            iconPath: $("pfIconPath").value.trim(),
+            complexity: parseInt($("pfComplexity").value, 10) || 0,
+            transparency: parseInt($("pfTransparency").value, 10) || 0
+        };
+        var cbs = document.querySelectorAll("#pfFlags input[data-pf]");
+        for (var i = 0; i < cbs.length; i++) {
+            p[cbs[i].getAttribute("data-pf")] = cbs[i].checked;
+        }
+        return p;
+    }
+
+    function saveProfile() {
+        var p = readProfileForm();
+        if (!p.name) { setStatus(T("msg.nameRequired")); return; }
+        if (!p.appName) { setStatus(T("msg.appNameRequired")); return; }
+        var r = call("saveProfile", { profile: p });
+        if (r && r.ok) {
+            setStatus(T("msg.saved"));
+            SEL_PROFILE = p.name;
+            refreshProfiles(true);
+        } else {
+            setStatus((r && r.error) || T("msg.loadFailed"));
+        }
+    }
+
+    function deleteProfile() {
+        if (!SEL_PROFILE) return;
+        if (!window.confirm(T("msg.confirmDelete"))) return;
+        var r = call("deleteProfile", { name: SEL_PROFILE });
+        SEL_PROFILE = null;
+        showEditor(false);
+        if (r && r.ok) setStatus(T("msg.saved"));
+        refreshProfiles(false);
+    }
+
+    // ---------- 日志页 ----------
+    function refreshLogs() {
+        var r = call("getLogs", { count: 300 });
+        var lines = (r && r.lines) || [];
+        var pre = $("logText");
+        pre.textContent = lines.join("\n");
+        pre.scrollTop = pre.scrollHeight;
+        $("logMeta").textContent = T("lbl.minLevel") + ": " + (r.minLevel || "-") +
+            "    " + T("lbl.logFile") + ": " + (r.logFilePath || "-");
+    }
+
+    function startStopLogTimer() {
+        if (LOG_TIMER) { clearInterval(LOG_TIMER); LOG_TIMER = null; }
+        if ($("autoRefreshChk").checked) {
+            LOG_TIMER = setInterval(refreshLogs, 2000);
+        }
+    }
+
+    // ---------- Tab 切换 ----------
+    function switchTab(name) {
+        ACTIVE_TAB = name;
+        var tabs = document.querySelectorAll(".tab");
+        for (var i = 0; i < tabs.length; i++) {
+            tabs[i].className = (tabs[i].getAttribute("data-tab") === name) ? "tab active" : "tab";
+        }
+        var pages = document.querySelectorAll(".page");
+        for (var j = 0; j < pages.length; j++) {
+            pages[j].className = (pages[j].id === "page-" + name) ? "page active" : "page";
+        }
+        if (name === "windows") refreshWindows();
+        if (name === "profiles") refreshProfiles(true);
+        if (name === "logs") refreshLogs();
+    }
+
+    // ---------- 启动 ----------
+    function applyBootstrap() {
+        S = BOOT.strings || {};
+        applyStaticI18n();
+        $("version").textContent = BOOT.version || "";
+        renderOptions();
+        renderRuntimeSelects();
+        refreshWindows();
+        refreshProfiles(false);
+        if (ACTIVE_TAB === "logs") refreshLogs();
+    }
+
+    window.onAllReady(function () {
+        BOOT = call("getBootstrap");
+        applyBootstrap();
+
+        // tab 按钮
+        var tabs = document.querySelectorAll(".tab");
+        for (var i = 0; i < tabs.length; i++) {
+            (function (btn) {
+                btn.addEventListener("click", function () {
+                    switchTab(btn.getAttribute("data-tab"));
+                });
+            })(tabs[i]);
+        }
+
+        $("languageSelect").addEventListener("change", function () {
+            var r = call("setLanguage", { language: this.value });
+            if (r && r.ok) setStatus(T("msg.saved"));
+        });
+
+        $("logLevelSelect").addEventListener("change", function () {
+            var r = call("setLogLevel", { level: this.value });
+            if (r && r.ok) {
+                setStatus(T("msg.saved"));
+                if (BOOT) BOOT.logLevel = r.minLevel || this.value;
+            }
+        });
+
+        $("scanInterval").addEventListener("change", onOptionChanged);
+        $("btnRefreshWindows").addEventListener("click", refreshWindows);
+        $("btnNewProfile").addEventListener("click", newProfile);
+        $("btnSaveProfile").addEventListener("click", saveProfile);
+        $("btnDeleteProfile").addEventListener("click", deleteProfile);
+        $("btnRefreshLogs").addEventListener("click", refreshLogs);
+        $("autoRefreshChk").addEventListener("change", startStopLogTimer);
+        $("btnOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
+    });
+
+    // ---------- 原生 → 页面事件 ----------
+    window.defineJsCall("onLangChanged", function (data) {
+        if (!data) return;
+        S = data.strings || {};
+        if (BOOT) BOOT.language = data.language;
+        applyBootstrap();
+    });
+
+    window.defineJsCall("onWindowsChanged", function () {
+        if (ACTIVE_TAB === "windows") refreshWindows();
+    });
+
+    window.defineJsCall("onOpenProfile", function (data) {
+        if (!data || !data.name) return;
+        switchTab("profiles");
+        refreshProfiles(false);
+        selectProfile(data.name);
+    });
+})();

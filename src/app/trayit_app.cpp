@@ -1,0 +1,650 @@
+﻿#include "trayit_app.h"
+#include "web_ui.h"
+#include "app_config.h"
+#include "profiles.h"
+#include "window_scanner.h"
+#include "process_info.h"
+#include "log_service.h"
+#include "lang_service.h"
+#include "resource.h"
+
+#include <shellapi.h>
+
+static TrayItApp* s_app = NULL;
+
+TrayItApp* TrayItApp::instance()
+{
+    if (!s_app)
+        s_app = new TrayItApp();
+    return s_app;
+}
+
+void TrayItApp::finalizeInstance()
+{
+    delete s_app;
+    s_app = NULL;
+}
+
+TrayItApp::TrayItApp()
+{
+    m_hInstance = NULL;
+    m_hwndMessage = NULL;
+    m_trayCallbackMessage = WM_APP + 10;
+    m_taskbarCreatedMessage = 0;
+    m_webUi = NULL;
+    m_mainWindowVisible = false;
+    m_exiting = false;
+    m_scanTimerId = 0;
+}
+
+TrayItApp::~TrayItApp()
+{
+    if (m_webUi)
+    {
+        delete m_webUi;
+        m_webUi = NULL;
+    }
+}
+
+bool TrayItApp::initialize(HINSTANCE hInstance)
+{
+    m_hInstance = hInstance;
+
+    _createMessageWindow();
+    if (!m_hwndMessage)
+    {
+        ZERROR(ZTEXT("message window creation failed: err=%u"), GetLastError());
+        return false;
+    }
+
+    m_taskbarCreatedMessage = RegisterWindowMessageW(ZTEXT("TaskbarCreated"));
+
+    m_trayIcons.initialize(m_hwndMessage, m_trayCallbackMessage,
+        std::bind(&TrayItApp::_onTrayEvent, this, std::placeholders::_1, std::placeholders::_2));
+    updateSelfTrayIcon();
+
+    TrayManagedWindows::instance()->setSink(this);
+
+    if (!m_hooks.initialize())
+        ZWARN(ZTEXT("global hooks partially failed; temporary-tray shortcuts may not work"));
+
+    TrayConfig* config = TrayConfig::instance();
+    TrayWindowScanner::instance()->setScanIntervalMs(config->scanIntervalMs());
+    _startScanTimer();
+    TrayWindowScanner::instance()->scanNow();
+
+    applyRunAtStartup(config->options().runAtStartup);
+
+    m_webUi = new WebUi();
+    if (!m_webUi->initialize(this))
+    {
+        ZWARN(ZTEXT("web ui initialization failed; tray functionality still available"));
+        delete m_webUi;
+        m_webUi = NULL;
+    }
+
+    ZINFO(ZTEXT("trayit app initialized: version=%s msgWnd=0x%p"),
+        TRAYIT_VERSION_TEXT, m_hwndMessage);
+    return true;
+}
+
+void TrayItApp::run()
+{
+    MSG msg;
+    while (GetMessageW(&msg, NULL, 0, 0) > 0)
+    {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+}
+
+void TrayItApp::exitApp()
+{
+    if (m_exiting)
+        return;
+    m_exiting = true;
+
+    ZINFO(ZTEXT("trayit exit requested"));
+
+    if (m_webUi)
+        m_webUi->shutdown();
+
+    m_hooks.shutdown();
+    m_trayIcons.shutdown();
+    TrayManagedWindows::instance()->clearAll(false);
+
+    TrayConfig::instance()->save();
+    TrayProfileStore::instance()->saveIfDirty();
+
+    if (m_scanTimerId)
+    {
+        KillTimer(m_hwndMessage, m_scanTimerId);
+        m_scanTimerId = 0;
+    }
+    if (m_hwndMessage)
+    {
+        DestroyWindow(m_hwndMessage);
+        m_hwndMessage = NULL;
+    }
+
+    PostQuitMessage(0);
+}
+
+void TrayItApp::_createMessageWindow()
+{
+    WNDCLASSEXW wc = { 0 };
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = _messageWndProc;
+    wc.hInstance = m_hInstance;
+    wc.hIcon = LoadIconW(m_hInstance, MAKEINTRESOURCEW(IDI_TRAYIT_APP));
+    wc.lpszClassName = ZTEXT("TrayItAppMessageWindow");
+    if (!RegisterClassExW(&wc))
+    {
+        ZERROR(ZTEXT("message window class register failed: err=%u"), GetLastError());
+        return;
+    }
+
+    m_hwndMessage = CreateWindowExW(0, ZTEXT("TrayItAppMessageWindow"), ZTEXT(""),
+        0, 0, 0, 0, 0, HWND_MESSAGE, NULL, m_hInstance, this);
+}
+
+void TrayItApp::_startScanTimer()
+{
+    if (m_scanTimerId)
+        KillTimer(m_hwndMessage, m_scanTimerId);
+    m_scanTimerId = SetTimer(m_hwndMessage, 1, TrayWindowScanner::instance()->scanIntervalMs(), NULL);
+}
+
+void TrayItApp::_stopScanTimer()
+{
+    if (m_scanTimerId)
+    {
+        KillTimer(m_hwndMessage, m_scanTimerId);
+        m_scanTimerId = 0;
+    }
+}
+
+LRESULT CALLBACK TrayItApp::_messageWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    TrayItApp* pSelf = NULL;
+    if (message == WM_NCCREATE)
+    {
+        CREATESTRUCTW* cs = (CREATESTRUCTW*)lParam;
+        pSelf = (TrayItApp*)cs->lpCreateParams;
+        if (pSelf)
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)pSelf);
+    }
+    else
+    {
+        pSelf = (TrayItApp*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+    }
+    if (pSelf)
+        return pSelf->_onMessage(hwnd, message, wParam, lParam);
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_TIMER:
+        if ((UINT_PTR)wParam == 1)
+        {
+            TrayWindowScanner::instance()->scanNow();
+            TrayConfig::instance()->saveIfDirty();
+            return 0;
+        }
+        break;
+
+    case WM_COMMAND:
+        _onTrayMenuCommand(LOWORD(wParam));
+        return 0;
+
+    default:
+        break;
+    }
+
+    if (message == m_trayCallbackMessage)
+    {
+        m_trayIcons.onCallbackMessage(wParam, lParam);
+        return 0;
+    }
+
+    if (message == WM_APP + 11)
+    {
+        // 调试/桥接入口：wParam=目标窗口 hwnd → 直接注入临时进托盘请求
+        // （WH_MOUSE 全局钩子在 Win10/11 需要 DLL，本环境走 WH_MOUSE_LL；
+        //   自动化测试无真实鼠标输入时用此入口驱动临时进托盘流程）
+        TrayWindowScanner::instance()->requestTemporaryTray((HWND)wParam);
+        return 0;
+    }
+
+    if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
+    {
+        ZINFO(ZTEXT("taskbar recreated; rebuilding tray icons"));
+        m_trayIcons.rebuildAllIcons();
+        return 0;
+    }
+
+    if (message == WM_DESTROY)
+    {
+        _stopScanTimer();
+        return 0;
+    }
+
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+// ==================== IManagedWindowsSink ====================
+
+void TrayItApp::onManagedWindowAdded(ManagedWindowEntry* entry)
+{
+    if (!entry)
+        return;
+    _syncEntryIcon(entry);
+    if (m_webUi)
+        m_webUi->pushWindowsChanged();
+}
+
+void TrayItApp::onManagedWindowRemoving(ManagedWindowEntry* entry, bool byUser)
+{
+    if (!entry)
+        return;
+
+    const TrayOptions& opt = TrayConfig::instance()->options();
+    ZString iconKey = _iconKeyForEntry(entry);
+
+    if (opt.groupIcons && !entry->appName.empty())
+    {
+        // 分组图标：同应用还有其他窗口则移交给它，否则删除
+        std::vector<ManagedWindowEntry*> others = TrayManagedWindows::instance()->findByApp(entry->appName);
+        ManagedWindowEntry* next = NULL;
+        for (size_t i = 0; i < others.size(); ++i)
+        {
+            if (others[i]->hwnd != entry->hwnd)
+            {
+                next = others[i];
+                break;
+            }
+        }
+        if (next && m_trayIcons.hasIcon(iconKey))
+            m_trayIcons.addOrUpdateIcon(iconKey, next->icon, _buildTooltip(next));
+        else if (m_trayIcons.hasIcon(iconKey))
+            m_trayIcons.removeIcon(iconKey);
+    }
+    else if (m_trayIcons.hasIcon(iconKey))
+    {
+        m_trayIcons.removeIcon(iconKey);
+    }
+
+    if (m_webUi)
+        m_webUi->pushWindowsChanged();
+}
+
+void TrayItApp::onManagedWindowsChanged()
+{
+    _updateAllTooltips();
+
+    const TrayOptions& opt = TrayConfig::instance()->options();
+    if (opt.showIconOnlyWhenMinimized)
+    {
+        // 隐藏状态可能翻转（最小化进托盘/用户还原），逐条目重算图标可见性
+        std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->allEntries();
+        for (size_t i = 0; i < entries.size(); ++i)
+            _syncEntryIcon(entries[i]);
+    }
+
+    if (m_webUi)
+        m_webUi->pushWindowsChanged();
+}
+
+// ==================== 主窗口 ====================
+
+void TrayItApp::showMainWindow(bool show)
+{
+    if (!m_webUi)
+    {
+        ZWARN(ZTEXT("main window show requested but web ui unavailable"));
+        return;
+    }
+    m_webUi->show(show);
+    m_mainWindowVisible = show;
+}
+
+void TrayItApp::toggleMainWindow()
+{
+    showMainWindow(!mainWindowVisible());
+}
+
+bool TrayItApp::mainWindowVisible() const
+{
+    return m_webUi ? m_webUi->isVisible() : false;
+}
+
+// ==================== 托管窗口操作 ====================
+
+void TrayItApp::restoreManagedWindow(HWND hwnd)
+{
+    if (!hwnd || !IsWindow(hwnd))
+        return;
+
+    TrayManagedWindows* managed = TrayManagedWindows::instance();
+    ManagedWindowEntry* entry = managed->findByHwnd(hwnd);
+    if (!entry)
+        return;
+
+    ShowWindow(hwnd, SW_RESTORE);
+    SetForegroundWindow(hwnd);
+    entry->hidden = false;
+
+    ZINFO(ZTEXT("restore managed window: hwnd=0x%p temporary=%d"), hwnd, entry->temporary ? 1 : 0);
+
+    if (entry->temporary)
+        managed->unregisterWindow(hwnd, true);   // sink 移除图标
+    else
+        _syncEntryIcon(entry);
+}
+
+void TrayItApp::minimizeManagedWindow(HWND hwnd)
+{
+    if (hwnd && IsWindow(hwnd) && !IsIconic(hwnd))
+        ShowWindow(hwnd, SW_MINIMIZE);
+}
+
+// ==================== 选项变更 ====================
+
+void TrayItApp::applyOptionsChanged()
+{
+    TrayConfig* config = TrayConfig::instance();
+    const TrayOptions& opt = config->options();
+
+    updateSelfTrayIcon();
+    applyRunAtStartup(opt.runAtStartup);
+
+    TrayWindowScanner::instance()->setScanIntervalMs(config->scanIntervalMs());
+    _startScanTimer();
+
+    // 分组/仅最小化显示等策略变化 → 全量重算图标
+    std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->allEntries();
+    for (size_t i = 0; i < entries.size(); ++i)
+        _syncEntryIcon(entries[i]);
+
+    ZINFO(ZTEXT("options applied: groupIcons=%d showOnlyMinimized=%d selfTray=%d runAtStartup=%d"),
+        opt.groupIcons ? 1 : 0, opt.showIconOnlyWhenMinimized ? 1 : 0,
+        opt.selfTrayIcon ? 1 : 0, opt.runAtStartup ? 1 : 0);
+}
+
+void TrayItApp::updateSelfTrayIcon()
+{
+    const TrayOptions& opt = TrayConfig::instance()->options();
+    if (opt.selfTrayIcon)
+    {
+        HICON icon = LoadIconW(m_hInstance, MAKEINTRESOURCEW(IDI_TRAYIT_TRAY));
+        m_trayIcons.addOrUpdateIcon(ZTEXT("self"), icon, ZT(ZTEXT("tooltip.self")));
+    }
+    else if (m_trayIcons.hasIcon(ZTEXT("self")))
+    {
+        m_trayIcons.removeIcon(ZTEXT("self"));
+    }
+}
+
+void TrayItApp::applyRunAtStartup(bool enable)
+{
+    HKEY hKey = NULL;
+    LONG rc = RegCreateKeyExW(HKEY_CURRENT_USER,
+        ZTEXT("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+        0, NULL, 0, KEY_SET_VALUE, NULL, &hKey, NULL);
+    if (rc != ERROR_SUCCESS)
+    {
+        ZWARN(ZTEXT("open Run key failed: rc=%ld"), rc);
+        return;
+    }
+
+    if (enable)
+    {
+        ZString exe = zbase_utils::currentModulePath();
+        ZString value = ZTEXT("\"") + exe + ZTEXT("\"");
+        rc = RegSetValueExW(hKey, ZTEXT("TrayIt"), 0, REG_SZ,
+            (const BYTE*)value.c_str(), (DWORD)((value.size() + 1) * sizeof(ZChar)));
+        ZINFO_IF(rc == ERROR_SUCCESS, ZTEXT("run at startup enabled: %s"), value.c_str());
+    }
+    else
+    {
+        rc = RegDeleteValueW(hKey, ZTEXT("TrayIt"));
+        ZINFO_IF(rc == ERROR_SUCCESS || rc == ERROR_FILE_NOT_FOUND, ZTEXT("run at startup disabled"));
+    }
+
+    RegCloseKey(hKey);
+}
+
+// ==================== 托盘事件 ====================
+
+void TrayItApp::_onTrayEvent(const ZString& iconKey, TrayIconManager::TrayEvent event)
+{
+    ZTRACE(ZTEXT("tray event: key=%s event=%d"), iconKey.c_str(), (int)event);
+
+    if (iconKey == ZTEXT("self"))
+    {
+        if (event == TrayIconManager::TRAY_EVENT_CLICK)
+            toggleMainWindow();
+        else if (event == TrayIconManager::TRAY_EVENT_RIGHT_CLICK)
+            _showTrayMenu(iconKey);
+        return;
+    }
+
+    std::vector<HWND> hwnds = _hwndsOfIconKey(iconKey);
+    if (hwnds.empty())
+        return;
+
+    if (event == TrayIconManager::TRAY_EVENT_RIGHT_CLICK)
+    {
+        _showTrayMenu(iconKey);
+        return;
+    }
+
+    const TrayOptions& opt = TrayConfig::instance()->options();
+
+    if (event == TrayIconManager::TRAY_EVENT_CLICK && !opt.singleClickActivate)
+        return;   // 等双击
+
+    if (event != TrayIconManager::TRAY_EVENT_CLICK && event != TrayIconManager::TRAY_EVENT_DOUBLE_CLICK)
+        return;
+
+    HWND hwnd = hwnds[0];
+    ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(hwnd);
+    if (!entry)
+        return;
+
+    // 前台时点图标 → 最小化（minimizeWhenForeground 且未禁用快速最小化）
+    if (opt.minimizeWhenForeground && !opt.disableQuickMinimize
+        && IsWindowVisible(hwnd) && !IsIconic(hwnd) && GetForegroundWindow() == hwnd)
+    {
+        ZTRACE(ZTEXT("foreground window minimized by tray icon click: hwnd=0x%p"), hwnd);
+        ShowWindow(hwnd, SW_MINIMIZE);
+        return;
+    }
+
+    restoreManagedWindow(hwnd);
+}
+
+void TrayItApp::_showTrayMenu(const ZString& iconKey)
+{
+    m_menuWindowHwnds.clear();
+    if (iconKey != ZTEXT("self"))
+        m_menuWindowHwnds = _hwndsOfIconKey(iconKey);
+
+    HMENU menu = CreatePopupMenu();
+    if (!menu)
+        return;
+
+    for (size_t i = 0; i < m_menuWindowHwnds.size(); ++i)
+    {
+        ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[i]);
+        ZString label;
+        if (entry)
+        {
+            label = entry->title.empty() ? entry->appName : entry->title;
+            if (label.size() > 60)
+                label = label.substr(0, 59) + ZTEXT("…");
+            if (entry->temporary)
+                label += ZTEXT(" *");
+        }
+        else
+        {
+            label = ZT(ZTEXT("menu.restore"));
+        }
+        AppendMenuW(menu, MF_STRING, IDM_WIN_BASE + (UINT)i, label.c_str());
+    }
+
+    if (!m_menuWindowHwnds.empty())
+    {
+        AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+        const TrayOptions& opt = TrayConfig::instance()->options();
+        if (opt.windowAttributesMenu)
+            AppendMenuW(menu, MF_STRING, IDM_WINDOW_ATTRIBUTES, ZT(ZTEXT("menu.windowAttributes")));
+    }
+
+    AppendMenuW(menu, MF_STRING, IDM_OPTIONS, ZT(ZTEXT("menu.options")));
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(menu, MF_STRING, IDM_EXIT, ZT(ZTEXT("menu.exit")));
+
+    POINT pt;
+    GetCursorPos(&pt);
+    SetForegroundWindow(m_hwndMessage);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, 0, m_hwndMessage, NULL);
+    PostMessageW(m_hwndMessage, WM_NULL, 0, 0);
+    DestroyMenu(menu);
+}
+
+void TrayItApp::_onTrayMenuCommand(int commandId)
+{
+    switch (commandId)
+    {
+    case IDM_OPTIONS:
+        showMainWindow(true);
+        return;
+
+    case IDM_EXIT:
+        exitApp();
+        return;
+
+    case IDM_WINDOW_ATTRIBUTES:
+        if (!m_menuWindowHwnds.empty())
+        {
+            ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[0]);
+            showMainWindow(true);
+            if (m_webUi && entry)
+                m_webUi->openProfileEditor(entry->profileName);
+        }
+        return;
+
+    default:
+        break;
+    }
+
+    if (commandId >= IDM_WIN_BASE &&
+        commandId < IDM_WIN_BASE + (int)m_menuWindowHwnds.size())
+    {
+        restoreManagedWindow(m_menuWindowHwnds[commandId - IDM_WIN_BASE]);
+    }
+}
+
+// ==================== 图标策略 ====================
+
+ZString TrayItApp::_iconKeyForEntry(const ManagedWindowEntry* entry) const
+{
+    if (!entry)
+        return ZString();
+
+    const TrayOptions& opt = TrayConfig::instance()->options();
+    if (opt.groupIcons && !entry->appName.empty())
+        return ZTEXT("group:") + entry->appName;
+
+    return ZTEXT("win:") + zbase_utils::format1024(ZTEXT("%llu"),
+        (unsigned long long)(INT_PTR)entry->hwnd);
+}
+
+std::vector<HWND> TrayItApp::_hwndsOfIconKey(const ZString& iconKey) const
+{
+    std::vector<HWND> result;
+
+    if (iconKey.compare(0, 4, ZTEXT("win:")) == 0)
+    {
+        ZString num = iconKey.substr(4);
+        unsigned long long v = _wcstoui64(num.c_str(), NULL, 16);
+        HWND hwnd = (HWND)(INT_PTR)v;
+        if (hwnd && IsWindow(hwnd))
+            result.push_back(hwnd);
+        return result;
+    }
+
+    if (iconKey.compare(0, 6, ZTEXT("group:")) == 0)
+    {
+        ZString appName = iconKey.substr(6);
+        std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->findByApp(appName);
+        for (size_t i = 0; i < entries.size(); ++i)
+            result.push_back(entries[i]->hwnd);
+        return result;
+    }
+
+    return result;
+}
+
+ZString TrayItApp::_buildTooltip(const ManagedWindowEntry* entry) const
+{
+    if (!entry)
+        return ZString();
+
+    const TrayOptions& opt = TrayConfig::instance()->options();
+
+    ZString base;
+    TrayProfile* profile = TrayProfileStore::instance()->findByName(entry->profileName);
+    if (opt.useProfileNameAsTooltip && profile && !profile->name.empty())
+        base = profile->name;
+    else if (!entry->title.empty())
+        base = entry->title;
+    else
+        base = entry->appName;
+
+    if (opt.showWindowHandler)
+        base += zbase_utils::format1024(ZTEXT(" (0x%p)"), entry->hwnd);
+
+    return base;
+}
+
+void TrayItApp::_syncEntryIcon(ManagedWindowEntry* entry)
+{
+    if (!entry || !entry->hwnd)
+        return;
+
+    const TrayOptions& opt = TrayConfig::instance()->options();
+    ZString iconKey = _iconKeyForEntry(entry);
+    bool have = m_trayIcons.hasIcon(iconKey);
+
+    bool showIcon = true;
+    if (opt.showIconOnlyWhenMinimized)
+        showIcon = entry->hidden || IsIconic(entry->hwnd);
+
+    if (!showIcon)
+    {
+        if (have)
+            m_trayIcons.removeIcon(iconKey);
+        entry->iconPending = !have;
+        return;
+    }
+
+    entry->iconPending = false;
+    m_trayIcons.addOrUpdateIcon(iconKey, entry->icon, _buildTooltip(entry));
+}
+
+void TrayItApp::_updateAllTooltips()
+{
+    std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->allEntries();
+    for (size_t i = 0; i < entries.size(); ++i)
+    {
+        ManagedWindowEntry* entry = entries[i];
+        ZString iconKey = _iconKeyForEntry(entry);
+        if (m_trayIcons.hasIcon(iconKey))
+            m_trayIcons.updateTooltip(iconKey, _buildTooltip(entry));
+    }
+}

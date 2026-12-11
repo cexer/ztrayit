@@ -6,13 +6,14 @@ solution("trayit", function()
 		category("WindowedApp")
 		directory("src")
 		sourcedirs({ "src" })
-		files { "3rdparty/pugixml/pugixml.cpp" }
+		files { "3rdparty/pugixml/pugixml.cpp", "src/resource.rc" }
 
 		includedirs {
 			"src",
 			"src/base",
 			"src/core",
 			"src/ui",
+			"src/app",
 			"3rdparty/pugixml",
 			"3rdparty/webview2"
 		}
@@ -33,7 +34,9 @@ solution("trayit", function()
 			"Psapi",
 			"Shlwapi",
 			"Mpr",
-			"Comdlg32"
+			"Comdlg32",
+			"Dwmapi",
+			"Advapi32"
 		}
 
 		linkoptions {

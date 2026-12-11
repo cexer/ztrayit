@@ -1,0 +1,33 @@
+﻿#pragma once
+
+// 全局钩子层：
+// 1) WH_MOUSE 全局钩子（EXE 模块句柄 + threadId=0，键鼠钩子允许不依赖 DLL）
+//    检测 Ctrl/Shift + 最小化按钮点击 → 投递临时进托盘请求（对应原版快捷键语义）
+// 2) WinEventHook(EVENT_OBJECT_DESTROY) 即时清理死窗口（修复原版僵尸图标）
+
+#include "base_utils.h"
+
+class GlobalHooks
+{
+public:
+    GlobalHooks();
+
+    bool initialize();
+    void shutdown();
+
+    bool mouseHookInstalled() const { return m_mouseHook != NULL; }
+    bool destroyHookInstalled() const { return m_destroyHook != NULL; }
+
+protected:
+    static LRESULT CALLBACK _mouseProc(int code, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK _mouseLLProc(int code, WPARAM wParam, LPARAM lParam);
+    static void CALLBACK _winEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
+        LONG idObject, LONG idChild, DWORD idEventThread, DWORD dwmsEventTime);
+
+    // Ctrl/Shift+最小化按钮判定（两个钩子共用）；返回要投递请求的顶层窗口
+    static HWND _hitTestMinimizeButton(POINT screenPt);
+
+    HHOOK m_mouseHook;
+    HHOOK m_mouseLLHook;
+    HWINEVENTHOOK m_destroyHook;
+};

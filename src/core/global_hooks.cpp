@@ -1,0 +1,164 @@
+﻿#include "global_hooks.h"
+#include "window_scanner.h"
+#include "managed_windows.h"
+#include "app_config.h"
+#include "log_service.h"
+
+// Windows 头文件里的钩子结构（避免依赖 <windowsx.h>）
+#ifndef HTMINBUTTON
+#define HTMINBUTTON 3
+#endif
+
+GlobalHooks::GlobalHooks()
+    : m_mouseHook(NULL)
+    , m_mouseLLHook(NULL)
+    , m_destroyHook(NULL)
+{
+}
+
+bool GlobalHooks::initialize()
+{
+    // 1) 全局鼠标钩子：优先 WH_MOUSE（EXE 模块 + threadId=0）；
+    //    失败则退到 WH_MOUSE_LL（底层鼠标钩子，无需 DLL，坐标自行命中测试）
+    m_mouseHook = SetWindowsHookExW(WH_MOUSE, _mouseProc, GetModuleHandleW(NULL), 0);
+    if (m_mouseHook)
+    {
+        ZINFO(ZTEXT("global mouse hook installed (WH_MOUSE): ctrl/shift + minimize"));
+    }
+    else
+    {
+        ZWARN(ZTEXT("global mouse hook WH_MOUSE failed: err=%u; falling back to WH_MOUSE_LL"), GetLastError());
+        m_mouseLLHook = SetWindowsHookExW(WH_MOUSE_LL, _mouseLLProc, GetModuleHandleW(NULL), 0);
+        if (m_mouseLLHook)
+            ZINFO(ZTEXT("global mouse hook installed (WH_MOUSE_LL): ctrl/shift + minimize"));
+        else
+            ZWARN(ZTEXT("global mouse hook WH_MOUSE_LL also FAILED: err=%u"), GetLastError());
+    }
+
+    // 2) 窗口销毁事件：托管窗口被销毁时立即清理图标
+    m_destroyHook = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_DESTROY,
+        NULL, _winEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+    if (m_destroyHook)
+        ZINFO(ZTEXT("win event hook installed (EVENT_OBJECT_DESTROY)"));
+    else
+        ZWARN(ZTEXT("win event hook FAILED: err=%u"), GetLastError());
+
+    return m_mouseHook != NULL || m_mouseLLHook != NULL || m_destroyHook != NULL;
+}
+
+void GlobalHooks::shutdown()
+{
+    if (m_mouseHook)
+    {
+        UnhookWindowsHookEx(m_mouseHook);
+        m_mouseHook = NULL;
+        ZINFO(ZTEXT("global mouse hook (WH_MOUSE) removed"));
+    }
+    if (m_mouseLLHook)
+    {
+        UnhookWindowsHookEx(m_mouseLLHook);
+        m_mouseLLHook = NULL;
+        ZINFO(ZTEXT("global mouse hook (WH_MOUSE_LL) removed"));
+    }
+    if (m_destroyHook)
+    {
+        UnhookWinEvent(m_destroyHook);
+        m_destroyHook = NULL;
+        ZINFO(ZTEXT("win event hook removed"));
+    }
+}
+
+HWND GlobalHooks::_hitTestMinimizeButton(POINT screenPt)
+{
+    // 修饰键判定：选项 shiftInsteadOfCtrl 决定用 Shift 还是 Ctrl
+    bool shiftMode = TrayConfig::instance()->options().shiftInsteadOfCtrl;
+    BOOL modifierDown = shiftMode
+        ? (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+        : (GetAsyncKeyState(VK_CONTROL) & 0x8000);
+    if (!modifierDown)
+        return NULL;
+
+    HWND hwnd = WindowFromPoint(screenPt);
+    if (!hwnd || !IsWindow(hwnd))
+        return NULL;
+
+    HWND root = GetAncestor(hwnd, GA_ROOT);
+    if (!root || !IsWindow(root))
+        return NULL;
+
+    // 排除自身窗口
+    DWORD pid = 0;
+    GetWindowThreadProcessId(root, &pid);
+    if (pid == GetCurrentProcessId())
+        return NULL;
+
+    // 命中测试：点是否在最小化按钮上
+    LRESULT hit = SendMessageTimeoutW(root, WM_NCHITTEST, 0,
+        MAKELPARAM(screenPt.x, screenPt.y), SMTO_ABORTIFHUNG, 60, NULL);
+    if (hit == HTMINBUTTON)
+        return root;
+
+    return NULL;
+}
+
+LRESULT CALLBACK GlobalHooks::_mouseProc(int code, WPARAM wParam, LPARAM lParam)
+{
+    if (code >= 0 && (wParam == WM_NCLBUTTONDOWN || wParam == WM_NCLBUTTONDBLCLK))
+    {
+        CWPSTRUCT* cwp = (CWPSTRUCT*)lParam;
+        if (cwp && cwp->hwnd && cwp->wParam == HTMINBUTTON)
+        {
+            // 系统已完成命中测试（wParam==HTMINBUTTON 即最小化按钮），只需查修饰键
+            bool shiftMode = TrayConfig::instance()->options().shiftInsteadOfCtrl;
+            BOOL modifierDown = shiftMode
+                ? (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+                : (GetAsyncKeyState(VK_CONTROL) & 0x8000);
+            if (modifierDown)
+            {
+                HWND target = cwp->hwnd;
+                DWORD pid = 0;
+                GetWindowThreadProcessId(target, &pid);
+                // 仅处理他人进程的顶层窗口
+                if (pid != GetCurrentProcessId() && GetAncestor(target, GA_ROOT) == target)
+                {
+                    ZTRACE(ZTEXT("minimize with modifier: hwnd=0x%p"), target);
+                    TrayWindowScanner::instance()->requestTemporaryTray(target);
+                }
+            }
+        }
+    }
+    return CallNextHookEx(NULL, code, wParam, lParam);
+}
+
+LRESULT CALLBACK GlobalHooks::_mouseLLProc(int code, WPARAM wParam, LPARAM lParam)
+{
+    if (code >= 0 && (wParam == WM_LBUTTONDOWN || wParam == WM_LBUTTONDBLCLK))
+    {
+        MSLLHOOKSTRUCT* ms = (MSLLHOOKSTRUCT*)lParam;
+        if (ms)
+        {
+            HWND target = _hitTestMinimizeButton(ms->pt);
+            if (target)
+            {
+                ZTRACE(ZTEXT("minimize with modifier (LL): hwnd=0x%p"), target);
+                TrayWindowScanner::instance()->requestTemporaryTray(target);
+            }
+        }
+    }
+    return CallNextHookEx(NULL, code, wParam, lParam);
+}
+
+void CALLBACK GlobalHooks::_winEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
+    LONG idObject, LONG idChild, DWORD idEventThread, DWORD dwmsEventTime)
+{
+    UNREFERENCED_PARAMETER(hook);
+    UNREFERENCED_PARAMETER(idObject);
+    UNREFERENCED_PARAMETER(idChild);
+    UNREFERENCED_PARAMETER(idEventThread);
+    UNREFERENCED_PARAMETER(dwmsEventTime);
+
+    if (event == EVENT_OBJECT_DESTROY && hwnd && IsWindow(hwnd))
+    {
+        TrayManagedWindows::instance()->onWindowDestroyed(hwnd);
+    }
+}

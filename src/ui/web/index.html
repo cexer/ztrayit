@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>trayit</title>
+<link rel="stylesheet" href="style.css">
+<script src="native_bridge.js"></script>
+</head>
+<body>
+<header>
+    <span class="brand">trayit <span id="version" class="version"></span></span>
+    <nav>
+        <button class="tab active" data-tab="options" data-i18n="tab.options">选项</button>
+        <button class="tab" data-tab="windows" data-i18n="tab.windows">托管窗口</button>
+        <button class="tab" data-tab="profiles" data-i18n="tab.profiles">Profile</button>
+        <button class="tab" data-tab="logs" data-i18n="tab.logs">日志</button>
+    </nav>
+</header>
+
+<main>
+    <!-- 选项页 -->
+    <section id="page-options" class="page active">
+        <fieldset>
+            <legend data-i18n="lbl.optionsSection">全局选项</legend>
+            <div id="optChecks" class="opt-grid"></div>
+        </fieldset>
+        <fieldset>
+            <legend data-i18n="lbl.runtimeSection">运行时</legend>
+            <div class="form-row">
+                <label data-i18n="lbl.language">界面语言</label>
+                <select id="languageSelect"></select>
+            </div>
+            <div class="form-row">
+                <label data-i18n="lbl.logLevel">日志级别</label>
+                <select id="logLevelSelect"></select>
+            </div>
+            <div class="form-row">
+                <label data-i18n="lbl.scanInterval">扫描间隔（毫秒）</label>
+                <input type="number" id="scanInterval" min="500" max="60000" step="500">
+            </div>
+        </fieldset>
+    </section>
+
+    <!-- 托管窗口页 -->
+    <section id="page-windows" class="page">
+        <div class="toolbar">
+            <button id="btnRefreshWindows" data-i18n="btn.refresh">刷新</button>
+        </div>
+        <div id="winEmpty" class="empty" data-i18n="msg.noWindows">没有托管窗口</div>
+        <table id="winTable" style="display:none">
+            <thead>
+                <tr>
+                    <th data-i18n="col.title">标题</th>
+                    <th data-i18n="col.app">应用</th>
+                    <th data-i18n="col.profile">Profile</th>
+                    <th data-i18n="col.state">状态</th>
+                    <th data-i18n="col.actions">操作</th>
+                </tr>
+            </thead>
+            <tbody id="winRows"></tbody>
+        </table>
+    </section>
+
+    <!-- Profile 页 -->
+    <section id="page-profiles" class="page">
+        <div class="split">
+            <div class="split-left">
+                <div class="toolbar">
+                    <span class="toolbar-label" data-i18n="lbl.profiles">Profile 列表</span>
+                    <button id="btnNewProfile" data-i18n="btn.newProfile">新建</button>
+                </div>
+                <ul id="profileList" class="profile-list"></ul>
+            </div>
+            <div class="split-right">
+                <div id="profileEditor" class="editor hidden">
+                    <div class="form-row">
+                        <label data-i18n="pf.name">名称</label>
+                        <input type="text" id="pfName">
+                    </div>
+                    <div class="form-row">
+                        <label data-i18n="pf.appName">应用名</label>
+                        <input type="text" id="pfAppName" placeholder="NOTEPAD.EXE">
+                    </div>
+                    <div class="form-row">
+                        <label data-i18n="pf.classPattern">类名模式</label>
+                        <input type="text" id="pfClassPattern">
+                    </div>
+                    <div class="form-row">
+                        <label data-i18n="pf.titlePattern">标题模式</label>
+                        <input type="text" id="pfTitlePattern">
+                    </div>
+                    <div class="form-row">
+                        <label data-i18n="pf.iconPath">图标文件路径</label>
+                        <input type="text" id="pfIconPath">
+                    </div>
+                    <div id="pfFlags" class="opt-grid"></div>
+                    <div class="form-row">
+                        <label data-i18n="pf.complexity">复杂度值</label>
+                        <input type="number" id="pfComplexity" min="0" max="999">
+                    </div>
+                    <div class="form-row">
+                        <label data-i18n="pf.transparency">透明度（0-9）</label>
+                        <input type="number" id="pfTransparency" min="0" max="9">
+                    </div>
+                    <div class="form-row">
+                        <label data-i18n="pf.windowCount">托管窗口数</label>
+                        <span id="pfWindowCount">-</span>
+                    </div>
+                    <div class="form-row">
+                        <label data-i18n="pf.createdAt">创建时间</label>
+                        <span id="pfCreatedAt">-</span>
+                    </div>
+                    <div class="toolbar">
+                        <button id="btnSaveProfile" data-i18n="btn.saveProfile">保存</button>
+                        <button id="btnDeleteProfile" data-i18n="btn.deleteProfile">删除</button>
+                    </div>
+                </div>
+                <div id="profileEmpty" class="empty" data-i18n="msg.selectProfile">请选择或新建 Profile</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 日志页 -->
+    <section id="page-logs" class="page">
+        <div class="toolbar">
+            <span class="toolbar-label" data-i18n="logs.recent">最近日志</span>
+            <label class="inline"><input type="checkbox" id="autoRefreshChk"> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
+            <button id="btnRefreshLogs" data-i18n="btn.refresh">刷新</button>
+            <button id="btnOpenLogFolder" data-i18n="btn.openLogFolder">打开日志目录</button>
+        </div>
+        <div id="logMeta" class="log-meta"></div>
+        <pre id="logText" class="log-text"></pre>
+    </section>
+</main>
+
+<footer><span id="status"></span></footer>
+
+<script src="app.js"></script>
+</body>
+</html>

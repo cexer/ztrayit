@@ -99,17 +99,21 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>Disabled</Optimization>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
@@ -119,17 +123,21 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>Disabled</Optimization>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
@@ -139,7 +147,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -150,12 +158,16 @@
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
@@ -165,7 +177,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -176,39 +188,71 @@
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="app\trayit_app.h" />
     <ClInclude Include="base\base_utils.h" />
     <ClInclude Include="base\cJSON.h" />
     <ClInclude Include="base\command_line.h" />
     <ClInclude Include="base\json_utils.h" />
+    <ClInclude Include="base\lang_service.h" />
     <ClInclude Include="base\log_service.h" />
     <ClInclude Include="base\md5.h" />
+    <ClInclude Include="base\single_instance.h" />
     <ClInclude Include="base\win32_utils.h" />
     <ClInclude Include="base\xml_utils.h" />
     <ClInclude Include="base\zinttypes.h" />
+    <ClInclude Include="core\app_config.h" />
+    <ClInclude Include="core\global_hooks.h" />
+    <ClInclude Include="core\managed_windows.h" />
+    <ClInclude Include="core\pattern_match.h" />
+    <ClInclude Include="core\process_info.h" />
+    <ClInclude Include="core\profiles.h" />
+    <ClInclude Include="core\tray_icons.h" />
+    <ClInclude Include="core\window_scanner.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="ui\web_ui.h" />
     <ClInclude Include="ui\web_window.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\3rdparty\pugixml\pugixml.cpp" />
+    <ClCompile Include="app\trayit_app.cpp" />
     <ClCompile Include="base\base_utils.cpp" />
     <ClCompile Include="base\cJSON.c" />
     <ClCompile Include="base\json_utils.cpp" />
+    <ClCompile Include="base\lang_service.cpp" />
     <ClCompile Include="base\log_service.cpp" />
     <ClCompile Include="base\md5.c" />
+    <ClCompile Include="base\single_instance.cpp" />
     <ClCompile Include="base\win32_utils.cpp" />
     <ClCompile Include="base\xml_utils.cpp" />
+    <ClCompile Include="core\app_config.cpp" />
+    <ClCompile Include="core\global_hooks.cpp" />
+    <ClCompile Include="core\managed_windows.cpp" />
+    <ClCompile Include="core\pattern_match.cpp" />
+    <ClCompile Include="core\process_info.cpp" />
+    <ClCompile Include="core\profiles.cpp" />
+    <ClCompile Include="core\tray_icons.cpp" />
+    <ClCompile Include="core\window_scanner.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="ui\web_ui.cpp" />
     <ClCompile Include="ui\web_window.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="resource.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

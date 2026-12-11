@@ -34,6 +34,8 @@ if not exist bin mkdir bin
 xcopy /Y /I /Q "3rdparty\webview2\WebView2Loader64.dll" "bin\" >nul 2>nul
 if not exist bin\web mkdir bin\web
 xcopy /Y /I /Q "src\ui\web\*.*" "bin\web\" >nul 2>nul
+if not exist bin\lang mkdir bin\lang
+xcopy /Y /I /Q "src\lang\*.*" "bin\lang\" >nul 2>nul
 
 echo === build ok (%CFG%) ===
 popd

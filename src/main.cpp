@@ -1,11 +1,114 @@
-﻿// 占位入口：基础层编译打通后替换为完整应用入口
+﻿// trayit 入口：命令行解析 → 配置 → 日志 → 单实例 → 多语言 → Profile → 应用 → 消息循环 → 清理。
+// 注意：工程 EntryPointSymbol=WinMainCRTStartup（UNICODE 下仍调用 WinMain），命令行走 GetCommandLineW。
+
 #include "base_utils.h"
+#include "command_line.h"
+#include "log_service.h"
+#include "lang_service.h"
+#include "single_instance.h"
+#include "app_config.h"
+#include "profiles.h"
+#include "managed_windows.h"
+#include "window_scanner.h"
+#include "tray_icons.h"
+#include "app/trayit_app.h"
+#include "ui/web_ui.h"
+#include "resource.h"
+
+#include <shellapi.h>
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
-    ZUNUSED_PARAMETER(hInstance);
-    ZUNUSED_PARAMETER(hPrevInstance);
-    ZUNUSED_PARAMETER(lpCmdLine);
-    ZUNUSED_PARAMETER(nCmdShow);
+    UNREFERENCED_PARAMETER(hPrevInstance);
+    UNREFERENCED_PARAMETER(lpCmdLine);
+    UNREFERENCED_PARAMETER(nCmdShow);
+
+    ZString exeDir = zbase_utils::currentModuleDirectory();
+
+    // 命令行（宽字符）：--log-level=xxx --console
+    ZCommandLineW cmdLine;
+    {
+        ZString cmdlineW;
+        wchar_t* cmdTail = GetCommandLineW();
+        if (cmdTail)
+        {
+            int argc2 = 0;
+            wchar_t** argv2 = CommandLineToArgvW(cmdTail, &argc2);
+            if (argv2)
+            {
+                for (int i = 1; i < argc2; ++i)
+                {
+                    if (i > 1)
+                        cmdlineW += ZTEXT(" ");
+                    cmdlineW += argv2[i];
+                }
+                LocalFree(argv2);
+            }
+        }
+        cmdLine.parseString(cmdlineW);
+    }
+
+    // 日志服务先行（TrayConfig::load 内部会写日志，必须先有 logger）
+    ZLogService::initializeInstance(zbase_utils::pathAppend(exeDir, ZTEXT("log")),
+        ZTEXT("trayit"), ZTEXT(""));
+    ZLogger* logger = ZLogService::instance();
+    logger->enableConsole(cmdLine.optionSwitch(ZTEXT("console"), false));
+
+    // 配置加载（日志级别可能来自配置文件，加载后再覆盖）
+    TrayConfig* config = TrayConfig::instance();
+    ZString configPath = zbase_utils::pathAppend(exeDir, ZTEXT("trayit.xml"));
+    config->load(configPath);
+
+    ZString logLevel = cmdLine.optionValue(ZTEXT("log-level"));
+    if (logLevel.empty())
+        logLevel = config->logLevel();
+    if (!logLevel.empty())
+        logger->setMinLevelByName(logLevel.c_str());
+
+    ZINFO(ZTEXT("trayit %s starting: config=%s exeDir=%s"),
+        TRAYIT_VERSION_TEXT, configPath.c_str(), exeDir.c_str());
+
+    // 单实例
+    ZSingleInstance singleInstance;
+    if (!singleInstance.tryAcquire(ZTEXT("Local\\TrayItSingleInstance"), ZTEXT("TrayItAppMessageWindow")))
+    {
+        ZINFO(ZTEXT("another instance is running; exiting"));
+        ZLogService::finalizeInstance();
+        return 0;
+    }
+
+    // 多语言（失败不致命：T() 退化为 key 本身）
+    ZString langDir = zbase_utils::pathAppend(exeDir, ZTEXT("lang"));
+    ZString defaultLang = config->language().empty() ? ZTEXT("zh-CN") : config->language();
+    if (!ZLangService::initializeInstance(langDir, defaultLang))
+        ZWARN(ZTEXT("lang service initialization failed; UI will show raw keys"));
+
+    // Profile 库
+    TrayProfileStore::instance()->load(zbase_utils::pathAppend(exeDir, ZTEXT("profiles.xml")));
+
+    // 应用
+    TrayItApp* app = TrayItApp::instance();
+    if (!app->initialize(hInstance))
+    {
+        ZERROR(ZTEXT("app initialization failed"));
+        singleInstance.release();
+        TrayConfig::finalizeInstance();
+        ZLogService::finalizeInstance();
+        return 1;
+    }
+
+    app->run();
+
+    // 清理（顺序：应用 → 核心单例 → 配置 → 语言 → 日志）
+    ZINFO(ZTEXT("trayit message loop exited"));
+    TrayItApp::finalizeInstance();
+    TrayWindowScanner::finalizeInstance();
+    TrayManagedWindows::finalizeInstance();
+    TrayProfileStore::finalizeInstance();
+    TrayConfig::finalizeInstance();
+    ZLangService::finalizeInstance();
+    singleInstance.release();
+    ZLogService::finalizeInstance();
+
     return 0;
 }

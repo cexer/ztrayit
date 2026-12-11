@@ -1,0 +1,245 @@
+﻿#include "app_config.h"
+#include "log_service.h"
+#include "xml_utils.h"
+
+static TrayConfig* s_config = NULL;
+
+TrayConfig* TrayConfig::instance()
+{
+    if (!s_config)
+        s_config = new TrayConfig();
+    return s_config;
+}
+
+void TrayConfig::finalizeInstance()
+{
+    if (s_config)
+    {
+        s_config->saveIfDirty();
+        delete s_config;
+        s_config = NULL;
+    }
+}
+
+TrayConfig::TrayConfig()
+{
+    m_mainWindowX = -1;
+    m_mainWindowY = -1;
+    m_scanIntervalMs = 3000;
+    m_logLevel = ZTEXT("info");
+    m_language = ZTEXT("zh-CN");
+    m_dirty = false;
+    _applyDefaults();
+}
+
+TrayConfig::~TrayConfig()
+{
+}
+
+void TrayConfig::_applyDefaults()
+{
+    m_options = TrayOptions();
+    if (m_language.empty())
+        m_language = ZTEXT("zh-CN");
+}
+
+bool TrayConfig::_readBoolAttr(ZXmlNode node, const ZChar* name, bool defaultValue)
+{
+    if (!node)
+        return defaultValue;
+    ZXmlAttribute attr = node.attribute(name);
+    const ZChar* text = attr.as_string();
+    if (!text || !*text)
+        return defaultValue;
+    ZString value = text;
+    if (value == ZTEXT("1") || value == ZTEXT("true") || value == ZTEXT("yes"))
+        return true;
+    if (value == ZTEXT("0") || value == ZTEXT("false") || value == ZTEXT("no"))
+        return false;
+    ZWARN(ZTEXT("config attr '%s' has invalid bool value '%s', fallback to %d"),
+        name, value.c_str(), defaultValue ? 1 : 0);
+    return defaultValue;
+}
+
+bool TrayConfig::load(const ZString& path)
+{
+    m_configPath = path;
+
+    _applyDefaults();
+    m_language = ZTEXT("zh-CN");
+    m_logLevel = ZTEXT("info");
+    m_mainWindowX = -1;
+    m_mainWindowY = -1;
+    m_scanIntervalMs = 3000;
+
+    if (!zbase_utils::pathExists(path))
+    {
+        ZINFO(ZTEXT("config file '%s' not found, use defaults"), path.c_str());
+        return true;
+    }
+
+    ZXmlDocument doc;
+    pugi::xml_parse_result parseResult = doc.load_file(path.c_str());
+    if (!parseResult)
+    {
+        ZERROR(ZTEXT("config file '%s' parse failed: %s (offset %u)"),
+            path.c_str(), parseResult.description(), parseResult.offset);
+        return false;
+    }
+
+    ZXmlNode root = doc.child(ZTEXT("TrayItConfig"));
+    if (!root)
+    {
+        ZWARN(ZTEXT("config file '%s' has no TrayItConfig root, use defaults"), path.c_str());
+        return true;
+    }
+
+    ZXmlNode optionsNode = root.child(ZTEXT("Options"));
+    m_options.singleClickActivate = _readBoolAttr(optionsNode, ZTEXT("singleClickActivate"), m_options.singleClickActivate);
+    m_options.minimizeWhenForeground = _readBoolAttr(optionsNode, ZTEXT("minimizeWhenForeground"), m_options.minimizeWhenForeground);
+    m_options.showIconOnlyWhenMinimized = _readBoolAttr(optionsNode, ZTEXT("showIconOnlyWhenMinimized"), m_options.showIconOnlyWhenMinimized);
+    m_options.useProfileNameAsTooltip = _readBoolAttr(optionsNode, ZTEXT("useProfileNameAsTooltip"), m_options.useProfileNameAsTooltip);
+    m_options.showWindowHandler = _readBoolAttr(optionsNode, ZTEXT("showWindowHandler"), m_options.showWindowHandler);
+    m_options.shiftInsteadOfCtrl = _readBoolAttr(optionsNode, ZTEXT("shiftInsteadOfCtrl"), m_options.shiftInsteadOfCtrl);
+    m_options.selfTrayIcon = _readBoolAttr(optionsNode, ZTEXT("selfTrayIcon"), m_options.selfTrayIcon);
+    m_options.runAtStartup = _readBoolAttr(optionsNode, ZTEXT("runAtStartup"), m_options.runAtStartup);
+    m_options.groupIcons = _readBoolAttr(optionsNode, ZTEXT("groupIcons"), m_options.groupIcons);
+    m_options.disableQuickMinimize = _readBoolAttr(optionsNode, ZTEXT("disableQuickMinimize"), m_options.disableQuickMinimize);
+    m_options.windowAttributesMenu = _readBoolAttr(optionsNode, ZTEXT("windowAttributesMenu"), m_options.windowAttributesMenu);
+    m_options.statusMonitorFallback = _readBoolAttr(optionsNode, ZTEXT("statusMonitorFallback"), m_options.statusMonitorFallback);
+    m_options.unhookableExtraProcessing = _readBoolAttr(optionsNode, ZTEXT("unhookableExtraProcessing"), m_options.unhookableExtraProcessing);
+
+    ZXmlNode uiNode = root.child(ZTEXT("Ui"));
+    ZXmlAttribute xAttr = uiNode.attribute(ZTEXT("mainWindowX"));
+    ZXmlAttribute yAttr = uiNode.attribute(ZTEXT("mainWindowY"));
+    if (xAttr.as_string() && *xAttr.as_string())
+        m_mainWindowX = xAttr.as_int(m_mainWindowX);
+    if (yAttr.as_string() && *yAttr.as_string())
+        m_mainWindowY = yAttr.as_int(m_mainWindowY);
+
+    ZXmlNode scanNode = root.child(ZTEXT("Scan"));
+    ZXmlAttribute intervalAttr = scanNode.attribute(ZTEXT("intervalMs"));
+    if (intervalAttr.as_string() && *intervalAttr.as_string())
+        m_scanIntervalMs = intervalAttr.as_int(m_scanIntervalMs);
+    if (m_scanIntervalMs < 500)
+        m_scanIntervalMs = 500;
+
+    ZXmlNode generalNode = root.child(ZTEXT("General"));
+    ZXmlAttribute langAttr = generalNode.attribute(ZTEXT("language"));
+    if (langAttr.as_string() && *langAttr.as_string())
+        m_language = langAttr.as_string();
+    ZXmlAttribute logAttr = generalNode.attribute(ZTEXT("logLevel"));
+    if (logAttr.as_string() && *logAttr.as_string())
+        m_logLevel = logAttr.as_string();
+
+    m_dirty = false;
+    ZINFO(ZTEXT("config loaded from '%s': language=%s logLevel=%s scan=%dms groupIcons=%d selfTrayIcon=%d"),
+        path.c_str(), m_language.c_str(), m_logLevel.c_str(), m_scanIntervalMs,
+        m_options.groupIcons ? 1 : 0, m_options.selfTrayIcon ? 1 : 0);
+    return true;
+}
+
+bool TrayConfig::save()
+{
+    if (m_configPath.empty())
+    {
+        ZERROR(ZTEXT("config save skipped: path not set"));
+        return false;
+    }
+
+    // 整树重写：结构简单，避免增量更新带来的节点漂移
+    ZXmlDocument doc;
+    doc.append_child(pugi::node_declaration).append_attribute(ZTEXT("version"))
+        .set_value(ZTEXT("1.0"));
+    ZXmlNode root = doc.append_child(ZTEXT("TrayItConfig"));
+    root.append_attribute(ZTEXT("version")).set_value(ZTEXT("1"));
+
+    ZXmlNode optionsNode = root.append_child(ZTEXT("Options"));
+    const TrayOptions& o = m_options;
+    optionsNode.append_attribute(ZTEXT("singleClickActivate")).set_value(o.singleClickActivate ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("minimizeWhenForeground")).set_value(o.minimizeWhenForeground ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("showIconOnlyWhenMinimized")).set_value(o.showIconOnlyWhenMinimized ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("useProfileNameAsTooltip")).set_value(o.useProfileNameAsTooltip ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("showWindowHandler")).set_value(o.showWindowHandler ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("shiftInsteadOfCtrl")).set_value(o.shiftInsteadOfCtrl ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("selfTrayIcon")).set_value(o.selfTrayIcon ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("runAtStartup")).set_value(o.runAtStartup ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("groupIcons")).set_value(o.groupIcons ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("disableQuickMinimize")).set_value(o.disableQuickMinimize ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("windowAttributesMenu")).set_value(o.windowAttributesMenu ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("statusMonitorFallback")).set_value(o.statusMonitorFallback ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("unhookableExtraProcessing")).set_value(o.unhookableExtraProcessing ? 1 : 0);
+
+    ZXmlNode uiNode = root.append_child(ZTEXT("Ui"));
+    uiNode.append_attribute(ZTEXT("mainWindowX")).set_value(m_mainWindowX);
+    uiNode.append_attribute(ZTEXT("mainWindowY")).set_value(m_mainWindowY);
+
+    ZXmlNode scanNode = root.append_child(ZTEXT("Scan"));
+    scanNode.append_attribute(ZTEXT("intervalMs")).set_value(m_scanIntervalMs);
+
+    ZXmlNode generalNode = root.append_child(ZTEXT("General"));
+    generalNode.append_attribute(ZTEXT("language")).set_value(m_language.c_str());
+    generalNode.append_attribute(ZTEXT("logLevel")).set_value(m_logLevel.c_str());
+
+    // 保证目录存在
+    ZString dir = zbase_utils::pathGetParent(m_configPath);
+    if (!dir.empty() && !zbase_utils::pathExists(dir))
+        zbase_utils::pathCreateDirectoryRecursive(dir);
+
+    bool saved = doc.save_file(m_configPath.c_str(), ZTEXT("  "));
+    if (!saved)
+    {
+        ZERROR(ZTEXT("config save to '%s' failed"), m_configPath.c_str());
+        return false;
+    }
+
+    m_dirty = false;
+    ZDEBUG(ZTEXT("config saved to '%s'"), m_configPath.c_str());
+    return true;
+}
+
+bool TrayConfig::saveIfDirty()
+{
+    if (!m_dirty)
+        return true;
+    return save();
+}
+
+void TrayConfig::setLanguage(const ZString& language)
+{
+    if (m_language != language)
+    {
+        m_language = language;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setLogLevel(const ZString& logLevel)
+{
+    if (m_logLevel != logLevel)
+    {
+        m_logLevel = logLevel;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setMainWindowPosition(int x, int y)
+{
+    if (m_mainWindowX != x || m_mainWindowY != y)
+    {
+        m_mainWindowX = x;
+        m_mainWindowY = y;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setScanIntervalMs(int ms)
+{
+    if (ms < 500)
+        ms = 500;
+    if (m_scanIntervalMs != ms)
+    {
+        m_scanIntervalMs = ms;
+        m_dirty = true;
+    }
+}

@@ -1,0 +1,682 @@
+﻿#include "web_ui.h"
+#include "trayit_app.h"
+#include "profiles.h"
+#include "managed_windows.h"
+#include "window_scanner.h"
+#include "app_config.h"
+#include "lang_service.h"
+#include "log_service.h"
+#include "resource.h"
+
+#include <shellapi.h>
+#include <algorithm>
+
+static const char* kLogLevels[] = { "trace", "debug", "info", "warn", "error", "fatal" };
+static const int kLogLevelCount = 6;
+
+WebUi::WebUi()
+    : m_app(NULL)
+    , m_visible(false)
+    , m_langListenerHandle(0)
+{
+}
+
+bool WebUi::initialize(TrayItApp* app)
+{
+    m_app = app;
+    m_visible = false;
+    m_langListenerHandle = 0;
+
+    if (!ZWebWindow2::initializeEnvironment())
+    {
+        ZERROR(ZTEXT("web ui environment initialization failed"));
+        return false;
+    }
+
+    m_window = ZWebWindow2::createOne(ZTEXT("main"));
+    if (!m_window)
+    {
+        ZERROR(ZTEXT("web window creation failed"));
+        return false;
+    }
+
+    m_window->setMinMaxSize(720, 520, 0, 0);
+
+    ZWebWindow2* rawWindow = m_window.get();
+    m_window->setClosingCallback([this, rawWindow](bool* shouldCancel)
+    {
+        // 点关闭按钮 → 隐藏而不是销毁（托盘常驻语义）
+        *shouldCancel = true;
+        if (m_visible)
+        {
+            RECT bounds = rawWindow->bounds();
+            TrayConfig::instance()->setMainWindowPosition(bounds.left, bounds.top);
+            m_visible = false;
+            rawWindow->show(false);
+        }
+    });
+
+    m_window->setNativeCommandCallback(
+        std::bind(&WebUi::_onNativeCommand, this,
+            std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+
+    ZString indexPath = zbase_utils::currentModuleSubPath(ZTEXT("web\\index.html"));
+    if (!zbase_utils::pathExists(indexPath))
+        ZWARN(ZTEXT("web index not found: %s"), indexPath.c_str());
+    m_window->loadFile(indexPath);
+
+    if (ZLangService::instance())
+    {
+        m_langListenerHandle = ZLangService::instance()->addChangeListener(
+            std::bind(&WebUi::pushStrings, this));
+    }
+
+    ZINFO(ZTEXT("web ui initialized: index=%s"), indexPath.c_str());
+    return true;
+}
+
+void WebUi::shutdown()
+{
+    if (m_langListenerHandle && ZLangService::instance())
+        ZLangService::instance()->removeChangeListener(m_langListenerHandle);
+    m_langListenerHandle = 0;
+
+    if (m_window)
+    {
+        m_window->setClosingCallback(ZWebWindowClosingCallback());
+        m_window->close();
+        m_window.reset();
+    }
+
+    ZWebWindow2::finalzieEnvironment();
+    ZINFO(ZTEXT("web ui shutdown"));
+}
+
+void WebUi::show(bool show)
+{
+    if (!m_window)
+        return;
+
+    if (show)
+    {
+        TrayConfig* config = TrayConfig::instance();
+        int x = config->mainWindowX();
+        int y = config->mainWindowY();
+        if (x != 0 || y != 0)
+            m_window->setBounds(x, y, 960, 680);
+        else
+            m_window->moveToCenter();
+        m_window->show(true);
+        m_visible = true;
+    }
+    else
+    {
+        if (m_visible)
+        {
+            RECT bounds = m_window->bounds();
+            TrayConfig::instance()->setMainWindowPosition(bounds.left, bounds.top);
+        }
+        m_window->show(false);
+        m_visible = false;
+    }
+}
+
+void WebUi::pushStrings()
+{
+    if (!m_window || !m_visible || !ZLangService::instance())
+        return;
+
+    ZJsonOwned payload;
+    payload.createObjectIfNull();
+    payload.setString("language", ZLangService::instance()->currentLanguage());
+
+    ZJsonOwned strings;
+    strings.createObjectIfNull();
+    std::map<ZString, ZString> all;
+    ZLangService::instance()->dumpStrings(&all);
+    for (std::map<ZString, ZString>::const_iterator it = all.begin(); it != all.end(); ++it)
+        strings.setString(it->first.c_str(), it->second);
+    payload.setField("strings", strings.detach());
+
+    m_window->callJs("onLangChanged", payload, NULL);
+}
+
+void WebUi::pushWindowsChanged()
+{
+    if (!m_window || !m_visible)
+        return;
+    m_window->callJs("onWindowsChanged", NULL, NULL);
+}
+
+void WebUi::openProfileEditor(const ZString& profileName)
+{
+    if (!m_window || !m_visible)
+        return;
+    ZJsonOwned payload;
+    payload.createObjectIfNull();
+    payload.setString("name", profileName);
+    m_window->callJs("onOpenProfile", payload, NULL);
+}
+
+// ==================== 命令分发 ====================
+
+bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result)
+{
+    ZTRACE(ZTEXT("web command: %s"), name.c_str());
+
+    if (name == ZTEXT("ping"))
+    {
+        if (result) result->createObjectIfNull().setBool("ok", true);
+        return true;
+    }
+    if (name == ZTEXT("getBootstrap"))       return _cmdGetBootstrap(args, result);
+    if (name == ZTEXT("setOptions"))         return _cmdSetOptions(args, result);
+    if (name == ZTEXT("setLanguage"))        return _cmdSetLanguage(args, result);
+    if (name == ZTEXT("getManagedWindows"))  return _cmdGetManagedWindows(args, result);
+    if (name == ZTEXT("restoreWindow"))      return _cmdRestoreWindow(args, result);
+    if (name == ZTEXT("getProfiles"))        return _cmdGetProfiles(args, result);
+    if (name == ZTEXT("saveProfile"))        return _cmdSaveProfile(args, result);
+    if (name == ZTEXT("deleteProfile"))      return _cmdDeleteProfile(args, result);
+    if (name == ZTEXT("toggleProfile"))      return _cmdToggleProfile(args, result);
+    if (name == ZTEXT("getLogs"))            return _cmdGetLogs(args, result);
+    if (name == ZTEXT("setLogLevel"))        return _cmdSetLogLevel(args, result);
+
+    if (name == ZTEXT("exitApp"))
+    {
+        if (m_app) m_app->exitApp();
+        if (result) result->createObjectIfNull().setBool("ok", true);
+        return true;
+    }
+
+    if (name == ZTEXT("openLogFolder"))
+    {
+        bool ok = false;
+        ZString logPath = ZLOG_PATH;
+        if (!logPath.empty())
+        {
+            ZString dir = zbase_utils::pathGetParent(logPath);
+            if (!dir.empty() && zbase_utils::pathExists(dir))
+            {
+                HINSTANCE shellResult = ShellExecuteW(NULL, ZTEXT("open"), dir.c_str(), NULL, NULL, SW_SHOWNORMAL);
+                ok = (INT_PTR)shellResult > 32;
+            }
+        }
+        if (result)
+        {
+            result->createObjectIfNull();
+            result->setBool("ok", ok);
+        }
+        return ok;
+    }
+
+    ZWARN(ZTEXT("unknown web command: %s"), name.c_str());
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", false);
+        result->setString("error", name);
+    }
+    return false;
+}
+
+void WebUi::_fillOptionsJson(ZJsonOwned* out, const TrayOptions& o)
+{
+    out->setBool("singleClickActivate", o.singleClickActivate);
+    out->setBool("minimizeWhenForeground", o.minimizeWhenForeground);
+    out->setBool("showIconOnlyWhenMinimized", o.showIconOnlyWhenMinimized);
+    out->setBool("useProfileNameAsTooltip", o.useProfileNameAsTooltip);
+    out->setBool("showWindowHandler", o.showWindowHandler);
+    out->setBool("shiftInsteadOfCtrl", o.shiftInsteadOfCtrl);
+    out->setBool("selfTrayIcon", o.selfTrayIcon);
+    out->setBool("runAtStartup", o.runAtStartup);
+    out->setBool("groupIcons", o.groupIcons);
+    out->setBool("disableQuickMinimize", o.disableQuickMinimize);
+    out->setBool("windowAttributesMenu", o.windowAttributesMenu);
+    out->setBool("statusMonitorFallback", o.statusMonitorFallback);
+    out->setBool("unhookableExtraProcessing", o.unhookableExtraProcessing);
+}
+
+bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+    if (!result)
+        return true;
+
+    result->createObjectIfNull();
+    result->setBool("ok", true);
+    result->setString("version", TRAYIT_VERSION_TEXT);
+    ZTRACE(ZTEXT("bootstrap: version ok"));
+
+    ZLangService* lang = ZLangService::instance();
+    TrayConfig* config = TrayConfig::instance();
+
+    result->setString("language", lang ? lang->currentLanguage() : ZString());
+    ZTRACE(ZTEXT("bootstrap: language ok"));
+
+    // 可用语言列表
+    ZJsonOwned languages;
+    languages.createArrayIfNull();
+    ZTRACE(ZTEXT("bootstrap: languages array created"));
+    if (lang)
+    {
+        std::vector<ZString> available;
+        bool listed = lang->listAvailableLanguages(&available);
+        ZTRACE(ZTEXT("bootstrap: listAvailableLanguages listed=%d count=%d"), listed ? 1 : 0, (int)available.size());
+        for (size_t i = 0; i < available.size(); ++i)
+        {
+            ZJsonOwned item;
+            item.createObjectIfNull();
+            item.setString("name", available[i]);
+            ZString displayName = lang->languageDisplayName(available[i]);
+            ZTRACE(ZTEXT("bootstrap: display name resolved: %s"), displayName.c_str());
+            item.setString("displayName", displayName);
+            ZTRACE(ZTEXT("bootstrap: item strings set"));
+            languages.addField(item.detach());
+            ZTRACE(ZTEXT("bootstrap: language item %d ok: %s"), (int)i, available[i].c_str());
+        }
+    }
+    result->setField("languages", languages.detach());
+    ZTRACE(ZTEXT("bootstrap: languages ok"));
+
+    // 全部文案
+    ZJsonOwned strings;
+    strings.createObjectIfNull();
+    if (lang)
+    {
+        std::map<ZString, ZString> all;
+        lang->dumpStrings(&all);
+        for (std::map<ZString, ZString>::const_iterator it = all.begin(); it != all.end(); ++it)
+            strings.setString(it->first.c_str(), it->second);
+    }
+    result->setField("strings", strings.detach());
+    ZTRACE(ZTEXT("bootstrap: strings ok"));
+
+    // 当前选项
+    ZJsonOwned options;
+    options.createObjectIfNull();
+    _fillOptionsJson(&options, config->options());
+    result->setField("options", options.detach());
+    ZTRACE(ZTEXT("bootstrap: options ok"));
+
+    result->setString("logLevel", ZLogService::instance() ? ZLogService::instance()->minLevelName() : ZTEXT("info"));
+    ZJsonOwned levels;
+    levels.createArrayIfNull();
+    for (int i = 0; i < kLogLevelCount; ++i)
+        levels.addStringUtf8(kLogLevels[i]);
+    result->setField("logLevels", levels.detach());
+
+    result->setInt("scanIntervalMs", config->scanIntervalMs());
+    result->setString("logFilePath", ZLOG_PATH);
+    ZTRACE(ZTEXT("bootstrap: done"));
+
+    return true;
+}
+
+bool WebUi::_cmdSetOptions(ZJsonHandle args, ZJsonOwned* result)
+{
+    TrayConfig* config = TrayConfig::instance();
+    TrayOptions& o = config->options();
+
+    ZJsonHandle in = args.objectValue("options");
+    if (in)
+    {
+        o.singleClickActivate       = in.boolValue("singleClickActivate", o.singleClickActivate);
+        o.minimizeWhenForeground    = in.boolValue("minimizeWhenForeground", o.minimizeWhenForeground);
+        o.showIconOnlyWhenMinimized = in.boolValue("showIconOnlyWhenMinimized", o.showIconOnlyWhenMinimized);
+        o.useProfileNameAsTooltip   = in.boolValue("useProfileNameAsTooltip", o.useProfileNameAsTooltip);
+        o.showWindowHandler         = in.boolValue("showWindowHandler", o.showWindowHandler);
+        o.shiftInsteadOfCtrl        = in.boolValue("shiftInsteadOfCtrl", o.shiftInsteadOfCtrl);
+        o.selfTrayIcon              = in.boolValue("selfTrayIcon", o.selfTrayIcon);
+        o.runAtStartup              = in.boolValue("runAtStartup", o.runAtStartup);
+        o.groupIcons                = in.boolValue("groupIcons", o.groupIcons);
+        o.disableQuickMinimize      = in.boolValue("disableQuickMinimize", o.disableQuickMinimize);
+        o.windowAttributesMenu      = in.boolValue("windowAttributesMenu", o.windowAttributesMenu);
+        o.statusMonitorFallback     = in.boolValue("statusMonitorFallback", o.statusMonitorFallback);
+        o.unhookableExtraProcessing = in.boolValue("unhookableExtraProcessing", o.unhookableExtraProcessing);
+    }
+
+    int scanInterval = args.intValue("scanIntervalMs", config->scanIntervalMs());
+    if (scanInterval > 0)
+        config->setScanIntervalMs(scanInterval);
+
+    config->save();
+    if (m_app)
+        m_app->applyOptionsChanged();
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", true);
+    }
+    return true;
+}
+
+bool WebUi::_cmdSetLanguage(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString language = args.stringValue("language");
+    bool ok = false;
+    if (!language.empty() && ZLangService::instance())
+        ok = ZLangService::instance()->setLanguage(language);
+
+    if (ok)
+    {
+        TrayConfig::instance()->setLanguage(language);
+        TrayConfig::instance()->save();
+        pushStrings();
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdGetManagedWindows(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+    if (!result)
+        return true;
+
+    result->createObjectIfNull();
+    result->setBool("ok", true);
+
+    ZJsonOwned windows;
+    windows.createArrayIfNull();
+
+    std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->allEntries();
+    for (size_t i = 0; i < entries.size(); ++i)
+    {
+        ManagedWindowEntry* entry = entries[i];
+        ZJsonOwned item;
+        item.createObjectIfNull();
+        item.setDouble("hwnd", (double)(INT_PTR)entry->hwnd);
+        item.setString("title", entry->title);
+        item.setString("appName", entry->appName);
+        item.setString("profileName", entry->profileName);
+        item.setString("iconGuid", entry->iconGuid);
+        item.setBool("hidden", entry->hidden);
+        item.setBool("temporary", entry->temporary);
+        item.setBool("iconPending", entry->iconPending);
+        windows.addField(item.detach());
+    }
+
+    result->setField("windows", windows.detach());
+    result->setInt("total", (int)entries.size());
+    return true;
+}
+
+bool WebUi::_cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result)
+{
+    double hwndValue = args.floatValue("hwnd", 0);
+    HWND hwnd = (HWND)(INT_PTR)hwndValue;
+
+    bool ok = false;
+    if (hwnd && m_app)
+    {
+        m_app->restoreManagedWindow(hwnd);
+        ok = true;
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
+}
+
+static void _fillProfileJson(ZJsonOwned* item, const TrayProfile& p, int windowCount)
+{
+    item->setString("name", p.name);
+    item->setString("appName", p.appName);
+    item->setString("classPattern", p.classPattern);
+    item->setString("titlePattern", p.titlePattern);
+    item->setString("iconPath", p.iconPath);
+    item->setString("iconGuid", p.iconGuid);
+    item->setString("createdAt", p.createdAt);
+    item->setBool("enabled", p.enabled);
+    item->setBool("showInTray", p.showInTray);
+    item->setBool("startMinimized", p.startMinimized);
+    item->setBool("setAttrsOnStart", p.setAttrsOnStart);
+    item->setBool("handleSdi", p.handleSdi);
+    item->setBool("safeMode", p.safeMode);
+    item->setBool("unhookableExtra", p.unhookableExtra);
+    item->setBool("compat64Bit", p.compat64Bit);
+    item->setBool("statusMonitorFallback", p.statusMonitorFallback);
+    item->setBool("layered", p.layered);
+    item->setBool("topmost", p.topmost);
+    item->setBool("onlyWindowsWithChildren", p.onlyWindowsWithChildren);
+    item->setBool("lockSettings", p.lockSettings);
+    item->setBool("useProfileNameAsTooltip", p.useProfileNameAsTooltip);
+    item->setBool("complexityEnabled", p.complexityEnabled);
+    item->setInt("complexity", p.complexity);
+    item->setInt("transparency", p.transparency);
+    item->setInt("windowCount", windowCount);
+}
+
+bool WebUi::_cmdGetProfiles(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+    if (!result)
+        return true;
+
+    result->createObjectIfNull();
+    result->setBool("ok", true);
+
+    TrayProfileStore* store = TrayProfileStore::instance();
+    TrayManagedWindows* managed = TrayManagedWindows::instance();
+
+    ZJsonOwned profiles;
+    profiles.createArrayIfNull();
+    const std::vector<TrayProfile>& all = store->profiles();
+    for (size_t i = 0; i < all.size(); ++i)
+    {
+        ZJsonOwned item;
+        item.createObjectIfNull();
+        _fillProfileJson(&item, all[i], (int)managed->findByProfile(all[i].name).size());
+        profiles.addField(item.detach());
+    }
+
+    result->setField("profiles", profiles.detach());
+    result->setInt("total", (int)all.size());
+    return true;
+}
+
+static void _applyProfileFieldsFromJson(TrayProfile* p, ZJsonHandle json)
+{
+    ZString appName = json.stringValue("appName");
+    if (!appName.empty())
+        p->appName = appName;
+    p->classPattern = json.stringValue("classPattern");
+    p->titlePattern = json.stringValue("titlePattern");
+    p->iconPath = json.stringValue("iconPath");
+
+    p->startMinimized = json.boolValue("startMinimized", p->startMinimized);
+    p->setAttrsOnStart = json.boolValue("setAttrsOnStart", p->setAttrsOnStart);
+    p->handleSdi = json.boolValue("handleSdi", p->handleSdi);
+    p->safeMode = json.boolValue("safeMode", p->safeMode);
+    p->unhookableExtra = json.boolValue("unhookableExtra", p->unhookableExtra);
+    p->compat64Bit = json.boolValue("compat64Bit", p->compat64Bit);
+    p->statusMonitorFallback = json.boolValue("statusMonitorFallback", p->statusMonitorFallback);
+    p->layered = json.boolValue("layered", p->layered);
+    p->topmost = json.boolValue("topmost", p->topmost);
+    p->onlyWindowsWithChildren = json.boolValue("onlyWindowsWithChildren", p->onlyWindowsWithChildren);
+    p->lockSettings = json.boolValue("lockSettings", p->lockSettings);
+    p->useProfileNameAsTooltip = json.boolValue("useProfileNameAsTooltip", p->useProfileNameAsTooltip);
+    p->complexityEnabled = json.boolValue("complexityEnabled", p->complexityEnabled);
+    p->complexity = json.intValue("complexity", p->complexity);
+    p->transparency = json.intValue("transparency", p->transparency);
+    if (p->transparency < 0) p->transparency = 0;
+    if (p->transparency > 9) p->transparency = 9;
+}
+
+bool WebUi::_cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result)
+{
+    TrayProfileStore* store = TrayProfileStore::instance();
+    ZJsonHandle profileJson = args.objectValue("profile");
+
+    bool ok = false;
+    ZString error;
+
+    if (profileJson)
+    {
+        ZString name = profileJson.stringValue("name");
+        TrayProfile* existing = name.empty() ? NULL : store->findByName(name);
+
+        if (existing)
+        {
+            _applyProfileFieldsFromJson(existing, profileJson);
+            store->markDirty();
+            ok = store->save();
+        }
+        else if (!name.empty())
+        {
+            TrayProfile profile;
+            profile.name = name;
+            _applyProfileFieldsFromJson(&profile, profileJson);
+            if (profile.appName.empty())
+            {
+                // 新建必填应用名
+                error = ZTEXT("appName required");
+            }
+            else
+            {
+                ok = store->addProfile(profile);
+                if (ok)
+                    ok = store->save();
+            }
+        }
+        else
+        {
+            error = ZTEXT("name required");
+        }
+    }
+    else
+    {
+        error = ZTEXT("profile object required");
+    }
+
+    if (ok && m_app)
+        m_app->applyOptionsChanged();
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+        if (!error.empty())
+            result->setString("error", error);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdDeleteProfile(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString name = args.stringValue("name");
+    bool ok = !name.empty() && TrayProfileStore::instance()->deleteProfile(name);
+    if (ok)
+    {
+        TrayProfileStore::instance()->save();
+        if (m_app)
+            m_app->applyOptionsChanged();
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdToggleProfile(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString name = args.stringValue("name");
+    ZString field = args.stringValue("field");
+    bool value = args.boolValue("value", false);
+
+    TrayProfile* profile = name.empty() ? NULL : TrayProfileStore::instance()->findByName(name);
+    bool ok = false;
+
+    if (profile)
+    {
+        if (field == ZTEXT("enabled"))
+            profile->enabled = value;
+        else if (field == ZTEXT("showInTray"))
+            profile->showInTray = value;
+        else
+            ok = false;
+
+        if (!ok)
+        {
+            TrayProfileStore::instance()->markDirty();
+            ok = TrayProfileStore::instance()->save();
+            if (ok && m_app)
+                m_app->applyOptionsChanged();
+        }
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdGetLogs(ZJsonHandle args, ZJsonOwned* result)
+{
+    if (!result)
+        return true;
+
+    int count = args.intValue("count", 200);
+    if (count < 1) count = 1;
+    if (count > 2000) count = 2000;
+
+    ZLogger* logger = ZLogService::instance();
+
+    result->createObjectIfNull();
+    result->setBool("ok", logger != NULL);
+
+    ZJsonOwned lines;
+    lines.createArrayIfNull();
+    long total = 0;
+    if (logger)
+    {
+        std::vector<ZString> recent;
+        logger->getRecentLogs(count, &recent);
+        for (size_t i = 0; i < recent.size(); ++i)
+            lines.addString(recent[i]);
+        total = logger->logTotalCount();
+    }
+
+    result->setField("lines", lines.detach());
+    result->setInt("total", (int)total);
+    result->setString("logFilePath", logger ? logger->filePath() : ZString());
+    result->setString("minLevel", logger ? logger->minLevelName() : ZString());
+    return true;
+}
+
+bool WebUi::_cmdSetLogLevel(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString level = args.stringValue("level");
+    bool ok = false;
+
+    ZLogger* logger = ZLogService::instance();
+    if (logger && !level.empty() && logger->setMinLevelByName(level.c_str()))
+    {
+        TrayConfig::instance()->setLogLevel(logger->minLevelName());
+        TrayConfig::instance()->save();
+        ok = true;
+        ZINFO(ZTEXT("log level changed to %s"), logger->minLevelName().c_str());
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+        result->setString("minLevel", logger ? logger->minLevelName() : ZString());
+    }
+    return ok;
+}

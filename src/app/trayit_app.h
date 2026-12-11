@@ -1,0 +1,95 @@
+﻿#pragma once
+
+// trayit 应用层：消息窗口 + 托盘图标编排 + 右键菜单 + 窗口恢复 + WebUI 桥接。
+// 职责边界：本类不直接读写配置字段含义（TrayConfig/TrayProfileStore 提供数据），
+// 只负责把核心层事件（注册/移除/变化/托盘点击）翻译成 UI 副作用。
+
+#include "base_utils.h"
+#include "managed_windows.h"
+#include "tray_icons.h"
+#include "global_hooks.h"
+
+class WebUi;
+
+class TrayItApp : public IManagedWindowsSink
+{
+public:
+    static TrayItApp* instance();
+    static void finalizeInstance();
+
+    bool initialize(HINSTANCE hInstance);
+    void run();               // 消息循环（阻塞）
+    void exitApp();           // 清理 + PostQuitMessage
+    bool exiting() const { return m_exiting; }
+
+    HINSTANCE hInstance() const { return m_hInstance; }
+    HWND messageWindow() const { return m_hwndMessage; }
+    TrayIconManager* trayIcons() { return &m_trayIcons; }
+    WebUi* webUi() const { return m_webUi; }
+
+    // ---- IManagedWindowsSink ----
+    virtual void onManagedWindowAdded(ManagedWindowEntry* entry);
+    virtual void onManagedWindowRemoving(ManagedWindowEntry* entry, bool byUser);
+    virtual void onManagedWindowsChanged();
+
+    // ---- 主窗口 ----
+    void showMainWindow(bool show);
+    void toggleMainWindow();
+    bool mainWindowVisible() const;
+
+    // ---- 托管窗口操作 ----
+    void restoreManagedWindow(HWND hwnd);
+    void minimizeManagedWindow(HWND hwnd);
+
+    // ---- 选项变更落地（自身图标/自启/扫描间隔/全部托管图标重建）----
+    void applyOptionsChanged();
+    void updateSelfTrayIcon();
+
+    // 开机自启：HKCU Run 键
+    static void applyRunAtStartup(bool enable);
+
+protected:
+    TrayItApp();
+    ~TrayItApp();
+
+    enum AppMenuIds
+    {
+        IDM_WIN_BASE = 100,       // +i：还原第 i 个托管窗口
+        IDM_OPTIONS = 200,
+        IDM_EXIT = 201,
+        IDM_WINDOW_ATTRIBUTES = 202
+    };
+
+    static LRESULT CALLBACK _messageWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+    LRESULT _onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+    void _createMessageWindow();
+    void _startScanTimer();
+    void _stopScanTimer();
+
+    // 托盘事件路由（TrayIconManager sink）
+    void _onTrayEvent(const ZString& iconKey, TrayIconManager::TrayEvent event);
+    void _showTrayMenu(const ZString& iconKey);
+    void _onTrayMenuCommand(int commandId);
+
+    // iconKey 解析
+    ZString _iconKeyForEntry(const ManagedWindowEntry* entry) const;
+    std::vector<HWND> _hwndsOfIconKey(const ZString& iconKey) const;
+
+    // 图标/tooltip 策略
+    ZString _buildTooltip(const ManagedWindowEntry* entry) const;
+    void _syncEntryIcon(ManagedWindowEntry* entry);
+    void _updateAllTooltips();
+
+    HINSTANCE m_hInstance;
+    HWND m_hwndMessage;
+    UINT m_trayCallbackMessage;
+    UINT m_taskbarCreatedMessage;
+    TrayIconManager m_trayIcons;
+    GlobalHooks m_hooks;
+    WebUi* m_webUi;
+    bool m_mainWindowVisible;
+    bool m_exiting;
+    UINT_PTR m_scanTimerId;
+    std::vector<HWND> m_menuWindowHwnds;
+};

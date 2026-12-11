@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Lang name="zh-CN" displayName="简体中文">
+  <Strings>
+    <S key="tooltip.self">trayit</S>
+    <S key="menu.options">选项(O)...</S>
+    <S key="menu.exit">退出(X)</S>
+    <S key="menu.restore">还原窗口</S>
+    <S key="menu.windowAttributes">窗口属性(W)...</S>
+
+    <S key="tab.options">选项</S>
+    <S key="tab.windows">托管窗口</S>
+    <S key="tab.profiles">Profile</S>
+    <S key="tab.logs">日志</S>
+
+    <S key="opt.singleClickActivate">托盘图标单击激活</S>
+    <S key="opt.minimizeWhenForeground">前台时点击图标最小化窗口</S>
+    <S key="opt.showIconOnlyWhenMinimized">仅最小化时显示托盘图标</S>
+    <S key="opt.useProfileNameAsTooltip">用 Profile 名作提示文字</S>
+    <S key="opt.showWindowHandler">显示窗口句柄</S>
+    <S key="opt.shiftInsteadOfCtrl">用 Shift 代替 Ctrl 触发临时进托盘</S>
+    <S key="opt.selfTrayIcon">显示 trayit 自身托盘图标</S>
+    <S key="opt.runAtStartup">开机自启</S>
+    <S key="opt.groupIcons">同应用图标合并</S>
+    <S key="opt.disableQuickMinimize">禁用快速最小化</S>
+    <S key="opt.windowAttributesMenu">菜单显示窗口属性</S>
+    <S key="opt.statusMonitorFallback">状态监控兜底</S>
+    <S key="opt.unhookableExtraProcessing">不可挂钩窗口额外处理</S>
+
+    <S key="lbl.optionsSection">全局选项</S>
+    <S key="lbl.language">界面语言</S>
+    <S key="lbl.logLevel">日志级别</S>
+    <S key="lbl.scanInterval">扫描间隔（毫秒）</S>
+    <S key="lbl.runtimeSection">运行时</S>
+
+    <S key="col.title">标题</S>
+    <S key="col.app">应用</S>
+    <S key="col.profile">Profile</S>
+    <S key="col.state">状态</S>
+    <S key="col.actions">操作</S>
+    <S key="st.hidden">已隐藏</S>
+    <S key="st.visible">可见</S>
+    <S key="st.temporary">临时</S>
+    <S key="btn.restore">还原</S>
+    <S key="btn.refresh">刷新</S>
+    <S key="msg.noWindows">没有托管窗口</S>
+
+    <S key="lbl.profiles">Profile 列表</S>
+    <S key="btn.newProfile">新建</S>
+    <S key="btn.saveProfile">保存</S>
+    <S key="btn.deleteProfile">删除</S>
+    <S key="btn.enabled">启用</S>
+    <S key="btn.showInTray">放入托盘</S>
+    <S key="btn.openLogFolder">打开日志目录</S>
+
+    <S key="pf.name">名称</S>
+    <S key="pf.appName">应用名（大写，如 NOTEPAD.EXE）</S>
+    <S key="pf.classPattern">类名模式</S>
+    <S key="pf.titlePattern">标题模式</S>
+    <S key="pf.iconPath">图标文件路径</S>
+    <S key="pf.createdAt">创建时间</S>
+    <S key="pf.windowCount">托管窗口数</S>
+    <S key="pf.startMinimized">启动时最小化</S>
+    <S key="pf.setAttrsOnStart">启动时应用窗口属性</S>
+    <S key="pf.topmost">永远置顶</S>
+    <S key="pf.layered">分层窗口</S>
+    <S key="pf.transparency">透明度（0-9）</S>
+    <S key="pf.handleSdi">处理 SDI 应用</S>
+    <S key="pf.safeMode">安全模式</S>
+    <S key="pf.unhookableExtra">不可挂钩额外处理</S>
+    <S key="pf.compat64Bit">64 位兼容</S>
+    <S key="pf.statusMonitorFallback">状态监控兜底</S>
+    <S key="pf.onlyWindowsWithChildren">仅有子窗口的窗口</S>
+    <S key="pf.lockSettings">锁定设置</S>
+    <S key="pf.useProfileNameAsTooltip">用名称作提示文字</S>
+    <S key="pf.complexityEnabled">复杂度过滤</S>
+    <S key="pf.complexity">复杂度值</S>
+
+    <S key="logs.recent">最近日志</S>
+    <S key="logs.autoRefresh">自动刷新</S>
+    <S key="lbl.minLevel">当前级别</S>
+    <S key="lbl.logFile">日志文件</S>
+
+    <S key="msg.saved">已保存</S>
+    <S key="msg.confirmDelete">确定删除该 Profile？</S>
+    <S key="msg.selectProfile">请选择或新建 Profile</S>
+    <S key="msg.appNameRequired">应用名不能为空</S>
+    <S key="msg.nameRequired">名称不能为空</S>
+    <S key="msg.loadFailed">加载失败</S>
+  </Strings>
+</Lang>

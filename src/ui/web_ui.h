@@ -1,0 +1,52 @@
+﻿#pragma once
+
+// WebUI：WebView2 主窗口（选项/托管窗口/Profile 编辑器/日志）+ JS 桥接命令分发。
+// 页面协议（沿用 ztkhack）：
+//   页面 → 原生：window.native.callNative(JSON.stringify({name, args})) 同步返回 JSON 字符串
+//   原生 → 页面：callJs("onXxx", jsonPayload, NULL)，页面函数收到 JSON 字符串需自行 parse
+//   就绪握手：页面 window.onNativeReady / window.onAllReady
+
+#include "base_utils.h"
+#include "json_utils.h"
+#include "web_window.h"
+#include "app_config.h"
+
+class TrayItApp;
+
+class WebUi
+{
+public:
+    WebUi();
+
+    bool initialize(TrayItApp* app);
+    void shutdown();
+
+    void show(bool show);
+    bool isVisible() const { return m_visible; }
+
+    void pushStrings();                        // 语言切换 → 页面刷新文案
+    void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）
+    void openProfileEditor(const ZString& profileName);
+
+protected:
+    bool _onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result);
+
+    bool _cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdSetOptions(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdSetLanguage(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdGetManagedWindows(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdGetProfiles(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdDeleteProfile(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdToggleProfile(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdGetLogs(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdSetLogLevel(ZJsonHandle args, ZJsonOwned* result);
+
+    void _fillOptionsJson(ZJsonOwned* out, const TrayOptions& options);
+
+    ZWebWindow2Ptr m_window;
+    TrayItApp* m_app;
+    bool m_visible;
+    long m_langListenerHandle;
+};
