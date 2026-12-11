@@ -2,10 +2,10 @@
 
 #include "base_utils.h"
 #include "json_utils.h"
-#include "boost/function.hpp"
-#include "boost/shared_ptr.hpp"
-#include "boost/enable_shared_from_this.hpp"
-#include "boost/weak_ptr.hpp"
+#include <functional>
+#include <memory>
+#include <memory>
+#include <memory>
 #include <vector>
 
 #ifndef DEFINE_ENUM_FLAG_OPERATORS
@@ -21,22 +21,24 @@ inline ENUMTYPE& operator ^=(ENUMTYPE& a, ENUMTYPE b) { a = a ^ b; return a; } \
 }
 #endif
 
+// WebView2.h 依赖 basetyps.h 的 interface 宏，WIN32_LEAN_AND_MEAN 下需显式引入 COM 基础头
+#include <unknwn.h>
 #include "WebView2.h"
 
 #include <map>
 
-typedef boost::function<void()> ZWebWindowClosedCallback;
-typedef boost::function<void(bool* shouldCancel)> ZWebWindowClosingCallback;
-typedef boost::function<void (ZJsonHandle argument, ZJsonOwned* result)> ZWebFunctionCallback;
-typedef boost::function<void (const ZString& name, ZJsonHandle args, ZJsonOwned* result)> ZWebCallNativeCallback;
+typedef std::function<void()> ZWebWindowClosedCallback;
+typedef std::function<void(bool* shouldCancel)> ZWebWindowClosingCallback;
+typedef std::function<void (ZJsonHandle argument, ZJsonOwned* result)> ZWebFunctionCallback;
+typedef std::function<void (const ZString& name, ZJsonHandle args, ZJsonOwned* result)> ZWebCallNativeCallback;
 
 class ZWebWindow2;
-typedef boost::shared_ptr<ZWebWindow2> ZWebWindow2Ptr;
-typedef boost::weak_ptr<ZWebWindow2> ZWebWindow2WeakPtr;
+typedef std::shared_ptr<ZWebWindow2> ZWebWindow2Ptr;
+typedef std::weak_ptr<ZWebWindow2> ZWebWindow2WeakPtr;
 
 class ZWebWindow2
     : public ZNoncopyable
-    , public boost::enable_shared_from_this<ZWebWindow2>
+    , public std::enable_shared_from_this<ZWebWindow2>
 {
 public:
     static bool initializeEnvironment();
@@ -171,12 +173,12 @@ protected:
 };
 
 class ZWebWindowCrossThread2;
-typedef boost::shared_ptr<ZWebWindowCrossThread2> ZWebWindowCrossThread2Ptr;
-typedef boost::weak_ptr<ZWebWindowCrossThread2> ZWebWindowCrossThread2WeakPtr;
+typedef std::shared_ptr<ZWebWindowCrossThread2> ZWebWindowCrossThread2Ptr;
+typedef std::weak_ptr<ZWebWindowCrossThread2> ZWebWindowCrossThread2WeakPtr;
 
 class ZWebWindowCrossThread2
     : public ZNoncopyable
-    , public boost::enable_shared_from_this<ZWebWindowCrossThread2>
+    , public std::enable_shared_from_this<ZWebWindowCrossThread2>
 {
 public:
     static bool initializeEnvironment(HWND uiThreadMessageWindow);

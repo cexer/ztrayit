@@ -1096,7 +1096,7 @@ namespace pugi
 
 		impl::compact_pointer<xml_attribute_struct, 11, 0> first_attribute;
 		std::vector<xml_node>* child_index;
-		boost::shared_ptr<xml_node>* tracked;
+		std::shared_ptr<xml_node>* tracked;
 	};
 }
 #else
@@ -1139,7 +1139,7 @@ namespace pugi
 
 		xml_attribute_struct* first_attribute;
 		std::vector<xml_node>* child_index;
-		boost::shared_ptr<xml_node>* tracked;
+		std::shared_ptr<xml_node>* tracked;
 	};
 }
 #endif
@@ -5449,10 +5449,10 @@ namespace pugi
 		return _root->child_index->size();
 	}
 
-	PUGI__FN boost::shared_ptr<xml_node> xml_node::tracked_handle() const
+	PUGI__FN std::shared_ptr<xml_node> xml_node::tracked_handle() const
 	{
-		if (!_root) return boost::shared_ptr<xml_node>();
-		if (!_root->tracked) _root->tracked = new boost::shared_ptr<xml_node>(new xml_node(*this));
+		if (!_root) return std::shared_ptr<xml_node>();
+		if (!_root->tracked) _root->tracked = new std::shared_ptr<xml_node>(new xml_node(*this));
 		return *_root->tracked;
 	}
 

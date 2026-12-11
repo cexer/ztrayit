@@ -6,6 +6,7 @@ solution("trayit", function()
 		category("WindowedApp")
 		directory("src")
 		sourcedirs({ "src" })
+		files { "3rdparty/pugixml/pugixml.cpp" }
 
 		includedirs {
 			"src",

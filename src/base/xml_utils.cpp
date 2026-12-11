@@ -1,4 +1,4 @@
-#include "xml_utils.h"
+﻿#include "xml_utils.h"
 
 ZXmlNode zxml_utils::getOrCreateNode(ZXmlNode* parent, const ZChar* name)
 {

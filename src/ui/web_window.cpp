@@ -1,13 +1,16 @@
-﻿#include "web_window2.h"
-#include "game_common.h"
+﻿#include "web_window.h"
+
 
 #include "log_service.h"
-#include "boost/bind.hpp"
-#include "boost/function.hpp"
+#include <functional>
+#include <functional>
 
 #include <set>
 
-typedef boost::function<void ()> ZVoidFunction;
+// std::bind 占位符（原 ztkhack 依赖 boost/bind 提供全局 _1/_2/_3，这里显式引入）
+using namespace std::placeholders;
+
+typedef std::function<void ()> ZVoidFunction;
 
 
 typedef HRESULT (STDAPICALLTYPE* PfnCreateCoreWebView2EnvironmentWithOptions)(
@@ -1105,7 +1108,8 @@ bool ZWebWindow2::initializeEnvironment()
         return false;
     }
 
-    ZString userDataFolder = gameGetWebCoreDataDirectory();
+    // trayit: WebView2 用户数据目录放在 exe 同目录（绿色软件风格）
+    ZString userDataFolder = zbase_utils::currentModuleSubPath(ZTEXT("webview2-data"));
     CreateDirectoryW(userDataFolder.c_str(), NULL);
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 userDataFolder=%s"), userDataFolder.c_str());
 
@@ -1271,7 +1275,7 @@ ZWebWindow2::ZWebWindow2(const ZString& name)
     m_maxTrackSize.cx = 0;
     m_maxTrackSize.cy = 0;
 
-    setJsFunctionCallback("callNative", boost::bind(&ZWebWindow2::_jsCallNativeCallback, this, _1, _2));
+    setJsFunctionCallback("callNative", std::bind(&ZWebWindow2::_jsCallNativeCallback, this, _1, _2));
 }
 
 ZWebWindow2::~ZWebWindow2()
@@ -2371,7 +2375,7 @@ bool ZWebWindowCrossThread2::ensureEnvironmentInitialized(HWND uiThreadMessageWi
 void ZWebWindowCrossThread2::finalzieEnvironment()
 {
     if (s_webThreadMessageWindow2)
-        _postAsyncTaskToWebThread2(boost::bind(&DestroyWindow, s_webThreadMessageWindow2));
+        _postAsyncTaskToWebThread2(std::bind(&DestroyWindow, s_webThreadMessageWindow2));
 }
 
 ZWebWindowCrossThread2Ptr ZWebWindowCrossThread2::createOne(const ZString& name)
@@ -2383,7 +2387,7 @@ void ZWebWindowCrossThread2::setBounds(int x, int y, int w, int h)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setBounds, this, x, y, w, h));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::setBounds, this, x, y, w, h));
         return;
     }
 
@@ -2404,7 +2408,7 @@ void ZWebWindowCrossThread2::moveToCenter()
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::moveToCenter, this));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::moveToCenter, this));
         return;
     }
 
@@ -2416,7 +2420,7 @@ void ZWebWindowCrossThread2::show(bool b)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::show, this, b));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::show, this, b));
         return;
     }
 
@@ -2428,7 +2432,7 @@ void ZWebWindowCrossThread2::loadUrl(const ZString& url)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::loadUrl, this, url));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::loadUrl, this, url));
         return;
     }
 
@@ -2440,7 +2444,7 @@ void ZWebWindowCrossThread2::loadFile(const ZString& path)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::loadFile, this, path));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::loadFile, this, path));
         return;
     }
 
@@ -2452,7 +2456,7 @@ void ZWebWindowCrossThread2::close()
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::close, this));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::close, this));
         return;
     }
 
@@ -2464,7 +2468,7 @@ void ZWebWindowCrossThread2::beginManualMove()
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::beginManualMove, this));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::beginManualMove, this));
         return;
     }
 
@@ -2476,7 +2480,7 @@ void ZWebWindowCrossThread2::beginManualResize(int hitTest)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::beginManualResize, this, hitTest));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::beginManualResize, this, hitTest));
         return;
     }
 
@@ -2488,7 +2492,7 @@ void ZWebWindowCrossThread2::setMinMaxSize(int minWidth, int minHeight, int maxW
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setMinMaxSize, this, minWidth, minHeight, maxWidth, maxHeight));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::setMinMaxSize, this, minWidth, minHeight, maxWidth, maxHeight));
         return;
     }
 
@@ -2513,31 +2517,31 @@ static void _closedCallbackDispatch2(const ZWebWindowClosedCallback& callback)
 
 static void _closingCallbackDispatch2(const ZWebWindowClosingCallback& callback, bool* shouldCancel)
 {
-    _runSyncTaskInUiThread2(boost::bind(callback, shouldCancel));
+    _runSyncTaskInUiThread2(std::bind(callback, shouldCancel));
 }
 
 static void _jsFunctionCallback2(const ZWebFunctionCallback& callback, ZJsonHandle argument, ZJsonOwned* result)
 {
-    _runSyncTaskInUiThread2(boost::bind(callback, argument, result));
+    _runSyncTaskInUiThread2(std::bind(callback, argument, result));
 }
 
 static void _nativeCommandCallback2(const ZWebCallNativeCallback& callback, const ZString& name, ZJsonHandle args, ZJsonOwned* result)
 {
-    _runSyncTaskInUiThread2(boost::bind(callback, name, args, result));
+    _runSyncTaskInUiThread2(std::bind(callback, name, args, result));
 }
 
 void ZWebWindowCrossThread2::setClosedCallback(const ZWebWindowClosedCallback& callback)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setClosedCallback, this, callback));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::setClosedCallback, this, callback));
         return;
     }
 
     if (m_webWindow)
     {
         ZWebWindowClosedCallback callbackDispatch = m_callbackDispatchToUiThread
-            ? boost::bind(&_closedCallbackDispatch2, callback)
+            ? std::bind(&_closedCallbackDispatch2, callback)
             : callback;
         m_webWindow->setClosedCallback(callbackDispatch);
     }
@@ -2547,14 +2551,14 @@ void ZWebWindowCrossThread2::setClosingCallback(const ZWebWindowClosingCallback&
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setClosingCallback, this, callback));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::setClosingCallback, this, callback));
         return;
     }
 
     if (m_webWindow)
     {
         ZWebWindowClosingCallback callbackDispatch = m_callbackDispatchToUiThread
-            ? boost::bind(&_closingCallbackDispatch2, callback, _1)
+            ? std::bind(&_closingCallbackDispatch2, callback, _1)
             : callback;
         m_webWindow->setClosingCallback(callbackDispatch);
     }
@@ -2564,14 +2568,14 @@ void ZWebWindowCrossThread2::setJsFunctionCallback(const std::string& name, cons
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setJsFunctionCallback, this, name, callback));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::setJsFunctionCallback, this, name, callback));
         return;
     }
 
     if (m_webWindow)
     {
         ZWebFunctionCallback callbackDispatch = m_callbackDispatchToUiThread
-            ? boost::bind(&_jsFunctionCallback2, callback, _1, _2)
+            ? std::bind(&_jsFunctionCallback2, callback, _1, _2)
             : callback;
         m_webWindow->setJsFunctionCallback(name, callbackDispatch);
     }
@@ -2581,14 +2585,14 @@ void ZWebWindowCrossThread2::setNativeCommandCallback(const ZWebCallNativeCallba
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setNativeCommandCallback, this, callback));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::setNativeCommandCallback, this, callback));
         return;
     }
 
     if (m_webWindow)
     {
         ZWebCallNativeCallback callbackDispatch = m_callbackDispatchToUiThread
-            ? boost::bind(&_nativeCommandCallback2, callback, _1, _2, _3)
+            ? std::bind(&_nativeCommandCallback2, callback, _1, _2, _3)
             : callback;
         m_webWindow->setNativeCommandCallback(callbackDispatch);
     }
@@ -2598,7 +2602,7 @@ void ZWebWindowCrossThread2::callJs(const std::string& func, const ZJsonHandle& 
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::callJs, this, func, arguments, result));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::callJs, this, func, arguments, result));
         return;
     }
 
@@ -2610,7 +2614,7 @@ void ZWebWindowCrossThread2::runJs(const ZString& code)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::runJs, this, code));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::runJs, this, code));
         return;
     }
 
@@ -2622,7 +2626,7 @@ void ZWebWindowCrossThread2::repaintIfNeeded()
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::repaintIfNeeded, this));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::repaintIfNeeded, this));
         return;
     }
 
@@ -2634,7 +2638,7 @@ void ZWebWindowCrossThread2::relayoutIfNeeded()
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::relayoutIfNeeded, this));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::relayoutIfNeeded, this));
         return;
     }
 
@@ -2646,7 +2650,7 @@ void ZWebWindowCrossThread2::showDevTools(const ZString& inspectorHtmlPath)
 {
     if (!m_webWindow || !_isWebThread2())
     {
-        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::showDevTools, this, inspectorHtmlPath));
+        _postAsyncTaskToWebThread2(std::bind(&ZWebWindowCrossThread2::showDevTools, this, inspectorHtmlPath));
         return;
     }
 
@@ -2661,7 +2665,7 @@ ZWebWindowCrossThread2::ZWebWindowCrossThread2(const ZString& name)
     if (_isWebThread2())
         _createWebWindow(name);
     else
-        _runSyncTaskInWebThread2(boost::bind(&ZWebWindowCrossThread2::_createWebWindow, this, name));
+        _runSyncTaskInWebThread2(std::bind(&ZWebWindowCrossThread2::_createWebWindow, this, name));
 }
 
 ZWebWindowCrossThread2::~ZWebWindowCrossThread2()

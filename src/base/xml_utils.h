@@ -1,6 +1,6 @@
-#pragma once
+﻿#pragma once
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include "pugixml.hpp"
 #include "base_utils.h"
 
@@ -10,7 +10,7 @@ typedef pugi::xpath_node_set ZXmlXPathSet;
 typedef pugi::xml_attribute ZXmlAttribute;
 typedef pugi::xml_text ZXmlText;
 
-typedef boost::shared_ptr<ZXmlDocument> ZXMLDocumentPtr;
+typedef std::shared_ptr<ZXmlDocument> ZXMLDocumentPtr;
 
 namespace zxml_utils
 {

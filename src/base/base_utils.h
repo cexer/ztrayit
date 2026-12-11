@@ -4,6 +4,7 @@
 
 #include <string>
 #include <cstdlib>
+#include <cassert>
 #include <cstddef>
 #include <cstdarg>
 #include <vector>

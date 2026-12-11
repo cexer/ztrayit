@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "base_utils.h"
 #include "cJSON.h"

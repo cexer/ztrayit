@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="3rdparty">
+      <UniqueIdentifier>{3E7DA5C5-2A4A-00D1-5363-EE783F8F355F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="3rdparty\pugixml">
+      <UniqueIdentifier>{3393F5B9-1F8C-140C-48BE-F9903416F417}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{2DAB880B-99B4-887C-2230-9F7C8E38947C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\base">
+      <UniqueIdentifier>{F7972DCF-E364-88DA-0C7E-7682F8A9BD68}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ui">
+      <UniqueIdentifier>{7A4F661C-66F1-90F2-4FAC-A4463BED1743}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="base\base_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\cJSON.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\command_line.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\json_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\log_service.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\md5.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\win32_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\xml_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\zinttypes.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\web_window.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\3rdparty\pugixml\pugixml.cpp">
+      <Filter>3rdparty\pugixml</Filter>
+    </ClCompile>
+    <ClCompile Include="base\base_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\cJSON.c">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\json_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\log_service.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\md5.c">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\win32_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\xml_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\web_window.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

@@ -25,7 +25,7 @@
 
 // Include stddef.h for size_t and ptrdiff_t
 #include <stddef.h>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 // Include exception header for XPath
 #if !defined(PUGIXML_NO_XPATH) && !defined(PUGIXML_NO_EXCEPTIONS)
@@ -514,7 +514,7 @@ namespace pugi
 		size_t indexed_child_count() const;
 		xml_node indexed_child(size_t index) const;
 		// 借用方需要跨删除操作保存节点时使用；节点销毁后共享值自动变空。
-		boost::shared_ptr<xml_node> tracked_handle() const;
+		std::shared_ptr<xml_node> tracked_handle() const;
 
 		// Get next/previous sibling in the children list of the parent node
 		xml_node next_sibling() const;

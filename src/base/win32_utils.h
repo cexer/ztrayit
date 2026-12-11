@@ -1,8 +1,8 @@
-#pragma once
+﻿#pragma once
 
 #include "base_utils.h"
 #include "xml_utils.h"
-#include "boost/function.hpp"
+#include <functional>
 
 struct ZFoundProcess
 {
@@ -32,12 +32,12 @@ struct ZFoundProcess
 	ZString exeDirectory;
 };
 
-typedef boost::function<
+typedef std::function<
     void (const ZFoundProcess& process, bool* matchFlag, bool* stopFlag)
 > ZProcessFilter;
 
-typedef boost::function<void ()> ZVoidFunction;
-typedef boost::function<void (int)> ZIntFunction;
+typedef std::function<void ()> ZVoidFunction;
+typedef std::function<void (int)> ZIntFunction;
 
 namespace zwin32_utils
 {

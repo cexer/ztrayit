@@ -1,6 +1,6 @@
 @echo off
-rem trayit 构建脚本：生成 VS2022 工程文件并编译
-rem 用法：build.bat [d|r]   d=lib-debug(默认)  r=lib-release
+rem trayit build script: generate VS2022 project files and build
+rem usage: build.bat [d|r]   d=lib-debug(default)  r=lib-release
 setlocal EnableDelayedExpansion
 pushd "%~dp0"
 
@@ -14,7 +14,7 @@ echo === zmake generate (vs2022) ===
 call zmake.bat vs2022
 if errorlevel 1 goto :fail
 
-rem 定位 MSBuild
+rem locate MSBuild
 set "MSBUILD="
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if exist "%VSWHERE%" (
