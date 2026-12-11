@@ -393,11 +393,35 @@
         $("btnOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
     });
 
+    // ---------- 调试探针（原生 WM_APP+13 触发，验证页面真实渲染状态） ----------
+    window.__probe = function () {
+        var tabs = [];
+        var tabEls = document.querySelectorAll(".tab");
+        for (var i = 0; i < tabEls.length; i++) tabs.push(tabEls[i].textContent);
+        return {
+            title: document.title,
+            language: BOOT ? BOOT.language : null,
+            version: BOOT ? BOOT.version : null,
+            stringsCount: Object.keys(S).length,
+            tabs: tabs,
+            optionChecks: document.querySelectorAll("#optChecks label").length,
+            languageOptions: document.querySelectorAll("#languageSelect option").length,
+            logLevelOptions: document.querySelectorAll("#logLevelSelect option").length,
+            windowRows: document.querySelectorAll("#winRows tr").length,
+            profileItems: document.querySelectorAll("#profileList li").length,
+            statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
+        };
+    };
+
     // ---------- 原生 → 页面事件 ----------
     window.defineJsCall("onLangChanged", function (data) {
         if (!data) return;
-        S = data.strings || {};
-        if (BOOT) BOOT.language = data.language;
+        // 先更新 BOOT 缓存，applyBootstrap 会用 BOOT.strings 重刷 S
+        if (BOOT)
+        {
+            BOOT.strings = data.strings || {};
+            BOOT.language = data.language;
+        }
         applyBootstrap();
     });
 

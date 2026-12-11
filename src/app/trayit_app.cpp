@@ -219,6 +219,41 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 12)
+    {
+        // 第二实例启动时经单实例机制投递：显示主窗口
+        ZINFO(ZTEXT("activation request from second instance; showing main window"));
+        showMainWindow(true);
+        return 0;
+    }
+
+    if (message == WM_APP + 13)
+    {
+        // 调试入口：拉取页面渲染状态写日志
+        if (m_webUi)
+            m_webUi->debugProbe();
+        return 0;
+    }
+
+    if (message == WM_APP + 14 || message == WM_APP + 15)
+    {
+        // 调试入口：切换界面语言（14=en，15=zh-CN），验证运行时多语言链路
+        ZString lang = (message == WM_APP + 14) ? ZTEXT("en") : ZTEXT("zh-CN");
+        if (ZLangService::instance() && ZLangService::instance()->setLanguage(lang))
+        {
+            TrayConfig::instance()->setLanguage(lang);
+            TrayConfig::instance()->save();
+            if (m_webUi)
+                m_webUi->pushStrings();
+            ZINFO(ZTEXT("debug language switched to %s"), lang.c_str());
+        }
+        else
+        {
+            ZWARN(ZTEXT("debug language switch failed: %s"), lang.c_str());
+        }
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("taskbar recreated; rebuilding tray icons"));

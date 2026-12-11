@@ -108,6 +108,8 @@ void WebUi::show(bool show)
             m_window->moveToCenter();
         m_window->show(true);
         m_visible = true;
+        // 显示时刷新文案（语言可能在隐藏期间被切换）
+        pushStrings();
     }
     else
     {
@@ -156,6 +158,19 @@ void WebUi::openProfileEditor(const ZString& profileName)
     payload.createObjectIfNull();
     payload.setString("name", profileName);
     m_window->callJs("onOpenProfile", payload, NULL);
+}
+
+void WebUi::debugProbe()
+{
+    if (!m_window)
+    {
+        ZWARN(ZTEXT("probe: web window unavailable"));
+        return;
+    }
+    ZJsonOwned result;
+    bool ok = m_window->callJs("__probe", NULL, &result);
+    ZINFO(ZTEXT("probe ok=%d result=%s"), ok ? 1 : 0,
+        result.toString().c_str());
 }
 
 // ==================== 命令分发 ====================

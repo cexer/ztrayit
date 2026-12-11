@@ -27,11 +27,23 @@ bool ZSingleInstance::tryAcquire(const ZString& mutexName, const ZString& window
 bool ZSingleInstance::activateExisting(const ZString& windowClassName)
 {
     HWND hwnd = FindWindowW(windowClassName.c_str(), NULL);
+    if (!hwnd)
+        // 消息窗口（HWND_MESSAGE 父）不在顶层查找范围，单独枚举
+        hwnd = FindWindowExW(HWND_MESSAGE, NULL, windowClassName.c_str(), NULL);
     if (!hwnd || !IsWindow(hwnd))
     {
         ZWARN(ZTEXT("existing instance window not found (class=%s)"), windowClassName.c_str());
         return false;
     }
+
+    // 消息窗口无法直接 show/置前：发自定义消息由应用层显示主窗口
+    //（trayit 约定 WM_APP+12 = 显示主窗口；普通顶层窗口收到该消息时
+    //  DefWindowProc 会忽略，无副作用）
+    ZINFO(ZTEXT("activating existing instance window (hwnd=0x%p, post WM_APP+12)"), hwnd);
+    PostMessageW(hwnd, WM_APP + 12, 0, 0);
+
+    if (GetParent(hwnd) == HWND_MESSAGE)
+        return true;
 
     // 已有实例可能把主窗口最小化/隐藏进了托盘，这里恢复并置前
     WINDOWPLACEMENT wp = { 0 };

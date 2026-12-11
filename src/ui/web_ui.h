@@ -27,6 +27,7 @@ public:
     void pushStrings();                        // 语言切换 → 页面刷新文案
     void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）
     void openProfileEditor(const ZString& profileName);
+    void debugProbe();                         // 调试：拉取页面渲染状态写入日志
 
 protected:
     bool _onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result);
