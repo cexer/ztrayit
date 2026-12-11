@@ -1,0 +1,24 @@
+# 构建中间产物
+build/
+# 输出目录
+bin/
+# VS 用户文件
+.vs/
+*.user
+*.suo
+*.VC.db
+*.opendb
+*.vsidx
+# 编译产物
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.log
+*.aps
+*.tlog
+*.lastbuildstate
+# 运行时产物
+tmp/
+log/

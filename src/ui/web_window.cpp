@@ -1,0 +1,2679 @@
+﻿#include "web_window2.h"
+#include "game_common.h"
+
+#include "log_service.h"
+#include "boost/bind.hpp"
+#include "boost/function.hpp"
+
+#include <set>
+
+typedef boost::function<void ()> ZVoidFunction;
+
+
+typedef HRESULT (STDAPICALLTYPE* PfnCreateCoreWebView2EnvironmentWithOptions)(
+    PCWSTR browserExecutableFolder,
+    PCWSTR userDataFolder,
+    ICoreWebView2EnvironmentOptions* environmentOptions,
+    ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler* environmentCreatedHandler);
+
+template<class T>
+void _releaseCom(T*& p)
+{
+    if (p)
+    {
+        p->Release();
+        p = NULL;
+    }
+}
+
+ZString _trimLogText(const ZString& text, size_t maxLen)
+{
+    if (text.size() <= maxLen)
+        return text;
+    return text.substr(0, maxLen) + ZTEXT("...(truncated)");
+}
+
+static const bool s_webView2TraceLog = false;
+
+class ZComBase
+{
+public:
+    ZComBase()
+        : m_refCount(1)
+    {
+    }
+
+    virtual ~ZComBase()
+    {
+    }
+
+    ULONG addRef()
+    {
+        return (ULONG)InterlockedIncrement(&m_refCount);
+    }
+
+    ULONG release()
+    {
+        ULONG ref = (ULONG)InterlockedDecrement(&m_refCount);
+        if (!ref)
+            delete this;
+        return ref;
+    }
+
+private:
+    LONG m_refCount;
+};
+
+class ZEnvironmentCompletedHandler
+    : public ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler
+    , public ZComBase
+{
+public:
+    ZEnvironmentCompletedHandler(HANDLE eventHandle)
+        : m_eventHandle(eventHandle)
+        , m_errorCode(E_FAIL)
+        , m_environment(NULL)
+    {
+    }
+
+    virtual ~ZEnvironmentCompletedHandler()
+    {
+        _releaseCom(m_environment);
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT errorCode, ICoreWebView2Environment* createdEnvironment)
+    {
+        m_errorCode = errorCode;
+        if (createdEnvironment)
+        {
+            createdEnvironment->AddRef();
+            m_environment = createdEnvironment;
+        }
+        SetEvent(m_eventHandle);
+        return S_OK;
+    }
+
+    HRESULT m_errorCode;
+    ICoreWebView2Environment* m_environment;
+
+private:
+    HANDLE m_eventHandle;
+};
+
+class ZWebWindow2::_ControllerCreatedHandler
+    : public ICoreWebView2CreateCoreWebView2ControllerCompletedHandler
+    , public ZComBase
+{
+public:
+    _ControllerCreatedHandler(const ZWebWindow2WeakPtr& owner)
+        : m_owner(owner)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2CreateCoreWebView2ControllerCompletedHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT errorCode, ICoreWebView2Controller* createdController)
+    {
+        ZWebWindow2Ptr owner = m_owner.lock();
+        if (owner)
+        {
+            owner->_onControllerCreated(errorCode, createdController);
+        }
+        return S_OK;
+    }
+
+private:
+    ZWebWindow2WeakPtr m_owner;
+};
+
+class ZExecuteScriptCompletedHandler
+    : public ICoreWebView2ExecuteScriptCompletedHandler
+    , public ZComBase
+{
+public:
+    ZExecuteScriptCompletedHandler(HANDLE eventHandle)
+        : m_eventHandle(eventHandle)
+        , m_errorCode(E_FAIL)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2ExecuteScriptCompletedHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT errorCode, LPCWSTR resultObjectAsJson)
+    {
+        m_errorCode = errorCode;
+        if (resultObjectAsJson)
+            m_resultJson = resultObjectAsJson;
+        SetEvent(m_eventHandle);
+        return S_OK;
+    }
+
+    HRESULT m_errorCode;
+    std::wstring m_resultJson;
+
+private:
+    HANDLE m_eventHandle;
+};
+
+class ZExecuteScriptLogOnlyHandler
+    : public ICoreWebView2ExecuteScriptCompletedHandler
+    , public ZComBase
+{
+public:
+    ZExecuteScriptLogOnlyHandler(const ZString& windowName, const ZString& code)
+        : m_windowName(windowName)
+        , m_code(code)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2ExecuteScriptCompletedHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT errorCode, LPCWSTR resultObjectAsJson)
+    {
+        if (FAILED(errorCode))
+        {
+            ZERROR(ZTEXT("WebView2(%s) async ExecuteScript callback failed: 0x%08X, code=%s"),
+                m_windowName.c_str(),
+                errorCode,
+                _trimLogText(m_code, 160).c_str());
+        }
+        else
+        {
+            ZDEBUG_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) async ExecuteScript callback success, result=%s"),
+                m_windowName.c_str(),
+                resultObjectAsJson ? _trimLogText(resultObjectAsJson, 160).c_str() : ZTEXT(""));
+        }
+        return S_OK;
+    }
+
+private:
+    ZString m_windowName;
+    ZString m_code;
+};
+
+class ZAddScriptCompletedHandler
+    : public ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler
+    , public ZComBase
+{
+public:
+    ZAddScriptCompletedHandler(HANDLE eventHandle)
+        : m_eventHandle(eventHandle)
+        , m_errorCode(E_FAIL)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT errorCode, LPCWSTR id)
+    {
+        m_errorCode = errorCode;
+        if (id)
+            m_scriptId = id;
+        if (m_eventHandle)
+            SetEvent(m_eventHandle);
+        ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 AddScriptToExecuteOnDocumentCreated callback, hr=0x%08X, scriptId=%s"), m_errorCode, m_scriptId.c_str());
+        return S_OK;
+    }
+
+    HRESULT m_errorCode;
+    std::wstring m_scriptId;
+
+private:
+    HANDLE m_eventHandle;
+};
+
+class ZWebWindow2::_DOMContentLoadedHandler
+    : public ICoreWebView2DOMContentLoadedEventHandler
+    , public ZComBase
+{
+public:
+    _DOMContentLoadedHandler(ZWebWindow2* owner)
+        : m_owner(owner)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2DOMContentLoadedEventHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, ICoreWebView2DOMContentLoadedEventArgs* args)
+    {
+        if (m_owner)
+            m_owner->_onDocumentReadyCallback();
+        return S_OK;
+    }
+
+private:
+    ZWebWindow2* m_owner;
+};
+
+class ZWebWindow2::_TitleChangedHandler
+    : public ICoreWebView2DocumentTitleChangedEventHandler
+    , public ZComBase
+{
+public:
+    _TitleChangedHandler(ZWebWindow2* owner)
+        : m_owner(owner)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2DocumentTitleChangedEventHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, IUnknown* args)
+    {
+        if (m_owner)
+            m_owner->_onTitleChangedCallback();
+        return S_OK;
+    }
+
+private:
+    ZWebWindow2* m_owner;
+};
+
+class ZWebWindow2::_WebMessageReceivedHandler
+    : public ICoreWebView2WebMessageReceivedEventHandler
+    , public ZComBase
+{
+public:
+    _WebMessageReceivedHandler(ZWebWindow2* owner)
+        : m_owner(owner)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2WebMessageReceivedEventHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, ICoreWebView2WebMessageReceivedEventArgs* args)
+    {
+        if (m_owner)
+            m_owner->_onWebMessageReceived(args);
+        return S_OK;
+    }
+
+private:
+    ZWebWindow2* m_owner;
+};
+
+class ZWebWindow2::_WindowCloseRequestedHandler
+    : public ICoreWebView2WindowCloseRequestedEventHandler
+    , public ZComBase
+{
+public:
+    _WindowCloseRequestedHandler(ZWebWindow2* owner)
+        : m_owner(owner)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2WindowCloseRequestedEventHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, IUnknown* args)
+    {
+        if (m_owner)
+            m_owner->_onWindowCloseRequested();
+        return S_OK;
+    }
+
+private:
+    ZWebWindow2* m_owner;
+};
+
+class ZWebWindow2::_ScriptHostObject
+    : public IDispatch
+    , public ZComBase
+{
+public:
+    class ZHostFunctionDispatch
+        : public IDispatch
+        , public ZComBase
+    {
+    public:
+        ZHostFunctionDispatch(ZWebWindow2* owner, DISPID targetDispId)
+            : m_owner(owner)
+            , m_targetDispId(targetDispId)
+        {
+        }
+
+        HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+        {
+            if (!ppvObject)
+                return E_POINTER;
+
+            *ppvObject = NULL;
+            if (IsEqualIID(riid, IID_IUnknown)
+                || IsEqualIID(riid, IID_IDispatch))
+            {
+                *ppvObject = this;
+                AddRef();
+                return S_OK;
+            }
+            return E_NOINTERFACE;
+        }
+
+        ULONG STDMETHODCALLTYPE AddRef()
+        {
+            return addRef();
+        }
+
+        ULONG STDMETHODCALLTYPE Release()
+        {
+            return release();
+        }
+
+        HRESULT STDMETHODCALLTYPE GetTypeInfoCount(UINT* pctinfo)
+        {
+            if (!pctinfo)
+                return E_POINTER;
+            *pctinfo = 0;
+            return S_OK;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetTypeInfo(UINT iTInfo, LCID lcid, ITypeInfo** ppTInfo)
+        {
+            if (ppTInfo)
+                *ppTInfo = NULL;
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetIDsOfNames(REFIID riid, LPOLESTR* rgszNames, UINT cNames, LCID lcid, DISPID* rgDispId)
+        {
+            if (!rgDispId || cNames == 0)
+                return E_INVALIDARG;
+
+            for (UINT i = 0; i < cNames; ++i)
+                rgDispId[i] = DISPID_VALUE;
+            return S_OK;
+        }
+
+        HRESULT STDMETHODCALLTYPE Invoke(
+            DISPID dispIdMember,
+            REFIID riid,
+            LCID lcid,
+            WORD wFlags,
+            DISPPARAMS* pDispParams,
+            VARIANT* pVarResult,
+            EXCEPINFO* pExcepInfo,
+            UINT* puArgErr)
+        {
+            if (!m_owner)
+                return E_FAIL;
+
+            if (!(wFlags & DISPATCH_METHOD) || dispIdMember != DISPID_VALUE)
+                return DISP_E_MEMBERNOTFOUND;
+
+            std::string argumentString;
+            if (pDispParams && pDispParams->cArgs > 0)
+            {
+                VARIANTARG* value = &pDispParams->rgvarg[0];
+                VARIANT temp;
+                VariantInit(&temp);
+                if (FAILED(VariantChangeType(&temp, value, 0, VT_BSTR)))
+                {
+                    VariantClear(&temp);
+                    return DISP_E_TYPEMISMATCH;
+                }
+                if (temp.bstrVal)
+                {
+                    std::wstring valueW = temp.bstrVal;
+                    argumentString = zbase_utils::wstringToCodePage(valueW, CP_UTF8);
+                }
+                VariantClear(&temp);
+            }
+
+            ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) host function invoke dispid=%d arg=%s"),
+                m_owner->debugName().c_str(),
+                (int)m_targetDispId,
+                _trimLogText(zbase_utils::codePageToWstring(argumentString, CP_UTF8), 240).c_str());
+
+            std::string resultString;
+            if (!m_owner->_invokeJsFunction(m_targetDispId, argumentString, &resultString))
+            {
+                ZERROR(ZTEXT("WebView2(%s) host function dispatch failed, dispid=%d"),
+                    m_owner->debugName().c_str(),
+                    (int)m_targetDispId);
+                return DISP_E_MEMBERNOTFOUND;
+            }
+
+            if (pVarResult)
+            {
+                std::wstring resultW = zbase_utils::codePageToWstring(resultString, CP_UTF8);
+                VariantInit(pVarResult);
+                pVarResult->vt = VT_BSTR;
+                pVarResult->bstrVal = SysAllocStringLen(resultW.c_str(), (UINT)resultW.size());
+                ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) host function result=%s"),
+                    m_owner->debugName().c_str(),
+                    _trimLogText(resultW, 240).c_str());
+            }
+
+            return S_OK;
+        }
+
+    private:
+        ZWebWindow2* m_owner;
+        DISPID m_targetDispId;
+    };
+
+    _ScriptHostObject(ZWebWindow2* owner)
+        : m_owner(owner)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_IDispatch))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE GetTypeInfoCount(UINT* pctinfo)
+    {
+        if (!pctinfo)
+            return E_POINTER;
+        *pctinfo = 0;
+        return S_OK;
+    }
+
+    HRESULT STDMETHODCALLTYPE GetTypeInfo(UINT iTInfo, LCID lcid, ITypeInfo** ppTInfo)
+    {
+        if (ppTInfo)
+            *ppTInfo = NULL;
+        return E_NOTIMPL;
+    }
+
+    HRESULT STDMETHODCALLTYPE GetIDsOfNames(REFIID riid, LPOLESTR* rgszNames, UINT cNames, LCID lcid, DISPID* rgDispId)
+    {
+        if (!m_owner || !rgszNames || !rgDispId || cNames == 0)
+            return E_INVALIDARG;
+
+        for (UINT i = 0; i < cNames; ++i)
+        {
+            std::wstring nameW = rgszNames[i] ? rgszNames[i] : L"";
+            std::string name = zbase_utils::wstringToCodePage(nameW, CP_UTF8);
+
+            DISPID dispId = 0;
+            if (!m_owner->_findJsFunctionDispId(name, &dispId))
+                return DISP_E_UNKNOWNNAME;
+            rgDispId[i] = dispId;
+        }
+
+        return S_OK;
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(
+        DISPID dispIdMember,
+        REFIID riid,
+        LCID lcid,
+        WORD wFlags,
+        DISPPARAMS* pDispParams,
+        VARIANT* pVarResult,
+        EXCEPINFO* pExcepInfo,
+        UINT* puArgErr)
+    {
+        if (!m_owner)
+            return E_FAIL;
+
+        if ((wFlags & DISPATCH_PROPERTYGET) && pVarResult)
+        {
+            ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) host property get dispid=%d"), m_owner->debugName().c_str(), (int)dispIdMember);
+            VariantInit(pVarResult);
+            pVarResult->vt = VT_DISPATCH;
+            pVarResult->pdispVal = new ZHostFunctionDispatch(m_owner, dispIdMember);
+            return S_OK;
+        }
+
+        if (!(wFlags & DISPATCH_METHOD))
+            return DISP_E_MEMBERNOTFOUND;
+
+        std::string argumentString;
+        if (pDispParams && pDispParams->cArgs > 0)
+        {
+            VARIANTARG* value = &pDispParams->rgvarg[0];
+            VARIANT temp;
+            VariantInit(&temp);
+            if (FAILED(VariantChangeType(&temp, value, 0, VT_BSTR)))
+            {
+                VariantClear(&temp);
+                return DISP_E_TYPEMISMATCH;
+            }
+            if (temp.bstrVal)
+            {
+                std::wstring valueW = temp.bstrVal;
+                argumentString = zbase_utils::wstringToCodePage(valueW, CP_UTF8);
+            }
+            VariantClear(&temp);
+        }
+
+        ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) host direct invoke dispid=%d arg=%s"),
+            m_owner->debugName().c_str(),
+            (int)dispIdMember,
+            _trimLogText(zbase_utils::codePageToWstring(argumentString, CP_UTF8), 240).c_str());
+
+        std::string resultString;
+        if (!m_owner->_invokeJsFunction(dispIdMember, argumentString, &resultString))
+        {
+            ZERROR(ZTEXT("WebView2(%s) host direct dispatch failed, dispid=%d"),
+                m_owner->debugName().c_str(),
+                (int)dispIdMember);
+            return DISP_E_MEMBERNOTFOUND;
+        }
+        std::wstring resultW = zbase_utils::codePageToWstring(resultString, CP_UTF8);
+
+        if (pVarResult)
+        {
+            VariantInit(pVarResult);
+            pVarResult->vt = VT_BSTR;
+            pVarResult->bstrVal = SysAllocStringLen(resultW.c_str(), (UINT)resultW.size());
+        }
+
+        ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) host direct result=%s"),
+            m_owner->debugName().c_str(),
+            _trimLogText(resultW, 240).c_str());
+
+        return S_OK;
+    }
+
+private:
+    ZWebWindow2* m_owner;
+};
+
+static std::set<ZWebWindow2Ptr> s_webWindows2;
+static DWORD s_mainThreadId2 = 0;
+static bool s_messageLoopQuitFlag2 = false;
+
+static ICoreWebView2Environment* s_webViewEnvironment2 = NULL;
+static bool s_environmentInitialized2 = false;
+static bool s_comInitialized2 = false;
+static DWORD s_environmentThreadId2 = 0;
+static HMODULE s_webView2LoaderModule = NULL;
+static LPCWSTR s_webView2WindowClass = L"TAI5_WEBVIEW2_WINDOW_CLASS";
+
+inline bool _currentIsMainThread2()
+{
+    return s_mainThreadId2 == GetCurrentThreadId();
+}
+
+void _ensureThreadMessageQueue()
+{
+    MSG msg = { 0 };
+    PeekMessageW(&msg, NULL, WM_USER, WM_USER, PM_NOREMOVE);
+}
+
+DWORD _waitHandleWithMessageLoop(HANDLE eventHandle, DWORD timeoutMs)
+{
+    DWORD startTick = GetTickCount();
+
+    while (true)
+    {
+        DWORD waitMs = timeoutMs;
+        if (timeoutMs != INFINITE)
+        {
+            DWORD elapsed = GetTickCount() - startTick;
+            if (elapsed >= timeoutMs)
+                return WAIT_TIMEOUT;
+            waitMs = timeoutMs - elapsed;
+        }
+
+        DWORD waitRet = MsgWaitForMultipleObjects(1, &eventHandle, FALSE, waitMs, QS_ALLINPUT);
+        if (waitRet == WAIT_OBJECT_0)
+            return WAIT_OBJECT_0;
+
+        if (waitRet == WAIT_TIMEOUT)
+            return WAIT_TIMEOUT;
+
+        if (waitRet == WAIT_OBJECT_0 + 1)
+        {
+            MSG msg = { 0 };
+            while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+            {
+                if (msg.message == WM_QUIT)
+                {
+                    PostQuitMessage((int)msg.wParam);
+                    return WAIT_ABANDONED;
+                }
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        }
+    }
+}
+
+void _appendHex4(std::wstring& out, unsigned int value)
+{
+    static const wchar_t* s_hex = L"0123456789ABCDEF";
+    out += s_hex[(value >> 12) & 0xF];
+    out += s_hex[(value >> 8) & 0xF];
+    out += s_hex[(value >> 4) & 0xF];
+    out += s_hex[value & 0xF];
+}
+
+std::wstring _toJsStringLiteral(const std::wstring& value)
+{
+    std::wstring out;
+    out.reserve(value.size() + 16);
+    out += L"\"";
+
+    for (size_t i = 0; i < value.size(); ++i)
+    {
+        wchar_t ch = value[i];
+        switch (ch)
+        {
+        case L'\\': out += L"\\\\"; break;
+        case L'"': out += L"\\\""; break;
+        case L'\r': out += L"\\r"; break;
+        case L'\n': out += L"\\n"; break;
+        case L'\t': out += L"\\t"; break;
+        case L'\b': out += L"\\b"; break;
+        case L'\f': out += L"\\f"; break;
+        default:
+            if (ch < 0x20 || ch == 0x2028 || ch == 0x2029)
+            {
+                out += L"\\u";
+                _appendHex4(out, (unsigned int)ch);
+            }
+            else
+            {
+                out += ch;
+            }
+            break;
+        }
+    }
+
+    out += L"\"";
+    return out;
+}
+
+std::wstring _utf8ToJsStringLiteral(const std::string& value)
+{
+    return _toJsStringLiteral(zbase_utils::codePageToWstring(value, CP_UTF8));
+}
+
+bool _hasUrlScheme(const ZString& value)
+{
+    return value.find(ZTEXT("://")) != ZString::npos;
+}
+
+const wchar_t* _webView2MoveResizeGhostWindowClassName()
+{
+    return L"TAIKOU5_WEBVIEW2_MOVE_RESIZE_GHOST";
+}
+
+void _updateMoveResizeGhostRegion(HWND hwnd, int width, int height)
+{
+    int border = 3;
+    HRGN outer = NULL;
+    HRGN inner = NULL;
+
+    if (!hwnd || width <= 0 || height <= 0)
+        return;
+    if (width <= border * 2 || height <= border * 2)
+    {
+        SetWindowRgn(hwnd, NULL, TRUE);
+        return;
+    }
+
+    outer = CreateRectRgn(0, 0, width, height);
+    inner = CreateRectRgn(border, border, width - border, height - border);
+    CombineRgn(outer, outer, inner, RGN_DIFF);
+    DeleteObject(inner);
+    SetWindowRgn(hwnd, outer, TRUE);
+}
+
+enum
+{
+    Z_WEB_MOVE_RESIZE_HIT_NONE = 0
+};
+
+static HWND s_webThreadMessageWindow2 = NULL;
+static DWORD s_webThreadId2 = 0;
+
+static HWND s_uiThreadMessageWindow2 = NULL;
+static DWORD s_uiThreadId2 = 0;
+
+static LPCWSTR s_webThreadWindowClass2 = L"TAI5_WEBVIEW2_THREAD_WINDOW_CLASS";
+static UINT s_runTaskMessage2 = RegisterWindowMessageW(ZTEXT("TAI5_RUN_TASK_MESSAGE"));
+
+static HANDLE s_webThreadReadyEvent2 = CreateEventW(NULL, TRUE, FALSE, NULL);
+
+LRESULT CALLBACK _webThreadMessageHandler2(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    if (message == s_runTaskMessage2)
+    {
+        ZVoidFunction* f = (ZVoidFunction*)wParam;
+        (*f)();
+        if (lParam)
+            delete f;
+        return 0;
+    }
+
+    switch (message)
+    {
+    case WM_CREATE:
+        return 0;
+    case WM_PAINT:
+        {
+            PAINTSTRUCT ps = { 0 };
+            BeginPaint(hwnd, &ps);
+            EndPaint(hwnd, &ps);
+        }
+        return 0;
+    case WM_CLOSE:
+        return 0;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0;
+    }
+
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+static void _postAsyncTask2(HWND hwnd, const ZVoidFunction& cb)
+{
+    assert(hwnd);
+    PostMessageW(hwnd, s_runTaskMessage2, (WPARAM)new ZVoidFunction(cb), 1);
+}
+
+static LRESULT _runSyncTask2(HWND hwnd, const ZVoidFunction& cb)
+{
+    assert(hwnd);
+    return SendMessageW(hwnd, s_runTaskMessage2, (WPARAM)&cb, 0);
+}
+
+static void _postAsyncTaskToUiThread2(const ZVoidFunction& cb)
+{
+    _postAsyncTask2(s_uiThreadMessageWindow2, cb);
+}
+
+static void _postAsyncTaskToWebThread2(const ZVoidFunction& cb)
+{
+    _postAsyncTask2(s_webThreadMessageWindow2, cb);
+}
+
+static LRESULT _runSyncTaskInUiThread2(const ZVoidFunction& cb)
+{
+    return _runSyncTask2(s_uiThreadMessageWindow2, cb);
+}
+
+static LRESULT _runSyncTaskInWebThread2(const ZVoidFunction& cb)
+{
+    return _runSyncTask2(s_webThreadMessageWindow2, cb);
+}
+
+bool _createWebThreadMessageHandler2()
+{
+    WNDCLASSEXW wndclass = { 0 };
+    wndclass.cbSize = sizeof(wndclass);
+    wndclass.style = CS_HREDRAW | CS_VREDRAW;
+    wndclass.lpfnWndProc = _webThreadMessageHandler2;
+    wndclass.cbClsExtra = 0;
+    wndclass.cbWndExtra = 0;
+    wndclass.hInstance = NULL;
+    wndclass.hIcon = LoadIconW(NULL, IDI_APPLICATION);
+    wndclass.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wndclass.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
+    wndclass.lpszMenuName = NULL;
+    wndclass.lpszClassName = s_webThreadWindowClass2;
+    RegisterClassExW(&wndclass);
+
+    s_webThreadMessageWindow2 = CreateWindowExW(
+        0,
+        s_webThreadWindowClass2,
+        s_webThreadWindowClass2,
+        WS_OVERLAPPEDWINDOW & (~WS_VISIBLE),
+        CW_USEDEFAULT,
+        CW_USEDEFAULT,
+        CW_USEDEFAULT,
+        CW_USEDEFAULT,
+        NULL,
+        NULL,
+        NULL,
+        NULL);
+
+    return 0 != IsWindow(s_webThreadMessageWindow2);
+}
+
+static DWORD WINAPI _webThread2(void* param)
+{
+    ZWebWindow2::ensureEnvironmentInitialized();
+    _createWebThreadMessageHandler2();
+    SetEvent(s_webThreadReadyEvent2);
+    ZWebWindow2::runMessageLoop();
+    return 0;
+}
+
+static bool _isWebThread2()
+{
+    return GetCurrentThreadId() == s_webThreadId2;
+}
+
+static bool _isUIThread2()
+{
+    return GetCurrentThreadId() == s_uiThreadId2;
+}
+
+bool ZWebWindow2::initializeEnvironment()
+{
+    if (s_environmentInitialized2)
+        return true;
+
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 initializeEnvironment begin, thread=%u"), GetCurrentThreadId());
+
+    s_mainThreadId2 = GetCurrentThreadId();
+    s_environmentThreadId2 = GetCurrentThreadId();
+    _ensureThreadMessageQueue();
+
+    HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    if (SUCCEEDED(hr) || hr == S_FALSE)
+    {
+        s_comInitialized2 = true;
+    }
+    else if (hr != RPC_E_CHANGED_MODE)
+    {
+        ZERROR(ZTEXT("WebView2 CoInitializeEx failed: 0x%08X"), hr);
+        return false;
+    }
+
+    ZString userDataFolder = gameGetWebCoreDataDirectory();
+    CreateDirectoryW(userDataFolder.c_str(), NULL);
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 userDataFolder=%s"), userDataFolder.c_str());
+
+    if (!s_webView2LoaderModule)
+    {
+    #if defined(_WIN64)
+        ZString loaderPath = zbase_utils::currentModuleSubPath(ZTEXT("WebView2Loader64.dll"));
+    #else
+        ZString loaderPath = zbase_utils::currentModuleSubPath(ZTEXT("WebView2Loader.dll"));
+    #endif
+        ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 try load loader from module path: %s"), loaderPath.c_str());
+        s_webView2LoaderModule = LoadLibraryW(loaderPath.c_str());
+    }
+    if (!s_webView2LoaderModule)
+    {
+        ZERROR(ZTEXT("LoadLibraryW(WebView2Loader.dll) failed, error=%u"), GetLastError());
+        return false;
+    }
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 loader loaded, module=%p"), s_webView2LoaderModule);
+
+    PfnCreateCoreWebView2EnvironmentWithOptions createEnvironment =
+        (PfnCreateCoreWebView2EnvironmentWithOptions)GetProcAddress(
+            s_webView2LoaderModule,
+            "CreateCoreWebView2EnvironmentWithOptions");
+    if (!createEnvironment)
+    {
+        ZERROR(ZTEXT("GetProcAddress(CreateCoreWebView2EnvironmentWithOptions) failed, error=%u"), GetLastError());
+        return false;
+    }
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 loader proc resolved"));
+
+    HANDLE eventHandle = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!eventHandle)
+        return false;
+
+    ZEnvironmentCompletedHandler* handler = new ZEnvironmentCompletedHandler(eventHandle);
+    hr = createEnvironment(NULL, userDataFolder.c_str(), NULL, handler);
+    if (FAILED(hr))
+    {
+        handler->Release();
+        CloseHandle(eventHandle);
+        ZERROR(ZTEXT("CreateCoreWebView2EnvironmentWithOptions failed: 0x%08X"), hr);
+        return false;
+    }
+
+    DWORD waitRet = _waitHandleWithMessageLoop(eventHandle, 1000 * 30);
+    CloseHandle(eventHandle);
+
+    if (waitRet != WAIT_OBJECT_0 || FAILED(handler->m_errorCode) || !handler->m_environment)
+    {
+        HRESULT errorCode = handler->m_errorCode;
+        handler->Release();
+        ZERROR(ZTEXT("CreateCoreWebView2Environment wait failed: 0x%08X, wait=%u"), errorCode, waitRet);
+        return false;
+    }
+
+    s_webViewEnvironment2 = handler->m_environment;
+    handler->m_environment = NULL;
+    handler->Release();
+
+    s_environmentInitialized2 = true;
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 initializeEnvironment success, env=%p"), s_webViewEnvironment2);
+    return true;
+}
+
+bool ZWebWindow2::ensureEnvironmentInitialized()
+{
+    if (s_environmentInitialized2)
+        return true;
+    return initializeEnvironment();
+}
+
+void ZWebWindow2::finalzieEnvironment()
+{
+    _releaseCom(s_webViewEnvironment2);
+    s_environmentInitialized2 = false;
+
+    if (s_webView2LoaderModule)
+    {
+        FreeLibrary(s_webView2LoaderModule);
+        s_webView2LoaderModule = NULL;
+    }
+
+    if (s_comInitialized2 && GetCurrentThreadId() == s_environmentThreadId2)
+    {
+        CoUninitialize();
+        s_comInitialized2 = false;
+    }
+}
+
+ZWebWindow2Ptr ZWebWindow2::createOne(const ZString& name)
+{
+    ZWebWindow2Ptr p(new ZWebWindow2(name), _deleteThis);
+    s_webWindows2.insert(p);
+    p->_ensureControllerCreated();
+    return p;
+}
+
+void ZWebWindow2::breakMessageLoop()
+{
+    s_messageLoopQuitFlag2 = true;
+    if (s_mainThreadId2)
+        PostThreadMessageW(s_mainThreadId2, WM_QUIT, 0, 0);
+}
+
+int ZWebWindow2::runMessageLoop()
+{
+    s_messageLoopQuitFlag2 = false;
+
+    MSG msg = { 0 };
+    while (GetMessageW(&msg, NULL, 0, 0))
+    {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+        if (s_messageLoopQuitFlag2)
+            break;
+    }
+
+    return 0;
+}
+
+void ZWebWindow2::embedMessageLoop()
+{
+}
+
+void ZWebWindow2::unembedMessageLoop()
+{
+}
+
+ZWebWindow2::ZWebWindow2(const ZString& name)
+    : m_controller(NULL)
+    , m_controller2(NULL)
+    , m_controller3(NULL)
+    , m_webview(NULL)
+    , m_webview2(NULL)
+    , m_hostObject(NULL)
+    , m_nextDispId(1)
+    , m_hwnd(NULL)
+    , m_moveResizeGhostHwnd(NULL)
+    , m_name(name)
+    , m_pendingUrl()
+    , m_destroying(false)
+    , m_destroyNotified(false)
+    , m_controllerCreating(false)
+    , m_documentReady(false)
+    , m_visible(false)
+    , m_manualMoveActive(false)
+    , m_manualResizeActive(false)
+    , m_manualResizeHitTest(Z_WEB_MOVE_RESIZE_HIT_NONE)
+{
+    ZeroMemory(&m_domContentLoadedToken, sizeof(m_domContentLoadedToken));
+    ZeroMemory(&m_titleChangedToken, sizeof(m_titleChangedToken));
+    ZeroMemory(&m_webMessageReceivedToken, sizeof(m_webMessageReceivedToken));
+    ZeroMemory(&m_windowCloseRequestedToken, sizeof(m_windowCloseRequestedToken));
+    ZeroMemory(&m_manualResizeStartCursor, sizeof(m_manualResizeStartCursor));
+    ZeroMemory(&m_manualResizeStartRect, sizeof(m_manualResizeStartRect));
+    ZeroMemory(&m_manualResizeCurrentRect, sizeof(m_manualResizeCurrentRect));
+    ZeroMemory(&m_manualMoveStartCursor, sizeof(m_manualMoveStartCursor));
+    ZeroMemory(&m_manualMoveStartRect, sizeof(m_manualMoveStartRect));
+    ZeroMemory(&m_manualMoveCurrentRect, sizeof(m_manualMoveCurrentRect));
+    m_minTrackSize.cx = 0;
+    m_minTrackSize.cy = 0;
+    m_maxTrackSize.cx = 0;
+    m_maxTrackSize.cy = 0;
+
+    setJsFunctionCallback("callNative", boost::bind(&ZWebWindow2::_jsCallNativeCallback, this, _1, _2));
+}
+
+ZWebWindow2::~ZWebWindow2()
+{
+    if (m_hwnd && IsWindow(m_hwnd))
+        DestroyWindow(m_hwnd);
+
+    _releaseCom(m_hostObject);
+    _releaseCom(m_webview2);
+    _releaseCom(m_webview);
+    _releaseCom(m_controller3);
+    _releaseCom(m_controller2);
+    _releaseCom(m_controller);
+}
+
+LRESULT CALLBACK ZWebWindow2::_windowProcEntry(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    ZWebWindow2* pthis = (ZWebWindow2*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+    if (message == WM_NCCREATE)
+    {
+        CREATESTRUCTW* cs = (CREATESTRUCTW*)lParam;
+        pthis = (ZWebWindow2*)cs->lpCreateParams;
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)pthis);
+    }
+    return pthis ? pthis->_windowProc(hwnd, message, wParam, lParam) : DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+LRESULT CALLBACK ZWebWindow2::_moveResizeGhostWindowProcEntry(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    ZWebWindow2* pthis = (ZWebWindow2*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+    if (message == WM_NCCREATE)
+    {
+        CREATESTRUCTW* cs = (CREATESTRUCTW*)lParam;
+        pthis = (ZWebWindow2*)cs->lpCreateParams;
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)pthis);
+    }
+    return pthis ? pthis->_moveResizeGhostWindowProc(hwnd, message, wParam, lParam) : DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+bool ZWebWindow2::_registerWindowClassWithProc()
+{
+    static bool s_registered = false;
+    if (s_registered)
+        return true;
+
+    WNDCLASSEXW wndclass = { 0 };
+    wndclass.cbSize = sizeof(wndclass);
+    wndclass.style = CS_HREDRAW | CS_VREDRAW;
+    wndclass.lpfnWndProc = _windowProcEntry;
+    wndclass.cbClsExtra = 0;
+    wndclass.cbWndExtra = 0;
+    wndclass.hInstance = NULL;
+    wndclass.hIcon = LoadIconW(NULL, IDI_APPLICATION);
+    wndclass.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wndclass.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wndclass.lpszMenuName = NULL;
+    wndclass.lpszClassName = s_webView2WindowClass;
+
+    if (!RegisterClassExW(&wndclass))
+    {
+        DWORD error = GetLastError();
+        if (error != ERROR_CLASS_ALREADY_EXISTS)
+            return false;
+    }
+
+    s_registered = true;
+    return true;
+}
+
+bool ZWebWindow2::_registerMoveResizeGhostWindowClass()
+{
+    static bool s_registered = false;
+    WNDCLASSW wndclass = { 0 };
+    if (s_registered)
+        return true;
+
+    wndclass.style = CS_HREDRAW | CS_VREDRAW;
+    wndclass.lpfnWndProc = _moveResizeGhostWindowProcEntry;
+    wndclass.hInstance = GetModuleHandleW(NULL);
+    wndclass.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wndclass.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    wndclass.lpszClassName = _webView2MoveResizeGhostWindowClassName();
+    if (!RegisterClassW(&wndclass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+        return false;
+    s_registered = true;
+    return true;
+}
+
+LRESULT ZWebWindow2::_moveResizeGhostWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_NCCREATE:
+        return TRUE;
+    case WM_GETMINMAXINFO:
+        {
+            MINMAXINFO* mmi = (MINMAXINFO*)lParam;
+            if (mmi)
+            {
+                if (m_minTrackSize.cx > 0)
+                    mmi->ptMinTrackSize.x = m_minTrackSize.cx;
+                if (m_minTrackSize.cy > 0)
+                    mmi->ptMinTrackSize.y = m_minTrackSize.cy;
+                if (m_maxTrackSize.cx > 0)
+                    mmi->ptMaxTrackSize.x = m_maxTrackSize.cx;
+                if (m_maxTrackSize.cy > 0)
+                    mmi->ptMaxTrackSize.y = m_maxTrackSize.cy;
+                return 0;
+            }
+        }
+        break;
+    case WM_MOUSEMOVE:
+        if (GetCapture() == hwnd)
+        {
+            _updateManualMove();
+            _updateManualResize();
+            return 0;
+        }
+        break;
+    case WM_LBUTTONUP:
+        if (GetCapture() == hwnd)
+        {
+            _endManualMove(true);
+            _endManualResize(true);
+            return 0;
+        }
+        break;
+    case WM_CAPTURECHANGED:
+    case WM_CANCELMODE:
+        _endManualMove(false);
+        _endManualResize(false);
+        break;
+    case WM_NCDESTROY:
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        break;
+    }
+
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+LRESULT ZWebWindow2::_windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_NCCREATE:
+        return TRUE;
+    case WM_GETMINMAXINFO:
+        {
+            MINMAXINFO* mmi = (MINMAXINFO*)lParam;
+            if (mmi)
+            {
+                if (m_minTrackSize.cx > 0)
+                    mmi->ptMinTrackSize.x = m_minTrackSize.cx;
+                if (m_minTrackSize.cy > 0)
+                    mmi->ptMinTrackSize.y = m_minTrackSize.cy;
+                if (m_maxTrackSize.cx > 0)
+                    mmi->ptMaxTrackSize.x = m_maxTrackSize.cx;
+                if (m_maxTrackSize.cy > 0)
+                    mmi->ptMaxTrackSize.y = m_maxTrackSize.cy;
+                return 0;
+            }
+        }
+        break;
+    case WM_MOUSEMOVE:
+        if (GetCapture() == hwnd)
+        {
+            _updateManualMove();
+            _updateManualResize();
+            return 0;
+        }
+        break;
+    case WM_LBUTTONUP:
+        if (GetCapture() == hwnd)
+        {
+            _endManualMove(true);
+            _endManualResize(true);
+            return 0;
+        }
+        break;
+    case WM_CAPTURECHANGED:
+    case WM_CANCELMODE:
+        _endManualMove(false);
+        _endManualResize(false);
+        break;
+    case WM_SIZE:
+    case WM_MOVE:
+        relayoutIfNeeded();
+        break;
+    case WM_CLOSE:
+        if (!_onWindowClosingCallback())
+            return 0;
+        break;
+    case WM_DESTROY:
+        _onWindowDestroyCallback();
+        return 0;
+    case WM_NCDESTROY:
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        break;
+    }
+
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+void ZWebWindow2::_deleteThis(ZWebWindow2* p)
+{
+    delete p;
+}
+
+void ZWebWindow2::_ensureControllerCreated()
+{
+    if (m_controller || m_controllerCreating)
+    {
+        ZDEBUG_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) ensureControllerCreated skipped, controller=%p creating=%d"), m_name.c_str(), m_controller, m_controllerCreating);
+        return;
+    }
+
+    if (!ensureEnvironmentInitialized())
+    {
+        ZERROR(ZTEXT("WebView2(%s) ensureEnvironmentInitialized failed"), m_name.c_str());
+        return;
+    }
+
+    if (!_registerWindowClassWithProc())
+    {
+        ZERROR(ZTEXT("WebView2(%s) register window class failed"), m_name.c_str());
+        return;
+    }
+
+    if (!m_hwnd)
+    {
+        m_hwnd = CreateWindowExW(
+            0,
+            s_webView2WindowClass,
+            m_name.c_str(),
+            WS_OVERLAPPEDWINDOW,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            100,
+            100,
+            NULL,
+            NULL,
+            NULL,
+            this);
+        ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) CreateWindowExW hwnd=%p"), m_name.c_str(), m_hwnd);
+    }
+
+    if (!m_hwnd)
+    {
+        ZERROR(ZTEXT("WebView2(%s) create host window failed, error=%u"), m_name.c_str(), GetLastError());
+        return;
+    }
+
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) begin CreateCoreWebView2Controller, hwnd=%p visible=%d pendingUrl=%s"),
+        m_name.c_str(),
+        m_hwnd,
+        m_visible,
+        _trimLogText(m_pendingUrl, 180).c_str());
+    _ControllerCreatedHandler* handler = new _ControllerCreatedHandler(shared_from_this());
+    HRESULT hr = s_webViewEnvironment2->CreateCoreWebView2Controller(m_hwnd, handler);
+    handler->Release();
+    if (FAILED(hr))
+    {
+        ZERROR(ZTEXT("CreateCoreWebView2Controller failed: 0x%08X"), hr);
+        return;
+    }
+
+    m_controllerCreating = true;
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) CreateCoreWebView2Controller request posted"), m_name.c_str());
+}
+
+void ZWebWindow2::_onControllerCreated(HRESULT hr, ICoreWebView2Controller* createdController)
+{
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) controller callback, hr=0x%08X controller=%p hwnd=%p destroying=%d"),
+        m_name.c_str(), hr, createdController, m_hwnd, m_destroying);
+    m_controllerCreating = false;
+    if (m_destroying || !m_hwnd || !IsWindow(m_hwnd))
+    {
+        ZERROR(ZTEXT("WebView2(%s) controller callback ignored, hwnd invalid or destroying"), m_name.c_str());
+        return;
+    }
+
+    if (FAILED(hr) || !createdController)
+    {
+        ZERROR(ZTEXT("CreateCoreWebView2Controller callback failed: 0x%08X"), hr);
+        return;
+    }
+
+    if (m_controller)
+    {
+        ZDEBUG_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) controller already assigned, ignore duplicate callback"), m_name.c_str());
+        return;
+    }
+
+    createdController->AddRef();
+    m_controller = createdController;
+
+    m_controller->QueryInterface(IID_ICoreWebView2Controller2, (void**)&m_controller2);
+    m_controller->QueryInterface(IID_ICoreWebView2Controller3, (void**)&m_controller3);
+
+    hr = m_controller->get_CoreWebView2(&m_webview);
+    if (FAILED(hr) || !m_webview)
+    {
+        ZERROR(ZTEXT("get_CoreWebView2 failed: 0x%08X"), hr);
+        return;
+    }
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) get_CoreWebView2 success, webview=%p"), m_name.c_str(), m_webview);
+
+    m_webview->QueryInterface(IID_ICoreWebView2_2, (void**)&m_webview2);
+
+    _configureWebView();
+    _bindJsObject();
+    _updateControllerBounds();
+
+    m_controller->put_IsVisible(m_visible ? TRUE : FALSE);
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) controller ready, set visible=%d"), m_name.c_str(), m_visible);
+    if (!m_pendingUrl.empty())
+    {
+        ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) navigate pending url=%s"), m_name.c_str(), _trimLogText(m_pendingUrl, 180).c_str());
+        m_webview->Navigate(m_pendingUrl.c_str());
+    }
+}
+
+void ZWebWindow2::_configureWebView()
+{
+    if (!m_webview)
+        return;
+
+    ICoreWebView2Settings* settings = NULL;
+    if (SUCCEEDED(m_webview->get_Settings(&settings)) && settings)
+    {
+        ICoreWebView2Settings9* settings9 = NULL;
+        settings->put_IsScriptEnabled(TRUE);
+        settings->put_IsWebMessageEnabled(TRUE);
+        settings->put_AreDefaultScriptDialogsEnabled(TRUE);
+        settings->put_IsStatusBarEnabled(FALSE);
+        settings->put_AreDevToolsEnabled(TRUE);
+        if (SUCCEEDED(settings->QueryInterface(IID_ICoreWebView2Settings9, (void**)&settings9)) && settings9)
+        {
+            HRESULT hrNonClient = settings9->put_IsNonClientRegionSupportEnabled(TRUE);
+            ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) non-client region support hr=0x%08X"), m_name.c_str(), hrNonClient);
+            settings9->Release();
+        }
+        settings->Release();
+    }
+
+    if (m_webview2)
+    {
+        ICoreWebView2DOMContentLoadedEventHandler* handler = new _DOMContentLoadedHandler(this);
+        m_webview2->add_DOMContentLoaded(handler, &m_domContentLoadedToken);
+        handler->Release();
+    }
+
+    {
+        ICoreWebView2DocumentTitleChangedEventHandler* handler = new _TitleChangedHandler(this);
+        m_webview->add_DocumentTitleChanged(handler, &m_titleChangedToken);
+        handler->Release();
+    }
+
+    {
+        ICoreWebView2WindowCloseRequestedEventHandler* handler = new _WindowCloseRequestedHandler(this);
+        m_webview->add_WindowCloseRequested(handler, &m_windowCloseRequestedToken);
+        handler->Release();
+    }
+}
+
+void ZWebWindow2::_bindJsObject()
+{
+    if (!m_webview)
+        return;
+
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) bindJsObject begin"), m_name.c_str());
+
+    if (!m_hostObject)
+        m_hostObject = new _ScriptHostObject(this);
+
+    VARIANT objectVar;
+    VariantInit(&objectVar);
+    objectVar.vt = VT_DISPATCH;
+    objectVar.pdispVal = m_hostObject;
+    if (objectVar.pdispVal)
+        objectVar.pdispVal->AddRef();
+    HRESULT hostHr = m_webview->AddHostObjectToScript(L"native", &objectVar);
+    VariantClear(&objectVar);
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) AddHostObjectToScript hr=0x%08X"), m_name.c_str(), hostHr);
+
+    std::wstring bootstrapCode =
+        L"(function(){"
+        L"var __z_native_ready_called = false;"
+        L"function __z_try_bind_native(){"
+        L"try{"
+        L"if (window.chrome && chrome.webview && chrome.webview.hostObjects && chrome.webview.hostObjects.sync && chrome.webview.hostObjects.sync.native) {"
+        L"window.native = chrome.webview.hostObjects.sync.native;"
+        L"if ((!__z_native_ready_called) && typeof window.onNativeReady === 'function') { __z_native_ready_called = true; window.onNativeReady(); }"
+        L"return true;"
+        L"}"
+        L"}catch(e){}"
+        L"return false;"
+        L"}"
+        L"if (!__z_try_bind_native()) {"
+        L"var __z_retry_count = 0;"
+        L"var __z_retry_timer = setInterval(function(){"
+        L"__z_retry_count++;"
+        L"if (__z_try_bind_native() || __z_retry_count > 200) clearInterval(__z_retry_timer);"
+        L"}, 50);"
+        L"}"
+        L"document.addEventListener('DOMContentLoaded', function(){"
+        L"__z_try_bind_native();"
+        L"setTimeout(__z_try_bind_native, 0);"
+        L"setTimeout(__z_try_bind_native, 100);"
+        L"setTimeout(__z_try_bind_native, 500);"
+        L"}, false);"
+        L"})();";
+    ZAddScriptCompletedHandler* handler = new ZAddScriptCompletedHandler(NULL);
+    HRESULT hr = m_webview->AddScriptToExecuteOnDocumentCreated(bootstrapCode.c_str(), handler);
+    if (FAILED(hr))
+        ZERROR(ZTEXT("WebView2(%s) AddScriptToExecuteOnDocumentCreated failed immediately: 0x%08X"), m_name.c_str(), hr);
+    else
+        ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) AddScriptToExecuteOnDocumentCreated requested"), m_name.c_str());
+    handler->Release();
+}
+
+void ZWebWindow2::_updateControllerBounds()
+{
+    if (!m_controller || !m_hwnd || !IsWindow(m_hwnd))
+        return;
+
+    RECT rc = { 0 };
+    GetClientRect(m_hwnd, &rc);
+    m_controller->put_Bounds(rc);
+}
+
+bool ZWebWindow2::_executeScriptSync(const ZString& code, std::wstring* resultJson)
+{
+    if (!m_webview)
+    {
+        ZERROR(ZTEXT("WebView2(%s) ExecuteScript skipped, webview is null, code=%s"), m_name.c_str(), _trimLogText(code, 160).c_str());
+        return false;
+    }
+
+    HANDLE eventHandle = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!eventHandle)
+        return false;
+
+    ZExecuteScriptCompletedHandler* handler = new ZExecuteScriptCompletedHandler(eventHandle);
+    HRESULT hr = m_webview->ExecuteScript(code.c_str(), handler);
+    if (FAILED(hr))
+    {
+        handler->Release();
+        CloseHandle(eventHandle);
+        ZERROR(ZTEXT("WebView2(%s) ExecuteScript failed immediately: 0x%08X, code=%s"), m_name.c_str(), hr, _trimLogText(code, 160).c_str());
+        return false;
+    }
+
+    DWORD waitRet = _waitHandleWithMessageLoop(eventHandle, 1000 * 30);
+    CloseHandle(eventHandle);
+
+    bool ok = (waitRet == WAIT_OBJECT_0) && SUCCEEDED(handler->m_errorCode);
+    if (ok && resultJson)
+        *resultJson = handler->m_resultJson;
+    if (!ok)
+    {
+        ZERROR(ZTEXT("WebView2(%s) ExecuteScript wait failed, wait=%u hr=0x%08X, code=%s"),
+            m_name.c_str(),
+            waitRet,
+            handler->m_errorCode,
+            _trimLogText(code, 160).c_str());
+    }
+    else
+    {
+        ZDEBUG_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) ExecuteScript success, result=%s"),
+            m_name.c_str(),
+            _trimLogText(handler->m_resultJson, 160).c_str());
+    }
+
+    handler->Release();
+    return ok;
+}
+
+ZString ZWebWindow2::_buildFileUrl(const ZString& path) const
+{
+    if (_hasUrlScheme(path))
+        return path;
+
+    ZString normalized = path;
+    for (size_t i = 0; i < normalized.size(); ++i)
+    {
+        if (normalized[i] == L'\\')
+            normalized[i] = L'/';
+    }
+
+    if (normalized.size() > 1 && normalized[1] == L':')
+        return ZTEXT("file:///") + normalized;
+
+    return ZTEXT("file://") + normalized;
+}
+
+void ZWebWindow2::setBounds(int x, int y, int w, int h)
+{
+    if (!m_hwnd)
+        return;
+
+    if (x < 0 && y < 0)
+    {
+        RECT rc = { 0 };
+        HWND hparent = GetParent(m_hwnd);
+        if (hparent)
+            GetWindowRect(hparent, &rc);
+        else
+            SystemParametersInfo(SPI_GETWORKAREA, 0, (PVOID)&rc, 0);
+
+        x = rc.left + (rc.right - rc.left - w) / 2;
+        y = rc.top + (rc.bottom - rc.top - h) / 2;
+    }
+
+    SetWindowPos(m_hwnd, NULL, x, y, w, h, SWP_NOZORDER | SWP_FRAMECHANGED | SWP_DRAWFRAME);
+    _updateControllerBounds();
+}
+
+RECT ZWebWindow2::bounds() const
+{
+    RECT rc = { 0 };
+    if (m_hwnd)
+        GetWindowRect(m_hwnd, &rc);
+    return rc;
+}
+
+void ZWebWindow2::moveToCenter()
+{
+    RECT rc = bounds();
+    setBounds(-1, -1, rc.right - rc.left, rc.bottom - rc.top);
+}
+
+void ZWebWindow2::show(bool b)
+{
+    m_visible = b;
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) show(%d), hwnd=%p controller=%p"), m_name.c_str(), b, m_hwnd, m_controller);
+    _ensureControllerCreated();
+
+    if (!m_hwnd)
+        return;
+
+    ShowWindow(m_hwnd, b ? SW_SHOW : SW_HIDE);
+    if (m_controller)
+        m_controller->put_IsVisible(b ? TRUE : FALSE);
+}
+
+void ZWebWindow2::loadUrl(const ZString& url)
+{
+    m_pendingUrl = url;
+    m_documentReady = false;
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) loadUrl=%s"), m_name.c_str(), _trimLogText(url, 200).c_str());
+    _ensureControllerCreated();
+
+    if (m_webview)
+        m_webview->Navigate(url.c_str());
+}
+
+void ZWebWindow2::loadFile(const ZString& path)
+{
+    ZString finalUrl = _buildFileUrl(path);
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) loadFile path=%s finalUrl=%s"),
+        m_name.c_str(),
+        _trimLogText(path, 180).c_str(),
+        _trimLogText(finalUrl, 200).c_str());
+    loadUrl(finalUrl);
+}
+
+void ZWebWindow2::close()
+{
+    if (m_hwnd && IsWindow(m_hwnd) && !m_destroying)
+        DestroyWindow(m_hwnd);
+}
+
+void ZWebWindow2::beginManualMove()
+{
+    if (!m_hwnd || !IsWindow(m_hwnd))
+        return;
+
+    GetCursorPos(&m_manualMoveStartCursor);
+    GetWindowRect(m_hwnd, &m_manualMoveStartRect);
+    m_manualMoveCurrentRect = m_manualMoveStartRect;
+    _ensureMoveResizeGhostWindow();
+    _updateMoveResizeGhostWindow(m_manualMoveCurrentRect);
+    m_manualMoveActive = true;
+    SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
+}
+
+void ZWebWindow2::_ensureMoveResizeGhostWindow()
+{
+    if (m_moveResizeGhostHwnd && IsWindow(m_moveResizeGhostHwnd))
+        return;
+    if (!_registerMoveResizeGhostWindowClass())
+        return;
+
+    m_moveResizeGhostHwnd = CreateWindowExW(
+        WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
+        _webView2MoveResizeGhostWindowClassName(),
+        L"",
+        WS_POPUP,
+        0, 0, 0, 0,
+        NULL,
+        NULL,
+        GetModuleHandleW(NULL),
+        this);
+}
+
+void ZWebWindow2::_updateMoveResizeGhostWindow(const RECT& rc)
+{
+    int width = rc.right - rc.left;
+    int height = rc.bottom - rc.top;
+    if (!m_moveResizeGhostHwnd || !IsWindow(m_moveResizeGhostHwnd))
+        return;
+
+    SetWindowPos(
+        m_moveResizeGhostHwnd,
+        HWND_TOPMOST,
+        rc.left,
+        rc.top,
+        width,
+        height,
+        SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    _updateMoveResizeGhostRegion(m_moveResizeGhostHwnd, width, height);
+    RedrawWindow(m_moveResizeGhostHwnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+}
+
+void ZWebWindow2::beginManualResize(int hitTest)
+{
+    if (!m_hwnd || !IsWindow(m_hwnd))
+        return;
+
+    m_manualResizeHitTest = hitTest;
+    if (m_manualResizeHitTest != HTLEFT &&
+        m_manualResizeHitTest != HTRIGHT &&
+        m_manualResizeHitTest != HTTOP &&
+        m_manualResizeHitTest != HTBOTTOM &&
+        m_manualResizeHitTest != HTTOPLEFT &&
+        m_manualResizeHitTest != HTTOPRIGHT &&
+        m_manualResizeHitTest != HTBOTTOMLEFT &&
+        m_manualResizeHitTest != HTBOTTOMRIGHT)
+        return;
+
+    GetCursorPos(&m_manualResizeStartCursor);
+    GetWindowRect(m_hwnd, &m_manualResizeStartRect);
+    m_manualResizeCurrentRect = m_manualResizeStartRect;
+    _ensureMoveResizeGhostWindow();
+    _updateMoveResizeGhostWindow(m_manualResizeCurrentRect);
+    m_manualResizeActive = true;
+    SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
+}
+
+void ZWebWindow2::setMinMaxSize(int minWidth, int minHeight, int maxWidth, int maxHeight)
+{
+    m_minTrackSize.cx = minWidth > 0 ? minWidth : 0;
+    m_minTrackSize.cy = minHeight > 0 ? minHeight : 0;
+    m_maxTrackSize.cx = maxWidth > 0 ? maxWidth : 0;
+    m_maxTrackSize.cy = maxHeight > 0 ? maxHeight : 0;
+}
+
+HWND ZWebWindow2::nativeWindow() const
+{
+    return m_hwnd;
+}
+
+const ZString& ZWebWindow2::debugName() const
+{
+    return m_name;
+}
+
+void ZWebWindow2::setClosedCallback(const ZWebWindowClosedCallback& callback)
+{
+    m_closedCallback = callback;
+}
+
+void ZWebWindow2::setClosingCallback(const ZWebWindowClosingCallback& callback)
+{
+    m_closingCallback = callback;
+}
+
+void ZWebWindow2::setJsFunctionCallback(const std::string& name, const ZWebFunctionCallback& callback)
+{
+    m_jsFunctions[name] = callback;
+
+    _JsFunctionDispIdMap::iterator it = m_jsFunctionDispIds.find(name);
+    if (it == m_jsFunctionDispIds.end())
+    {
+        DISPID dispId = m_nextDispId++;
+        m_jsFunctionDispIds[name] = dispId;
+        m_jsDispIdNames[dispId] = name;
+    }
+}
+
+void ZWebWindow2::setNativeCommandCallback(const ZWebCallNativeCallback& callback)
+{
+    m_callNativeCallback = callback;
+}
+
+bool ZWebWindow2::_findJsFunctionDispId(const std::string& name, DISPID* dispId) const
+{
+    if (!dispId)
+        return false;
+
+    _JsFunctionDispIdMap::const_iterator it = m_jsFunctionDispIds.find(name);
+    if (it == m_jsFunctionDispIds.end())
+        return false;
+
+    *dispId = it->second;
+    return true;
+}
+
+bool ZWebWindow2::_invokeJsFunction(DISPID dispId, const std::string& argumentString, std::string* resultString) const
+{
+    _JsDispIdNameMap::const_iterator nameIt = m_jsDispIdNames.find(dispId);
+    if (nameIt == m_jsDispIdNames.end())
+        return false;
+
+    _JsFunctionMap::const_iterator callbackIt = m_jsFunctions.find(nameIt->second);
+    if (callbackIt == m_jsFunctions.end())
+        return false;
+
+    ZJsonOwned argumentJson;
+    if (!argumentString.empty())
+        argumentJson.fromStringUtf8(argumentString);
+
+    ZJsonOwned resultJson;
+    callbackIt->second(argumentJson, &resultJson);
+
+    if (resultString)
+    {
+        *resultString = resultJson.toStringUtf8();
+        if (resultString->empty())
+            *resultString = "null";
+    }
+    return true;
+}
+
+bool ZWebWindow2::callJs(const std::string& func, const ZJsonHandle& arguments, ZJsonOwned* result)
+{
+    std::wstring script = L"(function(){";
+    script += L"var __z_fn = window[";
+    script += _utf8ToJsStringLiteral(func);
+    script += L"];";
+    script += L"if (typeof __z_fn !== 'function') return null;";
+    script += L"var __z_arg = undefined;";
+
+    if (arguments)
+    {
+        std::string argString = arguments.toStringUtf8();
+        script += L"__z_arg = ";
+        script += _utf8ToJsStringLiteral(argString);
+        script += L";";
+    }
+
+    script += L"return JSON.stringify(__z_fn(__z_arg));";
+    script += L"})();";
+
+    std::wstring resultJson;
+    if (!_executeScriptSync(script.c_str(), result ? &resultJson : NULL))
+        return false;
+
+    if (result)
+    {
+        std::string outerJson = zbase_utils::wstringToCodePage(resultJson, CP_UTF8);
+        ZJsonOwned outer;
+        outer.fromStringUtf8(outerJson);
+        if (!outer.isString())
+            return false;
+
+        std::string resultString = outer.asStringUtf8();
+        result->fromStringUtf8(resultString);
+    }
+
+    return true;
+}
+
+void ZWebWindow2::_flushPendingScripts()
+{
+    if (!m_webview || !m_documentReady || m_pendingScripts.empty())
+        return;
+
+    std::vector<ZString> pending = m_pendingScripts;
+    m_pendingScripts.clear();
+
+    for (size_t i = 0; i < pending.size(); ++i)
+        runJs(pending[i]);
+}
+
+void ZWebWindow2::runJs(const ZString& code)
+{
+    if (!m_webview || !m_documentReady)
+    {
+        m_pendingScripts.push_back(code);
+        _ensureControllerCreated();
+        return;
+    }
+
+    ZExecuteScriptLogOnlyHandler* handler = new ZExecuteScriptLogOnlyHandler(m_name, code);
+    HRESULT hr = m_webview->ExecuteScript(code.c_str(), handler);
+    handler->Release();
+    if (FAILED(hr))
+    {
+        ZERROR(ZTEXT("WebView2(%s) runJs ExecuteScript failed immediately: 0x%08X, code=%s"),
+            m_name.c_str(),
+            hr,
+            _trimLogText(code, 160).c_str());
+    }
+}
+
+void ZWebWindow2::repaintIfNeeded()
+{
+    if (m_hwnd)
+        InvalidateRect(m_hwnd, NULL, FALSE);
+}
+
+void ZWebWindow2::relayoutIfNeeded()
+{
+    _updateControllerBounds();
+    if (m_controller)
+        m_controller->NotifyParentWindowPositionChanged();
+}
+
+void ZWebWindow2::_updateManualMove()
+{
+    POINT current = { 0 };
+    int dx = 0;
+    int dy = 0;
+
+    if (!m_manualMoveActive || !m_hwnd || !IsWindow(m_hwnd))
+        return;
+
+    GetCursorPos(&current);
+    dx = current.x - m_manualMoveStartCursor.x;
+    dy = current.y - m_manualMoveStartCursor.y;
+
+    m_manualMoveCurrentRect = m_manualMoveStartRect;
+    OffsetRect(&m_manualMoveCurrentRect, dx, dy);
+    _updateMoveResizeGhostWindow(m_manualMoveCurrentRect);
+}
+
+void ZWebWindow2::_endManualMove(bool releaseCaptureFlag)
+{
+    RECT rc = m_manualMoveCurrentRect;
+    HWND captureHwnd = GetCapture();
+    if (!m_manualMoveActive)
+        return;
+    m_manualMoveActive = false;
+    if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))
+        ReleaseCapture();
+    if (m_moveResizeGhostHwnd && IsWindow(m_moveResizeGhostHwnd))
+        ShowWindow(m_moveResizeGhostHwnd, SW_HIDE);
+    if (m_hwnd && IsWindow(m_hwnd))
+    {
+        SetWindowPos(
+            m_hwnd,
+            NULL,
+            rc.left,
+            rc.top,
+            0,
+            0,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE);
+    }
+}
+
+void ZWebWindow2::_updateManualResize()
+{
+    POINT current = { 0 };
+    RECT rc = m_manualResizeStartRect;
+    int dx = 0;
+    int dy = 0;
+    int minWidth = m_minTrackSize.cx > 0 ? m_minTrackSize.cx : 0;
+    int minHeight = m_minTrackSize.cy > 0 ? m_minTrackSize.cy : 0;
+    int maxWidth = m_maxTrackSize.cx > 0 ? m_maxTrackSize.cx : 0;
+    int maxHeight = m_maxTrackSize.cy > 0 ? m_maxTrackSize.cy : 0;
+
+    if (!m_manualResizeActive || !m_hwnd || !IsWindow(m_hwnd))
+        return;
+
+    GetCursorPos(&current);
+    dx = current.x - m_manualResizeStartCursor.x;
+    dy = current.y - m_manualResizeStartCursor.y;
+
+    if (m_manualResizeHitTest == HTLEFT || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTBOTTOMLEFT)
+        rc.left += dx;
+    if (m_manualResizeHitTest == HTRIGHT || m_manualResizeHitTest == HTTOPRIGHT || m_manualResizeHitTest == HTBOTTOMRIGHT)
+        rc.right += dx;
+    if (m_manualResizeHitTest == HTTOP || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTTOPRIGHT)
+        rc.top += dy;
+    if (m_manualResizeHitTest == HTBOTTOM || m_manualResizeHitTest == HTBOTTOMLEFT || m_manualResizeHitTest == HTBOTTOMRIGHT)
+        rc.bottom += dy;
+
+    if (minWidth > 0 && rc.right - rc.left < minWidth)
+    {
+        if (m_manualResizeHitTest == HTLEFT || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTBOTTOMLEFT)
+            rc.left = rc.right - minWidth;
+        else
+            rc.right = rc.left + minWidth;
+    }
+    if (minHeight > 0 && rc.bottom - rc.top < minHeight)
+    {
+        if (m_manualResizeHitTest == HTTOP || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTTOPRIGHT)
+            rc.top = rc.bottom - minHeight;
+        else
+            rc.bottom = rc.top + minHeight;
+    }
+
+    if (maxWidth > 0 && rc.right - rc.left > maxWidth)
+    {
+        if (m_manualResizeHitTest == HTLEFT || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTBOTTOMLEFT)
+            rc.left = rc.right - maxWidth;
+        else
+            rc.right = rc.left + maxWidth;
+    }
+    if (maxHeight > 0 && rc.bottom - rc.top > maxHeight)
+    {
+        if (m_manualResizeHitTest == HTTOP || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTTOPRIGHT)
+            rc.top = rc.bottom - maxHeight;
+        else
+            rc.bottom = rc.top + maxHeight;
+    }
+
+    m_manualResizeCurrentRect = rc;
+    _updateMoveResizeGhostWindow(m_manualResizeCurrentRect);
+}
+
+void ZWebWindow2::_endManualResize(bool releaseCaptureFlag)
+{
+    RECT rc = m_manualResizeCurrentRect;
+    HWND captureHwnd = GetCapture();
+    if (!m_manualResizeActive)
+        return;
+    m_manualResizeActive = false;
+    m_manualResizeHitTest = Z_WEB_MOVE_RESIZE_HIT_NONE;
+    if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))
+        ReleaseCapture();
+
+    if (m_moveResizeGhostHwnd && IsWindow(m_moveResizeGhostHwnd))
+        ShowWindow(m_moveResizeGhostHwnd, SW_HIDE);
+    if (m_hwnd && IsWindow(m_hwnd))
+    {
+        SetWindowPos(
+            m_hwnd,
+            NULL,
+            rc.left,
+            rc.top,
+            rc.right - rc.left,
+            rc.bottom - rc.top,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        RedrawWindow(m_hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    }
+}
+
+void ZWebWindow2::showDevTools(const ZString& inspectorHtmlPath)
+{
+    if (m_webview)
+        m_webview->OpenDevToolsWindow();
+}
+
+void ZWebWindow2::_onDocumentReadyCallback()
+{
+    m_documentReady = true;
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) document ready"), m_name.c_str());
+    runJs(
+        ZTEXT("(function(){")
+        ZTEXT("try{ if ((!window.native) && window.chrome && chrome.webview && chrome.webview.hostObjects && chrome.webview.hostObjects.sync && chrome.webview.hostObjects.sync.native) window.native = chrome.webview.hostObjects.sync.native; }catch(e){}")
+        ZTEXT("try{ if (typeof window.onNativeReady === 'function') window.onNativeReady(); }catch(e){ try{ if(window.console&&console.error) console.error(e); }catch(e2){} }")
+        ZTEXT("})();"));
+    _flushPendingScripts();
+}
+
+void ZWebWindow2::_onWebMessageReceived(ICoreWebView2WebMessageReceivedEventArgs* args)
+{
+    if (!args)
+        return;
+
+    LPWSTR message = NULL;
+    HRESULT hr = args->TryGetWebMessageAsString(&message);
+    if (FAILED(hr) || !message)
+    {
+        ZERROR(ZTEXT("WebView2(%s) TryGetWebMessageAsString failed: 0x%08X"), m_name.c_str(), hr);
+        return;
+    }
+
+    ZString messageText = message;
+    CoTaskMemFree(message);
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) webMessage=%s"), m_name.c_str(), _trimLogText(messageText, 300).c_str());
+}
+
+bool ZWebWindow2::_onWindowClosingCallback()
+{
+    bool shouldCancel = false;
+    if (m_closingCallback)
+        m_closingCallback(&shouldCancel);
+
+    ZDEBUG_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) closing: %d"), m_name.c_str(), !shouldCancel);
+    return !shouldCancel;
+}
+
+void ZWebWindow2::_onWindowDestroyCallback()
+{
+    if (m_destroyNotified)
+        return;
+
+    m_destroyNotified = true;
+    m_destroying = true;
+    m_documentReady = false;
+    m_pendingScripts.clear();
+
+    ZDEBUG_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) destroy"), m_name.c_str());
+
+    if (m_webview)
+    {
+        m_webview->remove_DocumentTitleChanged(m_titleChangedToken);
+        m_webview->remove_WindowCloseRequested(m_windowCloseRequestedToken);
+        m_webview->RemoveHostObjectFromScript(L"native");
+    }
+
+    if (m_webview2)
+        m_webview2->remove_DOMContentLoaded(m_domContentLoadedToken);
+
+    if (m_controller)
+        m_controller->Close();
+
+    _releaseCom(m_hostObject);
+    _releaseCom(m_webview2);
+    _releaseCom(m_webview);
+    _releaseCom(m_controller3);
+    _releaseCom(m_controller2);
+    _releaseCom(m_controller);
+
+    if (m_closedCallback)
+        m_closedCallback();
+
+    m_hwnd = NULL;
+    s_webWindows2.erase(shared_from_this());
+}
+
+void ZWebWindow2::_onTitleChangedCallback()
+{
+    if (!m_webview || !m_hwnd)
+        return;
+
+    LPWSTR title = NULL;
+    if (SUCCEEDED(m_webview->get_DocumentTitle(&title)) && title)
+    {
+        SetWindowTextW(m_hwnd, title);
+        CoTaskMemFree(title);
+    }
+}
+
+void ZWebWindow2::_onWindowCloseRequested()
+{
+    if (m_hwnd)
+        PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
+}
+
+void ZWebWindow2::_jsCallNativeCallback(ZJsonHandle arguments, ZJsonOwned* result)
+{
+    if (!m_callNativeCallback)
+    {
+        ZERROR(ZTEXT("WebView2(%s) native callback missing"), m_name.c_str());
+        return;
+    }
+
+    ZString name = arguments.stringValue("name");
+    ZJsonHandle args = arguments.objectValue("args");
+    // 通用桥接只记录调用名，不记录可能包含密钥等敏感信息的参数和结果。
+    ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) _jsCallNativeCallback name=%s"),
+        m_name.c_str(),
+        name.c_str());
+    m_callNativeCallback(name, args, result);
+}
+
+bool ZWebWindowCrossThread2::initializeEnvironment(HWND uiThreadMessageWindow)
+{
+    assert(!s_webThreadId2);
+    if (s_webThreadId2)
+        return false;
+
+    s_uiThreadMessageWindow2 = uiThreadMessageWindow;
+    s_uiThreadId2 = GetCurrentThreadId();
+    CreateThread(NULL, 0, &_webThread2, NULL, 0, &s_webThreadId2);
+
+    DWORD timeoutMs = 1000 * 3;
+#if defined(_DEBUG)
+    timeoutMs = 1000 * 30;
+#endif
+    WaitForSingleObject(s_webThreadReadyEvent2, timeoutMs);
+    return true;
+}
+
+bool ZWebWindowCrossThread2::ensureEnvironmentInitialized(HWND uiThreadMessageWindow)
+{
+    if (s_webThreadId2)
+        return true;
+    return initializeEnvironment(uiThreadMessageWindow);
+}
+
+void ZWebWindowCrossThread2::finalzieEnvironment()
+{
+    if (s_webThreadMessageWindow2)
+        _postAsyncTaskToWebThread2(boost::bind(&DestroyWindow, s_webThreadMessageWindow2));
+}
+
+ZWebWindowCrossThread2Ptr ZWebWindowCrossThread2::createOne(const ZString& name)
+{
+    return ZWebWindowCrossThread2Ptr(new ZWebWindowCrossThread2(name), &ZWebWindowCrossThread2::_deleteThis);
+}
+
+void ZWebWindowCrossThread2::setBounds(int x, int y, int w, int h)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setBounds, this, x, y, w, h));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->setBounds(x, y, w, h);
+}
+
+RECT ZWebWindowCrossThread2::bounds() const
+{
+    if (m_webWindow)
+        return m_webWindow->bounds();
+
+    RECT rc = { 0 };
+    return rc;
+}
+
+void ZWebWindowCrossThread2::moveToCenter()
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::moveToCenter, this));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->moveToCenter();
+}
+
+void ZWebWindowCrossThread2::show(bool b)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::show, this, b));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->show(b);
+}
+
+void ZWebWindowCrossThread2::loadUrl(const ZString& url)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::loadUrl, this, url));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->loadUrl(url);
+}
+
+void ZWebWindowCrossThread2::loadFile(const ZString& path)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::loadFile, this, path));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->loadFile(path);
+}
+
+void ZWebWindowCrossThread2::close()
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::close, this));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->close();
+}
+
+void ZWebWindowCrossThread2::beginManualMove()
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::beginManualMove, this));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->beginManualMove();
+}
+
+void ZWebWindowCrossThread2::beginManualResize(int hitTest)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::beginManualResize, this, hitTest));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->beginManualResize(hitTest);
+}
+
+void ZWebWindowCrossThread2::setMinMaxSize(int minWidth, int minHeight, int maxWidth, int maxHeight)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setMinMaxSize, this, minWidth, minHeight, maxWidth, maxHeight));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->setMinMaxSize(minWidth, minHeight, maxWidth, maxHeight);
+}
+
+HWND ZWebWindowCrossThread2::nativeWindow() const
+{
+    return m_webWindow ? m_webWindow->nativeWindow() : NULL;
+}
+
+void ZWebWindowCrossThread2::setCallbackDispatchToUiThread(bool dispatchToUiThread)
+{
+    m_callbackDispatchToUiThread = dispatchToUiThread;
+}
+
+static void _closedCallbackDispatch2(const ZWebWindowClosedCallback& callback)
+{
+    _runSyncTaskInUiThread2(callback);
+}
+
+static void _closingCallbackDispatch2(const ZWebWindowClosingCallback& callback, bool* shouldCancel)
+{
+    _runSyncTaskInUiThread2(boost::bind(callback, shouldCancel));
+}
+
+static void _jsFunctionCallback2(const ZWebFunctionCallback& callback, ZJsonHandle argument, ZJsonOwned* result)
+{
+    _runSyncTaskInUiThread2(boost::bind(callback, argument, result));
+}
+
+static void _nativeCommandCallback2(const ZWebCallNativeCallback& callback, const ZString& name, ZJsonHandle args, ZJsonOwned* result)
+{
+    _runSyncTaskInUiThread2(boost::bind(callback, name, args, result));
+}
+
+void ZWebWindowCrossThread2::setClosedCallback(const ZWebWindowClosedCallback& callback)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setClosedCallback, this, callback));
+        return;
+    }
+
+    if (m_webWindow)
+    {
+        ZWebWindowClosedCallback callbackDispatch = m_callbackDispatchToUiThread
+            ? boost::bind(&_closedCallbackDispatch2, callback)
+            : callback;
+        m_webWindow->setClosedCallback(callbackDispatch);
+    }
+}
+
+void ZWebWindowCrossThread2::setClosingCallback(const ZWebWindowClosingCallback& callback)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setClosingCallback, this, callback));
+        return;
+    }
+
+    if (m_webWindow)
+    {
+        ZWebWindowClosingCallback callbackDispatch = m_callbackDispatchToUiThread
+            ? boost::bind(&_closingCallbackDispatch2, callback, _1)
+            : callback;
+        m_webWindow->setClosingCallback(callbackDispatch);
+    }
+}
+
+void ZWebWindowCrossThread2::setJsFunctionCallback(const std::string& name, const ZWebFunctionCallback& callback)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setJsFunctionCallback, this, name, callback));
+        return;
+    }
+
+    if (m_webWindow)
+    {
+        ZWebFunctionCallback callbackDispatch = m_callbackDispatchToUiThread
+            ? boost::bind(&_jsFunctionCallback2, callback, _1, _2)
+            : callback;
+        m_webWindow->setJsFunctionCallback(name, callbackDispatch);
+    }
+}
+
+void ZWebWindowCrossThread2::setNativeCommandCallback(const ZWebCallNativeCallback& callback)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::setNativeCommandCallback, this, callback));
+        return;
+    }
+
+    if (m_webWindow)
+    {
+        ZWebCallNativeCallback callbackDispatch = m_callbackDispatchToUiThread
+            ? boost::bind(&_nativeCommandCallback2, callback, _1, _2, _3)
+            : callback;
+        m_webWindow->setNativeCommandCallback(callbackDispatch);
+    }
+}
+
+void ZWebWindowCrossThread2::callJs(const std::string& func, const ZJsonHandle& arguments, ZJsonOwned* result)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::callJs, this, func, arguments, result));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->callJs(func, arguments, result);
+}
+
+void ZWebWindowCrossThread2::runJs(const ZString& code)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::runJs, this, code));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->runJs(code);
+}
+
+void ZWebWindowCrossThread2::repaintIfNeeded()
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::repaintIfNeeded, this));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->repaintIfNeeded();
+}
+
+void ZWebWindowCrossThread2::relayoutIfNeeded()
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::relayoutIfNeeded, this));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->relayoutIfNeeded();
+}
+
+void ZWebWindowCrossThread2::showDevTools(const ZString& inspectorHtmlPath)
+{
+    if (!m_webWindow || !_isWebThread2())
+    {
+        _postAsyncTaskToWebThread2(boost::bind(&ZWebWindowCrossThread2::showDevTools, this, inspectorHtmlPath));
+        return;
+    }
+
+    if (m_webWindow)
+        m_webWindow->showDevTools(inspectorHtmlPath);
+}
+
+ZWebWindowCrossThread2::ZWebWindowCrossThread2(const ZString& name)
+    : m_webWindow(NULL)
+    , m_callbackDispatchToUiThread(true)
+{
+    if (_isWebThread2())
+        _createWebWindow(name);
+    else
+        _runSyncTaskInWebThread2(boost::bind(&ZWebWindowCrossThread2::_createWebWindow, this, name));
+}
+
+ZWebWindowCrossThread2::~ZWebWindowCrossThread2()
+{
+}
+
+void ZWebWindowCrossThread2::_deleteThis(ZWebWindowCrossThread2* p)
+{
+    delete p;
+}
+
+void ZWebWindowCrossThread2::_createWebWindow(const ZString& name)
+{
+    m_webWindow = ZWebWindow2::createOne(name);
+}

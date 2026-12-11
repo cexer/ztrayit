@@ -1,0 +1,221 @@
+﻿#pragma once
+
+#include "base_utils.h"
+#include "json_utils.h"
+#include "boost/function.hpp"
+#include "boost/shared_ptr.hpp"
+#include "boost/enable_shared_from_this.hpp"
+#include "boost/weak_ptr.hpp"
+#include <vector>
+
+#ifndef DEFINE_ENUM_FLAG_OPERATORS
+#define DEFINE_ENUM_FLAG_OPERATORS(ENUMTYPE) \
+extern "C++" { \
+inline ENUMTYPE operator |(ENUMTYPE a, ENUMTYPE b) { return (ENUMTYPE)(((int)a) | ((int)b)); } \
+inline ENUMTYPE& operator |=(ENUMTYPE& a, ENUMTYPE b) { a = a | b; return a; } \
+inline ENUMTYPE operator &(ENUMTYPE a, ENUMTYPE b) { return (ENUMTYPE)(((int)a) & ((int)b)); } \
+inline ENUMTYPE& operator &=(ENUMTYPE& a, ENUMTYPE b) { a = a & b; return a; } \
+inline ENUMTYPE operator ~(ENUMTYPE a) { return (ENUMTYPE)(~((int)a)); } \
+inline ENUMTYPE operator ^(ENUMTYPE a, ENUMTYPE b) { return (ENUMTYPE)(((int)a) ^ ((int)b)); } \
+inline ENUMTYPE& operator ^=(ENUMTYPE& a, ENUMTYPE b) { a = a ^ b; return a; } \
+}
+#endif
+
+#include "WebView2.h"
+
+#include <map>
+
+typedef boost::function<void()> ZWebWindowClosedCallback;
+typedef boost::function<void(bool* shouldCancel)> ZWebWindowClosingCallback;
+typedef boost::function<void (ZJsonHandle argument, ZJsonOwned* result)> ZWebFunctionCallback;
+typedef boost::function<void (const ZString& name, ZJsonHandle args, ZJsonOwned* result)> ZWebCallNativeCallback;
+
+class ZWebWindow2;
+typedef boost::shared_ptr<ZWebWindow2> ZWebWindow2Ptr;
+typedef boost::weak_ptr<ZWebWindow2> ZWebWindow2WeakPtr;
+
+class ZWebWindow2
+    : public ZNoncopyable
+    , public boost::enable_shared_from_this<ZWebWindow2>
+{
+public:
+    static bool initializeEnvironment();
+    static bool ensureEnvironmentInitialized();
+    static void finalzieEnvironment();
+    static ZWebWindow2Ptr createOne(const ZString& name);
+
+    static void breakMessageLoop();
+    static int runMessageLoop();
+
+    static void embedMessageLoop();
+    static void unembedMessageLoop();
+
+public:
+    void setBounds(int x, int y, int w, int h);
+    RECT bounds() const;
+
+    void moveToCenter();
+    void show(bool b);
+    void loadUrl(const ZString& url);
+    void loadFile(const ZString& path);
+    void close();
+    void beginManualMove();
+    void beginManualResize(int hitTest);
+    void setMinMaxSize(int minWidth, int minHeight, int maxWidth, int maxHeight);
+    HWND nativeWindow() const;
+    const ZString& debugName() const;
+
+    void setClosedCallback(const ZWebWindowClosedCallback& callback);
+    void setClosingCallback(const ZWebWindowClosingCallback& callback);
+    void setJsFunctionCallback(const std::string& name, const ZWebFunctionCallback& callback);
+    void setNativeCommandCallback(const ZWebCallNativeCallback& callback);
+
+    bool callJs(const std::string& func, const ZJsonHandle& arguments, ZJsonOwned* result);
+    void runJs(const ZString& code);
+
+    void repaintIfNeeded();
+    void relayoutIfNeeded();
+    void showDevTools(const ZString& inspectorHtmlPath);
+
+protected:
+    ZWebWindow2(const ZString& name);
+    ~ZWebWindow2();
+    static void _deleteThis(ZWebWindow2* p);
+
+protected:
+    class _ControllerCreatedHandler;
+    class _DOMContentLoadedHandler;
+    class _TitleChangedHandler;
+    class _WebMessageReceivedHandler;
+    class _WindowCloseRequestedHandler;
+    class _ScriptHostObject;
+    static LRESULT CALLBACK _windowProcEntry(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK _moveResizeGhostWindowProcEntry(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+    void _ensureControllerCreated();
+    void _onControllerCreated(HRESULT errorCode, ICoreWebView2Controller* createdController);
+    void _configureWebView();
+    void _bindJsObject();
+    void _updateControllerBounds();
+    void _flushPendingScripts();
+    bool _executeScriptSync(const ZString& code, std::wstring* resultJson);
+    ZString _buildFileUrl(const ZString& path) const;
+    void _onDocumentReadyCallback();
+    bool _registerWindowClassWithProc();
+    bool _registerMoveResizeGhostWindowClass();
+    LRESULT _windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+    LRESULT _moveResizeGhostWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+    void _ensureMoveResizeGhostWindow();
+    void _updateMoveResizeGhostWindow(const RECT& rc);
+    void _updateManualMove();
+    void _endManualMove(bool releaseCapture);
+    void _updateManualResize();
+    void _endManualResize(bool releaseCapture);
+    void _onWebMessageReceived(ICoreWebView2WebMessageReceivedEventArgs* args);
+    bool _onWindowClosingCallback();
+    void _onWindowDestroyCallback();
+    void _onTitleChangedCallback();
+    void _onWindowCloseRequested();
+
+    void _jsCallNativeCallback(ZJsonHandle arguments, ZJsonOwned* result);
+    bool _findJsFunctionDispId(const std::string& name, DISPID* dispId) const;
+    bool _invokeJsFunction(DISPID dispId, const std::string& argumentString, std::string* resultString) const;
+
+    typedef std::map<std::string, ZWebFunctionCallback> _JsFunctionMap;
+    typedef std::map<std::string, DISPID> _JsFunctionDispIdMap;
+    typedef std::map<DISPID, std::string> _JsDispIdNameMap;
+
+    ICoreWebView2Controller* m_controller;
+    ICoreWebView2Controller2* m_controller2;
+    ICoreWebView2Controller3* m_controller3;
+    ICoreWebView2* m_webview;
+    ICoreWebView2_2* m_webview2;
+    IDispatch* m_hostObject;
+
+    EventRegistrationToken m_domContentLoadedToken;
+    EventRegistrationToken m_titleChangedToken;
+    EventRegistrationToken m_webMessageReceivedToken;
+    EventRegistrationToken m_windowCloseRequestedToken;
+
+    _JsFunctionMap m_jsFunctions;
+    _JsFunctionDispIdMap m_jsFunctionDispIds;
+    _JsDispIdNameMap m_jsDispIdNames;
+    DISPID m_nextDispId;
+
+    HWND m_hwnd;
+    HWND m_moveResizeGhostHwnd;
+    ZString m_name;
+    ZString m_pendingUrl;
+    std::vector<ZString> m_pendingScripts;
+
+    bool m_destroying;
+    bool m_destroyNotified;
+    bool m_controllerCreating;
+    bool m_documentReady;
+    bool m_visible;
+    bool m_manualMoveActive;
+    bool m_manualResizeActive;
+    int m_manualResizeHitTest;
+    POINT m_manualResizeStartCursor;
+    RECT m_manualResizeStartRect;
+    RECT m_manualResizeCurrentRect;
+    POINT m_manualMoveStartCursor;
+    RECT m_manualMoveStartRect;
+    RECT m_manualMoveCurrentRect;
+    SIZE m_minTrackSize;
+    SIZE m_maxTrackSize;
+
+    ZWebWindowClosedCallback m_closedCallback;
+    ZWebWindowClosingCallback m_closingCallback;
+    ZWebCallNativeCallback m_callNativeCallback;
+};
+
+class ZWebWindowCrossThread2;
+typedef boost::shared_ptr<ZWebWindowCrossThread2> ZWebWindowCrossThread2Ptr;
+typedef boost::weak_ptr<ZWebWindowCrossThread2> ZWebWindowCrossThread2WeakPtr;
+
+class ZWebWindowCrossThread2
+    : public ZNoncopyable
+    , public boost::enable_shared_from_this<ZWebWindowCrossThread2>
+{
+public:
+    static bool initializeEnvironment(HWND uiThreadMessageWindow);
+    static bool ensureEnvironmentInitialized(HWND uiThreadMessageWindow);
+    static void finalzieEnvironment();
+    static ZWebWindowCrossThread2Ptr createOne(const ZString& name);
+
+public:
+    void setBounds(int x, int y, int w, int h);
+    RECT bounds() const;
+    void moveToCenter();
+    void show(bool b);
+    void loadUrl(const ZString& url);
+    void loadFile(const ZString& path);
+    void close();
+    void beginManualMove();
+    void beginManualResize(int hitTest);
+    void setMinMaxSize(int minWidth, int minHeight, int maxWidth, int maxHeight);
+    HWND nativeWindow() const;
+    void setCallbackDispatchToUiThread(bool dispatchToUiThread);
+
+    void setClosedCallback(const ZWebWindowClosedCallback& callback);
+    void setClosingCallback(const ZWebWindowClosingCallback& callback);
+    void setJsFunctionCallback(const std::string& name, const ZWebFunctionCallback& callback);
+    void setNativeCommandCallback(const ZWebCallNativeCallback& callback);
+
+    void callJs(const std::string& func, const ZJsonHandle& arguments, ZJsonOwned* result);
+    void runJs(const ZString& code);
+
+    void repaintIfNeeded();
+    void relayoutIfNeeded();
+    void showDevTools(const ZString& inspectorHtmlPath);
+
+protected:
+    ZWebWindowCrossThread2(const ZString& name);
+    ~ZWebWindowCrossThread2();
+    static void _deleteThis(ZWebWindowCrossThread2* p);
+    void _createWebWindow(const ZString& name);
+
+    ZWebWindow2Ptr m_webWindow;
+    bool m_callbackDispatchToUiThread;
+};

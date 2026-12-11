@@ -1,0 +1,45 @@
+solution("trayit", function()
+	configurations { "lib-debug", "lib-release" }
+	platforms { "x64" }
+
+	project("trayit", function()
+		category("WindowedApp")
+		directory("src")
+		sourcedirs({ "src" })
+
+		includedirs {
+			"src",
+			"src/base",
+			"src/core",
+			"src/ui",
+			"3rdparty/pugixml",
+			"3rdparty/webview2"
+		}
+
+		defines {
+			"_CRT_SECURE_NO_WARNINGS",
+			"PUGIXML_WCHAR_MODE",
+			"ZTAI5_DISABLE_OPENCC",
+			"NOMINMAX"
+		}
+
+		cppdialect("C++17")
+
+		links {
+			"Shell32",
+			"Ole32",
+			"Version",
+			"Psapi",
+			"Shlwapi",
+			"Mpr",
+			"Comdlg32"
+		}
+
+		linkoptions {
+			"/MANIFESTUAC:\"level='requireAdministrator' uiAccess='false'\""
+		}
+
+		targetname("trayit")
+		targetsuffix("{-d}")
+	end)
+end)
