@@ -466,3 +466,8 @@
 - 选中态侧边向下透过分隔线：侧边从 box-shadow 改到 .tab::before 伪元素绘制（bottom:1px 收口），背景仍压线 1px 遮住分隔线段；放大图确认侧边止于分隔线、选中态下方无线。
 - 表格右侧多余线：末列 th/td border-right 去除，右缘保持白底到容器边；放大图确认。
 - 验证：z91_tab/z91_right；commit 见本轮。
+
+## 第 92 轮：标签顶部圆角恢复
+- 现象：第 91 轮把侧边 bevel 移到 .tab::before 后，伪元素为矩形，侧边直线填掉了标签顶部左右圆角。
+- 修复：.tab::before 加 border-radius: 3px 3px 0 0，侧边 bevel 跟随顶部圆角；像素采样确认角部曲线（抗锯齿 blend 像素、bevel 自边内 2-3px 起绘）。
+- 验证：z92_corner 放大图；commit 见本轮。

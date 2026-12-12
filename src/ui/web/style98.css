@@ -141,6 +141,8 @@ body[data-ui="classic"] .tab::before {
     left: 0;
     right: 0;
     bottom: 1px;
+    /* 侧边 bevel 跟随标签顶部圆角 */
+    border-radius: 3px 3px 0 0;
     pointer-events: none;
     box-shadow: inset 1px 0 #dfdfdf, inset 2px 0 #fff,
         inset -1px 0 #000, inset -2px 0 #808080;
