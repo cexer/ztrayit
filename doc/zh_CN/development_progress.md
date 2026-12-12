@@ -139,3 +139,8 @@
 - **21**：品牌图标加白底 chip（canvas 采样证实 PNG alpha 正确，黑底实为深色 header 透出）；WM_APP+23 模拟自身托盘单击自测主窗口前台；自测通过（fg match=True）。
 - **22**：列头加竖直分隔线（th+th border-left）；列宽拖动每次 mousedown 快照渲染宽度并同步表宽（修"拖不动/反向"）；日志框/关于框 user-select:text + 右键放行原生菜单（可复制）；探针内置拖动模拟与 logSelect 校验；主窗口 showMainWindow 加 WebUi::bringToFront（三重前台锁）+ 定时器再确认；修定时器 id 冲突（扫描=1，前台再确认改=2，原 case WM_TIMER 提前 return 导致再确认永不触发）。自测：dragTest/logSelect=text/主窗口 fg match=True 全过。
 - **23**：全部日志消息首字母大写（15 文件 163 处，ZINFO/ZWARN/ZERROR/ZDEBUG/ZTRACE/ZFATAL 及 _IF 变体）；脚本副作用修复：源文件为 UTF-8 BOM + 混合行尾（CRLF/LF 混用），按行还原原始行尾与编码。
+## 第 24 轮（2026-12-12）
+
+- **日志框溢出**：#logSection 加 min-width:0 + overflow:hidden、#logText 加 max-width:100%——fieldset 作为 flex 项此前被 pre 长行（white-space:pre）的 min-content 撑宽超出窗口；长行现在框内横向滚动。探针 logLayout 实测 720 宽下 pre/section/page/main 全部收敛于窗口内。
+- **列头拖动垂直不一致**：6px 右缘判定改为每列全高专用拖拽手柄 span.th-resize（right:-4px、宽 9px、top/bottom 0、z-index 6），监听改为表级委托（data-idx）。探针三位置测试 top:50 bottom:50 shrMid:-30 一致。
+- **ZTrayIt 自有图标**：重绘 trayit.ico（圆角蓝渐变方块 + 白 Z，PNG 压缩条目 16/24/32/48/64/128/256，修正 ICO 目录偏移两遍写入；rc.exe RC2176 拒绝 32bpp DIB 故改 PNG 条目）。EXE 图标（ExtractAssociatedIcon 采样 left rgb=30,77,190）、header 品牌图标（left a=255,30,77,190）、托盘/任务栏同步更换。

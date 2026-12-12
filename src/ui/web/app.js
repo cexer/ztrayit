@@ -389,43 +389,49 @@
         }
 
         for (var k = 0; k < ths.length; k++) {
-            (function (idx) {
-                ths[idx].addEventListener("mousedown", function (e) {
-                    if (e.which !== 1) return;
-                    var rect = ths[idx].getBoundingClientRect();
-                    if (e.clientX < rect.right - 6) return;   // 仅列头分隔线上可拖
-                    e.preventDefault();
-                    // 每次拖动开始都把渲染宽度快照进 col 并同步表宽，保证存储=渲染
+            var hd = document.createElement("span");
+            hd.className = "th-resize";
+            hd.setAttribute("data-idx", String(k));
+            ths[k].appendChild(hd);
+        }
+        if (!table.getAttribute("data-drag-init")) {
+            table.setAttribute("data-drag-init", "1");
+            table.addEventListener("mousedown", function (e) {
+                if (e.which !== 1) return;
+                var h = e.target && e.target.closest ? e.target.closest(".th-resize") : null;
+                if (!h) return;
+                e.preventDefault();
+                var idx = parseInt(h.getAttribute("data-idx"), 10);
+                // 每次拖动开始都把渲染宽度快照进 col 并同步表宽，保证存储=渲染
+                var sum = 0;
+                for (var m = 0; m < ths.length; m++) {
+                    var w0 = Math.round(ths[m].getBoundingClientRect().width);
+                    AW_COLS[m].style.width = w0 + "px";
+                    sum += w0;
+                }
+                table.style.tableLayout = "fixed";
+                table.style.width = sum + "px";
+                UI_AW_CUSTOM = true;
+                var startX = e.clientX;
+                var startW = ths[idx].getBoundingClientRect().width;
+                function onMove(ev) {
+                    var w = startW + (ev.clientX - startX);
+                    if (w < 60) w = 60;
+                    AW_COLS[idx].style.width = w + "px";
+                    // 表宽跟随列宽和，避免 fixed 布局整行等比缩放
                     var sum = 0;
-                    for (var m = 0; m < ths.length; m++) {
-                        var w0 = Math.round(ths[m].getBoundingClientRect().width);
-                        AW_COLS[m].style.width = w0 + "px";
-                        sum += w0;
-                    }
-                    table.style.tableLayout = "fixed";
+                    for (var s = 0; s < AW_COLS.length; s++)
+                        sum += parseInt(AW_COLS[s].style.width, 10) || 0;
                     table.style.width = sum + "px";
-                    UI_AW_CUSTOM = true;
-                    var startX = e.clientX;
-                    var startW = rect.width;
-                    function onMove(ev) {
-                        var w = startW + (ev.clientX - startX);
-                        if (w < 60) w = 60;
-                        AW_COLS[idx].style.width = w + "px";
-                        // 表宽跟随列宽和，避免 fixed 布局整行等比缩放
-                        var sum = 0;
-                        for (var s = 0; s < AW_COLS.length; s++)
-                            sum += parseInt(AW_COLS[s].style.width, 10) || 0;
-                        table.style.width = sum + "px";
-                    }
-                    function onUp() {
-                        document.removeEventListener("mousemove", onMove);
-                        document.removeEventListener("mouseup", onUp);
-                        saveUiPrefs();
-                    }
-                    document.addEventListener("mousemove", onMove);
-                    document.addEventListener("mouseup", onUp);
-                });
-            })(k);
+                }
+                function onUp() {
+                    document.removeEventListener("mousemove", onMove);
+                    document.removeEventListener("mouseup", onUp);
+                    saveUiPrefs();
+                }
+                document.addEventListener("mousemove", onMove);
+                document.addEventListener("mouseup", onUp);
+            });
         }
     }
 
@@ -990,10 +996,24 @@
         var brandPixel = "n/a";
         var dragTest = "n/a";
         var logSelect = "n/a";
+        var logLayout = "n/a";
         try {
             var lt = document.querySelector(".log-text");
             logSelect = lt ? getComputedStyle(lt).userSelect : "no-el";
         } catch (e6) { logSelect = "err:" + e6.message; }
+        try {
+            var prevTabL = ACTIVE_TAB;
+            if (prevTabL !== "options") switchTab("options");
+            var lt2 = document.getElementById("logText");
+            var ls2 = document.getElementById("logSection");
+            var pg2 = document.getElementById("page-options");
+            var mn2 = document.querySelector("main");
+            function rr2(el) { var b = el.getBoundingClientRect(); return Math.round(b.left) + ".." + Math.round(b.right) + "h" + Math.round(b.height); }
+            logLayout = "pre=" + rr2(lt2) + " sc=" + lt2.scrollWidth + "/" + lt2.clientWidth + " ov=" + getComputedStyle(lt2).overflow +
+                " sec=" + rr2(ls2) + " page=" + rr2(pg2) + " main=" + rr2(mn2) +
+                " inner=" + window.innerWidth + " docSW=" + document.documentElement.scrollWidth;
+            if (prevTabL !== "options") switchTab(prevTabL);
+        } catch (e8) { logLayout = "err:" + e8.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1018,7 +1038,9 @@
                 cx.drawImage(bi, 0, 0);
                 var d0 = cx.getImageData(0, 0, 1, 1).data;
                 var dc = cx.getImageData(Math.floor(cv.width / 2), Math.floor(cv.height / 2), 1, 1).data;
-                brandPixel = "corner a=" + d0[3] + " center a=" + dc[3] + "," + dc[0] + "," + dc[1] + "," + dc[2];
+                var dl = cx.getImageData(Math.floor(cv.width * 0.2), Math.floor(cv.height * 0.5), 1, 1).data;
+                brandPixel = "corner a=" + d0[3] + " center a=" + dc[3] + "," + dc[0] + "," + dc[1] + "," + dc[2] +
+                    " left a=" + dl[3] + "," + dl[0] + "," + dl[1] + "," + dl[2];
             } else brandPixel = "img-not-ready";
         } catch (e4) { brandPixel = "err:" + e4.message; }
         try {
@@ -1028,31 +1050,31 @@
             var cols = tbl.querySelectorAll("colgroup col");
             var ths = tbl.querySelectorAll("thead th");
             if (ths.length >= 2 && cols.length >= 2) {
-                var w00 = Math.round(ths[0].getBoundingClientRect().width);
-                var w01 = Math.round(ths[1].getBoundingClientRect().width);
-                var b0 = Math.round(ths[0].getBoundingClientRect().right) - 3;
-                var mk = function (type, x) {
-                    var r = ths[0].getBoundingClientRect();
+                var hd = ths[0].querySelector(".th-resize");
+                function mkAt(type, x, y) {
                     return new MouseEvent(type, {
                         bubbles: true,
                         cancelable: true,
                         view: window,
                         clientX: x,
-                        clientY: Math.round(r.top + 5),
+                        clientY: y,
                         button: 0
                     });
-                };
-                ths[0].dispatchEvent(mk("mousedown", b0));
-                document.dispatchEvent(mk("mousemove", b0 + 50));
-                document.dispatchEvent(mk("mouseup", b0 + 50));
-                var w10 = Math.round(ths[0].getBoundingClientRect().width);
-                var w11 = Math.round(ths[1].getBoundingClientRect().width);
-                ths[0].dispatchEvent(mk("mousedown", b0 + 50));
-                document.dispatchEvent(mk("mousemove", b0 + 20));
-                document.dispatchEvent(mk("mouseup", b0 + 20));
-                var w20 = Math.round(ths[0].getBoundingClientRect().width);
-                var w21 = Math.round(ths[1].getBoundingClientRect().width);
-                dragTest = "grow:" + (w10 - w00) + "/" + (w11 - w01) + " shrink:" + (w20 - w10) + "/" + (w21 - w11);
+                }
+                function dragAt(y, dx) {
+                    var rr = ths[0].getBoundingClientRect();
+                    var hx = Math.round(rr.right);
+                    var before = Math.round(rr.width);
+                    hd.dispatchEvent(mkAt("mousedown", hx, y));
+                    document.dispatchEvent(mkAt("mousemove", hx + dx, y));
+                    document.dispatchEvent(mkAt("mouseup", hx + dx, y));
+                    return Math.round(ths[0].getBoundingClientRect().width) - before;
+                }
+                var r0 = ths[0].getBoundingClientRect();
+                var dTop = dragAt(Math.round(r0.top) + 3, 50);
+                var dBot = dragAt(Math.round(r0.bottom) - 3, 50);
+                var dMid = dragAt(Math.round(r0.top + r0.height / 2), -30);
+                dragTest = "top:" + dTop + " bottom:" + dBot + " shrMid:" + dMid;
             } else dragTest = "no-cols";
             if (prevTab2 !== "activewin") switchTab(prevTab2);
         } catch (e5) { dragTest = "err:" + e5.message; }
@@ -1076,6 +1098,7 @@
             brandPixel: brandPixel,
             dragTest: dragTest,
             logSelect: logSelect,
+            logLayout: logLayout,
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };
     };
