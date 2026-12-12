@@ -18,10 +18,12 @@
     ];
 
     var PROFILE_FLAG_KEYS = [
-        "enabled", "showInTray", "startMinimized", "setAttrsOnStart", "topmost",
-        "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit",
-        "statusMonitorFallback", "onlyWindowsWithChildren", "lockSettings",
-        "useProfileNameAsTooltip", "complexityEnabled"
+        "enabled", "showInTray", "startMinimized", "startMaximized", "startHidden",
+        "setAttrsOnStart", "topmost", "layered", "transparencyEnabled", "handleSdi",
+        "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback",
+        "onlyWindowsWithChildren", "lockSettings", "useProfileNameAsTooltip",
+        "complexityEnabled", "dominant", "hideTaskbarAlways", "usePolling",
+        "titleMatch", "classMatch", "iconFromProfile", "locked"
     ];
 
     function T(key) { return (S && S[key]) ? S[key] : key; }
@@ -34,6 +36,10 @@
         var els = document.querySelectorAll("[data-i18n]");
         for (var i = 0; i < els.length; i++) {
             els[i].textContent = T(els[i].getAttribute("data-i18n"));
+        }
+        var phs = document.querySelectorAll("[data-i18n-ph]");
+        for (var j = 0; j < phs.length; j++) {
+            phs[j].placeholder = T(phs[j].getAttribute("data-i18n-ph"));
         }
     }
 
@@ -158,6 +164,45 @@
         return td;
     }
 
+    // ---------- 活动窗口页 ----------
+    var ACTIVE_WINDOWS = [];
+
+    function refreshActiveWindows() {
+        var r = call("getActiveWindows");
+        ACTIVE_WINDOWS = (r && r.windows) || [];
+        renderActiveWindows();
+    }
+
+    function renderActiveWindows() {
+        var filter = ($("awSearch").value || "").toLowerCase();
+        var tbody = $("awRows");
+        tbody.innerHTML = "";
+        var shown = 0;
+        for (var i = 0; i < ACTIVE_WINDOWS.length; i++) {
+            var w = ACTIVE_WINDOWS[i];
+            var hay = ((w.title || "") + " " + (w.className || "") + " " + (w.appName || "")).toLowerCase();
+            if (filter && hay.indexOf(filter) < 0) continue;
+            shown++;
+            (function (w) {
+                var tr = document.createElement("tr");
+                tr.setAttribute("data-hwnd", String(w.hwnd));
+                tr.appendChild(cell(w.title || ""));
+                tr.appendChild(cell(w.className || ""));
+                tr.appendChild(cell(w.appName || ""));
+                tr.appendChild(cell(w.x + "," + w.y + " " + w.w + "x" + w.h));
+                tr.appendChild(cell(w.handler || ""));
+                tbody.appendChild(tr);
+            })(w);
+        }
+        $("awEmpty").style.display = shown ? "none" : "block";
+        $("awTable").style.display = shown ? "table" : "none";
+    }
+
+    // ---------- 关于页 ----------
+    function renderAbout() {
+        $("aboutVersion").textContent = BOOT ? (BOOT.version || "") : "";
+    }
+
     // ---------- Profile 页 ----------
     function refreshProfiles(keepSelection) {
         var r = call("getProfiles");
@@ -241,6 +286,7 @@
         $("pfIconPath").value = p.iconPath || "";
         $("pfComplexity").value = p.complexity || 0;
         $("pfTransparency").value = p.transparency || 0;
+        $("pfGuid").textContent = p.iconGuid || "-";
         $("pfWindowCount").textContent = String(p.windowCount || 0);
         $("pfCreatedAt").textContent = p.createdAt || "-";
 
@@ -342,6 +388,8 @@
         if (name === "windows") refreshWindows();
         if (name === "profiles") refreshProfiles(true);
         if (name === "logs") refreshLogs();
+        if (name === "activewin") refreshActiveWindows();
+        if (name === "about") renderAbout();
     }
 
     // ---------- 启动 ----------
@@ -352,7 +400,9 @@
         renderOptions();
         renderRuntimeSelects();
         refreshWindows();
+        refreshActiveWindows();
         refreshProfiles(false);
+        renderAbout();
         if (ACTIVE_TAB === "logs") refreshLogs();
     }
 
@@ -391,6 +441,38 @@
         $("btnRefreshLogs").addEventListener("click", refreshLogs);
         $("autoRefreshChk").addEventListener("change", startStopLogTimer);
         $("btnOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
+
+        $("btnRefreshAW").addEventListener("click", refreshActiveWindows);
+        $("awSearch").addEventListener("input", renderActiveWindows);
+        $("awFinder").addEventListener("change", function () {
+            call("setFinderMode", { on: this.checked });
+        });
+        $("btnImportPredef").addEventListener("click", function () {
+            var r = call("importPredefined", {});
+            var msg = T("msg.imported");
+            setStatus(msg.replace("%d", String((r && r.imported) || 0)));
+            refreshProfiles(true);
+        });
+        $("btnExportSettings").addEventListener("click", function () {
+            var r = call("exportSettings", {});
+            setStatus((r && r.ok) ? T("msg.exported") : T("msg.loadFailed"));
+        });
+        $("btnUninstall").addEventListener("click", function () {
+            if (!window.confirm(T("msg.confirmUninstall"))) return;
+            var r = call("uninstall", {});
+            setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
+        });
+        $("btnRegenGuid").addEventListener("click", function () {
+            var name = $("pfName").value.trim();
+            if (!name) { setStatus(T("msg.nameRequired")); return; }
+            var r = call("regenerateProfileGuid", { name: name });
+            if (r && r.ok) {
+                $("pfGuid").textContent = r.guid || "-";
+                setStatus(T("msg.regenGuid"));
+            } else {
+                setStatus(T("msg.loadFailed"));
+            }
+        });
     });
 
     // ---------- 调试探针（原生 WM_APP+13 触发，验证页面真实渲染状态） ----------
@@ -408,6 +490,7 @@
             languageOptions: document.querySelectorAll("#languageSelect option").length,
             logLevelOptions: document.querySelectorAll("#logLevelSelect option").length,
             windowRows: document.querySelectorAll("#winRows tr").length,
+            activeWindowRows: document.querySelectorAll("#awRows tr").length,
             profileItems: document.querySelectorAll("#profileList li").length,
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };
@@ -434,5 +517,16 @@
         switchTab("profiles");
         refreshProfiles(false);
         selectProfile(data.name);
+    });
+
+    window.defineJsCall("onFinderPick", function (data) {
+        if (!data) return;
+        var rows = document.querySelectorAll("#awRows tr");
+        for (var i = 0; i < rows.length; i++) {
+            var match = (rows[i].getAttribute("data-hwnd") === String(data.hwnd));
+            rows[i].className = match ? "picked" : "";
+            if (match) rows[i].scrollIntoView({ block: "center" });
+        }
+        setStatus((data.title || data.className || "") + " " + (data.hwnd ? "" : ""));
     });
 })();

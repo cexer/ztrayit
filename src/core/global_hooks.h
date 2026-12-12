@@ -7,6 +7,8 @@
 
 #include "base_utils.h"
 
+#include <functional>
+
 class GlobalHooks
 {
 public:
@@ -17,6 +19,12 @@ public:
 
     bool mouseHookInstalled() const { return m_mouseHook != NULL; }
     bool destroyHookInstalled() const { return m_destroyHook != NULL; }
+
+    // Finder Tool：开启后左键点击任意他人窗口时回调 sink（对应原版"拖过目标窗口"拾取）
+    typedef std::function<void (HWND pickedHwnd)> ZFinderSink;
+    void setFinderMode(bool on);
+    bool finderMode() const { return m_finderMode; }
+    void setFinderSink(const ZFinderSink& sink) { m_finderSink = sink; }
 
 protected:
     static LRESULT CALLBACK _mouseProc(int code, WPARAM wParam, LPARAM lParam);
@@ -31,4 +39,9 @@ protected:
     HHOOK m_mouseHook;
     HHOOK m_mouseLLHook;
     HWINEVENTHOOK m_destroyHook;
+    bool m_finderMode;
+    ZFinderSink m_finderSink;
+
+    // 静态钩子回调访问实例（单 TrayItApp 持有单 GlobalHooks）
+    static GlobalHooks* s_instance;
 };

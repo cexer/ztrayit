@@ -3,12 +3,14 @@
 #include "profiles.h"
 #include "managed_windows.h"
 #include "window_scanner.h"
+#include "process_info.h"
 #include "app_config.h"
 #include "lang_service.h"
 #include "log_service.h"
 #include "resource.h"
 
 #include <shellapi.h>
+#include <commdlg.h>
 #include <algorithm>
 
 static const char* kLogLevels[] = { "trace", "debug", "info", "warn", "error", "fatal" };
@@ -195,6 +197,12 @@ bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* 
     if (name == ZTEXT("toggleProfile"))      return _cmdToggleProfile(args, result);
     if (name == ZTEXT("getLogs"))            return _cmdGetLogs(args, result);
     if (name == ZTEXT("setLogLevel"))        return _cmdSetLogLevel(args, result);
+    if (name == ZTEXT("getActiveWindows"))   return _cmdGetActiveWindows(args, result);
+    if (name == ZTEXT("setFinderMode"))      return _cmdSetFinderMode(args, result);
+    if (name == ZTEXT("regenerateProfileGuid")) return _cmdRegenerateProfileGuid(args, result);
+    if (name == ZTEXT("importPredefined"))   return _cmdImportPredefined(args, result);
+    if (name == ZTEXT("exportSettings"))     return _cmdExportSettings(args, result);
+    if (name == ZTEXT("uninstall"))          return _cmdUninstall(args, result);
 
     if (name == ZTEXT("exitApp"))
     {
@@ -454,6 +462,16 @@ static void _fillProfileJson(ZJsonOwned* item, const TrayProfile& p, int windowC
     item->setBool("enabled", p.enabled);
     item->setBool("showInTray", p.showInTray);
     item->setBool("startMinimized", p.startMinimized);
+    item->setBool("startMaximized", p.startMaximized);
+    item->setBool("startHidden", p.startHidden);
+    item->setBool("locked", p.locked);
+    item->setBool("dominant", p.dominant);
+    item->setBool("hideTaskbarAlways", p.hideTaskbarAlways);
+    item->setBool("usePolling", p.usePolling);
+    item->setBool("titleMatch", p.titleMatchEnabled);
+    item->setBool("classMatch", p.classMatchEnabled);
+    item->setBool("iconFromProfile", p.iconFromProfile);
+    item->setBool("transparencyEnabled", p.transparencyEnabled);
     item->setBool("setAttrsOnStart", p.setAttrsOnStart);
     item->setBool("handleSdi", p.handleSdi);
     item->setBool("safeMode", p.safeMode);
@@ -509,6 +527,16 @@ static void _applyProfileFieldsFromJson(TrayProfile* p, ZJsonHandle json)
     p->iconPath = json.stringValue("iconPath");
 
     p->startMinimized = json.boolValue("startMinimized", p->startMinimized);
+    p->startMaximized = json.boolValue("startMaximized", p->startMaximized);
+    p->startHidden = json.boolValue("startHidden", p->startHidden);
+    p->locked = json.boolValue("locked", p->locked);
+    p->dominant = json.boolValue("dominant", p->dominant);
+    p->hideTaskbarAlways = json.boolValue("hideTaskbarAlways", p->hideTaskbarAlways);
+    p->usePolling = json.boolValue("usePolling", p->usePolling);
+    p->titleMatchEnabled = json.boolValue("titleMatch", p->titleMatchEnabled);
+    p->classMatchEnabled = json.boolValue("classMatch", p->classMatchEnabled);
+    p->iconFromProfile = json.boolValue("iconFromProfile", p->iconFromProfile);
+    p->transparencyEnabled = json.boolValue("transparencyEnabled", p->transparencyEnabled);
     p->setAttrsOnStart = json.boolValue("setAttrsOnStart", p->setAttrsOnStart);
     p->handleSdi = json.boolValue("handleSdi", p->handleSdi);
     p->safeMode = json.boolValue("safeMode", p->safeMode);
@@ -694,4 +722,245 @@ bool WebUi::_cmdSetLogLevel(ZJsonHandle args, ZJsonOwned* result)
         result->setString("minLevel", logger ? logger->minLevelName() : ZString());
     }
     return ok;
+}
+// ==================== 活动窗口列表 / Finder / 导入导出 / 卸载 ====================
+
+void WebUi::pushFinderPick(HWND hwnd)
+{
+    if (!m_window || !m_visible || !hwnd)
+        return;
+
+    ZString title;
+    ZString className;
+    DWORD pid = 0;
+    zprocess_info::getWindowInfo(hwnd, &pid, &className, &title);
+
+    ZJsonOwned payload;
+    payload.createObjectIfNull();
+    payload.setDouble("hwnd", (double)(INT_PTR)hwnd);
+    payload.setString("title", title);
+    payload.setString("className", className);
+    m_window->callJs("onFinderPick", payload, NULL);
+}
+
+struct _ActiveWindowsContext
+{
+    ZJsonOwned* windows;
+    std::map<DWORD, ZString> appNameCache;
+    int count;
+};
+
+static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
+{
+    _ActiveWindowsContext* ctx = (_ActiveWindowsContext*)lParam;
+    if (!ctx || !ctx->windows)
+        return true;
+
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (pid == GetCurrentProcessId())
+        return true;
+    if (!zprocess_info::isManageableTopWindow(hwnd, NULL))
+        return true;
+
+    ZString className;
+    ZString title;
+    zprocess_info::getWindowInfo(hwnd, NULL, &className, &title);
+
+    ZString appName;
+    std::map<DWORD, ZString>::const_iterator cached = ctx->appNameCache.find(pid);
+    if (cached != ctx->appNameCache.end())
+    {
+        appName = cached->second;
+    }
+    else
+    {
+        if (!zprocess_info::getProcessExeNameUpper(pid, &appName))
+            appName.clear();
+        ctx->appNameCache[pid] = appName;
+    }
+
+    RECT rc;
+    GetWindowRect(hwnd, &rc);
+
+    ZJsonOwned item;
+    item.createObjectIfNull();
+    item.setDouble("hwnd", (double)(INT_PTR)hwnd);
+    item.setString("title", title);
+    item.setString("className", className);
+    item.setString("appName", appName);
+    item.setInt("pid", (int)pid);
+    item.setInt("x", rc.left);
+    item.setInt("y", rc.top);
+    item.setInt("w", rc.right - rc.left);
+    item.setInt("h", rc.bottom - rc.top);
+    item.setString("handler", zbase_utils::format1024(ZTEXT("(0x%p)"), hwnd));
+    ctx->windows->addField(item.detach());
+    ctx->count++;
+    return true;
+}
+
+bool WebUi::_cmdGetActiveWindows(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+    if (!result)
+        return true;
+
+    result->createObjectIfNull();
+    result->setBool("ok", true);
+
+    ZJsonOwned windows;
+    windows.createArrayIfNull();
+
+    _ActiveWindowsContext ctx;
+    ctx.windows = &windows;
+    ctx.count = 0;
+    zprocess_info::enumTopLevelWindows(_collectActiveWindow, (LPARAM)&ctx);
+
+    result->setField("windows", windows.detach());
+    result->setInt("total", ctx.count);
+    return true;
+}
+
+bool WebUi::_cmdSetFinderMode(ZJsonHandle args, ZJsonOwned* result)
+{
+    bool on = args.boolValue("on", false);
+    if (m_app)
+        m_app->setFinderMode(on);
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", true);
+    }
+    return true;
+}
+
+bool WebUi::_cmdRegenerateProfileGuid(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString name = args.stringValue("name");
+    ZString newGuid;
+    bool ok = !name.empty() && TrayProfileStore::instance()->regenerateGuid(name, &newGuid);
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+        result->setString("guid", newGuid);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdImportPredefined(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString path = args.stringValue("path");
+    if (path.empty())
+        path = zbase_utils::currentModuleSubPath(ZTEXT("trayit.std"));
+
+    int imported = TrayProfileStore::instance()->importFromRegFile(path);
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", imported > 0);
+        result->setInt("imported", imported);
+        result->setString("path", path);
+    }
+    return imported > 0;
+}
+
+bool WebUi::_cmdExportSettings(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+
+    wchar_t szFile[MAX_PATH] = { 0 };
+    wcsncpy(szFile, ZTEXT("trayit-export.xml"), MAX_PATH - 1);
+
+    OPENFILENAMEW ofn;
+    ZeroMemory(&ofn, sizeof(ofn));
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = m_window ? m_window->nativeWindow() : NULL;
+    ofn.lpstrFilter = ZTEXT("XML (*.xml)\0*.xml\0All Files (*.*)\0*.*\0");
+    ofn.lpstrFile = szFile;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrDefExt = ZTEXT("xml");
+    ofn.Flags = OFN_OVERWRITEPROMPT;
+
+    bool ok = GetSaveFileNameW(&ofn) != FALSE;
+    ZString chosen;
+
+    if (ok)
+    {
+        chosen = szFile;
+
+        TrayConfig* config = TrayConfig::instance();
+        TrayProfileStore* store = TrayProfileStore::instance();
+
+        ZXmlDocument doc;
+        doc.append_child(pugi::node_declaration).append_attribute(ZTEXT("version"))
+            .set_value(ZTEXT("1.0"));
+        ZXmlNode root = doc.append_child(ZTEXT("TrayItExport"));
+        root.append_attribute(ZTEXT("version")).set_value(ZTEXT("1"));
+
+        ZXmlNode configNode = root.append_child(ZTEXT("Config"));
+        configNode.append_attribute(ZTEXT("language")).set_value(config->language().c_str());
+        configNode.append_attribute(ZTEXT("logLevel")).set_value(config->logLevel().c_str());
+        configNode.append_attribute(ZTEXT("scanIntervalMs")).set_value(config->scanIntervalMs());
+        configNode.append_attribute(ZTEXT("mainWindowX")).set_value(config->mainWindowX());
+        configNode.append_attribute(ZTEXT("mainWindowY")).set_value(config->mainWindowY());
+        const TrayOptions& opt = config->options();
+        configNode.append_attribute(ZTEXT("singleClickActivate")).set_value(opt.singleClickActivate ? 1 : 0);
+        configNode.append_attribute(ZTEXT("minimizeWhenForeground")).set_value(opt.minimizeWhenForeground ? 1 : 0);
+        configNode.append_attribute(ZTEXT("showIconOnlyWhenMinimized")).set_value(opt.showIconOnlyWhenMinimized ? 1 : 0);
+        configNode.append_attribute(ZTEXT("useProfileNameAsTooltip")).set_value(opt.useProfileNameAsTooltip ? 1 : 0);
+        configNode.append_attribute(ZTEXT("showWindowHandler")).set_value(opt.showWindowHandler ? 1 : 0);
+        configNode.append_attribute(ZTEXT("shiftInsteadOfCtrl")).set_value(opt.shiftInsteadOfCtrl ? 1 : 0);
+        configNode.append_attribute(ZTEXT("selfTrayIcon")).set_value(opt.selfTrayIcon ? 1 : 0);
+        configNode.append_attribute(ZTEXT("runAtStartup")).set_value(opt.runAtStartup ? 1 : 0);
+        configNode.append_attribute(ZTEXT("groupIcons")).set_value(opt.groupIcons ? 1 : 0);
+        configNode.append_attribute(ZTEXT("disableQuickMinimize")).set_value(opt.disableQuickMinimize ? 1 : 0);
+        configNode.append_attribute(ZTEXT("windowAttributesMenu")).set_value(opt.windowAttributesMenu ? 1 : 0);
+        configNode.append_attribute(ZTEXT("statusMonitorFallback")).set_value(opt.statusMonitorFallback ? 1 : 0);
+        configNode.append_attribute(ZTEXT("unhookableExtraProcessing")).set_value(opt.unhookableExtraProcessing ? 1 : 0);
+
+        ZXmlNode profilesNode = root.append_child(ZTEXT("Profiles"));
+        const std::vector<TrayProfile>& all = store->profiles();
+        for (size_t i = 0; i < all.size(); ++i)
+            store->_writeProfileToXml(profilesNode, all[i]);
+
+        ok = doc.save_file(chosen.c_str(), ZTEXT("  ")) != FALSE;
+        ZINFO_IF(ok, ZTEXT("settings exported to '%s'"), chosen.c_str());
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+        result->setString("path", chosen);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdUninstall(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+
+    int removed = 0;
+    ZString cfgPath = TrayConfig::instance()->configPath();
+    ZString profPath = TrayProfileStore::instance()->storePath();
+
+    if (!cfgPath.empty() && zbase_utils::pathExists(cfgPath) && DeleteFileW(cfgPath.c_str()))
+        removed++;
+    if (!profPath.empty() && zbase_utils::pathExists(profPath) && DeleteFileW(profPath.c_str()))
+        removed++;
+
+    ZINFO(ZTEXT("uninstall: removed %d settings files"), removed);
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", true);
+        result->setInt("removed", removed);
+    }
+    return true;
 }

@@ -175,14 +175,22 @@ bool TrayWindowScanner::_syncManagedEntry(ManagedWindowEntry* entry, const TrayP
     TrayManagedWindows::instance()->syncWindowTitle(entry->hwnd, title);
 
     // 最小化 → 从任务栏隐藏（托盘图标代表它，省任务栏空间）
+    // Safe Mode（Options bit10）：不隐藏窗口本身
     if (IsIconic(entry->hwnd) && !entry->hidden)
     {
-        ShowWindow(entry->hwnd, SW_HIDE);
-        entry->hidden = true;
-        ZTRACE(ZTEXT("managed window minimized to tray: hwnd=0x%p"), entry->hwnd);
-        IManagedWindowsSink* sink = TrayManagedWindows::instance()->sink();
-        if (sink)
-            sink->onManagedWindowsChanged();
+        if (profile && profile->safeMode)
+        {
+            ZTRACE(ZTEXT("managed window iconic but safe-mode: keep visible: hwnd=0x%p"), entry->hwnd);
+        }
+        else
+        {
+            ShowWindow(entry->hwnd, SW_HIDE);
+            entry->hidden = true;
+            ZTRACE(ZTEXT("managed window minimized to tray: hwnd=0x%p"), entry->hwnd);
+            IManagedWindowsSink* sink = TrayManagedWindows::instance()->sink();
+            if (sink)
+                sink->onManagedWindowsChanged();
+        }
     }
 
     return true;
@@ -317,6 +325,16 @@ void TrayWindowScanner::_applyProfileAttributes(ManagedWindowEntry* entry, const
 
     if (profile.startMinimized && !IsIconic(hwnd) && !IsWindowVisible(hwnd))
         ShowWindow(hwnd, SW_MINIMIZE);
+    else if (profile.startMaximized && !IsIconic(hwnd))
+        ShowWindow(hwnd, SW_MAXIMIZE);
+
+    // On Start: Hide Window（Options bit4）：注册后直接隐藏进托盘
+    if (profile.startHidden && !entry->hidden && IsWindowVisible(hwnd))
+    {
+        ShowWindow(hwnd, SW_HIDE);
+        entry->hidden = true;
+        ZTRACE(ZTEXT("start-hidden applied: hwnd=0x%p"), hwnd);
+    }
 }
 
 void TrayWindowScanner::_applyLayeredStyle(HWND hwnd, bool enable, int transparency)

@@ -13,8 +13,10 @@
 
     <S key="tab.options">Options</S>
     <S key="tab.windows">Managed Windows</S>
+    <S key="tab.activeWindows">Active Windows</S>
     <S key="tab.profiles">Profiles</S>
     <S key="tab.logs">Logs</S>
+    <S key="tab.about">About</S>
 
     <S key="opt.singleClickActivate">Single-click tray icon to activate</S>
     <S key="opt.minimizeWhenForeground">Minimize window when icon clicked in foreground</S>
@@ -38,6 +40,9 @@
 
     <S key="col.title">Title</S>
     <S key="col.app">App</S>
+    <S key="col.class">Class</S>
+    <S key="col.position">Position</S>
+    <S key="col.handler">Handler</S>
     <S key="col.profile">Profile</S>
     <S key="col.state">State</S>
     <S key="col.actions">Actions</S>
@@ -55,6 +60,13 @@
     <S key="btn.enabled">Enabled</S>
     <S key="btn.showInTray">Place in Tray</S>
     <S key="btn.openLogFolder">Open Log Folder</S>
+    <S key="btn.importPredef">Import Predefined Profiles</S>
+    <S key="btn.exportSettings">Export Settings</S>
+    <S key="btn.uninstall">Uninstall</S>
+    <S key="btn.regenGuid">Regenerate GUID</S>
+    <S key="lbl.search">Search</S>
+    <S key="lbl.finder">Finder Tool (click a desktop window)</S>
+    <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">Name</S>
     <S key="pf.appName">App name (upper case, e.g. NOTEPAD.EXE)</S>
@@ -90,5 +102,33 @@
     <S key="msg.appNameRequired">App name is required</S>
     <S key="msg.nameRequired">Name is required</S>
     <S key="msg.loadFailed">Load failed</S>
+    <S key="msg.imported">Imported %d profiles</S>
+    <S key="msg.exported">Exported</S>
+    <S key="msg.uninstalled">Uninstalled (settings and profiles removed)</S>
+    <S key="msg.confirmUninstall">Uninstall: remove config and profile store?</S>
+    <S key="msg.regenGuid">GUID regenerated</S>
+
+    <S key="pf.startMaximized">Start maximized</S>
+    <S key="pf.startHidden">Start hidden in tray</S>
+    <S key="pf.locked">Locked</S>
+    <S key="pf.dominant">Dominant profile</S>
+    <S key="pf.hideTaskbarAlways">Hide taskbar button always</S>
+    <S key="pf.usePolling">Polling mode</S>
+    <S key="pf.titleMatch">Title matching</S>
+    <S key="pf.classMatch">Class matching</S>
+    <S key="pf.iconFromProfile">Use profile icon</S>
+    <S key="pf.transparencyEnabled">Set transparency on start</S>
+
+    <S key="about.authorLabel">Author</S>
+    <S key="about.homeLabel">Home</S>
+    <S key="about.reLabel">Reverse-engineering basis</S>
+    <S key="about.author">Igor Nys (original TrayIt!)</S>
+    <S key="about.re">TrayIt! 4.6.5.5 decompilation + resource dump (see doc/功能对照与逆向溯源.md)</S>
+    <S key="about.helpText">Help:
+1) Check "Place in System Tray" on a profile to auto-tray its windows;
+2) Ctrl(or Shift)+click the minimize button = temporary tray; right-click minimize button works too;
+3) Tray icon left-click restores; right-click menu has Hide/Close/Place-in-Tray toggle/Edit Profile;
+4) "Active Windows" page: Finder Tool picks a desktop window to reveal its handler;
+5) Options page: import predefined profiles, export settings, switch language (no restart).</S>
   </Strings>
 </Lang>

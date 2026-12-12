@@ -45,6 +45,9 @@ public:
     void applyOptionsChanged();
     void updateSelfTrayIcon();
 
+    // Finder Tool：开启后左键拾取他人窗口 → 推送页面高亮
+    void setFinderMode(bool on);
+
     // 开机自启：HKCU Run 键
     static void applyRunAtStartup(bool enable);
 
@@ -75,6 +78,7 @@ protected:
     void _onTrayEvent(const ZString& iconKey, TrayIconManager::TrayEvent event);
     void _showTrayMenu(const ZString& iconKey);
     void _onTrayMenuCommand(int commandId);
+    void _onFinderPick(HWND hwnd);
 
     // iconKey 解析
     ZString _iconKeyForEntry(const ManagedWindowEntry* entry) const;

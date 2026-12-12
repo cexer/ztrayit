@@ -2,8 +2,8 @@
 #include "pattern_match.h"
 #include "log_service.h"
 #include "xml_utils.h"
-
 #include <Objbase.h>
+#include <cwctype>
 
 static TrayProfileStore* s_profileStore = NULL;
 
@@ -35,8 +35,10 @@ TrayProfileStore::~TrayProfileStore()
 
 bool TrayProfile::matchesWindow(const ZString& className, const ZString& title) const
 {
-    return zpattern::matchClass(className, classPattern)
-        && zpattern::matchTitle(title, titlePattern);
+    // 匹配开关（Options bit0/bit3）：关闭时对应模式不参与过滤
+    bool classOk = !classMatchEnabled || zpattern::matchClass(className, classPattern);
+    bool titleOk = !titleMatchEnabled || zpattern::matchTitle(title, titlePattern);
+    return classOk && titleOk;
 }
 
 // ---------------------------------------------------------------------------
@@ -109,6 +111,16 @@ bool TrayProfileStore::_readProfileFromXml(ZXmlNode node, TrayProfile* profile) 
     profile->enabled = enabledAttr.as_string() ? enabledAttr.as_bool(true) : true;
     profile->showInTray = node.attribute(ZTEXT("showInTray")).as_bool(false);
     profile->startMinimized = node.attribute(ZTEXT("startMinimized")).as_bool(false);
+    profile->startMaximized = node.attribute(ZTEXT("startMaximized")).as_bool(false);
+    profile->startHidden = node.attribute(ZTEXT("startHidden")).as_bool(false);
+    profile->locked = node.attribute(ZTEXT("locked")).as_bool(false);
+    profile->dominant = node.attribute(ZTEXT("dominant")).as_bool(false);
+    profile->hideTaskbarAlways = node.attribute(ZTEXT("hideTaskbarAlways")).as_bool(false);
+    profile->usePolling = node.attribute(ZTEXT("usePolling")).as_bool(false);
+    profile->titleMatchEnabled = node.attribute(ZTEXT("titleMatch")).as_bool(true);
+    profile->classMatchEnabled = node.attribute(ZTEXT("classMatch")).as_bool(true);
+    profile->iconFromProfile = node.attribute(ZTEXT("iconFromProfile")).as_bool(false);
+    profile->transparencyEnabled = node.attribute(ZTEXT("transparencyEnabled")).as_bool(false);
     profile->setAttrsOnStart = node.attribute(ZTEXT("setAttrsOnStart")).as_bool(false);
     profile->handleSdi = node.attribute(ZTEXT("handleSdi")).as_bool(false);
     profile->safeMode = node.attribute(ZTEXT("safeMode")).as_bool(false);
@@ -144,6 +156,16 @@ void TrayProfileStore::_writeProfileToXml(ZXmlNode parent, const TrayProfile& pr
     node.append_attribute(ZTEXT("enabled")).set_value(profile.enabled ? 1 : 0);
     node.append_attribute(ZTEXT("showInTray")).set_value(profile.showInTray ? 1 : 0);
     node.append_attribute(ZTEXT("startMinimized")).set_value(profile.startMinimized ? 1 : 0);
+    node.append_attribute(ZTEXT("startMaximized")).set_value(profile.startMaximized ? 1 : 0);
+    node.append_attribute(ZTEXT("startHidden")).set_value(profile.startHidden ? 1 : 0);
+    node.append_attribute(ZTEXT("locked")).set_value(profile.locked ? 1 : 0);
+    node.append_attribute(ZTEXT("dominant")).set_value(profile.dominant ? 1 : 0);
+    node.append_attribute(ZTEXT("hideTaskbarAlways")).set_value(profile.hideTaskbarAlways ? 1 : 0);
+    node.append_attribute(ZTEXT("usePolling")).set_value(profile.usePolling ? 1 : 0);
+    node.append_attribute(ZTEXT("titleMatch")).set_value(profile.titleMatchEnabled ? 1 : 0);
+    node.append_attribute(ZTEXT("classMatch")).set_value(profile.classMatchEnabled ? 1 : 0);
+    node.append_attribute(ZTEXT("iconFromProfile")).set_value(profile.iconFromProfile ? 1 : 0);
+    node.append_attribute(ZTEXT("transparencyEnabled")).set_value(profile.transparencyEnabled ? 1 : 0);
     node.append_attribute(ZTEXT("setAttrsOnStart")).set_value(profile.setAttrsOnStart ? 1 : 0);
     node.append_attribute(ZTEXT("handleSdi")).set_value(profile.handleSdi ? 1 : 0);
     node.append_attribute(ZTEXT("safeMode")).set_value(profile.safeMode ? 1 : 0);
@@ -222,10 +244,21 @@ TrayProfile* TrayProfileStore::findByName(const ZString& name)
 
 TrayProfile* TrayProfileStore::findForWindow(const ZString& appNameUpper, const ZString& className, const ZString& title)
 {
+    // 第一遍：主导 Profile（Options bit8）优先
     for (size_t i = 0; i < m_profiles.size(); ++i)
     {
         TrayProfile& profile = m_profiles[i];
-        if (!profile.enabled)
+        if (!profile.enabled || !profile.dominant)
+            continue;
+        if (profile.appName != appNameUpper)
+            continue;
+        if (profile.matchesWindow(className, title))
+            return &profile;
+    }
+    for (size_t i = 0; i < m_profiles.size(); ++i)
+    {
+        TrayProfile& profile = m_profiles[i];
+        if (!profile.enabled || profile.dominant)
             continue;
         if (profile.appName != appNameUpper)
             continue;
@@ -369,4 +402,198 @@ bool TrayProfileStore::regenerateGuid(const ZString& name, ZString* newGuid)
     if (newGuid)
         *newGuid = guidText;
     return true;
+}
+// ---------------------------------------------------------------------------
+// 预定义 Profile 导入（原版 trayit!.std：.reg 格式 + Options 位串）
+// ---------------------------------------------------------------------------
+
+static void _trimInPlace(ZString* s)
+{
+    size_t b = s->find_first_not_of(ZTEXT(" \t\r\n"));
+    if (b == ZString::npos)
+    {
+        s->clear();
+        return;
+    }
+    size_t e = s->find_last_not_of(ZTEXT(" \t\r\n"));
+    *s = s->substr(b, e - b + 1);
+}
+
+// 解析 "Key"="value" 行
+static bool _parseRegValue(const ZString& line, ZString* key, ZString* value)
+{
+    size_t q1 = line.find(ZTEXT('"'));
+    if (q1 == ZString::npos)
+        return false;
+    size_t q2 = line.find(ZTEXT('"'), q1 + 1);
+    if (q2 == ZString::npos)
+        return false;
+    *key = line.substr(q1 + 1, q2 - q1 - 1);
+
+    size_t eq = line.find(ZTEXT('='), q2);
+    if (eq == ZString::npos)
+        return false;
+    size_t q3 = line.find(ZTEXT('"'), eq);
+    if (q3 == ZString::npos)
+        return false;
+    size_t q4 = line.find(ZTEXT('"'), q3 + 1);
+    if (q4 == ZString::npos)
+        q4 = line.size();
+    *value = line.substr(q3 + 1, q4 - q3 - 1);
+    return true;
+}
+
+// Options 位串 → Profile 字段（legend 见 trayit!.std 头部注释）
+static void _applyOptionsBits(TrayProfile* p, const ZString& bitsText)
+{
+    std::vector<ZString> parts;
+    size_t pos = 0;
+    while (pos < bitsText.size())
+    {
+        size_t sp = bitsText.find(ZTEXT(' '), pos);
+        if (sp == ZString::npos)
+            sp = bitsText.size();
+        ZString tok = bitsText.substr(pos, sp - pos);
+        _trimInPlace(&tok);
+        if (!tok.empty())
+            parts.push_back(tok);
+        pos = sp + 1;
+    }
+
+    for (size_t i = 0; i < parts.size() && i < 19; ++i)
+    {
+        bool v = (parts[i] == ZTEXT("1"));
+        switch (i)
+        {
+        case 0:  p->titleMatchEnabled = v; break;
+        case 2:  p->startMinimized = v; break;
+        case 3:  p->classMatchEnabled = v; break;
+        case 4:  p->startHidden = v; break;
+        case 5:  p->enabled = !v; break;
+        case 6:  p->locked = v; break;
+        case 7:  p->handleSdi = v; break;
+        case 8:  p->dominant = v; break;
+        case 9:  p->hideTaskbarAlways = v; break;
+        case 10: p->safeMode = v; break;
+        case 11: p->onlyWindowsWithChildren = v; break;
+        case 13: p->useProfileNameAsTooltip = v; break;
+        case 14: p->iconFromProfile = v; break;
+        case 15: p->usePolling = v; break;
+        case 16: p->setAttrsOnStart = v; break;
+        case 17: p->topmost = v; break;
+        case 18: p->transparencyEnabled = v; break;
+        default: break;
+        }
+    }
+}
+
+int TrayProfileStore::importFromRegFile(const ZString& path)
+{
+    ZString content;
+    if (!zbase_utils::fileReadToWString(path, &content))
+    {
+        ZERROR(ZTEXT("predefined import: read failed: %s"), path.c_str());
+        return 0;
+    }
+
+    int imported = 0;
+    TrayProfile cur;
+    bool has = false;
+
+    size_t pos = 0;
+    while (pos <= content.size())
+    {
+        size_t nl = content.find(ZTEXT('\n'), pos);
+        ZString line = (nl == ZString::npos) ? content.substr(pos) : content.substr(pos, nl - pos);
+        pos = (nl == ZString::npos) ? content.size() + 1 : nl + 1;
+
+        _trimInPlace(&line);
+        if (line.empty() || line[0] == ZTEXT('#'))
+            continue;
+
+        if (line[0] == ZTEXT('['))
+        {
+            if (has && !cur.name.empty())
+            {
+                ZString name = cur.name;
+                if (indexOfName(name) >= 0)
+                {
+                    int n = 2;
+                    ZString candidate = name;
+                    while (indexOfName(candidate) >= 0 && n < 200)
+                        candidate = name + ZTEXT("_") + zbase_utils::format1024(ZTEXT("%d"), n++);
+                    cur.name = candidate;
+                }
+                if (addProfile(cur))
+                    imported++;
+            }
+
+            cur = TrayProfile();
+            has = true;
+
+            // 取键名：最后一个 '\' 之后、']' 之前
+            size_t last = line.find_last_of(ZTEXT('\\'));
+            if (last != ZString::npos && last + 2 < line.size())
+                cur.name = line.substr(last + 1, line.size() - last - 2);
+            _trimInPlace(&cur.name);
+            if (cur.name == ZTEXT("Profiles"))
+                cur.name.clear();   // 根块，无具体 profile
+            continue;
+        }
+
+        if (!has || line[0] != ZTEXT('"'))
+            continue;
+
+        ZString key, value;
+        if (!_parseRegValue(line, &key, &value))
+            continue;
+
+        if (key == ZTEXT("Class"))
+            cur.classPattern = value;
+        else if (key == ZTEXT("App"))
+        {
+            size_t b = 0;
+            while (b < value.size() && value[b] == ZTEXT('\\'))
+                ++b;
+            for (size_t i = b; i < value.size(); ++i)
+                value[i] = (ZChar)towupper(value[i]);
+            cur.appName = value.substr(b);
+        }
+        else if (key == ZTEXT("Title"))
+            cur.titlePattern = value;
+        else if (key == ZTEXT("Name"))
+            cur.name = value;
+        else if (key == ZTEXT("Icon"))
+            cur.iconPath = value;
+        else if (key == ZTEXT("Guid"))
+            cur.iconGuid = value;
+        else if (key == ZTEXT("Complexity"))
+            cur.complexity = _wtoi(value.c_str());
+        else if (key == ZTEXT("Transparency"))
+            cur.transparency = _wtoi(value.c_str());
+        else if (key == ZTEXT("Options"))
+            _applyOptionsBits(&cur, value);
+    }
+
+    if (has && !cur.name.empty())
+    {
+        ZString name = cur.name;
+        if (indexOfName(name) >= 0)
+        {
+            int n = 2;
+            ZString candidate = name;
+            while (indexOfName(candidate) >= 0 && n < 200)
+                candidate = name + ZTEXT("_") + zbase_utils::format1024(ZTEXT("%d"), n++);
+            cur.name = candidate;
+        }
+        if (addProfile(cur))
+            imported++;
+    }
+
+    if (imported > 0)
+    {
+        save();
+        ZINFO(ZTEXT("predefined profiles imported: %d from '%s'"), imported, path.c_str());
+    }
+    return imported;
 }

@@ -13,8 +13,10 @@
 
     <S key="tab.options">选项</S>
     <S key="tab.windows">托管窗口</S>
+    <S key="tab.activeWindows">活动窗口</S>
     <S key="tab.profiles">Profile</S>
     <S key="tab.logs">日志</S>
+    <S key="tab.about">关于</S>
 
     <S key="opt.singleClickActivate">托盘图标单击激活</S>
     <S key="opt.minimizeWhenForeground">前台时点击图标最小化窗口</S>
@@ -38,6 +40,9 @@
 
     <S key="col.title">标题</S>
     <S key="col.app">应用</S>
+    <S key="col.class">类名</S>
+    <S key="col.position">位置</S>
+    <S key="col.handler">句柄</S>
     <S key="col.profile">Profile</S>
     <S key="col.state">状态</S>
     <S key="col.actions">操作</S>
@@ -55,6 +60,13 @@
     <S key="btn.enabled">启用</S>
     <S key="btn.showInTray">放入托盘</S>
     <S key="btn.openLogFolder">打开日志目录</S>
+    <S key="btn.importPredef">导入预定义 Profile</S>
+    <S key="btn.exportSettings">导出设置</S>
+    <S key="btn.uninstall">卸载</S>
+    <S key="btn.regenGuid">重新生成 GUID</S>
+    <S key="lbl.search">搜索</S>
+    <S key="lbl.finder">Finder Tool（点选桌面窗口）</S>
+    <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">名称</S>
     <S key="pf.appName">应用名（大写，如 NOTEPAD.EXE）</S>
@@ -90,5 +102,33 @@
     <S key="msg.appNameRequired">应用名不能为空</S>
     <S key="msg.nameRequired">名称不能为空</S>
     <S key="msg.loadFailed">加载失败</S>
+    <S key="msg.imported">已导入 %d 个 Profile</S>
+    <S key="msg.exported">已导出</S>
+    <S key="msg.uninstalled">已卸载（删除配置与 Profile 库）</S>
+    <S key="msg.confirmUninstall">卸载：删除配置文件与 Profile 库？</S>
+    <S key="msg.regenGuid">GUID 已重新生成</S>
+
+    <S key="pf.startMaximized">启动时最大化</S>
+    <S key="pf.startHidden">启动时隐藏进托盘</S>
+    <S key="pf.locked">锁定</S>
+    <S key="pf.dominant">主导 Profile</S>
+    <S key="pf.hideTaskbarAlways">始终隐藏任务栏按钮</S>
+    <S key="pf.usePolling">轮询模式</S>
+    <S key="pf.titleMatch">标题匹配</S>
+    <S key="pf.classMatch">类名匹配</S>
+    <S key="pf.iconFromProfile">使用 Profile 图标</S>
+    <S key="pf.transparencyEnabled">启动时设置透明度</S>
+
+    <S key="about.authorLabel">作者</S>
+    <S key="about.homeLabel">主页</S>
+    <S key="about.reLabel">逆向依据</S>
+    <S key="about.author">Igor Nys（原版 TrayIt!）</S>
+    <S key="about.re">TrayIt! 4.6.5.5 反编译 + 资源解析（见 doc/功能对照与逆向溯源.md）</S>
+    <S key="about.helpText">帮助：
+1) 勾选 Profile 的"放入系统托盘"后，该应用的窗口自动进托盘；
+2) Ctrl(或 Shift)+点击最小化按钮 = 临时进托盘；右键最小化按钮同效；
+3) 托盘图标左键还原、右键菜单含 隐藏/关闭/放入托盘开关/编辑 Profile；
+4) "活动窗口"页可用 Finder Tool 点选桌面窗口定位句柄；
+5) 选项页可导入预定义 Profile、导出设置、切换语言（免重启）。</S>
   </Strings>
 </Lang>

@@ -67,6 +67,7 @@ bool TrayItApp::initialize(HINSTANCE hInstance)
 
     if (!m_hooks.initialize())
         ZWARN(ZTEXT("global hooks partially failed; temporary-tray shortcuts may not work"));
+    m_hooks.setFinderSink(std::bind(&TrayItApp::_onFinderPick, this, std::placeholders::_1));
 
     TrayConfig* config = TrayConfig::instance();
     TrayWindowScanner::instance()->setScanIntervalMs(config->scanIntervalMs());
@@ -81,6 +82,13 @@ bool TrayItApp::initialize(HINSTANCE hInstance)
         ZWARN(ZTEXT("web ui initialization failed; tray functionality still available"));
         delete m_webUi;
         m_webUi = NULL;
+    }
+
+    // 首次运行：自动弹出主窗口（对应原版欢迎对话框语义，文案见 About/Help 页）
+    if (TrayConfig::instance()->firstRun())
+    {
+        ZINFO(ZTEXT("first run: showing main window"));
+        showMainWindow(true);
     }
 
     ZINFO(ZTEXT("trayit app initialized: version=%s msgWnd=0x%p"),
@@ -285,6 +293,15 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 20)
+    {
+        // 调试入口：导入 exe 同目录 trayit.std 预定义 Profile
+        ZString path = zbase_utils::currentModuleSubPath(ZTEXT("trayit.std"));
+        int n = TrayProfileStore::instance()->importFromRegFile(path);
+        ZINFO(ZTEXT("debug import predefined: %d profiles from %s"), n, path.c_str());
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("taskbar recreated; rebuilding tray icons"));
@@ -438,6 +455,17 @@ void TrayItApp::applyOptionsChanged()
     ZINFO(ZTEXT("options applied: groupIcons=%d showOnlyMinimized=%d selfTray=%d runAtStartup=%d"),
         opt.groupIcons ? 1 : 0, opt.showIconOnlyWhenMinimized ? 1 : 0,
         opt.selfTrayIcon ? 1 : 0, opt.runAtStartup ? 1 : 0);
+}
+
+void TrayItApp::setFinderMode(bool on)
+{
+    m_hooks.setFinderMode(on);
+}
+
+void TrayItApp::_onFinderPick(HWND hwnd)
+{
+    if (m_webUi)
+        m_webUi->pushFinderPick(hwnd);
 }
 
 void TrayItApp::updateSelfTrayIcon()
@@ -771,7 +799,31 @@ void TrayItApp::_syncEntryIcon(ManagedWindowEntry* entry)
     }
 
     entry->iconPending = false;
-    m_trayIcons.addOrUpdateIcon(iconKey, entry->icon, _buildTooltip(entry));
+
+    // 图标选择：Profile 自带图标（Options bit14）优先，其次窗口图标
+    HICON icon = entry->icon;
+    TrayProfile* profile = TrayProfileStore::instance()->findByName(entry->profileName);
+    if (profile && profile->iconFromProfile && !profile->iconPath.empty())
+    {
+        static std::map<ZString, HICON> s_profileIconCache;
+        std::map<ZString, HICON>::const_iterator cached = s_profileIconCache.find(profile->iconPath);
+        if (cached != s_profileIconCache.end())
+        {
+            icon = cached->second;
+        }
+        else
+        {
+            HICON loaded = (HICON)LoadImageW(NULL, profile->iconPath.c_str(), IMAGE_ICON,
+                0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
+            if (loaded)
+            {
+                s_profileIconCache[profile->iconPath] = loaded;
+                icon = loaded;
+            }
+        }
+    }
+
+    m_trayIcons.addOrUpdateIcon(iconKey, icon, _buildTooltip(entry));
 }
 
 void TrayItApp::_updateAllTooltips()

@@ -9,11 +9,21 @@
 #define HTMINBUTTON 3
 #endif
 
+GlobalHooks* GlobalHooks::s_instance = NULL;
+
 GlobalHooks::GlobalHooks()
     : m_mouseHook(NULL)
     , m_mouseLLHook(NULL)
     , m_destroyHook(NULL)
+    , m_finderMode(false)
 {
+    s_instance = this;
+}
+
+void GlobalHooks::setFinderMode(bool on)
+{
+    m_finderMode = on;
+    ZINFO(ZTEXT("finder mode %s"), on ? "enabled" : "disabled");
 }
 
 bool GlobalHooks::initialize()
@@ -154,6 +164,20 @@ LRESULT CALLBACK GlobalHooks::_mouseLLProc(int code, WPARAM wParam, LPARAM lPara
         MSLLHOOKSTRUCT* ms = (MSLLHOOKSTRUCT*)lParam;
         if (ms)
         {
+            // Finder Tool 拾取：左键点中他人窗口 → 回调应用层
+            GlobalHooks* self = s_instance;
+            if (self && self->m_finderMode && self->m_finderSink)
+            {
+                HWND pick = WindowFromPoint(ms->pt);
+                if (pick && IsWindow(pick))
+                {
+                    DWORD pickPid = 0;
+                    GetWindowThreadProcessId(pick, &pickPid);
+                    if (pickPid != GetCurrentProcessId())
+                        self->m_finderSink(pick);
+                }
+            }
+
             HWND target = _hitTestMinimizeButton(ms->pt, true);
             if (target)
             {

@@ -124,6 +124,8 @@ td.clip {
     padding: 0 6px;
     font-size: 11px;
 }
+tr.picked { background: #fff3c2; }
+.mono { font-family: Consolas, "Courier New", monospace; }
 
 .split { display: flex; gap: 14px; height: 100%; }
 .split-left { flex: 0 0 300px; display: flex; flex-direction: column; }

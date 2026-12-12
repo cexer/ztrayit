@@ -26,6 +26,7 @@ public:
 
     void pushStrings();                        // 语言切换 → 页面刷新文案
     void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）
+    void pushFinderPick(HWND hwnd);            // Finder Tool 拾取结果推送
     void openProfileEditor(const ZString& profileName);
     void debugProbe();                         // 调试：拉取页面渲染状态写入日志
 
@@ -43,6 +44,12 @@ protected:
     bool _cmdToggleProfile(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetLogs(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetLogLevel(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdGetActiveWindows(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdSetFinderMode(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdRegenerateProfileGuid(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdImportPredefined(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdExportSettings(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdUninstall(ZJsonHandle args, ZJsonOwned* result);
 
     void _fillOptionsJson(ZJsonOwned* out, const TrayOptions& options);
 

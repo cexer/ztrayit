@@ -21,8 +21,18 @@ struct TrayProfile
 
     bool enabled;                  // Profile 启用
     bool showInTray;               // "Place in System Tray" 状态
-    bool startMinimized;           // 启动/创建时最小化
-    bool setAttrsOnStart;          // 创建/启动时应用窗口属性
+    bool startMinimized;           // 启动/创建时最小化（Options bit2）
+    bool startMaximized;           // 启动/创建时最大化（原版窗口属性对话框 91/94）
+    bool startHidden;              // 启动/创建时隐藏进托盘（Options bit4）
+    bool locked;                   // Profile 锁定（Options bit6；删除需确认）
+    bool dominant;                 // 主导 Profile（Options bit8；匹配优先）
+    bool hideTaskbarAlways;        // 始终隐藏任务栏按钮（Options bit9）
+    bool usePolling;               // 轮询模式（Options bit15）
+    bool titleMatchEnabled;        // 标题匹配开关（Options bit0）
+    bool classMatchEnabled;        // 类名匹配开关（Options bit3）
+    bool iconFromProfile;          // 使用 Profile 自带图标（Options bit14）
+    bool transparencyEnabled;      // 启动时设置透明度（Options bit18）
+    bool setAttrsOnStart;          // 创建/启动时应用窗口属性（Options bit16）
     bool handleSdi;                // SDI 类应用（Excel/PowerPoint 等）特殊处理
     bool safeMode;                 // 慢速兼容算法
     bool unhookableExtra;          // 对无法挂钩的窗口做额外处理
@@ -42,6 +52,16 @@ struct TrayProfile
         enabled = true;
         showInTray = false;
         startMinimized = false;
+        startMaximized = false;
+        startHidden = false;
+        locked = false;
+        dominant = false;
+        hideTaskbarAlways = false;
+        usePolling = false;
+        titleMatchEnabled = true;
+        classMatchEnabled = true;
+        iconFromProfile = false;
+        transparencyEnabled = false;
         setAttrsOnStart = false;
         handleSdi = false;
         safeMode = false;
@@ -95,6 +115,11 @@ public:
     bool deleteProfile(const ZString& name);
     bool renameProfile(const ZString& oldName, const ZString& newName);
 
+    // 预定义 Profile 导入（原版 trayit!.std：.reg 格式 Profiles 子键 + Options 位串）
+    // 位定义见 doc/功能对照与逆向溯源.md §4（trayit!.std 头部 legend）
+    // 返回导入数量
+    int importFromRegFile(const ZString& path);
+
     // 重新生成指定 Profile 的图标 GUID
     bool regenerateGuid(const ZString& name, ZString* newGuid = NULL);
     // 校验 GUID 字符串格式（原版 "Wrong GUID format"）
@@ -102,13 +127,15 @@ public:
 
     ZString uniqueDefaultName(const ZString& appNameUpper) const;
 
+    // 单个 Profile 写入 XML 节点（导出/内部共用）
+    void _writeProfileToXml(ZXmlNode parent, const TrayProfile& profile) const;
+
     void markDirty() { m_dirty = true; }
 
 protected:
     TrayProfileStore();
     ~TrayProfileStore();
 
-    void _writeProfileToXml(ZXmlNode parent, const TrayProfile& profile) const;
     bool _readProfileFromXml(ZXmlNode node, TrayProfile* profile) const;
 
     ZString m_storePath;

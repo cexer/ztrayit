@@ -29,6 +29,7 @@ TrayConfig::TrayConfig()
     m_logLevel = ZTEXT("info");
     m_language = ZTEXT("zh-CN");
     m_dirty = false;
+    m_firstRun = false;
     _applyDefaults();
 }
 
@@ -75,6 +76,7 @@ bool TrayConfig::load(const ZString& path)
     if (!zbase_utils::pathExists(path))
     {
         ZINFO(ZTEXT("config file '%s' not found, use defaults"), path.c_str());
+        m_firstRun = true;
         return true;
     }
 

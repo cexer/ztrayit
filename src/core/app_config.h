@@ -73,6 +73,9 @@ public:
     int scanIntervalMs() const { return m_scanIntervalMs; }
     void setScanIntervalMs(int ms);
 
+    // 首次运行（配置文件不存在）标记：用于首启动自动弹出主窗口
+    bool firstRun() const { return m_firstRun; }
+
 protected:
     TrayConfig();
     ~TrayConfig();
@@ -88,4 +91,5 @@ protected:
     int m_mainWindowY;
     int m_scanIntervalMs;
     bool m_dirty;
+    bool m_firstRun;
 };
