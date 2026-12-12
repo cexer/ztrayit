@@ -164,3 +164,7 @@
 - fillLastColumn 去掉超宽压缩分支：容器缩小不再压缩列宽（超宽留横向滚动条），仅留白补末列；列宽只随手动拖变。
 - 矩阵 c0 偏差=既有规格（中列拖拽末列反向补偿、末列 60 下限）+ 探针污染存档；清 settings.xml 污染属性恢复默认。
 - 探针新增 listScroll（三容器 cw/sw/ch/sh/overflowX/tbl 宽）；dragCol/dragTable 改用真实手柄中心坐标。
+
+## 第 36 轮（待提交→本条）：图标回原拼贴图
+- 用户引用第 32 轮预览确认原图标才是对的（图形含窗口黑边框）。第 33-35 轮的 flood-fill strip 版把与透明区相连的黑窗框吃掉、底部留黑带，废弃。
+- src/trayit.ico 恢复 git 499a826 原版（4bpp+AND mask，1078B）；探针 brandPixel 增加 bottom 采样点（原版：corner a=0 透明、bottom 黑=窗口底边框）。

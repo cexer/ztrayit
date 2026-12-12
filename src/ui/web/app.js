@@ -1352,8 +1352,10 @@
                 var d0 = cx.getImageData(0, 0, 1, 1).data;
                 var dc = cx.getImageData(Math.floor(cv.width / 2), Math.floor(cv.height / 2), 1, 1).data;
                 var dl = cx.getImageData(Math.floor(cv.width * 0.2), Math.floor(cv.height * 0.5), 1, 1).data;
+                var db = cx.getImageData(Math.floor(cv.width / 2), Math.floor(cv.height * 0.95), 1, 1).data;
                 brandPixel = "corner a=" + d0[3] + " center a=" + dc[3] + "," + dc[0] + "," + dc[1] + "," + dc[2] +
-                    " left a=" + dl[3] + "," + dl[0] + "," + dl[1] + "," + dl[2];
+                    " left a=" + dl[3] + "," + dl[0] + "," + dl[1] + "," + dl[2] +
+                    " bottom a=" + db[3] + "," + db[0] + "," + db[1] + "," + db[2];
             } else brandPixel = "img-not-ready";
         } catch (e4) { brandPixel = "err:" + e4.message; }
         try {
