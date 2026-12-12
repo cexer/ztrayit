@@ -23,7 +23,7 @@
     <S key="opt.showIconOnlyWhenMinimized">Show tray icon only when minimized</S>
     <S key="opt.useProfileNameAsTooltip">Use profile name as tooltip</S>
     <S key="opt.showWindowHandler">Show window handler</S>
-    <S key="opt.shiftInsteadOfCtrl">Use Shift instead of Ctrl for temporary tray</S>
+    <S key="opt.shiftInsteadOfCtrl">Shift for quick minimize</S>
     <S key="opt.selfTrayIcon">Show trayit's own tray icon</S>
     <S key="opt.runAtStartup">Run at startup</S>
     <S key="opt.groupIcons">Group icons by application</S>

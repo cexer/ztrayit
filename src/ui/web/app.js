@@ -395,10 +395,17 @@
                     }
                     var startX = e.clientX;
                     var startW = ths[idx].getBoundingClientRect().width;
+                    var startNextW = (idx + 1 < ths.length) ? ths[idx + 1].getBoundingClientRect().width : 0;
                     function onMove(ev) {
                         var w = startW + (ev.clientX - startX);
                         if (w < 60) w = 60;
                         AW_COLS[idx].style.width = w + "px";
+                        // 相邻列反向补偿：边界 1:1 跟随鼠标，避免整行等比缩放的反向手感
+                        if (idx + 1 < AW_COLS.length) {
+                            var nw = startNextW - (w - startW);
+                            if (nw < 60) nw = 60;
+                            AW_COLS[idx + 1].style.width = nw + "px";
+                        }
                     }
                     function onUp() {
                         document.removeEventListener("mousemove", onMove);

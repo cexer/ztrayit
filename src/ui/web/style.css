@@ -135,7 +135,10 @@ button:disabled:hover { background: #fff; }
 .form-row label { flex: 0 0 150px; color: #444; text-align: left; }
 .form-row input[type="text"],
 .form-row input[type="number"],
-.form-row select {
+.form-row select,
+.form-grid input[type="text"],
+.form-grid input[type="number"],
+.form-grid select {
     flex: 1 1 auto;
     min-width: 0;
     padding: 5px 8px;
@@ -144,6 +147,12 @@ button:disabled:hover { background: #fff; }
     font-size: 13px;
     background: #fff;
 }
+.form-grid input,
+.form-grid select {
+    width: 100%;
+    justify-self: stretch;
+}
+.form-grid + .toolbar { margin-top: 10px; }
 
 .toolbar {
     display: flex;

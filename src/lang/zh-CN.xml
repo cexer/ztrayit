@@ -23,7 +23,7 @@
     <S key="opt.showIconOnlyWhenMinimized">仅最小化时显示托盘图标</S>
     <S key="opt.useProfileNameAsTooltip">用窗口配置名作提示文字</S>
     <S key="opt.showWindowHandler">显示窗口句柄</S>
-    <S key="opt.shiftInsteadOfCtrl">用 Shift 代替 Ctrl 触发临时进托盘</S>
+    <S key="opt.shiftInsteadOfCtrl">快捷最小化用 Shift</S>
     <S key="opt.selfTrayIcon">显示 ZTrayIt 自身托盘图标</S>
     <S key="opt.runAtStartup">开机自启</S>
     <S key="opt.groupIcons">同应用图标合并</S>
