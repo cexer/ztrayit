@@ -242,3 +242,9 @@
 - 新增探针 gridDbg：每组每项 left/span/top 相对容器坐标（隐藏态全 0，需可见页测量）。
 - 验证：1000 与 1280 宽下 en/zh 选项页、配置编辑器均列对齐+长项行末；文档 shot_options.png（en/zh）更新为排序后布局。
 - 记录：用户实机窗口被手动改为 320,83,1280x903（captureBoundsIfVisible 记忆），capturePreview 跟随配置尺寸。
+
+## 第 58 轮：JS 精确逐行排布（行中不留洞）
+- 用户反馈：行中段留洞看着空（dense 回填副作用）；要求短项放一行前面、跨列长项最最后、行尾留空可接受。
+- fixOptSpans 改为自排布：每 .opt-grid 按 clientWidth 算列数 C=floor((cw+10)/210)；项按文案宽度升序重排 DOM 后逐行放置（gridRow/gridColumn 显式赋值）：行内 col+k-1>C 时顺延下一行（上一行行尾留空），行中不留洞。
+- gridDbg 探针改在可见 options 页测量（switchTab 后测再恢复），报 left/gridColumn/top 相对容器坐标。
+- 验证：1000 宽 en 选项页与配置编辑器：行中无洞、行尾留空、长项组末；1280 宽文档图更新。

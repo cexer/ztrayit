@@ -62,34 +62,44 @@
     }
 
     // ---------- 选项页 ----------
-    // 固定 200px 列网格：按实测文案宽度给每项设 span，列起点跨行对齐、长文案跨列不折行
-    // 先按宽度升序重排 DOM：短项在前占前列，长项落到行末
+    // 固定 200px 列网格 + JS 精确逐行排布：按文案宽度升序（短项前排），
+    // 行内放不下（含跨列项）顺延下一行，行尾留空可接受、行中不留洞
     function fixOptSpans(root) {
         if (!root) return;
-        var labels = root.querySelectorAll("label.inline");
-        var arr = [];
-        var i = 0;
-        for (i = 0; i < labels.length; i++) {
-            var txt0 = labels[i].querySelector(".opt-text");
-            arr.push({ el: labels[i], w: txt0 ? txt0.offsetWidth : 0 });
-        }
-        var anyVisible = false;
-        for (i = 0; i < arr.length; i++) if (arr[i].w > 0) { anyVisible = true; break; }
-        if (anyVisible) {
+        var grids = root.querySelectorAll(".opt-grid");
+        for (var g = 0; g < grids.length; g++) {
+            var grid = grids[g];
+            var cw = grid.clientWidth;
+            if (!cw) continue;
+            var C = Math.max(1, Math.floor((cw + 10) / 210));
+            var labels = grid.querySelectorAll("label.inline");
+            var arr = [];
+            var i = 0;
+            for (i = 0; i < labels.length; i++) {
+                var txt0 = labels[i].querySelector(".opt-text");
+                arr.push({ el: labels[i], w: txt0 ? txt0.offsetWidth : 0 });
+            }
+            var anyVisible = false;
+            for (i = 0; i < arr.length; i++) if (arr[i].w > 0) { anyVisible = true; break; }
+            if (!anyVisible) continue;
             arr.sort(function (a, b) { return a.w - b.w; });
             for (i = 0; i < arr.length; i++) {
                 if (arr[i].el.parentNode) arr[i].el.parentNode.appendChild(arr[i].el);
             }
-        }
-        for (i = 0; i < labels.length; i++) {
-            var txt = labels[i].querySelector(".opt-text");
-            if (!txt) continue;
-            var tw = txt.offsetWidth;
-            if (!tw) continue;
-            var itemW = tw + 24;
-            var k = Math.ceil((itemW + 10) / 210);
-            if (k > 1) labels[i].style.gridColumn = "span " + k;
-            else labels[i].style.gridColumn = "";
+            var row = 1, col = 1;
+            for (i = 0; i < arr.length; i++) {
+                var txt = arr[i].el.querySelector(".opt-text");
+                if (!txt) continue;
+                var tw = txt.offsetWidth;
+                if (!tw) continue;
+                var itemW = tw + 24;
+                var k = Math.ceil((itemW + 10) / 210);
+                if (k > C) k = C;
+                if (col + k - 1 > C) { row++; col = 1; }
+                arr[i].el.style.gridRow = String(row);
+                arr[i].el.style.gridColumn = col + " / span " + k;
+                col += k;
+            }
         }
     }
 
@@ -1537,6 +1547,8 @@
         } catch (e5) { dragTest = "err:" + e5.message; }
         var gridDbg = "n/a";
         try {
+            var tabG = ACTIVE_TAB;
+            if (tabG !== "options") switchTab("options");
             var grpsG = $("optChecks").querySelectorAll("fieldset.flag-group");
             var partsG = [];
             for (var giG = 0; giG < grpsG.length && giG < 2; giG++) {
@@ -1551,6 +1563,7 @@
                 partsG.push(ppG.join(" "));
             }
             gridDbg = partsG.join(" || ");
+            if (tabG !== ACTIVE_TAB) switchTab(tabG);
         } catch (eG) { gridDbg = "err:" + eG.message; }
         var wideDbg = "n/a";
         try {
