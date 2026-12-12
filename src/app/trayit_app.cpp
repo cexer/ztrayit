@@ -368,6 +368,20 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 26)
+    {
+        // 调试：切换指定页截图用：wParam 0=选项 1=托管 2=活动 3=配置 4=日志
+        static const ZChar* pages[5] = {
+            ZTEXT("options"), ZTEXT("windows"), ZTEXT("activewin"), ZTEXT("profiles"), ZTEXT("logs")
+        };
+        if (m_webUi && wParam < 5)
+        {
+            m_webUi->showPage(pages[wParam]);
+            m_webUi->flushPendingJs();
+        }
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("Taskbar recreated; rebuilding tray icons"));

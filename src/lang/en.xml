@@ -201,7 +201,7 @@
     <S key="about.homeLabel">Home</S>
     <S key="about.reLabel">Reverse-engineering basis</S>
     <S key="about.author">cexer@qq.com (reimplementation); original TrayIt! by Igor Nys</S>
-    <S key="about.re">TrayIt! 4.6.5.5 decompilation + resource dump (see doc/zh_CN/feature_traceability.md)</S>
+    <S key="about.re">TrayIt! 4.6.5.5 decompilation + resource dump (see docs/zh_CN/feature_traceability.md)</S>
     <S key="about.helpText">Help:
 1) Check "Place in System Tray" on a profile to auto-tray its windows;
 2) Ctrl(or Shift)+click the minimize button = temporary tray; right-click minimize button works too;
