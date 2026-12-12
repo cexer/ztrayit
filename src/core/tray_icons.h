@@ -61,6 +61,7 @@ public:
     // 供 UI 枚举：第 index 个槽位的 key/tooltip/hidden
     bool getSlotInfo(size_t index, ZString* key, ZString* tooltip, bool* hidden) const;
     HWND callbackWindow() const { return m_callbackWindow; }
+    void setCallbackWindow(HWND hwnd) { m_callbackWindow = hwnd; }
 
 protected:
     struct Slot

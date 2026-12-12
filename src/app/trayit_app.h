@@ -9,6 +9,8 @@
 #include "tray_icons.h"
 #include "global_hooks.h"
 
+#include <thread>
+
 class WebUi;
 
 class TrayItApp : public IManagedWindowsSink
@@ -89,6 +91,9 @@ protected:
     void _createMessageWindow();
     void _startScanTimer();
     void _stopScanTimer();
+    // 消息窗意外销毁时自愈：重建消息窗 + 托盘回调窗重置 + 全量重加图标
+    void _rebuildMessageWindow();
+    void _startWatchdog();
 
     // 托盘事件路由（TrayIconManager sink）
     void _onTrayEvent(const ZString& iconKey, TrayIconManager::TrayEvent event);
@@ -119,4 +124,5 @@ protected:
     UINT_PTR m_scanTimerId;
     HWND m_pendingFgHwnd;         // 托盘激活后 300ms 再确认前台（恢复动画竞态）
     std::vector<HWND> m_menuWindowHwnds;
+    std::thread m_watchdog;       // 周期检查消息窗存活（自愈）
 };

@@ -318,3 +318,9 @@
 - 问题1：任务栏（explorer）崩溃重启后 ZTrayIt 不重建托盘图标。根因：消息窗为 HWND_MESSAGE（消息专用窗收不到 HWND_BROADCAST 的 TaskbarCreated）。改 _createMessageWindow 为顶层不可见窗（WS_POPUP 无 WS_VISIBLE），TaskbarCreated 广播可达；rebuildAllIcons 改先 _shellDelete 再 _shellAdd（清 shell 残留槽位，合成广播/真实重建均 2/2）。
 - 问题2：ZTrayIt 自退出时隐藏中的窗口永远不可见。exitApp 前遍历托管条目：IsWindowVisible=false 者 ShowWindow(SW_RESTORE) 恢复；主窗口隐藏时 show(true) 恢复；新增 WM_APP+32 调试退出消息自测。
 - 验证：广播 TaskbarCreated → "Taskbar recreated; rebuilding tray icons" + "rebuilt 2/2"；隐藏托管窗+主窗口后调试退出 → "Exit restore: 1 hidden managed windows shown" + "Exit restore: main window shown"。
+
+## 第 72 轮：重复托盘图标（僵尸）+ 消息窗自愈 + 单实例激活修正
+- 用户反馈：任务栏重复 ZTrayIt 图标、其一点击无响应；另报点击无响应/关窗后无图标。
+- 排查：活实例日志仅一个 self 图标；重复图标为被 Stop-Process 强杀测试实例留在 shell 的僵尸通知图标（回调窗已死→点击无响应）；NotifyIconSettings 注册表为空不可用于清理。
+- 清理：对日志全部历史 msgWnd 值逐个 (hwnd, uID 1-4) NIM_DELETE 清僵尸（命中 1）；活实例 WM_APP+32 干净退出后重启。
+- 代码：single_instance activateExisting 不再对消息窗 ShowWindow/置前（0 尺寸顶层窗会露脸），投 WM_APP+12 即返回；新增 watchdog 线程每 3s 检查消息窗存活，缺失时经 web 窗投 WM_APP+33 由主线程 _rebuildMessageWindow（重建消息窗+setCallbackWindow+rebuildAllIcons+重启扫描定时器）；exitApp join watchdog；TrayIconManager 增 setCallbackWindow。

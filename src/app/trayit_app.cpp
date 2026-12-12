@@ -63,6 +63,8 @@ bool TrayItApp::initialize(HINSTANCE hInstance)
 
     m_trayIcons.initialize(m_hwndMessage, m_trayCallbackMessage,
         std::bind(&TrayItApp::_onTrayEvent, this, std::placeholders::_1, std::placeholders::_2));
+
+    _startWatchdog();
     updateSelfTrayIcon();
 
     TrayManagedWindows::instance()->setSink(this);
@@ -158,6 +160,8 @@ void TrayItApp::exitApp()
         DestroyWindow(m_hwndMessage);
         m_hwndMessage = NULL;
     }
+    if (m_watchdog.joinable())
+        m_watchdog.join();
 
     PostQuitMessage(0);
 }
@@ -179,6 +183,40 @@ void TrayItApp::_createMessageWindow()
     // 顶层不可见窗口：HWND_MESSAGE 收不到 TaskbarCreated 广播（任务栏崩溃重建后靠它重建托盘图标）
     m_hwndMessage = CreateWindowExW(0, ZTEXT("ZTrayItAppMessageWindow"), ZTEXT(""),
         WS_POPUP, 0, 0, 0, 0, NULL, NULL, m_hInstance, this);
+}
+
+void TrayItApp::_startWatchdog()
+{
+    m_watchdog = std::thread([this]
+    {
+        while (!m_exiting)
+        {
+            for (int i = 0; i < 6 && !m_exiting; ++i)
+                Sleep(500);
+            if (m_exiting)
+                break;
+            if (m_hwndMessage && !IsWindow(m_hwndMessage))
+                m_hwndMessage = NULL;
+            if (!m_hwndMessage)
+            {
+                HWND web = m_webUi ? m_webUi->nativeHwnd() : NULL;
+                if (web && IsWindow(web))
+                    ZINFO(ZTEXT("Watchdog: message window missing, requesting rebuild"));
+                PostMessageW(web ? web : m_hwndMessage, WM_APP + 33, 0, 0);
+            }
+        }
+    });
+}
+
+void TrayItApp::_rebuildMessageWindow()
+{
+    _createMessageWindow();
+    if (!m_hwndMessage)
+        return;
+    m_trayIcons.setCallbackWindow(m_hwndMessage);
+    m_trayIcons.rebuildAllIcons();
+    _startScanTimer();
+    ZWARN(ZTEXT("Message window rebuilt (watchdog self-heal): hwnd=0x%p"), (void*)m_hwndMessage);
 }
 
 void TrayItApp::_startScanTimer()
@@ -354,6 +392,13 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         // 调试：退出（自测退出恢复隐藏窗口用）
         ZINFO(ZTEXT("Debug exit requested"));
         exitApp();
+        return 0;
+    }
+
+    if (message == WM_APP + 33)
+    {
+        // watchdog：消息窗缺失时主线程自愈重建
+        _rebuildMessageWindow();
         return 0;
     }
 
