@@ -244,10 +244,11 @@ void TrayIconManager::removeAllIcons()
 
 void TrayIconManager::rebuildAllIcons()
 {
-    // 任务栏重建后所有图标丢失：全量重加
+    // 任务栏重建后所有图标丢失：先删（清掉 shell 残留槽位/合成广播场景）再全量重加
     int okCount = 0;
     for (size_t i = 0; i < m_slots.size(); ++i)
     {
+        _shellDelete(m_slots[i]);
         if (_shellAdd(m_slots[i]))
             okCount++;
     }

@@ -116,6 +116,28 @@ void TrayItApp::exitApp()
 
     ZINFO(ZTEXT("Ztrayit exit requested"));
 
+    // 退出前把隐藏中的托管窗口与主窗口恢复到任务栏（托盘图标消失后否则永远不可见）
+    {
+        std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->allEntries();
+        int restored = 0;
+        for (size_t i = 0; i < entries.size(); ++i)
+        {
+            HWND hwnd = entries[i]->hwnd;
+            if (hwnd && IsWindow(hwnd) && !IsWindowVisible(hwnd))
+            {
+                ShowWindow(hwnd, SW_RESTORE);
+                restored++;
+            }
+        }
+        ZINFO(ZTEXT("Exit restore: %d hidden managed windows shown"), restored);
+    }
+    if (m_webUi && !m_mainWindowVisible)
+    {
+        m_webUi->show(true);
+        m_mainWindowVisible = true;
+        ZINFO(ZTEXT("Exit restore: main window shown"));
+    }
+
     if (m_webUi)
         m_webUi->shutdown();
 
@@ -154,8 +176,9 @@ void TrayItApp::_createMessageWindow()
         return;
     }
 
+    // 顶层不可见窗口：HWND_MESSAGE 收不到 TaskbarCreated 广播（任务栏崩溃重建后靠它重建托盘图标）
     m_hwndMessage = CreateWindowExW(0, ZTEXT("ZTrayItAppMessageWindow"), ZTEXT(""),
-        0, 0, 0, 0, 0, HWND_MESSAGE, NULL, m_hInstance, this);
+        WS_POPUP, 0, 0, 0, 0, NULL, NULL, m_hInstance, this);
 }
 
 void TrayItApp::_startScanTimer()
@@ -323,6 +346,14 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         // 延迟推送：原生命令返回后的消息循环迭代里 flush 页面推送
         if (m_webUi)
             m_webUi->flushPendingJs();
+        return 0;
+    }
+
+    if (message == WM_APP + 32)
+    {
+        // 调试：退出（自测退出恢复隐藏窗口用）
+        ZINFO(ZTEXT("Debug exit requested"));
+        exitApp();
         return 0;
     }
 

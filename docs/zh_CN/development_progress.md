@@ -313,3 +313,8 @@
 - 行为：主窗口 WM_CLOSE 隐藏后若开启该选项 → TrayItApp::onMainWindowHiddenToTray 置 m_selfPark 并 updateSelfTrayIcon（selfTrayIcon 关时也补自身托盘图标）；主窗口再显示时释放 park 图标；托盘菜单 Exit 仍为真退出。
 - 验证：selfTrayIcon=1 关窗→隐藏+park 日志、再显示→release 日志；selfTrayIcon=0 关窗→"Tray icon added: key=self"+park 日志；选项页新复选框上 UI（zh/en 文档图更新）。
 - README en/zh 功能列表补该选项说明。
+
+## 第 71 轮：任务栏重建托盘图标 + 退出恢复隐藏窗口
+- 问题1：任务栏（explorer）崩溃重启后 ZTrayIt 不重建托盘图标。根因：消息窗为 HWND_MESSAGE（消息专用窗收不到 HWND_BROADCAST 的 TaskbarCreated）。改 _createMessageWindow 为顶层不可见窗（WS_POPUP 无 WS_VISIBLE），TaskbarCreated 广播可达；rebuildAllIcons 改先 _shellDelete 再 _shellAdd（清 shell 残留槽位，合成广播/真实重建均 2/2）。
+- 问题2：ZTrayIt 自退出时隐藏中的窗口永远不可见。exitApp 前遍历托管条目：IsWindowVisible=false 者 ShowWindow(SW_RESTORE) 恢复；主窗口隐藏时 show(true) 恢复；新增 WM_APP+32 调试退出消息自测。
+- 验证：广播 TaskbarCreated → "Taskbar recreated; rebuilding tray icons" + "rebuilt 2/2"；隐藏托管窗+主窗口后调试退出 → "Exit restore: 1 hidden managed windows shown" + "Exit restore: main window shown"。
