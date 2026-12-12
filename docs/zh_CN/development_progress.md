@@ -425,3 +425,11 @@
 - 页签底边误加 3D 去除：.tab bevel 改顶/左白 + 右黑灰、底边不画线（demo 页签底边敞开接分隔线）；选中态仍塞入 nav 底边线。
 - 壳表右缘超出：#shellTable colgroup 列宽百分比化 70%/30% !important，任何容器宽度满宽不溢出；1174 复抓右缘完整。
 - 验证：p0 分隔线仅 TAB 控件范围、页签底边敞开；p1 壳分组/表右缘完整；commit 见本轮。
+
+## 第 85 轮：最大化字形居中/880x660 无滚动条/分隔线对齐 demo/去侧线/下沉框去白边
+- 最大化按钮字形改 flex 居中（.win-btn flex center + ::before static），zoom 确认居中。
+- 880x660 窗口配置滚动条：编辑器纵向压缩（fieldset padding 4/6/5、form-row margin 2、opt-grid gap 1）；探针 pfScroll=554/554 无滚动。
+- 分隔线对齐 demo：改为面板顶边白 1px（inset 0 1px #fff），nav 不画线；所有页签 margin-bottom -2px 压线、选中态 -3px；zoom 对比 demo 一致（标签右缘黑线接白分隔线）。
+- 两侧突出线：main 去掉侧 bevel 只留顶白+底蚀刻。
+- groupbox 右下白斑：下沉框（fill-scroll/log-text/profile-list）改单线 border #808080 + inset 1px 1px #000，去掉右/白边组件。
+- 验证：z_title 字形居中；z_tabs 分隔线 demo 同款；pfScroll 554/554；commit 见本轮。

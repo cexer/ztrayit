@@ -1804,6 +1804,11 @@
             }
         } catch (eX) { ox.push("err:" + eX.message); }
         var oxDbg = ox.join("; ") || "none";
+        var pfScroll = "n/a";
+        try {
+            var pp = $("page-profiles");
+            if (pp) pfScroll = pp.scrollHeight + "/" + pp.clientHeight;
+        } catch (eP) { }
         var og = "n/a";
         try {
             var oc = $("optChecks");
@@ -1826,6 +1831,7 @@
             }
         } catch (eG) { og = "err"; }
         return {
+            pfScroll: pfScroll,
             og: og,
             oxDbg: oxDbg,
             switchLog: (window.__switchLog || []).join(","),
