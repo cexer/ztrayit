@@ -409,9 +409,11 @@
         if (table.getAttribute("data-drag-init")) return;
         table.setAttribute("data-drag-init", "1");
         table.addEventListener("mousedown", function (e) {
+            window.__mdCount = (window.__mdCount || 0) + 1;
             if (e.which !== 1) return;
             var h = e.target && e.target.closest ? e.target.closest(".th-resize") : null;
             if (!h) return;
+            window.__hdCount = (window.__hdCount || 0) + 1;
             e.preventDefault();
             var idx = parseInt(h.getAttribute("data-idx"), 10);
             // 每次拖动开始都把渲染宽度快照进 col 并同步表宽，保证存储=渲染
@@ -422,25 +424,48 @@
                 sum += w0;
             }
             table.style.tableLayout = "fixed";
-            table.style.width = sum + "px";
             table.setAttribute("data-col-custom", "1");
+            var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
+            var containerW = parentW > 0 ? parentW : sum;
+            // 记忆列宽总和超出容器时先按比例归一化，避免 clamp 出负宽
+            if (sum > containerW + 2) {
+                var factor = containerW / sum;
+                sum = 0;
+                for (var n = 0; n < ths.length; n++) {
+                    var wn = Math.max(60, Math.round((parseInt(cols[n].style.width, 10) || 60) * factor));
+                    cols[n].style.width = wn + "px";
+                    sum += wn;
+                }
+            }
+            table.style.width = sum + "px";
             var startX = e.clientX;
             var startW = ths[idx].getBoundingClientRect().width;
-            var startLastW = ths[ths.length - 1].getBoundingClientRect().width;
-            var compIdx = (idx === ths.length - 1) ? 0 : ths.length - 1;
+            var lastIdx = ths.length - 1;
+            var startLastW = ths[lastIdx].getBoundingClientRect().width;
+            var restStart = sum - startLastW;   // 除末列外各列宽之和
             function onMove(ev) {
-                var w = startW + (ev.clientX - startX);
+                try {
+                var dx = ev.clientX - startX;
+                if (idx === lastIdx) {
+                    // 末列自己的手柄：末列直接变宽/变窄，可超出容器（横向滚动展示）
+                    var wl = startLastW + dx;
+                    if (wl < 60) wl = 60;
+                    cols[lastIdx].style.width = wl + "px";
+                    table.style.width = (restStart + wl) + "px";
+                    window.__moveDbg = "LAST idx=" + idx + " wl=" + wl + " rest=" + restStart;
+                    return;
+                }
+                // 中间列：本列变，末列填充剩余；末列到 60 下限后表格超宽（横向滚动展示）
+                var w = startW + dx;
                 if (w < 60) w = 60;
-                // 末列（或首列）跟随补偿宽度，总宽不变
-                var newComp = startLastW - (w - startW);
-                if (newComp < 60) { newComp = 60; w = startW + (startLastW - 60); }
+                var lastW = containerW - (restStart + w);
+                if (lastW < 60) lastW = 60;
                 cols[idx].style.width = w + "px";
-                if (compIdx !== idx) cols[compIdx].style.width = newComp + "px";
-                // 表宽跟随列宽和，避免 fixed 布局整行等比缩放
-                var sum = 0;
-                for (var s = 0; s < cols.length; s++)
-                    sum += parseInt(cols[s].style.width, 10) || 0;
-                table.style.width = sum + "px";
+                cols[lastIdx].style.width = lastW + "px";
+                table.style.width = (restStart + w + lastW) + "px";
+                window.__moveDbg = "idx=" + idx + " dx=" + dx + " w=" + w + " lastW=" + lastW +
+                    " cw=" + containerW + " rest=" + restStart + " sw=" + startW + " slw=" + startLastW;
+                } catch (ed) { window.__dragErr = String(ed && ed.message); }
             }
             function onUp() {
                 document.removeEventListener("mousemove", onMove);
@@ -450,6 +475,34 @@
             document.addEventListener("mousemove", onMove);
             document.addEventListener("mouseup", onUp);
         });
+    }
+
+    // 末列填充容器剩余宽度，避免列表右侧留白
+    function fillLastColumn(table) {
+        if (!table || !table.offsetParent) return;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        if (cols.length < 2 || ths.length !== cols.length) return;
+        var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
+        if (parentW <= 0) return;
+        var lastIdx = cols.length - 1;
+        var others = 0;
+        var rendered = [];
+        for (var i = 0; i < ths.length; i++) rendered.push(Math.round(ths[i].getBoundingClientRect().width));
+        for (var j = 0; j < lastIdx; j++) others += rendered[j];
+        var target = parentW - others;
+        if (target < 60) target = 60;
+        if (Math.abs(rendered[lastIdx] - target) <= 2) return;
+        table.style.tableLayout = "fixed";
+        for (var k = 0; k < lastIdx; k++) cols[k].style.width = rendered[k] + "px";
+        cols[lastIdx].style.width = target + "px";
+        table.style.width = (others + target) + "px";
+    }
+
+    function fillLastVisible() {
+        fillLastColumn($("awTable"));
+        fillLastColumn($("winTable"));
+        fillLastColumn($("shellTable"));
     }
 
     function applyUiPrefs() {
@@ -896,6 +949,9 @@
         if (name === "options") refreshLogs();
         if (name === "activewin") refreshActiveWindows();
         if (name === "options") renderAbout();
+        fillLastVisible();
+        setTimeout(fillLastVisible, 0);
+        setTimeout(fillLastVisible, 60);
     }
 
     // ---------- 启动 ----------
@@ -921,6 +977,10 @@
         bindSplitDivider();
         applyUiPrefs();
         refreshLogs();
+        fillLastVisible();
+        window.addEventListener("resize", function () {
+            setTimeout(fillLastVisible, 150);
+        });
 
         // tab 按钮
         var tabs = document.querySelectorAll(".tab");
@@ -1187,6 +1247,8 @@
                         " efp=" + (efp ? (efp.tagName + "." + (efp.className || "")) : "null");
                     handleXY = Math.round(rh.left + rh.width / 2) + "," + Math.round(rh.top + rh.height / 2);
                 } else dragTest = "no-handle";
+                var tblGap = Math.round(tbl.parentNode.getBoundingClientRect().right) - Math.round(tbl.getBoundingClientRect().right);
+                dragTest += " gap=" + tblGap;
                 var dTop = dragAt(Math.round(r0.top) + 3, 50);
                 var dBot = dragAt(Math.round(r0.bottom) - 3, 50);
                 var dMid = dragAt(Math.round(r0.top + r0.height / 2), -30);
@@ -1224,6 +1286,9 @@
             activeTabDbg: activeTabDbg,
             switchLog: window.__switchLog ? window.__switchLog.join(",") : "none",
             mdLog: window.__mdLog ? window.__mdLog.join(",") : "none",
+            dragErr: window.__dragErr || "none",
+            mdCount: (window.__mdCount || 0) + "/" + (window.__hdCount || 0),
+            moveDbg: window.__moveDbg || "none",
             mmLog: window.__mmLog ? window.__mmLog.join(",") : "none",
             hoverDbg: (function () {
                 try {
