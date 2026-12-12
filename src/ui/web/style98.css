@@ -83,10 +83,10 @@ body[data-ui="classic"] #windowMinimize::before {
 body[data-ui="classic"] #windowToggleMaximize::before {
     content: "";
     position: absolute;
-    left: 3px;
+    left: 4px;
     top: 3px;
-    width: 9px;
-    height: 8px;
+    width: 8px;
+    height: 7px;
     border: 1px solid #000;
     border-top-width: 2px;
 }
@@ -110,7 +110,7 @@ body[data-ui="classic"] nav {
 }
 body[data-ui="classic"] .tab {
     border: 0;
-    border-radius: 2px 2px 0 0;
+    border-radius: 3px 3px 0 0;
     background: #c0c0c0;
     color: #000;
     min-height: 24px;
@@ -138,8 +138,8 @@ body[data-ui="classic"] main {
     margin: 0 8px 8px;
     padding: 8px;
     background: #c0c0c0;
-    box-shadow: inset -1px -1px #000, inset 1px 1px #fff,
-        inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+    box-shadow: inset -1px -1px #808080, inset 1px 1px #fff,
+        inset 2px 2px #dfdfdf;
 }
 body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
 /* 选项页两列网格：去掉外层"全局选项"组（display:contents 拆包），
@@ -147,8 +147,9 @@ body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; 
 body[data-ui="classic"] #page-options.active {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
     gap: 8px 14px;
-    align-items: start;
+    align-items: stretch;
 }
 body[data-ui="classic"] #page-options > fieldset:first-of-type { display: contents; }
 body[data-ui="classic"] #page-options > fieldset:first-of-type > legend { display: none; }
@@ -159,8 +160,9 @@ body[data-ui="classic"] #optChecks {
     grid-column: 1;
     grid-row: 1;
 }
-body[data-ui="classic"] #page-options > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 1; align-self: start; }
+body[data-ui="classic"] #page-options > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 1; }
 body[data-ui="classic"] #aboutSection { grid-column: 1 / span 2; grid-row: 2; }
+body[data-ui="classic"] #aboutSection pre#aboutHelp { min-height: 120px; }
 
 body[data-ui="classic"] fieldset { margin: 0; padding: 6px 8px 8px; background: transparent; }
 body[data-ui="classic"] legend { color: #000; font-weight: normal; padding: 0 4px; background: #c0c0c0; }
@@ -179,7 +181,7 @@ body[data-ui="classic"] button {
 }
 body[data-ui="classic"] button:active:not(:disabled) {
     box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
-    padding: 4px 11px 2px 13px;
+    padding: 3px 12px;
 }
 body[data-ui="classic"] button:disabled { color: #808080; text-shadow: 1px 1px #fff; }
 body[data-ui="classic"] button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
@@ -243,7 +245,7 @@ body[data-ui="classic"] th {
     color: #000;
     font-weight: normal;
     text-align: left;
-    padding: 4px 6px;
+    padding: 2px 6px;
     box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
 }
 body[data-ui="classic"] td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }
@@ -361,21 +363,17 @@ body[data-ui="classic"] .ctx-sep {
     border-top: 1px solid #808080;
     border-bottom: 1px solid #fff;
 }
-/* Profile 左列套 groupbox，标签压在上边框上作 legend */
+/* Profile 左列：不用 groupbox 与标题文字，直接放列表框 */
 body[data-ui="classic"] .split-left {
-    border: 1px solid #808080;
-    box-shadow: 1px 1px #fff, inset 1px 1px #fff;
-    background: #c0c0c0;
-    padding: 8px 6px 6px;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
 }
-body[data-ui="classic"] .split-left > .toolbar {
-    margin: -17px 0 6px 6px;
-    padding: 0 4px;
-    background: #c0c0c0;
-    width: max-content;
-    position: relative;
-    z-index: 1;
-}
+body[data-ui="classic"] .split-left > .toolbar { display: none; }
+body[data-ui="classic"] .split-left .profile-list { flex: 1 1 auto; }
 body[data-ui="classic"] .toolbar-label { color: #000; }
 body[data-ui="classic"] #shellBox { margin-top: 6px; }
 body[data-ui="classic"] #aboutRepoLink { color: #00f; }
