@@ -128,31 +128,41 @@ body[data-ui="classic"] .tab {
     min-height: 24px;
     padding: 4px 9px;
     font-size: 11px;
-    /* 凸起 bevel：顶/左白、右黑灰；底边压住面板顶边分隔线 2px（demo 同款） */
-    box-shadow: inset 1px 1px #dfdfdf, inset 2px 2px #fff,
-        inset -1px 0 #000, inset -2px 0 #808080;
+    /* 顶 bevel 走 box-shadow；侧边改伪元素绘制并在分隔线处收口（底部留 1px 不画） */
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
     margin-bottom: 0;
     padding-bottom: 6px;
     position: relative;
+}
+body[data-ui="classic"] .tab::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 1px;
+    pointer-events: none;
+    box-shadow: inset 1px 0 #dfdfdf, inset 2px 0 #fff,
+        inset -1px 0 #000, inset -2px 0 #808080;
 }
 body[data-ui="classic"] .tab.active {
     z-index: 2;
     padding-bottom: 7px;
     margin-top: -2px;
-    /* 仅压过分隔线 1px：左右边框不再突过分隔线 */
+    /* 背景压过分隔线 1px 遮住线；侧边由伪元素在上线处收口不再向下透出 */
     margin-bottom: -1px;
-    transform: translateY(1px);
     /* 不加粗：粗体使文字变宽、标签宽度跳变导致整栏抖动 */
     font-weight: normal;
-    /* 选中态去掉底边线，避免与内容分隔线重叠透出 */
-    box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 #808080;
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
 }
 /* 点击按下态取消：只保留选中/未选中两态 */
 body[data-ui="classic"] .tab:active:not(:disabled) {
-    box-shadow: inset 1px 1px #dfdfdf, inset 2px 2px #fff,
-        inset -1px 0 #000, inset -2px 0 #808080;
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
     padding: 4px 9px;
 }
+/* 表格右缘末列边线去除：右侧保持白底到容器边 */
+body[data-ui="classic"] th:last-child,
+body[data-ui="classic"] td:last-child { border-right: 0; }
 /* 壳表列宽百分比化：任何容器宽度下表都满宽不溢出 */
 body[data-ui="classic"] #shellTable colgroup col:nth-child(1) { width: 70% !important; }
 body[data-ui="classic"] #shellTable colgroup col:nth-child(2) { width: 30% !important; }

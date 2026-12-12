@@ -461,3 +461,8 @@
 - 抖动根因：选中态 padding-bottom/margin 变化改变 nav 内容高度，推动面板顶边白线上下移 → nav 固定 height 27px + align-items flex-start，切换时布局高度恒定。
 - 工具栏元素垂直中心不对齐（搜索框/窗口拾取复选框/刷新按钮）：.toolbar align-items center + .toolbar label.inline inline-flex 居中 height 22px。
 - 验证：z90_toolbar 放大图复选框/标签与输入框垂直居中；commit 见本轮。
+
+## 第 91 轮：选中态侧边在分隔线收口/表右缘末列边线去除
+- 选中态侧边向下透过分隔线：侧边从 box-shadow 改到 .tab::before 伪元素绘制（bottom:1px 收口），背景仍压线 1px 遮住分隔线段；放大图确认侧边止于分隔线、选中态下方无线。
+- 表格右侧多余线：末列 th/td border-right 去除，右缘保持白底到容器边；放大图确认。
+- 验证：z91_tab/z91_right；commit 见本轮。
