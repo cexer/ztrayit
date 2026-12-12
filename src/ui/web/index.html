@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -17,6 +17,11 @@
         <button class="tab" data-tab="logs" data-i18n="tab.logs">日志</button>
         <button class="tab" data-tab="about" data-i18n="tab.about">关于</button>
     </nav>
+    <span class="win-controls">
+        <button id="windowMinimize" class="win-btn" title="-">-</button>
+        <button id="windowToggleMaximize" class="win-btn" title="□">□</button>
+        <button id="windowClose" class="win-btn win-close" title="×">×</button>
+    </span>
 </header>
 
 <main>
@@ -92,8 +97,9 @@
             <tbody id="winRows"></tbody>
         </table>
         </div>
-        <fieldset id="shellBox">
-            <legend data-i18n="lbl.shellIconsList">Shell 图标列表</legend>
+        <div id="shellBox">
+            <div class="list-label" data-i18n="lbl.shellIconsList">图标列表</div>
+            <div class="fill-scroll">
             <div id="shellEmpty" class="empty" data-i18n="msg.noShellIcons" style="display:none">没有托盘图标</div>
             <table id="shellTable" style="display:none">
                 <thead>
@@ -104,8 +110,9 @@
                 </thead>
                 <tbody id="shellRows"></tbody>
             </table>
-            <p class="hint" data-i18n="hint.shellIcons">勾选隐藏后，该托盘图标从通知区域移除（NIS_HIDDEN）。</p>
-        </fieldset>
+            </div>
+            <p class="hint" data-i18n="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</p>
+        </div>
     </section>
 
     <!-- Profile 页 -->
@@ -113,11 +120,12 @@
         <div class="split">
             <div class="split-left">
                 <div class="toolbar">
-                    <span class="toolbar-label" data-i18n="lbl.profiles">Profile 列表</span>
+                    <span class="toolbar-label" data-i18n="lbl.profiles">窗口配置列表</span>
                     <button id="btnNewProfile" data-i18n="btn.newProfile">新建</button>
                 </div>
                 <ul id="profileList" class="profile-list"></ul>
             </div>
+            <div id="splitDivider" class="split-divider"></div>
             <div class="split-right">
                 <div id="profileEditor" class="editor hidden">
                     <div class="form-row">
@@ -159,8 +167,10 @@
                     </div>
                     <div class="form-row">
                         <label data-i18n="lbl.guid">GUID</label>
-                        <span id="pfGuid" class="mono">-</span>
-                        <button id="btnRegenGuid" data-i18n="btn.regenGuid">重新生成 GUID</button>
+                        <span class="guid-cell">
+                            <span id="pfGuid" class="mono">-</span>
+                            <button id="btnRegenGuid" data-i18n="btn.regenGuid">重新生成 GUID</button>
+                        </span>
                     </div>
                     <div class="toolbar">
                         <button id="btnSaveProfile" data-i18n="btn.saveProfile">保存</button>
@@ -200,6 +210,15 @@
 <footer><span id="status"></span></footer>
 
 <div id="ctxMenu" class="ctx-menu hidden"></div>
+
+<div class="window-resize-handle" data-edge="left"></div>
+<div class="window-resize-handle" data-edge="right"></div>
+<div class="window-resize-handle" data-edge="top"></div>
+<div class="window-resize-handle" data-edge="bottom"></div>
+<div class="window-resize-handle" data-edge="topLeft"></div>
+<div class="window-resize-handle" data-edge="topRight"></div>
+<div class="window-resize-handle" data-edge="bottomLeft"></div>
+<div class="window-resize-handle" data-edge="bottomRight"></div>
 
 <script src="app.js"></script>
 </body>

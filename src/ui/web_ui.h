@@ -37,6 +37,11 @@ public:
 protected:
     bool _onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result);
 
+    // 无边框窗口：剥离原生标题栏/边框（chrome 由页面自绘，ztkhack 原理）
+    void _applyFramelessStyle();
+    // 任务栏按钮图标（WM_SETICON + 类图标）
+    void _applyTaskbarIcon();
+
     bool _cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetOptions(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetLanguage(ZJsonHandle args, ZJsonOwned* result);
@@ -47,6 +52,8 @@ protected:
     bool _cmdOpenProfile(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdManageWindow(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdNewProfileFromWindow(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdGetWindowState(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdWindowCommand(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetProfiles(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result);

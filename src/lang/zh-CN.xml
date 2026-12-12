@@ -84,7 +84,7 @@
     <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">名称</S>
-    <S key="pf.appName">大写应用名</S>
+    <S key="pf.appName">应用名</S>
     <S key="pf.classPattern">类名模式</S>
     <S key="pf.titlePattern">标题模式</S>
     <S key="pf.iconPath">图标文件路径</S>
@@ -134,6 +134,11 @@
     <S key="pf.iconFromProfile">使用窗口配置图标</S>
     <S key="pf.enabled">启用</S>
     <S key="pf.showInTray">放入托盘</S>
+    <S key="pfGroup.basic">基础</S>
+    <S key="pfGroup.startup">启动行为</S>
+    <S key="pfGroup.window">窗口属性</S>
+    <S key="pfGroup.match">匹配与过滤</S>
+    <S key="pfGroup.other">其他</S>
     <S key="pf.transparencyEnabled">启动时设置透明度</S>
 
     <S key="about.authorLabel">作者</S>

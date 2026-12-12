@@ -29,6 +29,14 @@
         "titleMatch", "classMatch", "iconFromProfile", "locked"
     ];
 
+    var FLAG_GROUPS = [
+        { label: "pfGroup.basic", keys: ["enabled", "showInTray"] },
+        { label: "pfGroup.startup", keys: ["startMinimized", "startMaximized", "startHidden", "setAttrsOnStart", "transparencyEnabled", "hideTaskbarAlways"] },
+        { label: "pfGroup.window", keys: ["topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
+        { label: "pfGroup.match", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant"] },
+        { label: "pfGroup.other", keys: ["lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
+    ];
+
     function T(key) { return (S && S[key]) ? S[key] : key; }
     function $(id) { return document.getElementById(id); }
     function call(name, args) { return window.callNative(name, args || {}); }
@@ -257,6 +265,78 @@
         if (ACTIVE_TAB === "activewin") setTimeout(refreshActiveWindows, 250);
     }
 
+    // ---------- 无边框窗口 chrome：标题栏拖动 / 最小化最大化关闭 / 边缘 resize ----------
+    function syncWindowGlyph() {
+        var st = call("getWindowState", {});
+        var b = $("windowToggleMaximize");
+        if (b) b.textContent = (st && st.maximized) ? "❐" : "□";
+    }
+
+    function bindWindowChrome() {
+        var header = document.querySelector("header");
+        if (header) {
+            header.addEventListener("mousedown", function (e) {
+                if (e.which !== 1) return;
+                if (e.target.closest && e.target.closest("button, .tab, input, select, label")) return;
+                var st = call("getWindowState", {});
+                if (st && st.maximized) return;
+                e.preventDefault();
+                call("windowCommand", { command: "dragMove" });
+            });
+            header.addEventListener("dblclick", function (e) {
+                if (e.target.closest && e.target.closest("button, .tab, input, select")) return;
+                call("windowCommand", { command: "toggleMaximize" });
+                setTimeout(syncWindowGlyph, 60);
+            });
+        }
+        var mn = $("windowMinimize");
+        if (mn) mn.addEventListener("click", function () { call("windowCommand", { command: "minimize" }); });
+        var mx = $("windowToggleMaximize");
+        if (mx) mx.addEventListener("click", function () {
+            call("windowCommand", { command: "toggleMaximize" });
+            setTimeout(syncWindowGlyph, 60);
+        });
+        var cl = $("windowClose");
+        if (cl) cl.addEventListener("click", function () { call("windowCommand", { command: "close" }); });
+        var handles = document.querySelectorAll(".window-resize-handle");
+        for (var i = 0; i < handles.length; i++) {
+            (function (h) {
+                h.addEventListener("mousedown", function (e) {
+                    if (e.which !== 1) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    call("windowCommand", { command: "startResize", edge: h.getAttribute("data-edge") });
+                });
+            })(handles[i]);
+        }
+        call("windowCommand", { command: "setMinMaxSize", minWidth: 720, minHeight: 520, maxWidth: 0, maxHeight: 0 });
+        syncWindowGlyph();
+    }
+
+    function bindSplitDivider() {
+        var div = $("splitDivider");
+        var left = document.querySelector(".split-left");
+        if (!div || !left) return;
+        div.addEventListener("mousedown", function (e) {
+            if (e.which !== 1) return;
+            e.preventDefault();
+            var startX = e.clientX;
+            var startW = left.getBoundingClientRect().width;
+            function onMove(ev) {
+                var w = startW + (ev.clientX - startX);
+                if (w < 180) w = 180;
+                if (w > 600) w = 600;
+                left.style.flex = "0 0 " + w + "px";
+            }
+            function onUp() {
+                document.removeEventListener("mousemove", onMove);
+                document.removeEventListener("mouseup", onUp);
+            }
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+        });
+    }
+
     // 行选中高亮（与 hover 高亮区分）
     function bindRowSelect(tr, tbodyId) {
         tr.addEventListener("click", function () {
@@ -466,18 +546,32 @@
 
         var box = $("pfFlags");
         box.innerHTML = "";
-        for (var i = 0; i < PROFILE_FLAG_KEYS.length; i++) {
-            (function (key) {
-                var label = document.createElement("label");
-                label.className = "inline";
-                var cb = document.createElement("input");
-                cb.type = "checkbox";
-                cb.checked = !!p[key];
-                cb.setAttribute("data-pf", key);
-                label.appendChild(cb);
-                label.appendChild(document.createTextNode(" " + T("pf." + key)));
-                box.appendChild(label);
-            })(PROFILE_FLAG_KEYS[i]);
+        for (var g = 0; g < FLAG_GROUPS.length; g++) {
+            (function (grp) {
+                var wrap = document.createElement("div");
+                wrap.className = "flag-group";
+                var lab = document.createElement("div");
+                lab.className = "flag-group-label";
+                lab.textContent = T(grp.label);
+                wrap.appendChild(lab);
+                var grid = document.createElement("div");
+                grid.className = "opt-grid";
+                for (var i = 0; i < grp.keys.length; i++) {
+                    (function (key) {
+                        var label = document.createElement("label");
+                        label.className = "inline";
+                        var cb = document.createElement("input");
+                        cb.type = "checkbox";
+                        cb.checked = !!p[key];
+                        cb.setAttribute("data-pf", key);
+                        label.appendChild(cb);
+                        label.appendChild(document.createTextNode(" " + T("pf." + key)));
+                        grid.appendChild(label);
+                    })(grp.keys[i]);
+                }
+                wrap.appendChild(grid);
+                box.appendChild(wrap);
+            })(FLAG_GROUPS[g]);
         }
     }
 
@@ -609,6 +703,8 @@
     window.onAllReady(function () {
         BOOT = call("getBootstrap");
         applyBootstrap();
+        bindWindowChrome();
+        bindSplitDivider();
 
         // tab 按钮
         var tabs = document.querySelectorAll(".tab");

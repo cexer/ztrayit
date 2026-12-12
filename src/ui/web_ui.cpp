@@ -68,6 +68,9 @@ bool WebUi::initialize(TrayItApp* app)
         ZWARN(ZTEXT("web index not found: %s"), indexPath.c_str());
     m_window->loadFile(indexPath);
 
+    _applyFramelessStyle();
+    _applyTaskbarIcon();
+
     if (ZLangService::instance())
     {
         m_langListenerHandle = ZLangService::instance()->addChangeListener(
@@ -113,6 +116,9 @@ void WebUi::show(bool show)
             m_window->moveToCenter();
         m_window->show(true);
         m_visible = true;
+        // 首次显示时窗口句柄才存在：应用无边框样式与任务栏图标
+        _applyFramelessStyle();
+        _applyTaskbarIcon();
         // 显示时刷新文案（语言可能在隐藏期间被切换）
         pushStrings();
     }
@@ -215,6 +221,8 @@ bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* 
     if (name == ZTEXT("openProfile"))        return _cmdOpenProfile(args, result);
     if (name == ZTEXT("manageWindow"))       return _cmdManageWindow(args, result);
     if (name == ZTEXT("newProfileFromWindow")) return _cmdNewProfileFromWindow(args, result);
+    if (name == ZTEXT("getWindowState"))     return _cmdGetWindowState(args, result);
+    if (name == ZTEXT("windowCommand"))      return _cmdWindowCommand(args, result);
     if (name == ZTEXT("restoreWindow"))      return _cmdRestoreWindow(args, result);
     if (name == ZTEXT("getProfiles"))        return _cmdGetProfiles(args, result);
     if (name == ZTEXT("saveProfile"))        return _cmdSaveProfile(args, result);
@@ -589,6 +597,130 @@ bool WebUi::_cmdNewProfileFromWindow(ZJsonHandle args, ZJsonOwned* result)
         result->setBool("ok", true);
     }
     return true;
+}
+
+void WebUi::_applyFramelessStyle()
+{
+    if (!m_window)
+        return;
+    HWND hwnd = m_window->nativeWindow();
+    if (!hwnd || !IsWindow(hwnd))
+        return;
+
+    RECT windowRect = { 0 };
+    RECT clientRect = { 0 };
+    LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    LONG_PTR newStyle = style & ~(WS_CAPTION | WS_BORDER | WS_DLGFRAME | WS_SYSMENU | WS_THICKFRAME);
+    LONG_PTR newExStyle = exStyle & ~(WS_EX_DLGMODALFRAME | WS_EX_CLIENTEDGE | WS_EX_STATICEDGE | WS_EX_WINDOWEDGE);
+
+    GetWindowRect(hwnd, &windowRect);
+    GetClientRect(hwnd, &clientRect);
+    int clientWidth = clientRect.right - clientRect.left;
+    int clientHeight = clientRect.bottom - clientRect.top;
+
+    if (newStyle != style)
+        SetWindowLongPtrW(hwnd, GWL_STYLE, newStyle);
+    if (newExStyle != exStyle)
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, newExStyle);
+
+    SetWindowPos(hwnd, NULL, windowRect.left, windowRect.top, clientWidth, clientHeight,
+        SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
+    ZINFO(ZTEXT("frameless window style applied: style=0x%llX"), (unsigned long long)newStyle);
+}
+
+void WebUi::_applyTaskbarIcon()
+{
+    if (!m_window)
+        return;
+    HWND hwnd = m_window->nativeWindow();
+    if (!hwnd || !IsWindow(hwnd))
+        return;
+    HICON icon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_TRAYIT_APP));
+    if (!icon)
+    {
+        ZWARN(ZTEXT("taskbar icon: load failed"));
+        return;
+    }
+    SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)icon);
+    SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)icon);
+    SetClassLongPtrW(hwnd, GCLP_HICON, (LPARAM)icon);
+    SetClassLongPtrW(hwnd, GCLP_HICONSM, (LPARAM)icon);
+    ZINFO(ZTEXT("window icon set (taskbar button)"));
+}
+
+bool WebUi::_cmdGetWindowState(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+    if (!result)
+        return true;
+
+    HWND hwnd = m_window ? m_window->nativeWindow() : NULL;
+    bool alive = hwnd && IsWindow(hwnd);
+
+    result->createObjectIfNull();
+    result->setBool("visible", m_visible);
+    result->setBool("minimized", alive ? IsIconic(hwnd) != FALSE : false);
+    result->setBool("maximized", alive ? IsZoomed(hwnd) != FALSE : false);
+    result->setBool("frameless", true);
+    return true;
+}
+
+bool WebUi::_cmdWindowCommand(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString command = args.stringValue("command");
+    HWND hwnd = m_window ? m_window->nativeWindow() : NULL;
+    bool ok = false;
+
+    if (m_window && hwnd && IsWindow(hwnd))
+    {
+        if (command == ZTEXT("minimize"))
+            ShowWindow(hwnd, SW_MINIMIZE);
+        else if (command == ZTEXT("maximize"))
+            ShowWindow(hwnd, SW_MAXIMIZE);
+        else if (command == ZTEXT("restore"))
+            ShowWindow(hwnd, SW_RESTORE);
+        else if (command == ZTEXT("toggleMaximize"))
+            ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
+        else if (command == ZTEXT("close"))
+            show(false);
+        else if (command == ZTEXT("dragMove"))
+            m_window->beginManualMove();
+        else if (command == ZTEXT("startResize"))
+        {
+            ZString edge = args.stringValue("edge");
+            int hit = HTLEFT;
+            if (edge == ZTEXT("right")) hit = HTRIGHT;
+            else if (edge == ZTEXT("top")) hit = HTTOP;
+            else if (edge == ZTEXT("bottom")) hit = HTBOTTOM;
+            else if (edge == ZTEXT("topLeft")) hit = HTTOPLEFT;
+            else if (edge == ZTEXT("topRight")) hit = HTTOPRIGHT;
+            else if (edge == ZTEXT("bottomLeft")) hit = HTBOTTOMLEFT;
+            else if (edge == ZTEXT("bottomRight")) hit = HTBOTTOMRIGHT;
+            m_window->beginManualResize(hit);
+        }
+        else if (command == ZTEXT("setMinMaxSize"))
+        {
+            m_window->setMinMaxSize(args.intValue("minWidth", 0), args.intValue("minHeight", 0),
+                args.intValue("maxWidth", 0), args.intValue("maxHeight", 0));
+        }
+        else
+        {
+            ZWARN(ZTEXT("unknown window command: %s"), command.c_str());
+        }
+        ok = true;
+    }
+    else
+    {
+        ZWARN(ZTEXT("window command without window: %s"), command.c_str());
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
 }
 
 bool WebUi::_cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result)

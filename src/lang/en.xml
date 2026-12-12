@@ -84,7 +84,7 @@
     <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">Name</S>
-    <S key="pf.appName">Process name (upper case)</S>
+    <S key="pf.appName">Process name</S>
     <S key="pf.classPattern">Class pattern</S>
     <S key="pf.titlePattern">Title pattern</S>
     <S key="pf.iconPath">Icon file path</S>
@@ -134,6 +134,11 @@
     <S key="pf.iconFromProfile">Use profile icon</S>
     <S key="pf.enabled">Enabled</S>
     <S key="pf.showInTray">Place in tray</S>
+    <S key="pfGroup.basic">Basic</S>
+    <S key="pfGroup.startup">Startup behavior</S>
+    <S key="pfGroup.window">Window attributes</S>
+    <S key="pfGroup.match">Matching &amp; filtering</S>
+    <S key="pfGroup.other">Other</S>
     <S key="pf.transparencyEnabled">Set transparency on start</S>
 
     <S key="about.authorLabel">Author</S>
