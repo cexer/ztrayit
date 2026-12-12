@@ -106,7 +106,15 @@ bool TrayWindowScanner::_handleDiscoveredWindow(HWND hwnd, std::map<DWORD, ZStri
         return true;
 
     if (!zprocess_info::isManageableTopWindow(hwnd, NULL))
+    {
+        ZString appDbg;
+        std::map<DWORD, ZString>::const_iterator itDbg = appNameCache.find(pid);
+        if (itDbg != appNameCache.end()) appDbg = itDbg->second;
+        else if (zprocess_info::getProcessExeNameUpper(pid, &appDbg)) { appNameCache[pid] = appDbg; }
+        if (appDbg.find(ZTEXT("115CHROME")) != ZString::npos)
+            ZTRACE(ZTEXT("115F hwnd=%p app=%s"), (void*)hwnd, appDbg.c_str());
         return true;
+    }
 
     // exe 文件名（大写），同一进程本轮扫描只解析一次
     ZString appNameUpper;
@@ -122,11 +130,17 @@ bool TrayWindowScanner::_handleDiscoveredWindow(HWND hwnd, std::map<DWORD, ZStri
         appNameCache[pid] = appNameUpper;
     }
     if (appNameUpper.empty())
+    {
+        ZTRACE(ZTEXT("115E hwnd=%p pid=%u app-empty"), (void*)hwnd, (unsigned)pid);
         return true;
+    }
 
     ZString className;
     ZString title;
     zprocess_info::getWindowInfo(hwnd, NULL, &className, &title);
+
+    if (appNameUpper.find(ZTEXT("115CHROME")) != ZString::npos)
+        ZTRACE(ZTEXT("115W hwnd=%p class=%s title=%s manageable=%d"), (void*)hwnd, className.c_str(), title.c_str(), (int)zprocess_info::isManageableTopWindow(hwnd, NULL));
 
     TrayProfileStore* store = TrayProfileStore::instance();
     TrayProfile* profile = store->findForWindow(appNameUpper, className, title);

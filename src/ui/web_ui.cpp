@@ -1013,6 +1013,8 @@ static void _applyProfileFieldsFromJson(TrayProfile* p, ZJsonHandle json)
     p->iconIndex = json.intValue("iconIndex", p->iconIndex);
 
     p->startMinimized = json.boolValue("startMinimized", p->startMinimized);
+    p->showInTray = json.boolValue("showInTray", p->showInTray);
+    p->enabled = json.boolValue("enabled", p->enabled);
     p->startMaximized = json.boolValue("startMaximized", p->startMaximized);
     p->startHidden = json.boolValue("startHidden", p->startHidden);
     p->locked = json.boolValue("locked", p->locked);

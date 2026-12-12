@@ -1261,6 +1261,7 @@
         var optFit = "n/a";
         var colMem = "n/a";
         var pfRename = "n/a";
+        var detDiag = "n/a";
         try {
             function mk3(type, x, y) {
                 return new MouseEvent(type, {
@@ -1363,6 +1364,25 @@
             call("deleteProfile", { name: "__zt2" });
             pfRename = "oldGone=" + (!has1) + " newThere=" + has2;
         } catch (e16) { pfRename = "err:" + e16.message; }
+        try {
+            var mw = call("getManagedWindows");
+            var mwl = (mw && mw.windows) || [];
+            var aw2 = call("getActiveWindows");
+            var awl2 = (aw2 && aw2.windows) || [];
+            var gps = call("getProfiles");
+            var gl = (gps && gps.profiles) || [];
+            var ms = [];
+            for (var mi = 0; mi < mwl.length; mi++) ms.push(String(mwl[mi].name || mwl[mi].title || "?"));
+            var gs = [];
+            for (var gi = 0; gi < gl.length; gi++) gs.push(String(gl[gi].name) + (gl[gi].enabled ? "+1" : "+0"));
+            var as = [];
+            for (var ai = 0; ai < awl2.length; ai++) {
+                var an = String(awl2[ai].appName || awl2[ai].app || "?");
+                if (an.toUpperCase().indexOf("115") >= 0) as.push(an + "/" + String(awl2[ai].className || "?") + "/" + String(awl2[ai].title || "?").substring(0, 60));
+            }
+            detDiag = "managed=" + mwl.length + "[" + ms.join(",") + "] active=" + awl2.length + " profiles=" + gs.join(",") + " actTop=" + as.join(",");
+            if (awl2.length) detDiag += " first=" + JSON.stringify(awl2[0]);
+        } catch (e17) { detDiag = "err:" + e17.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1491,6 +1511,7 @@
             optFit: optFit,
             colMem: colMem,
             pfRename: pfRename,
+            detDiag: detDiag,
             handleXY: handleXY,
             handleAudit: handleAudit,
             actHandleXY: actHandleXY,
