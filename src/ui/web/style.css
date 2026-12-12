@@ -312,7 +312,7 @@ th + th { border-left: 1px solid #c9cdd6; }
     position: absolute;
     top: 0;
     bottom: 0;
-    right: -4px;
+    right: 0;
     width: 9px;
     cursor: col-resize;
     z-index: 6;
