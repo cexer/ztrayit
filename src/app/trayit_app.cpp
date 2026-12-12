@@ -881,10 +881,6 @@ void TrayItApp::_showTrayMenu(const ZString& iconKey)
         AppendMenuW(menu, toggleFlags, IDM_TOGGLE_TRAY, ZT(ZTEXT("menu.placeInTray")));
 
         AppendMenuW(menu, MF_STRING, IDM_EDIT_PROFILE, ZT(ZTEXT("menu.editProfile")));
-
-        const TrayOptions& opt = TrayConfig::instance()->options();
-        if (opt.windowAttributesMenu)
-            AppendMenuW(menu, MF_STRING, IDM_WINDOW_ATTRIBUTES, ZT(ZTEXT("menu.windowAttributes")));
     }
 
     AppendMenuW(menu, MF_STRING, IDM_OPTIONS, ZT(ZTEXT("menu.options")));
