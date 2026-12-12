@@ -86,8 +86,9 @@
             for (i = 0; i < arr.length; i++) {
                 if (arr[i].el.parentNode) arr[i].el.parentNode.appendChild(arr[i].el);
             }
-            var row = 1, col = 1;
-            var placed = [];
+            // 行首规则：每行第一项必须是短项(k=1)；行模式优先级 短短短>短短长>短长长
+            var rows = [];
+            var row = 0, col = 1;
             for (i = 0; i < arr.length; i++) {
                 var txt = arr[i].el.querySelector(".opt-text");
                 if (!txt) continue;
@@ -96,39 +97,41 @@
                 var itemW = tw + 24;
                 var k = Math.ceil((itemW + 10) / 210);
                 if (k > C) k = C;
-                var targetRow = 0, targetCol = 0;
-                if (col + k - 1 <= C) {
-                    targetRow = row; targetCol = col;
-                    col += k;
-                } else {
-                    // 当前行尾放不下：回填上一行行尾空洞；否则新开行
-                    targetRow = 0;
-                    for (var r2 = placed.length ? placed[placed.length - 1].row : 1; r2 >= 1; r2--) {
-                        var used = 0;
-                        for (var j = 0; j < placed.length; j++)
-                            if (placed[j].row === r2) used += placed[j].k;
-                        var free = C - used;
-                        if (free >= k) { targetRow = r2; targetCol = C - free + 1; break; }
-                    }
-                    if (targetRow === 0) { row++; col = 1; targetRow = row; targetCol = col; col += k; }
+                if (col + k - 1 > C) {
+                    row++;
+                    col = 1;
+                    rows.push([]);
                 }
-                placed.push({ el: arr[i].el, w: tw, k: k, row: targetRow, col: targetCol });
+                if (rows.length === 0) rows.push([]);
+                rows[row].push({ el: arr[i].el, w: tw, k: k });
+                col += k;
             }
-            // 行内按宽度升序重排：短项在前、长项落行末
-            var rowsAll = {};
-            for (i = 0; i < placed.length; i++) {
-                var rk = String(placed[i].row);
-                if (!rowsAll[rk]) rowsAll[rk] = [];
-                rowsAll[rk].push(placed[i]);
+            // 行首修复：某行以长项开头时，从更前面的行借一个短项做本行行首
+            for (var pass = 0; pass < rows.length + 2; pass++) {
+                var badRow = -1;
+                for (var r3 = 0; r3 < rows.length; r3++) {
+                    if (rows[r3].length && rows[r3][0].k > 1) { badRow = r3; break; }
+                }
+                if (badRow < 0) break;
+                var donor = -1;
+                for (var q3 = badRow - 1; q3 >= 0; q3--) {
+                    if (rows[q3].length >= 2 && rows[q3][rows[q3].length - 1].k === 1) { donor = q3; break; }
+                    if (rows[q3].length === 1 && rows[q3][0].k === 1) { donor = q3; break; }
+                }
+                if (donor < 0) break;
+                var moved = rows[donor].pop();
+                rows[badRow].unshift(moved);
+                if (rows[donor].length === 0) rows.splice(donor, 1);
             }
-            for (var rk2 in rowsAll) {
-                var list = rowsAll[rk2];
+            // 行内升序 + 逐行分配列坐标
+            for (var r4 = 0; r4 < rows.length; r4++) {
+                var list = rows[r4];
                 list.sort(function (a, b) { return a.w - b.w; });
                 var c2 = 1;
-                for (var q = 0; q < list.length; q++) {
-                    list[q].el.style.gridRow = rk2;
-                    list[q].el.style.gridColumn = c2 + " / span " + list[q].k;
-                    c2 += list[q].k;
+                for (var q4 = 0; q4 < list.length; q4++) {
+                    list[q4].el.style.gridRow = String(r4 + 1);
+                    list[q4].el.style.gridColumn = c2 + " / span " + list[q4].k;
+                    c2 += list[q4].k;
                 }
             }
         }
