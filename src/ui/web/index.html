@@ -10,11 +10,11 @@
 <header>
     <span class="brand">ZTrayIt <span id="version" class="version"></span></span>
     <nav>
-        <button class="tab active" data-tab="options" data-i18n="tab.options">选项</button>
-        <button class="tab" data-tab="windows" data-i18n="tab.windows">托管窗口</button>
-        <button class="tab" data-tab="activewin" data-i18n="tab.activeWindows">活动窗口</button>
-        <button class="tab" data-tab="profiles" data-i18n="tab.profiles">Profile</button>
-        <button class="tab" data-tab="about" data-i18n="tab.about">关于</button>
+        <button class="tab active" data-tab="options"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h7v2H2zM11 4h3v2h-3zM2 10h3v2H2zM7 10h7v2H7z"/></svg><span data-i18n="tab.options">选项</span></button>
+        <button class="tab" data-tab="windows"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg><span data-i18n="tab.windows">托管窗口</span></button>
+        <button class="tab" data-tab="activewin"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h8v2H2z"/></svg><span data-i18n="tab.activeWindows">活动窗口</span></button>
+        <button class="tab" data-tab="profiles"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v3H2zM2 7h3v7H2zM7 7h7v2H7zM7 11h7v2H7z"/></svg><span data-i18n="tab.profiles">Profile</span></button>
+        <button class="tab" data-tab="about"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-1 6h2v6H7zm0-3h2v2H7z"/></svg><span data-i18n="tab.about">关于</span></button>
     </nav>
     <span class="win-controls">
         <button id="windowMinimize" class="win-btn" title="-">-</button>
@@ -50,8 +50,8 @@
                 <button id="btnUninstall" data-i18n="btn.uninstall">卸载</button>
             </div>
         </fieldset>
-        <div class="editor-section" id="logSection">
-            <div class="editor-section-label" data-i18n="logs.recent">最近日志</div>
+        <fieldset id="logSection">
+            <legend data-i18n="logs.recent">最近日志</legend>
             <div class="toolbar">
                 <label class="inline"><input type="checkbox" id="autoRefreshChk"> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
                 <button id="btnRefreshLogs" data-i18n="btn.refresh">刷新</button>
@@ -59,7 +59,7 @@
             </div>
             <div id="logMeta" class="log-meta"></div>
             <pre id="logText" class="log-text"></pre>
-        </div>
+        </fieldset>
     </section>
 
     <!-- 活动窗口页 -->
@@ -113,8 +113,8 @@
             <tbody id="winRows"></tbody>
         </table>
         </div>
-        <div id="shellBox">
-            <div class="list-label" data-i18n="lbl.shellIconsList">图标列表</div>
+        <fieldset id="shellBox">
+            <legend data-i18n="lbl.shellIconsList">图标列表</legend>
             <div class="fill-scroll">
             <div id="shellEmpty" class="empty" data-i18n="msg.noShellIcons" style="display:none">没有托盘图标</div>
             <table id="shellTable" style="display:none">
@@ -128,7 +128,7 @@
             </table>
             </div>
             <p class="hint" data-i18n="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</p>
-        </div>
+        </fieldset>
     </section>
 
     <!-- Profile 页 -->
@@ -143,8 +143,8 @@
             <div id="splitDivider" class="split-divider"></div>
             <div class="split-right">
                 <div id="profileEditor" class="editor hidden">
-                    <div class="editor-section">
-                    <div class="editor-section-label" data-i18n="pfSection.basic">基本信息</div>
+                    <fieldset>
+                    <legend data-i18n="pfSection.basic">基本信息</legend>
                     <div class="form-row">
                         <label data-i18n="pf.name">名称</label>
                         <input type="text" id="pfName">
@@ -165,12 +165,10 @@
                         <label data-i18n="pf.iconPath">图标文件路径</label>
                         <input type="text" id="pfIconPath" data-i18n-ph="pf.iconPathHint" placeholder="空 = 窗口图标">
                     </div>
-                    </div>
-                    <div class="editor-section">
+                    </fieldset>
                     <div id="pfFlags"></div>
-                    </div>
-                    <div class="editor-section">
-                    <div class="editor-section-label" data-i18n="pfSection.numeric">数值与其他</div>
+                    <fieldset>
+                    <legend data-i18n="pfSection.numeric">数值与其他</legend>
                     <div class="form-row">
                         <label data-i18n="pf.complexity">复杂度值</label>
                         <input type="number" id="pfComplexity" min="0" max="999">
@@ -194,7 +192,7 @@
                             <button id="btnRegenGuid" data-i18n="btn.regenGuid">重新生成 GUID</button>
                         </span>
                     </div>
-                    </div>
+                    </fieldset>
                     <div class="toolbar">
                         <button id="btnSaveProfile" data-i18n="btn.saveProfile">保存</button>
                         <button id="btnDeleteProfile" data-i18n="btn.deleteProfile">删除</button>

@@ -65,6 +65,7 @@
             (function (key) {
                 var label = document.createElement("label");
                 label.className = "inline";
+                label.title = T("tip." + key);
                 var cb = document.createElement("input");
                 cb.type = "checkbox";
                 cb.checked = !!o[key];
@@ -657,10 +658,9 @@
         box.innerHTML = "";
         for (var g = 0; g < FLAG_GROUPS.length; g++) {
             (function (grp) {
-                var wrap = document.createElement("div");
+                var wrap = document.createElement("fieldset");
                 wrap.className = "flag-group";
-                var lab = document.createElement("div");
-                lab.className = "flag-group-label";
+                var lab = document.createElement("legend");
                 lab.textContent = T(grp.label);
                 wrap.appendChild(lab);
                 var grid = document.createElement("div");
@@ -669,6 +669,7 @@
                     (function (key) {
                         var label = document.createElement("label");
                         label.className = "inline";
+                        label.title = T("tip." + key);
                         var cb = document.createElement("input");
                         cb.type = "checkbox";
                         cb.checked = !!p[key];

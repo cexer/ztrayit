@@ -75,10 +75,8 @@ fieldset {
 }
 legend { padding: 0 6px; color: #444; font-weight: 600; }
 .list-label { font-weight: 600; color: #444; margin: 16px 2px 6px; }
-.flag-group { margin: 12px 0 16px; }
-.flag-group:first-child { margin-top: 2px; }
-.flag-group-label { font-weight: 600; color: #444; margin-bottom: 8px; }
-.flag-group .opt-grid { margin-left: 16px; }
+.tab-ico { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
+.flag-group { margin: 0 0 12px; }
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
@@ -212,14 +210,6 @@ tr.sel:hover { background: #dbe7fb; }
     min-height: 0;
 }
 .editor.hidden { display: none; }
-.editor-section {
-    margin-bottom: 12px;
-    border: 1px solid #d8dbe2;
-    border-radius: 8px;
-    background: #fafbfc;
-    padding: 14px 16px 16px;
-}
-.editor-section-label { font-weight: 600; color: #444; margin-bottom: 8px; }
 #logSection {
     flex: 1 1 auto;
     min-height: 160px;
