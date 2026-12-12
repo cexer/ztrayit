@@ -158,3 +158,9 @@
 
 - **图标回透明背景**（用户再次确认要透明；白圆角底废弃）。
 - **拖拽自动测试方法入文档**：doc/zh_CN/drag_autotest.md（探针矩阵、判定标准、不变量、调试入口）。
+
+## 第 35 轮（860a5c5）：横向滚动条常显 + 缩容器不缩列宽
+- 根因：.th-resize 手柄 right:-4px 外伸 4px，表宽==容器宽时 scrollWidth=cw+4，overflow:auto 恒出横向滚动条；改 right:0 内缩后 sw==cw（探针 win 688/688、shell 654/654）。
+- fillLastColumn 去掉超宽压缩分支：容器缩小不再压缩列宽（超宽留横向滚动条），仅留白补末列；列宽只随手动拖变。
+- 矩阵 c0 偏差=既有规格（中列拖拽末列反向补偿、末列 60 下限）+ 探针污染存档；清 settings.xml 污染属性恢复默认。
+- 探针新增 listScroll（三容器 cw/sw/ch/sh/overflowX/tbl 宽）；dragCol/dragTable 改用真实手柄中心坐标。
