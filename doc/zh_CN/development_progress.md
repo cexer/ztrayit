@@ -144,3 +144,7 @@
 - **日志框溢出**：#logSection 加 min-width:0 + overflow:hidden、#logText 加 max-width:100%——fieldset 作为 flex 项此前被 pre 长行（white-space:pre）的 min-content 撑宽超出窗口；长行现在框内横向滚动。探针 logLayout 实测 720 宽下 pre/section/page/main 全部收敛于窗口内。
 - **列头拖动垂直不一致**：6px 右缘判定改为每列全高专用拖拽手柄 span.th-resize（right:-4px、宽 9px、top/bottom 0、z-index 6），监听改为表级委托（data-idx）。探针三位置测试 top:50 bottom:50 shrMid:-30 一致。
 - **ZTrayIt 自有图标**：重绘 trayit.ico（圆角蓝渐变方块 + 白 Z，PNG 压缩条目 16/24/32/48/64/128/256，修正 ICO 目录偏移两遍写入；rc.exe RC2176 拒绝 32bpp DIB 故改 PNG 条目）。EXE 图标（ExtractAssociatedIcon 采样 left rgb=30,77,190）、header 品牌图标（left a=255,30,77,190）、托盘/任务栏同步更换。
+## 第 25 轮（2026-12-12）
+
+- **列头拖动光标/手感**：恢复整表头 col-resize 光标提示；拖拽改为每列全高 span.th-resize 手柄（right:-4px、9px 宽、z-index 6）+ 表级委托监听；探针命中测试 efp=SPAN.th-resize、顶/底/中三位置 +50/+50/-30 一致。
+- **图标定稿（用户选 A）**：回退 trayit.ico 为原拼贴图（de1580d 版本），保留白底 chip；自测 EXE 图标采样 corner a=0 / center 白 / mid 灰 与旧版一致，header 品牌图标同采样。
