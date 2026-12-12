@@ -223,3 +223,9 @@
 - 根因：配置编辑器复选框组为动态渲染（fillProfileForm 内生成），onLangChanged→applyBootstrap 只重渲染选项页/托管/活动/配置列表，不碰编辑器。
 - 修复：onLangChanged 内 SEL_PROFILE 非空时 findProfile + fillProfileForm + showEditor(true) 按新语言重渲染（未保存编辑会被存档值覆盖，与切语言重渲染语义一致）。
 - 验证：en 开编辑器→切 zh→截图全中文（基本信息/核心功能/窗口属性/匹配与其他/数值与其他），wide 布局保留。
+
+## 第 55 轮：复选框组改 flex 紧凑流（去掉网格空档/交错）
+- 用户反馈第 53 轮 wide 占两列方案排版差：行内大空档、跨行交错不对齐（固定 210px 列 + span2 的副作用）。
+- 改 .opt-grid 为 flex-wrap 紧凑流：label.inline flex:0 0 auto 按内容宽、.opt-text nowrap 不折行；去掉 grid 列/dense/wide 规则（fixWideWraps/wideDbg 保留作探针，nowrap 后恒 wide=0 wrap=0）。
+- 验证：en/zh 选项页与配置编辑器均左起紧凑单行排布、无空档无交错；文档 shot_options.png（en/zh）同步更新。
+- 排障记录：一度误判"启动语言"——UQ34 验证轮启动时 settings 为 en（上一轮尾态），首张"中文"截图实为英文页；以日志 Lang service initialized/Config loaded 的 language 字段为准核对。
