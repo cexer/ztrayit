@@ -3,7 +3,7 @@
 > 回答"逆向功能体现在哪"：本表把原版 TrayIt! 4.6.5.5 的每一项功能/命令/注册表值/对话框控件，
 > 与逆向证据（反编译函数地址、分析文档章节）和新实现代码位置逐条对照。
 > 逆向证据主体：`F:\Develop\project\tools\trayit_hook\reversing\`
-> （功能清单与机制沉淀.md、context_menu_analysis.md、icon_cleanup_analysis.md、
+> （zh_CN/feature_mechanisms.md、context_menu_analysis.md、icon_cleanup_analysis.md、
 > self_icon_and_options.md、window_management_analysis.md、decompiled/*.cpp、TrayIt!.exe.i64）。
 >
 > 状态图例：✅ 已实现　🟡 部分实现（注明缺什么）　⬜ 未实现　❓ 推定待核实

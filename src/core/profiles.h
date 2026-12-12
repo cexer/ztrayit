@@ -116,7 +116,7 @@ public:
     bool renameProfile(const ZString& oldName, const ZString& newName);
 
     // 预定义 Profile 导入（原版 trayit!.std：.reg 格式 Profiles 子键 + Options 位串）
-    // 位定义见 doc/功能对照与逆向溯源.md §4（trayit!.std 头部 legend）
+    // 位定义见 doc/zh_CN/feature_traceability.md §4（trayit!.std 头部 legend）
     // 返回导入数量
     int importFromRegFile(const ZString& path);
 

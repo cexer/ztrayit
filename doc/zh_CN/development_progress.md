@@ -1,7 +1,7 @@
 # trayit 开发进展
 
 > 重新实现 TrayIt! 4.6.5.5 的 C++ 独立托盘工具。逆向资料见
-> `F:\Develop\project\tools\trayit_hook\reversing\功能清单与机制沉淀.md`。
+> `F:\Develop\project\tools\trayit_hook\reversing\zh_CN\feature_mechanisms.md`。
 > 本文档记录实现状态、验证矩阵与已知缺口，随开发持续更新。
 
 ## 当前状态（2026-12-12）

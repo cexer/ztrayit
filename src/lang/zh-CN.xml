@@ -123,7 +123,7 @@
     <S key="about.homeLabel">主页</S>
     <S key="about.reLabel">逆向依据</S>
     <S key="about.author">Igor Nys（原版 TrayIt!）</S>
-    <S key="about.re">TrayIt! 4.6.5.5 反编译 + 资源解析（见 doc/功能对照与逆向溯源.md）</S>
+    <S key="about.re">TrayIt! 4.6.5.5 反编译 + 资源解析（见 doc/zh_CN/feature_traceability.md）</S>
     <S key="about.helpText">帮助：
 1) 勾选 Profile 的"放入系统托盘"后，该应用的窗口自动进托盘；
 2) Ctrl(或 Shift)+点击最小化按钮 = 临时进托盘；右键最小化按钮同效；
