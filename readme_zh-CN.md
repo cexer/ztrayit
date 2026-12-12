@@ -1,0 +1,43 @@
+# ZTrayIt 使用说明（中文）
+
+ZTrayIt 是 [TrayIt! 4.6.5.5](http://www.trayit.com) 的独立重实现：把任意应用的窗口"收进"系统托盘，需要时一键恢复，并管理这些窗口的图标、属性与配置。技术栈：C++ / Win32 + WebView2（界面为本地 HTML）。
+
+English overview: see [README.md](README.md).
+
+## 功能总览
+
+- **托盘托管**：按窗口配置（profile）把应用窗口收进托盘（NIS/隐藏或最小化语义），托盘图标左键恢复、右键菜单（隐藏/关闭/放入系统托盘开关/托管配置/选项/退出）；一个应用进程只占一个分组图标，组内多窗口时点击弹菜单选窗口（原版 TrayIt 行为）。
+- **临时进托盘**：Ctrl（或 Shift，可配）+ 点击最小化按钮 = 临时进托盘；托盘图标左键/右键菜单隐藏/关闭/放入托盘开关/编辑窗口配置。
+- **活动窗口页**：枚举当前顶层窗口，带图标、Finder 模式点选窗口直接生成窗口配置。
+- **窗口配置（profile）**：进程名 + 类名/标题通配匹配（子串语义），可设图标文件、透明度、置顶/分层/64 位兼容等属性；改名保存原地覆盖；只托管配置命中的窗口。
+- **全局选项（分组）**：核心功能（单击激活、前台最小化、仅最小化显示图标、Shift 快捷最小化、禁用快速最小化、自身托盘图标、开机自启、同应用图标合并）；窗口与其他（显示句柄、菜单窗口属性、状态监控兜底、不可挂钩额外处理、配置名提示、Shell 图标移除）。
+- **列表列宽记忆**：托管窗口/活动窗口/图标列表三张表列宽持久化（settings.xml），容器缩小不压缩列宽，仅手动拖拽或末列补留白改变列宽。
+- **日志页**：应用日志级别、最近日志、一键清空、打开日志目录。
+- **Shell 图标清理**：NIS_HIDDEN 隐藏多余 Shell 托盘图标（可配）。
+
+## 窗口完整截图示例
+
+### 全局页（选项分组 + 运行时 + 关于）
+
+![全局页](docs/images/shot_options.png)
+
+### 托管窗口页（列宽可拖拽记忆、右键复制日志式文本）
+
+![托管窗口页](docs/images/shot_managed.png)
+
+### 托盘分组图标右键菜单（组内多窗口弹菜单）
+
+![托盘菜单示例](docs/images/tray_menu_example.jpg)
+
+## 安装与构建
+
+- 依赖：Windows 10+、WebView2 Runtime、VS2022（MSVC）。
+- 构建：仓库根目录 `build.bat d`（调试）或 `build.bat`（发布），产物在 `bin/`。
+- 配置：`bin/settings/settings.xml`（全局选项/界面状态）、`bin/settings/profiles.xml`（窗口配置）。
+- 日志：`bin/log/ztrayit-<date>.log`。
+
+## 文档索引（docs/zh_CN）
+
+- [development_progress.md](docs/zh_CN/development_progress.md)：逐轮开发进度记录。
+- [drag_autotest.md](docs/zh_CN/drag_autotest.md)：列宽拖拽自动测试方法（探针 0x800D 回归）。
+- [feature_traceability.md](docs/zh_CN/feature_traceability.md)：TrayIt! 4.6.5.5 反编译特征与 ZTrayIt 实现对照。

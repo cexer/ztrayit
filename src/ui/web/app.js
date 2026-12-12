@@ -1547,6 +1547,14 @@
     };
 
     // ---------- 原生 → 页面事件 ----------
+    window.__setPage = function (jsonString) {
+        var names = ["options", "windows", "activewin", "profiles", "logs"];
+        var data = null;
+        if (jsonString) { try { data = JSON.parse(jsonString); } catch (e) { data = null; } }
+        var i = data && typeof data.i === "number" ? data.i : 0;
+        if (i >= 0 && i < names.length) switchTab(names[i]);
+    };
+
     window.defineJsCall("onSwitchPage", function (data) {
         if (data && data.page) {
             var page = data.page;

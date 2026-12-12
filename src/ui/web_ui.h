@@ -31,6 +31,7 @@ public:
 
     void pushStrings();                        // 语言切换 → 页面刷新文案
     void jsClearDbgLogs();                      // 调试：清空页面事件日志
+    void jsSetPage(int idx);                    // 调试/截图：同步切页（__setPage）
     void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）
     void pushFinderPick(HWND hwnd);            // Finder Tool 拾取结果推送
     void openProfileEditor(const ZString& profileName);

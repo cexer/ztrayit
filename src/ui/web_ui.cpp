@@ -189,8 +189,13 @@ void WebUi::captureBoundsIfVisible()
     if (!m_window || !m_visible)
         return;
     RECT bounds = m_window->bounds();
+    // 隐藏态遗留的 -32000 离屏位置/坍缩尺寸不入库，避免污染下次 show 的 setBounds
+    int bw = bounds.right - bounds.left;
+    int bh = bounds.bottom - bounds.top;
+    if (bounds.left <= -32000 || bounds.top <= -32000 || bw < 200 || bh < 150)
+        return;
     TrayConfig::instance()->setMainWindowPosition(bounds.left, bounds.top);
-    TrayConfig::instance()->setMainWindowSize(bounds.right - bounds.left, bounds.bottom - bounds.top);
+    TrayConfig::instance()->setMainWindowSize(bw, bh);
 }
 
 void WebUi::pushStrings()
@@ -234,6 +239,16 @@ void WebUi::jsClearDbgLogs()
 {
     if (m_window)
         m_window->callJs("clearDbgLogs", NULL, NULL);
+}
+
+void WebUi::jsSetPage(int idx)
+{
+    if (!m_window)
+        return;
+    ZJsonOwned payload;
+    payload.createObjectIfNull();
+    payload.setInt("i", idx);
+    m_window->callJs("__setPage", payload, NULL);
 }
 
 void WebUi::showPage(const ZString& page)
