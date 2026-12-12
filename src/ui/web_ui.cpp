@@ -309,6 +309,7 @@ bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonO
     if (name == ZTEXT("setLogLevel"))        return _cmdSetLogLevel(args, result);
     if (name == ZTEXT("getActiveWindows"))   return _cmdGetActiveWindows(args, result);
     if (name == ZTEXT("setUiPrefs"))         return _cmdSetUiPrefs(args, result);
+    if (name == ZTEXT("chooseIconFile"))     return _cmdChooseIconFile(args, result);
     if (name == ZTEXT("setFinderMode"))      return _cmdSetFinderMode(args, result);
     if (name == ZTEXT("regenerateProfileGuid")) return _cmdRegenerateProfileGuid(args, result);
     if (name == ZTEXT("importPredefined"))   return _cmdImportPredefined(args, result);
@@ -471,6 +472,39 @@ bool WebUi::_cmdSetUiPrefs(ZJsonHandle args, ZJsonOwned* result)
         result->setBool("ok", true);
     }
     return true;
+}
+
+bool WebUi::_cmdChooseIconFile(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+
+    ZChar szFile[MAX_PATH] = { 0 };
+    ZChar sysDir[MAX_PATH] = { 0 };
+    UINT dirLen = GetSystemDirectoryW(sysDir, MAX_PATH);
+
+    OPENFILENAMEW ofn;
+    ZeroMemory(&ofn, sizeof(ofn));
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = m_window ? m_window->nativeWindow() : NULL;
+    ofn.lpstrFilter = ZTEXT("图标与程序文件 (*.ico;*.exe;*.dll)\0*.ico;*.exe;*.dll\0所有文件 (*.*)\0*.*\0");
+    ofn.lpstrFile = szFile;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrInitialDir = (dirLen > 0 && dirLen < MAX_PATH) ? sysDir : NULL;
+    ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+
+    bool ok = GetOpenFileNameW(&ofn) != FALSE;
+    ZString chosen;
+    if (ok)
+        chosen = szFile;
+    ZINFO(ZTEXT("choose icon file: ok=%d path=%s"), ok ? 1 : 0, chosen.c_str());
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+        result->setString("path", chosen);
+    }
+    return ok;
 }
 
 bool WebUi::_cmdSetOptions(ZJsonHandle args, ZJsonOwned* result)

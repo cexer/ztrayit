@@ -76,12 +76,43 @@ fieldset {
 legend { padding: 0 6px; color: #444; font-weight: 600; }
 .list-label { font-weight: 600; color: #444; margin: 16px 2px 6px; }
 .tab-ico { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
+.btn-ico { width: 14px; height: 14px; fill: currentColor; margin-right: 5px; vertical-align: -2px; }
+.brand-ico { width: 16px; height: 16px; fill: #6ea8fe; margin-right: 7px; vertical-align: -3px; }
+.icon-cell { display: flex; gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }
+.icon-cell input[type="text"] { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 5px; font-size: 13px; background: #fff; }
+.icon-cell button { flex: 0 0 auto; white-space: nowrap; }
+.range-cell { display: flex; gap: 10px; flex: 1 1 auto; align-items: center; min-width: 0; }
+.range-cell input[type="range"] { flex: 1 1 auto; min-width: 0; }
+.range-val { flex: 0 0 24px; text-align: center; color: #444; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:disabled:hover { background: #fff; }
+
+.confirm-mask {
+    position: fixed;
+    left: 0; top: 0; right: 0; bottom: 0;
+    background: rgba(20, 24, 32, 0.35);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.confirm-mask.hidden { display: none; }
+.confirm-box {
+    background: #fff;
+    border: 1px solid #c6cad2;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    padding: 18px 20px 16px;
+    width: 360px;
+}
+.confirm-msg { margin-bottom: 16px; color: #333; line-height: 1.5; }
+.confirm-btns { display: flex; gap: 10px; justify-content: flex-end; }
 .flag-group { margin: 0 0 12px; }
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 240px));
     gap: 12px 14px;
 }
 .inline { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }

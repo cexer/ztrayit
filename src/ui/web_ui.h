@@ -78,6 +78,7 @@ public:
     bool _cmdSetLogLevel(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetActiveWindows(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetUiPrefs(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdChooseIconFile(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetFinderMode(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdRegenerateProfileGuid(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdImportPredefined(ZJsonHandle args, ZJsonOwned* result);

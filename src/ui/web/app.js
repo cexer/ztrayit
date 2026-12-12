@@ -609,11 +609,12 @@
                 del.title = T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
                     ev.stopPropagation();
-                    if (!window.confirm(T("msg.confirmDelete"))) return;
-                    call("deleteProfile", { name: p.name });
-                    if (SEL_PROFILE === p.name) { SEL_PROFILE = null; showEditor(false); }
-                    refreshProfiles(false);
-                    refreshWindows();
+                    showConfirm(T("msg.confirmDelete"), function () {
+                        call("deleteProfile", { name: p.name });
+                        if (SEL_PROFILE === p.name) { SEL_PROFILE = null; showEditor(false); }
+                        refreshProfiles(false);
+                        refreshWindows();
+                    });
                 });
                 li.appendChild(del);
                 ul.appendChild(li);
@@ -635,6 +636,7 @@
         if (!p) { showEditor(false); return; }
         if (!keepForm) fillProfileForm(p);
         showEditor(true);
+        if (!keepForm) snapshotForm();
     }
 
     function showEditor(show) {
@@ -649,10 +651,17 @@
         $("pfTitlePattern").value = p.titlePattern || "";
         $("pfIconPath").value = p.iconPath || "";
         $("pfComplexity").value = p.complexity || 0;
-        $("pfTransparency").value = p.transparency || 0;
-        $("pfGuid").textContent = p.iconGuid || "-";
+        var tr = p.transparency || 0;
+        $("pfTransparency").value = tr;
+        $("pfTransparencyVal").textContent = String(tr);
         $("pfWindowCount").textContent = String(p.windowCount || 0);
-        $("pfCreatedAt").textContent = p.createdAt || "-";
+        $("pfName").title = T("tip.pf.name");
+        $("pfAppName").title = T("tip.pf.appName");
+        $("pfClassPattern").title = T("tip.pf.classPattern");
+        $("pfTitlePattern").title = T("tip.pf.titlePattern");
+        $("pfIconPath").title = T("tip.pf.iconPath");
+        $("pfComplexity").title = T("tip.pf.complexity");
+        $("pfTransparency").title = T("tip.pf.transparency");
 
         var box = $("pfFlags");
         box.innerHTML = "";
@@ -714,19 +723,53 @@
             setStatus(T("msg.saved"));
             SEL_PROFILE = p.name;
             refreshProfiles(true);
+            snapshotForm();
         } else {
             setStatus((r && r.error) || T("msg.loadFailed"));
         }
     }
 
+    var FORM_SNAPSHOT = "";
+    function snapshotForm() {
+        FORM_SNAPSHOT = JSON.stringify(readProfileForm());
+        updateEditorButtons();
+    }
+
+    function updateEditorButtons() {
+        var dirty = JSON.stringify(readProfileForm()) !== FORM_SNAPSHOT;
+        var sv = $("btnSaveProfile");
+        var rv = $("btnRevertProfile");
+        if (sv) sv.disabled = !dirty;
+        if (rv) rv.disabled = !dirty;
+    }
+
+    function revertProfile() {
+        if (SEL_PROFILE) selectProfile(SEL_PROFILE, false);
+        else fillProfileForm({ name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0 });
+        snapshotForm();
+    }
+
+    var CONFIRM_CB = null;
+    function showConfirm(msg, cb) {
+        $("confirmMsg").textContent = msg;
+        CONFIRM_CB = cb;
+        $("confirmMask").className = "confirm-mask";
+    }
+    function hideConfirm() {
+        $("confirmMask").className = "confirm-mask hidden";
+        CONFIRM_CB = null;
+    }
+
     function deleteProfile() {
         if (!SEL_PROFILE) return;
-        if (!window.confirm(T("msg.confirmDelete"))) return;
-        var r = call("deleteProfile", { name: SEL_PROFILE });
-        SEL_PROFILE = null;
-        showEditor(false);
-        if (r && r.ok) setStatus(T("msg.saved"));
-        refreshProfiles(false);
+        var name = SEL_PROFILE;
+        showConfirm(T("msg.confirmDelete"), function () {
+            call("deleteProfile", { name: name });
+            if (SEL_PROFILE === name) { SEL_PROFILE = null; }
+            showEditor(false);
+            refreshProfiles(false);
+            refreshWindows();
+        });
     }
 
     // ---------- 日志页 ----------
@@ -860,21 +903,31 @@
             setStatus((r && r.ok) ? T("msg.exported") : T("msg.loadFailed"));
         });
         $("btnUninstall").addEventListener("click", function () {
-            if (!window.confirm(T("msg.confirmUninstall"))) return;
-            var r = call("uninstall", {});
-            setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
+            showConfirm(T("msg.confirmUninstall"), function () {
+                var r = call("uninstall", {});
+                setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
+            });
         });
-        $("btnRegenGuid").addEventListener("click", function () {
-            var name = $("pfName").value.trim();
-            if (!name) { setStatus(T("msg.nameRequired")); return; }
-            var r = call("regenerateProfileGuid", { name: name });
-            if (r && r.ok) {
-                $("pfGuid").textContent = r.guid || "-";
-                setStatus(T("msg.regenGuid"));
-            } else {
-                setStatus(T("msg.loadFailed"));
+        $("btnRevertProfile").addEventListener("click", revertProfile);
+        $("btnBrowseIcon").addEventListener("click", function () {
+            var r = call("chooseIconFile", {});
+            if (r && r.ok && r.path) {
+                $("pfIconPath").value = r.path;
+                updateEditorButtons();
             }
         });
+        $("confirmOk").addEventListener("click", function () {
+            var f = CONFIRM_CB;
+            hideConfirm();
+            if (f) f();
+        });
+        $("confirmCancel").addEventListener("click", hideConfirm);
+        $("profileEditor").addEventListener("input", function (e) {
+            if (e.target && e.target.id === "pfTransparency")
+                $("pfTransparencyVal").textContent = e.target.value;
+            updateEditorButtons();
+        });
+        $("profileEditor").addEventListener("change", updateEditorButtons);
     });
 
     // ---------- 调试探针（原生 WM_APP+13 触发，验证页面真实渲染状态） ----------
@@ -972,9 +1025,11 @@
         for (var j = 0; j < cbs.length; j++) cbs[j].checked = false;
         $("pfComplexity").value = 0;
         $("pfTransparency").value = 0;
+        $("pfTransparencyVal").textContent = "0";
         $("pfWindowCount").textContent = "0";
-        $("pfCreatedAt").textContent = "-";
-        $("pfGuid").textContent = "-";
+        showEditor(true);
+        snapshotForm();
+        $("pfAppName").focus();
     });
 
     window.defineJsCall("onLangChanged", function (data) {
