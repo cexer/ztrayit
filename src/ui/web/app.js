@@ -212,6 +212,30 @@
                 }
                 if (!filled) break;
             }
+            // 行紧凑：前排尾洞从更后行末位借短项补（洞集中到末行）
+            for (var cp = 0; cp < rows.length * 2 + 2; cp++) {
+                var movedCp = false;
+                for (var r7 = 0; r7 < rows.length - 1; r7++) {
+                    var used7 = 0;
+                    for (var zA = 0; zA < rows[r7].length; zA++) used7 += rows[r7][zA].k;
+                    if (C - used7 < 1) continue;
+                    for (var s7 = r7 + 1; s7 < rows.length; s7++) {
+                        var lst7 = rows[s7];
+                        if (!lst7.length) continue;
+                        var last7 = lst7[lst7.length - 1];
+                        if (last7.k !== 1) continue;
+                        if (lst7.length === 1) continue;
+                        lst7.pop();
+                        lst7.sort(function (a, b) { return a.w - b.w; });
+                        rows[r7].push(last7);
+                        rows[r7].sort(function (a, b) { return a.w - b.w; });
+                        movedCp = true;
+                        break;
+                    }
+                    if (movedCp) break;
+                }
+                if (!movedCp) break;
+            }
             fixHeads();
             var pats = [];
             for (var rp = 0; rp < rows.length; rp++) {
