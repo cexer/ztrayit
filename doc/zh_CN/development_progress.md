@@ -172,3 +172,9 @@
 ## 第 37 轮：全局选项分组
 - 全局选项页按原版截图分三组（复用 .flag-group/legend 与 pfGroup.* 标题）：核心功能(8 项：单击激活/前台最小化/仅最小化显示图标/Shift 快捷最小化/禁用快速最小化/自身托盘图标/开机自启/合并图标)、窗口属性(4 项：显示句柄/菜单窗口属性/状态监控兜底/不可挂钩额外处理)、匹配与其他(2 项：配置名提示/Shell 图标移除)。
 - 探针新增 optCheck（groups=3 checks=14）。
+
+## 第 40 轮：关于框不超窗
+- #aboutSection 弹性化（flex 1 1 auto + 内部列布局），#aboutHelp 去固定 220px 改 flex 填充 min 70；.page.active overflow-y:auto 兜底。探针 optFit：page sh==ch（无页滚动条）、aboutH 118 自适应。
+## 第 41 轮：列宽记忆闭环
+- restoreColWidths 去掉启动压缩（记忆=存档原值，超宽留滚动条）；fillLastColumn 补 data-col-custom 标记并回写存档（fill 结果也记忆）；修复 tableWidths 因缺标记返回空串导致存档被空串抹掉的路径。
+- 探针 colMem（applied vs saved）：重启后 saved==上一轮 applied，三表全对。

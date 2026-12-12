@@ -412,33 +412,6 @@
             sum += parseInt(arr[j], 10);
         }
         table.style.tableLayout = "fixed";
-        // 恢复即归一化到容器宽（一次性），避免记忆宽污染手势计算
-        var parentW0 = table.parentNode ? table.parentNode.clientWidth : 0;
-        if (parentW0 > 0 && sum > parentW0 - 2) {
-            var fac = parentW0 / sum;
-            sum = 0;
-            for (var q = 0; q < arr.length; q++) {
-                var wn = Math.max(60, Math.round(parseInt(arr[q], 10) * fac));
-                cols[q].style.width = wn + "px";
-                sum += wn;
-            }
-            // 第二遍：仍超宽则压缩非末列，末列兜底 60
-            if (sum > parentW0 - 2) {
-                var othersSum = sum - parseInt(cols[arr.length - 1].style.width, 10);
-                var targetOthers = parentW0 - 60;
-                if (othersSum > targetOthers && targetOthers > 0) {
-                    var fac2 = targetOthers / othersSum;
-                    var sum2 = 0;
-                    for (var r = 0; r < arr.length - 1; r++) {
-                        var wn2 = Math.max(40, Math.round(parseInt(cols[r].style.width, 10) * fac2));
-                        cols[r].style.width = wn2 + "px";
-                        sum2 += wn2;
-                    }
-                    cols[arr.length - 1].style.width = Math.max(60, parentW0 - sum2) + "px";
-                    sum = sum2 + parseInt(cols[arr.length - 1].style.width, 10);
-                }
-            }
-        }
         table.style.width = sum + "px";
         table.setAttribute("data-col-custom", "1");
     }
@@ -585,6 +558,7 @@
             table.style.tableLayout = "fixed";
             for (var m = 0; m < spec.length; m++) cols[m].style.width = spec[m] + "px";
             table.style.width = sum0 + "px";
+            table.setAttribute("data-col-custom", "1");
         }
         var others = 0;
         for (var j = 0; j < lastIdx; j++) others += spec[j];
@@ -600,6 +574,8 @@
         if (target < 60) target = 60;
         cols[lastIdx].style.width = target + "px";
         table.style.width = (others + target) + "px";
+        table.setAttribute("data-col-custom", "1");
+        saveUiPrefs();
     }
 
     function fillLastVisible() {
@@ -1281,6 +1257,8 @@
         var matrixTest = "n/a";
         var listScroll = "n/a";
         var optCheck = "n/a";
+        var optFit = "n/a";
+        var colMem = "n/a";
         try {
             function mk3(type, x, y) {
                 return new MouseEvent(type, {
@@ -1349,6 +1327,27 @@
             var oc = document.querySelectorAll("#optChecks input[data-opt]").length;
             optCheck = "groups=" + og + " checks=" + oc;
         } catch (e13) { optCheck = "err:" + e13.message; }
+        try {
+            var prevO = ACTIVE_TAB;
+            if (prevO !== "options") switchTab("options");
+            var pg = $("page-options");
+            var ah = $("aboutHelp");
+            optFit = "page sh" + pg.scrollHeight + "/ch" + pg.clientHeight + " aboutH " + ah.clientHeight + "/sh" + ah.scrollHeight;
+            if (prevO !== "options") switchTab(prevO);
+        } catch (e14) { optFit = "err:" + e14.message; }
+        try {
+            var pairs = [["awTable", "awColWidths"], ["winTable", "winColWidths"], ["shellTable", "shellColWidths"]];
+            var cm = [];
+            for (var pi = 0; pi < pairs.length; pi++) {
+                var cs2 = $(pairs[pi][0]).querySelectorAll("colgroup col");
+                var ws = [];
+                for (var qi = 0; qi < cs2.length; qi++) ws.push(cs2[qi].style.width || "?");
+                var ap = ws.join(",");
+                var sv = (BOOT && BOOT.uiPrefs && BOOT.uiPrefs[pairs[pi][1]]) || "-";
+                cm.push(pairs[pi][0] + " applied=" + ap + " saved=" + sv);
+            }
+            colMem = cm.join(" | ");
+        } catch (e15) { colMem = "err:" + e15.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1474,6 +1473,8 @@
             matrixTest: matrixTest,
             listScroll: listScroll,
             optCheck: optCheck,
+            optFit: optFit,
+            colMem: colMem,
             handleXY: handleXY,
             handleAudit: handleAudit,
             actHandleXY: actHandleXY,
