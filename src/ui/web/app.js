@@ -92,6 +92,8 @@
                 if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
             }
             if (!arr.length) { per.push(null); continue; }
+            // 有零宽 label（字符串/布局未就绪）时跳过本组，保留上次排布，避免漏排项被 grid 自动放置错位
+            if (labels.length !== arr.length) { per.push(null); continue; }
             arr.sort(function (a, b) { return a.w - b.w; });
             if (arr[arr.length - 1].w > wMax) wMax = arr[arr.length - 1].w;
             per.push(arr);
