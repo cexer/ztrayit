@@ -379,6 +379,27 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 31)
+    {
+        // 调试：WebView2 CapturePreview 截图：wParam=页号 0-4，窗口可保持隐藏不弹出
+        int page = (int)wParam;
+        if (m_webUi && page >= 0 && page < 5)
+            m_webUi->jsSetPage(page);
+        ZString tmpPath;
+        {
+            wchar_t buf[MAX_PATH] = { 0 };
+            if (GetTempPathW(MAX_PATH, buf))
+            {
+                wchar_t suffix[32] = { 0 };
+                swprintf_s(suffix, 32, L"%d", page);
+                tmpPath = ZString(buf) + ZTEXT("ztrayit_cap_") + ZString(suffix) + ZTEXT(".png");
+            }
+        }
+        bool ok = (m_webUi && !tmpPath.empty()) ? m_webUi->capturePreview(tmpPath) : false;
+        ZINFO(ZTEXT("Debug capture page=%d ok=%d path=%s"), page, ok ? 1 : 0, tmpPath.c_str());
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("Taskbar recreated; rebuilding tray icons"));

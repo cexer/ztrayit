@@ -206,3 +206,9 @@
 - 截图工具链再修复：桌面 BitBlt 在"隐藏→再显示"周期后抓到旧帧/空白（WebView2 合成面不重绘），改用 PrintWindow(PW_RENDERFULLCONTENT=2) 直抓窗口渲染；且首抓（重启后首次显示周期）才可靠，后续周期空白需重启再抓。pwshot.ps1（temp）固化该方法。
 - 语言实时切换消息为 WM_APP+14/15 = 0x800E/0x800F（注意 0x8015 是 WM_APP+21，非 +15）；切换后 ZLangService+TrayConfig::save+pushStrings，settings.xml 同步落盘，无需重启。
 - 观察项：早先中文 managed 截图"隐藏"区空行实为 Icon List 数据未渲染所致；重截后图标列表带标签（ZTrayIt / 115 浏览器），中英一致。
+
+## 第 52 轮：CapturePreview 离屏截图（不再弹置顶窗口）
+- 用户反馈截图总弹置顶窗口打扰桌面；改用 WebView2 原生 ICoreWebView2::CapturePreview（PNG、异步 handler + IStream）：ZWebWindow2::capturePreviewToFile（_waitHandleWithMessageLoop 等 handler，流写文件）。
+- 隐藏态 CapturePreview 输出空图（controller IsVisible=false 不渲染）：WebUi::capturePreview 抓图期间 setBounds(-32000) + show(true, activate=false)（新增 ZWebWindow2::show 第二参数，SW_SHOWNOACTIVATE），抓完 show(false) 还原；窗口尺寸取配置 MainWindow 宽高。桌面零打扰、不激活、不置顶。
+- 新入口 WM_APP+31（0x801F）：wParam=页号 0-4，先 jsSetPage 再抓图到 %TEMP%\ztrayit_cap_<n>.png，日志 Debug capture；旧 shot1.ps1/pwshot.ps1（BitBlt/PrintWindow + 弹窗口）退役。
+- 验证：隐藏态抓 0 号页 1280x860 完整（zh 选项页），抓后窗口仍隐藏；可见态抓 60791 字节同尺寸。

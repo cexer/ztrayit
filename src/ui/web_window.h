@@ -57,7 +57,7 @@ public:
     RECT bounds() const;
 
     void moveToCenter();
-    void show(bool b);
+    void show(bool b, bool activate = true);
     void loadUrl(const ZString& url);
     void loadFile(const ZString& path);
     void close();
@@ -73,6 +73,7 @@ public:
     void setNativeCommandCallback(const ZWebCallNativeCallback& callback);
 
     bool callJs(const std::string& func, const ZJsonHandle& arguments, ZJsonOwned* result);
+    bool capturePreviewToFile(const ZString& path);
     void runJs(const ZString& code);
 
     void repaintIfNeeded();

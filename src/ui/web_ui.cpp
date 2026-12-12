@@ -257,6 +257,36 @@ void WebUi::jsSetPage(int idx)
     ZINFO(ZTEXT("Debug jsSetPage(%d) callJs ok=%d"), idx, ok ? 1 : 0);
 }
 
+bool WebUi::capturePreview(const ZString& path)
+{
+    if (!m_window)
+        return false;
+
+    // 隐藏态 CapturePreview 输出空图：抓图期间把主窗口移到屏外保持 controller 可见（不激活不置顶），抓完还原
+    bool wasVisible = m_visible;
+    if (!wasVisible)
+    {
+        TrayConfig* config = TrayConfig::instance();
+        int w = config ? config->mainWindowWidth() : 0;
+        int h = config ? config->mainWindowHeight() : 0;
+        if (w < 200 || h < 150)
+        {
+            w = 1280;
+            h = 860;
+        }
+        m_window->setBounds(-32000, -32000, w, h);
+        m_window->show(true, false);
+        Sleep(600);
+    }
+
+    bool ok = m_window->capturePreviewToFile(path);
+
+    if (!wasVisible)
+        m_window->show(false);
+
+    return ok;
+}
+
 void WebUi::showPage(const ZString& page)
 {
     if (!m_window)

@@ -232,6 +232,56 @@ private:
     HANDLE m_eventHandle;
 };
 
+class ZCapturePreviewCompletedHandler
+    : public ICoreWebView2CapturePreviewCompletedHandler
+    , public ZComBase
+{
+public:
+    ZCapturePreviewCompletedHandler(HANDLE eventHandle)
+        : m_eventHandle(eventHandle)
+        , m_errorCode(E_FAIL)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2CapturePreviewCompletedHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT errorCode)
+    {
+        m_errorCode = errorCode;
+        SetEvent(m_eventHandle);
+        return S_OK;
+    }
+
+    HRESULT m_errorCode;
+
+private:
+    HANDLE m_eventHandle;
+};
+
 class ZExecuteScriptLogOnlyHandler
     : public ICoreWebView2ExecuteScriptCompletedHandler
     , public ZComBase
@@ -1709,6 +1759,70 @@ void ZWebWindow2::_updateControllerBounds()
     m_controller->put_Bounds(rc);
 }
 
+bool ZWebWindow2::capturePreviewToFile(const ZString& path)
+{
+    if (!m_webview)
+        return false;
+
+    HANDLE eventHandle = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!eventHandle)
+        return false;
+
+    ZCapturePreviewCompletedHandler* handler = new ZCapturePreviewCompletedHandler(eventHandle);
+    IStream* stream = NULL;
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, 0);
+    if (!mem || FAILED(CreateStreamOnHGlobal(mem, TRUE, &stream)))
+    {
+        if (mem)
+            GlobalFree(mem);
+        handler->Release();
+        CloseHandle(eventHandle);
+        ZERROR(ZTEXT("WebView2(%s) CapturePreview stream create failed"), m_name.c_str());
+        return false;
+    }
+
+    HRESULT hr = m_webview->CapturePreview(COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG, stream, handler);
+    if (SUCCEEDED(hr))
+    {
+        DWORD waitRet = _waitHandleWithMessageLoop(eventHandle, 10000);
+        hr = (waitRet == WAIT_OBJECT_0) ? handler->m_errorCode : WAIT_TIMEOUT;
+    }
+
+    handler->Release();
+    CloseHandle(eventHandle);
+
+    if (FAILED(hr))
+    {
+        ZERROR(ZTEXT("WebView2(%s) CapturePreview failed: 0x%08X"), m_name.c_str(), hr);
+        stream->Release();
+        return false;
+    }
+
+    bool ok = false;
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file != INVALID_HANDLE_VALUE)
+    {
+        LARGE_INTEGER pos;
+        pos.QuadPart = 0;
+        if (SUCCEEDED(stream->Seek(pos, STREAM_SEEK_SET, NULL)))
+        {
+            char buf[65536];
+            ULONG cb = 0;
+            while (SUCCEEDED(stream->Read(buf, sizeof(buf), &cb)) && cb > 0)
+            {
+                DWORD written = 0;
+                WriteFile(file, buf, cb, &written, NULL);
+            }
+            ok = true;
+        }
+        CloseHandle(file);
+    }
+    stream->Release();
+
+    ZINFO(ZTEXT("Debug CapturePreview(%s) ok=%d"), path.c_str(), ok ? 1 : 0);
+    return ok;
+}
+
 bool ZWebWindow2::_executeScriptSync(const ZString& code, std::wstring* resultJson)
 {
     if (!m_webview)
@@ -1810,7 +1924,7 @@ void ZWebWindow2::moveToCenter()
     setBounds(-1, -1, rc.right - rc.left, rc.bottom - rc.top);
 }
 
-void ZWebWindow2::show(bool b)
+void ZWebWindow2::show(bool b, bool activate)
 {
     m_visible = b;
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) show(%d), hwnd=%p controller=%p"), m_name.c_str(), b, m_hwnd, m_controller);
@@ -1819,7 +1933,7 @@ void ZWebWindow2::show(bool b)
     if (!m_hwnd)
         return;
 
-    ShowWindow(m_hwnd, b ? SW_SHOW : SW_HIDE);
+    ShowWindow(m_hwnd, b ? (activate ? SW_SHOW : SW_SHOWNOACTIVATE) : SW_HIDE);
     if (m_controller)
         m_controller->put_IsVisible(b ? TRUE : FALSE);
 }
