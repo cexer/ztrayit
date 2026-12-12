@@ -149,6 +149,7 @@ void WebUi::show(bool show)
         _applyTaskbarIcon();
         // 显示时刷新文案（语言可能在隐藏期间被切换）
         pushStrings();
+        m_window->callJs("__reflow", NULL, NULL);
     }
     else
     {
@@ -278,6 +279,9 @@ bool WebUi::capturePreview(const ZString& path)
         m_window->show(true, false);
         pushStrings(true);
         Sleep(600);
+        // 可见态重排复选框网格（隐藏态 clientWidth 不可靠）
+        m_window->callJs("__reflow", NULL, NULL);
+        Sleep(300);
     }
 
     bool ok = m_window->capturePreviewToFile(path);
