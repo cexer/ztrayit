@@ -746,6 +746,7 @@
         bindColResize($("awTable"));
         bindColResize($("winTable"));
         bindColResize($("shellTable"));
+        if (document.body.getAttribute("data-ui") === "classic") resetColWidthsUi();
     }
 
     function bindSplitDivider() {
@@ -1760,6 +1761,13 @@
                 if (oel.scrollWidth > oel.clientWidth + 2 && oel.clientWidth > 50 &&
                     ocs.overflowX !== "visible" && ocs.overflowX !== "hidden") {
                     var detO = "";
+                    if (oel.id === "page-windows") {
+                        var ce2 = oel.children;
+                        var ws2 = [];
+                        for (var ci = 0; ci < ce2.length; ci++)
+                            if (ce2[ci].offsetWidth > 850) ws2.push((ce2[ci].id || ce2[ci].className) + ":" + ce2[ci].offsetWidth);
+                        detO = " wide=" + (ws2.join(";") || "none");
+                    }
                     if (oel.id === "winScroll") {
                         var ce = oel.firstElementChild;
                         detO = " child=" + (ce ? ce.tagName + "#" + ce.id + " ow=" + ce.offsetWidth + " stw=" + (ce.style ? ce.style.width : "-") : "none");
@@ -1776,7 +1784,19 @@
             }
         } catch (eX) { ox.push("err:" + eX.message); }
         var oxDbg = ox.join("; ") || "none";
+        var og = "n/a";
+        try {
+            var oc = $("optChecks");
+            var fs = oc ? oc.children : [];
+            var l2 = [];
+            for (var fi = 0; fi < fs.length; fi++) {
+                var rc = fs[fi].getBoundingClientRect();
+                l2.push(fs[fi].tagName + "@" + Math.round(rc.top) + "+" + Math.round(rc.height));
+            }
+            og = "ocDisp=" + (oc ? getComputedStyle(oc).display : "?") + " n=" + fs.length + " " + l2.join(",");
+        } catch (eG) { og = "err"; }
         return {
+            og: og,
             oxDbg: oxDbg,
             switchLog: (window.__switchLog || []).join(","),
             activeTab: ACTIVE_TAB,

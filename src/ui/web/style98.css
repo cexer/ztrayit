@@ -120,9 +120,10 @@ body[data-ui="classic"] .tab {
     position: relative;
 }
 body[data-ui="classic"] .tab.active {
-    z-index: 1;
-    padding-bottom: 6px;
+    z-index: 2;
+    padding-bottom: 8px;
     margin-top: -2px;
+    margin-bottom: -2px;
     transform: translateY(1px);
     font-weight: bold;
 }
@@ -133,23 +134,35 @@ body[data-ui="classic"] main {
     flex: 1;
     min-height: 0;
     overflow: auto;
+    overflow-x: hidden;
     margin: 0 8px 8px;
     padding: 8px;
     background: #c0c0c0;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff,
         inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-body[data-ui="classic"] .page.active { background: #c0c0c0; }
-body[data-ui="classic"] #page-options.active { display: block; }
-body[data-ui="classic"] #page-options.active > fieldset {
-    display: inline-block;
-    vertical-align: top;
-    width: 47%;
-    margin: 0 2% 6px 0;
+body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
+/* 选项页两列网格：去掉外层"全局选项"组（display:contents 拆包），
+   列边缘严格对齐；运行时占右列跨两行，关于通栏 */
+body[data-ui="classic"] #page-options.active {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    align-items: start;
 }
-body[data-ui="classic"] #aboutSection { width: 98%; }
+body[data-ui="classic"] #page-options > fieldset:first-of-type { display: contents; }
+body[data-ui="classic"] #page-options > fieldset:first-of-type > legend { display: none; }
+body[data-ui="classic"] #optChecks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    grid-column: 1;
+    grid-row: 1;
+}
+body[data-ui="classic"] #page-options > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 1; align-self: start; }
+body[data-ui="classic"] #aboutSection { grid-column: 1 / span 2; grid-row: 2; }
 
-body[data-ui="classic"] fieldset { margin: 0 0 6px; padding: 6px 8px 8px; background: transparent; }
+body[data-ui="classic"] fieldset { margin: 0; padding: 6px 8px 8px; background: transparent; }
 body[data-ui="classic"] legend { color: #000; font-weight: normal; padding: 0 4px; background: #c0c0c0; }
 body[data-ui="classic"] .flag-group { margin: 0 0 6px; }
 
@@ -203,9 +216,26 @@ body[data-ui="classic"] .fill-scroll,
 body[data-ui="classic"] .log-text,
 body[data-ui="classic"] .profile-list {
     background: #fff;
-    border: 0;
     border-radius: 0;
-    box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #000;
+}
+/* 列表/日志：Win98 下沉 3D 边框（外左上灰、内左上黑；外右下白、内右下浅灰），
+   padding 让表头也包进 3D 边框内 */
+body[data-ui="classic"] .fill-scroll {
+    border: 1px solid;
+    border-color: #808080 #fff #fff #808080;
+    box-shadow: inset 1px 1px #000, inset -1px -1px #dfdfdf;
+    padding: 2px;
+    overflow-x: hidden;
+}
+body[data-ui="classic"] .log-text {
+    border: 1px solid;
+    border-color: #808080 #fff #fff #808080;
+    box-shadow: inset 1px 1px #000, inset -1px -1px #dfdfdf;
+}
+body[data-ui="classic"] .profile-list {
+    border: 1px solid;
+    border-color: #808080 #fff #fff #808080;
+    box-shadow: inset 1px 1px #000, inset -1px -1px #dfdfdf;
 }
 body[data-ui="classic"] table { background: #fff; border-collapse: collapse; }
 body[data-ui="classic"] th {
@@ -293,7 +323,59 @@ body[data-ui="classic"] .ctx-sep { background: #808080; border-bottom: 1px solid
 
 body[data-ui="classic"] .hint { color: #808080; font-size: 11px; }
 body[data-ui="classic"] .empty { color: #808080; padding: 12px 4px; }
-body[data-ui="classic"] .toolbar { gap: 2px; margin-bottom: 4px; }
+/* 工具条去掉整条背景/边线，只留按钮本体 */
+body[data-ui="classic"] .toolbar {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+/* Win98 slider：下沉槽 + 立体滑块 */
+body[data-ui="classic"] input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 18px;
+}
+body[data-ui="classic"] input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: #c0c0c0;
+    box-shadow: inset 1px 1px #808080, inset -1px -1px #fff;
+}
+body[data-ui="classic"] input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 16px;
+    margin-top: -6px;
+    border: 0;
+    border-radius: 0;
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 菜单 3D：窗口级 bevel + 经典双线分隔 */
+body[data-ui="classic"] .ctx-sep {
+    height: 2px;
+    margin: 3px 2px;
+    background: transparent;
+    border-top: 1px solid #808080;
+    border-bottom: 1px solid #fff;
+}
+/* Profile 左列套 groupbox，标签压在上边框上作 legend */
+body[data-ui="classic"] .split-left {
+    border: 1px solid #808080;
+    box-shadow: 1px 1px #fff, inset 1px 1px #fff;
+    background: #c0c0c0;
+    padding: 8px 6px 6px;
+}
+body[data-ui="classic"] .split-left > .toolbar {
+    margin: -17px 0 6px 6px;
+    padding: 0 4px;
+    background: #c0c0c0;
+    width: max-content;
+    position: relative;
+    z-index: 1;
+}
 body[data-ui="classic"] .toolbar-label { color: #000; }
 body[data-ui="classic"] #shellBox { margin-top: 6px; }
 body[data-ui="classic"] #aboutRepoLink { color: #00f; }
