@@ -313,6 +313,21 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 21)
+    {
+        // 调试：模拟第一个托管窗口托盘图标单击（自测前台激活用）
+        std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->allEntries();
+        if (!entries.empty())
+        {
+            ZString key = _iconKeyForEntry(entries[0]);
+            _onTrayEvent(key, TrayIconManager::TRAY_EVENT_CLICK);
+            ZINFO(ZTEXT("debug tray click simulated: key=%s"), key.c_str());
+        }
+        else
+            ZWARN(ZTEXT("debug tray click: no managed entries"));
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("taskbar recreated; rebuilding tray icons"));

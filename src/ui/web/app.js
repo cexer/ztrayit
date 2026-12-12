@@ -408,8 +408,12 @@
                     function onMove(ev) {
                         var w = startW + (ev.clientX - startX);
                         if (w < 60) w = 60;
-                        // 只改本列宽度：右侧列整体平移、宽度不变
                         AW_COLS[idx].style.width = w + "px";
+                        // 表宽跟随列宽和，避免 fixed 布局整行等比缩放
+                        var sum = 0;
+                        for (var s = 0; s < AW_COLS.length; s++)
+                            sum += parseInt(AW_COLS[s].style.width, 10) || 0;
+                        table.style.width = sum + "px";
                     }
                     function onUp() {
                         document.removeEventListener("mousemove", onMove);
@@ -981,6 +985,8 @@
         try { if (typeof window.onWindowsChanged === "function") window.onWindowsChanged(null);         } catch (e2) { shellRoundTrip += " /onWCerr:" + e2.message; }
         var iconStats = "n/a";
         var uiPrefsEcho = null;
+        var brandPixel = "n/a";
+        var dragTest = "n/a";
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -989,12 +995,60 @@
                 if (awl[q].icon && String(awl[q].icon).indexOf("data:image/png") === 0) withIcon++;
             iconStats = withIcon + "/" + awl.length;
             uiPrefsEcho = BOOT ? BOOT.uiPrefs : null;
-            // 触发两次配置落盘，验证新 <Ui><MainWindow/></Ui> 格式写入
+            // setUiPrefs 双写验证新配置格式落盘
             var sw0 = (uiPrefsEcho && uiPrefsEcho.splitWidth) || 300;
             var aw0 = awColWidthsValue();
             call("setUiPrefs", { splitWidth: sw0 <= 599 ? sw0 + 1 : sw0 - 1, awColWidths: aw0 });
             call("setUiPrefs", { splitWidth: sw0, awColWidths: aw0 });
         } catch (e3) { iconStats = "err:" + e3.message; }
+        try {
+            var bi = $("brandIcon");
+            if (bi && bi.complete && bi.naturalWidth) {
+                var cv = document.createElement("canvas");
+                cv.width = bi.naturalWidth; cv.height = bi.naturalHeight;
+                var cx = cv.getContext("2d");
+                cx.clearRect(0, 0, cv.width, cv.height);
+                cx.drawImage(bi, 0, 0);
+                var d0 = cx.getImageData(0, 0, 1, 1).data;
+                var dc = cx.getImageData(Math.floor(cv.width / 2), Math.floor(cv.height / 2), 1, 1).data;
+                brandPixel = "corner a=" + d0[3] + " center a=" + dc[3] + "," + dc[0] + "," + dc[1] + "," + dc[2];
+            } else brandPixel = "img-not-ready";
+        } catch (e4) { brandPixel = "err:" + e4.message; }
+        try {
+            var prevTab2 = ACTIVE_TAB;
+            switchTab("activewin");
+            var tbl = $("awTable");
+            var cols = tbl.querySelectorAll("colgroup col");
+            var ths = tbl.querySelectorAll("thead th");
+            if (ths.length >= 2 && cols.length >= 2) {
+                var w00 = Math.round(ths[0].getBoundingClientRect().width);
+                var w01 = Math.round(ths[1].getBoundingClientRect().width);
+                var b0 = Math.round(ths[0].getBoundingClientRect().right) - 3;
+                var mk = function (type, x) {
+                    var r = ths[0].getBoundingClientRect();
+                    return new MouseEvent(type, {
+                        bubbles: true,
+                        cancelable: true,
+                        view: window,
+                        clientX: x,
+                        clientY: Math.round(r.top + 5),
+                        button: 0
+                    });
+                };
+                ths[0].dispatchEvent(mk("mousedown", b0));
+                document.dispatchEvent(mk("mousemove", b0 + 50));
+                document.dispatchEvent(mk("mouseup", b0 + 50));
+                var w10 = Math.round(ths[0].getBoundingClientRect().width);
+                var w11 = Math.round(ths[1].getBoundingClientRect().width);
+                ths[0].dispatchEvent(mk("mousedown", b0 + 50));
+                document.dispatchEvent(mk("mousemove", b0 + 20));
+                document.dispatchEvent(mk("mouseup", b0 + 20));
+                var w20 = Math.round(ths[0].getBoundingClientRect().width);
+                var w21 = Math.round(ths[1].getBoundingClientRect().width);
+                dragTest = "grow:" + (w10 - w00) + "/" + (w11 - w01) + " shrink:" + (w20 - w10) + "/" + (w21 - w11);
+            } else dragTest = "no-cols";
+            if (prevTab2 !== "activewin") switchTab(prevTab2);
+        } catch (e5) { dragTest = "err:" + e5.message; }
         if (_prevTab !== "windows") switchTab(_prevTab);
         return {
             title: document.title,
@@ -1012,6 +1066,8 @@
             shellIcons: shellRoundTrip,
             activeWindowIcons: iconStats,
             uiPrefs: uiPrefsEcho,
+            brandPixel: brandPixel,
+            dragTest: dragTest,
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };
     };
