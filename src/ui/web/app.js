@@ -20,6 +20,12 @@
         "shellIconsRemoval"
     ];
 
+    var OPT_GROUPS = [
+        { label: "pfGroup.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
+        { label: "pfGroup.window", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing"] },
+        { label: "pfGroup.other", keys: ["useProfileNameAsTooltip", "shellIconsRemoval"] }
+    ];
+
     var PROFILE_FLAG_KEYS = [
         "enabled", "showInTray", "startMinimized", "startMaximized", "startHidden",
         "setAttrsOnStart", "topmost", "layered", "transparencyEnabled", "handleSdi",
@@ -61,23 +67,36 @@
         var box = $("optChecks");
         box.innerHTML = "";
         var o = (BOOT && BOOT.options) || {};
-        for (var i = 0; i < OPTION_KEYS.length; i++) {
-            (function (key) {
-                var label = document.createElement("label");
-                label.className = "inline";
-                label.title = T("tip." + key);
-                var cb = document.createElement("input");
-                cb.type = "checkbox";
-                cb.checked = !!o[key];
-                cb.setAttribute("data-opt", key);
-                cb.addEventListener("change", onOptionChanged);
-                label.appendChild(cb);
-                var otxt = document.createElement("span");
-                otxt.className = "opt-text";
-                otxt.textContent = T("opt." + key);
-                label.appendChild(otxt);
-                box.appendChild(label);
-            })(OPTION_KEYS[i]);
+        for (var g = 0; g < OPT_GROUPS.length; g++) {
+            (function (grp) {
+                var wrap = document.createElement("fieldset");
+                wrap.className = "flag-group";
+                var lab = document.createElement("legend");
+                lab.textContent = T(grp.label);
+                wrap.appendChild(lab);
+                var grid = document.createElement("div");
+                grid.className = "opt-grid";
+                for (var i = 0; i < grp.keys.length; i++) {
+                    (function (key) {
+                        var label = document.createElement("label");
+                        label.className = "inline";
+                        label.title = T("tip." + key);
+                        var cb = document.createElement("input");
+                        cb.type = "checkbox";
+                        cb.checked = !!o[key];
+                        cb.setAttribute("data-opt", key);
+                        cb.addEventListener("change", onOptionChanged);
+                        label.appendChild(cb);
+                        var otxt = document.createElement("span");
+                        otxt.className = "opt-text";
+                        otxt.textContent = T("opt." + key);
+                        label.appendChild(otxt);
+                        grid.appendChild(label);
+                    })(grp.keys[i]);
+                }
+                wrap.appendChild(grid);
+                box.appendChild(wrap);
+            })(OPT_GROUPS[g]);
         }
         if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
     }
@@ -1262,6 +1281,7 @@
         } catch (e9) { resizeAll = "err:" + e9.message; }
         var matrixTest = "n/a";
         var listScroll = "n/a";
+        var optCheck = "n/a";
         try {
             function mk3(type, x, y) {
                 return new MouseEvent(type, {
@@ -1325,6 +1345,11 @@
             ls.push("shell:cw" + le3.clientWidth + "/sw" + le3.scrollWidth + " ox=" + getComputedStyle(le3).overflowX + " tbl=" + $("shellTable").offsetWidth + "/" + $("shellTable").style.width);
             listScroll = ls.join(" | ");
         } catch (e12) { listScroll = "err:" + e12.message; }
+        try {
+            var og = document.querySelectorAll("#optChecks fieldset.flag-group").length;
+            var oc = document.querySelectorAll("#optChecks input[data-opt]").length;
+            optCheck = "groups=" + og + " checks=" + oc;
+        } catch (e13) { optCheck = "err:" + e13.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1449,6 +1474,7 @@
             resizeAll: resizeAll,
             matrixTest: matrixTest,
             listScroll: listScroll,
+            optCheck: optCheck,
             handleXY: handleXY,
             handleAudit: handleAudit,
             actHandleXY: actHandleXY,
