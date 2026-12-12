@@ -75,7 +75,7 @@ bool TrayConfig::load(const ZString& path)
     m_mainWindowX = -1;
     m_mainWindowY = -1;
     m_mainWindowW = 960;
-    m_mainWindowH = 680;
+    m_mainWindowH = 720;
     m_splitWidth = 300;
     m_awColWidths.clear();
     m_winColWidths.clear();
@@ -148,10 +148,11 @@ bool TrayConfig::load(const ZString& path)
     ZXmlAttribute hAttr = mwNode.attribute(ZTEXT("h"));
     if (hAttr.as_string() && *hAttr.as_string())
         m_mainWindowH = hAttr.as_int(m_mainWindowH);
-    if (m_mainWindowW < 400)
-        m_mainWindowW = 400;
-    if (m_mainWindowH < 300)
-        m_mainWindowH = 300;
+    // 用户要求最小 880x637
+    if (m_mainWindowW < 880)
+        m_mainWindowW = 880;
+    if (m_mainWindowH < 637)
+        m_mainWindowH = 637;
 
     ZXmlAttribute swAttr = uiNode.attribute(ZTEXT("splitWidth"));
     if (swAttr.as_string() && *swAttr.as_string())

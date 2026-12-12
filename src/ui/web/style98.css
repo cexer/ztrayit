@@ -83,10 +83,10 @@ body[data-ui="classic"] #windowMinimize::before {
 body[data-ui="classic"] #windowToggleMaximize::before {
     content: "";
     position: absolute;
-    left: 4px;
-    top: 3px;
-    width: 8px;
-    height: 7px;
+    left: 5px;
+    top: 4px;
+    width: 7px;
+    height: 6px;
     border: 1px solid #000;
     border-top-width: 2px;
 }
@@ -104,7 +104,9 @@ body[data-ui="classic"] .win-close::after {
 body[data-ui="classic"] .win-close::after { transform: rotate(-45deg); }
 body[data-ui="classic"] nav {
     display: flex;
-    padding: 8px 8px 0;
+    /* 与内容面板等宽：首尾标签盖住面板上沿转角线 */
+    margin: 0 8px;
+    padding: 8px 0 0 0;
     gap: 0;
     background: #c0c0c0;
 }
@@ -125,7 +127,8 @@ body[data-ui="classic"] .tab.active {
     margin-top: -2px;
     margin-bottom: -2px;
     transform: translateY(1px);
-    font-weight: bold;
+    /* 不加粗：粗体使文字变宽、标签宽度跳变导致整栏抖动 */
+    font-weight: normal;
 }
 body[data-ui="classic"] .tab-ico { display: none; }
 
@@ -160,9 +163,25 @@ body[data-ui="classic"] #optChecks {
     grid-column: 1;
     grid-row: 1;
 }
+body[data-ui="classic"] #optChecks > fieldset:last-child { flex: 1 1 auto; }
 body[data-ui="classic"] #page-options > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 1; }
 body[data-ui="classic"] #aboutSection { grid-column: 1 / span 2; grid-row: 2; }
 body[data-ui="classic"] #aboutSection pre#aboutHelp { min-height: 120px; }
+/* Profile 编辑器按钮行沉底右对齐 */
+body[data-ui="classic"] #profileEditor { display: flex; flex-direction: column; }
+body[data-ui="classic"] #profileEditor > .toolbar:last-child {
+    margin-top: auto;
+    justify-content: flex-end;
+    padding-top: 6px;
+    /* 内容超高滚动时按钮行保持吸附在可视底部（Win98 对话框页脚语义） */
+    position: sticky;
+    bottom: 0;
+    background: #c0c0c0;
+    z-index: 3;
+}
+/* 标题按钮按下不跳尺寸；最大化字形缩小居中 */
+body[data-ui="classic"] .win-btn,
+body[data-ui="classic"] .win-btn:active { padding: 0 !important; }
 
 body[data-ui="classic"] fieldset { margin: 0; padding: 6px 8px 8px; background: transparent; }
 body[data-ui="classic"] legend { color: #000; font-weight: normal; padding: 0 4px; background: #c0c0c0; }

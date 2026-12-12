@@ -71,6 +71,15 @@
 
     // Win98 紧凑主题开关：body[data-ui=classic] 同时挂载 w98-classic.css
     // （wieslawsoltes/Win98 视觉基础）与 style98.css 覆盖层
+    // 调试：选中 Profile 列表首项（截图验证编辑器布局用）
+    window.__pickFirstProfile = function () {
+        var li = $("profileList").querySelector("li");
+        if (!li) return false;
+        var main = li.querySelector(".profile-main") || li;
+        main.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        return true;
+    };
+
     // 失焦态：webview 失去激活时标题栏灰渐变（经典主题 .inactive）
     window.addEventListener("blur", function () { document.body.classList.add("inactive"); });
     window.addEventListener("focus", function () { document.body.classList.remove("inactive"); });
@@ -504,7 +513,7 @@
                 });
             })(handles[i]);
         }
-        call("windowCommand", { command: "setMinMaxSize", minWidth: 720, minHeight: 520, maxWidth: 0, maxHeight: 0 });
+        call("windowCommand", { command: "setMinMaxSize", minWidth: 880, minHeight: 637, maxWidth: 0, maxHeight: 0 });
         syncWindowGlyph();
     }
 

@@ -68,7 +68,8 @@ bool WebUi::initialize(TrayItApp* app)
         return false;
     }
 
-    m_window->setMinMaxSize(720, 520, 0, 0);
+    // 用户要求：窗口最小 880x637，不能再小
+    m_window->setMinMaxSize(880, 637, 0, 0);
 
     ZWebWindow2* rawWindow = m_window.get();
     m_window->setClosingCallback([this, rawWindow](bool* shouldCancel)
@@ -260,9 +261,15 @@ void WebUi::jsSetPage(int idx)
     ZJsonOwned payload;
     payload.createObjectIfNull();
     payload.setInt("i", idx);
-    bool ok = m_window->callJs("__setPage", payload, NULL);
-    ZINFO(ZTEXT("Debug jsSetPage(%d) callJs ok=%d"), idx, ok ? 1 : 0);
-}
+        bool ok = m_window->callJs("__setPage", payload, NULL);
+        ZINFO(ZTEXT("Debug jsSetPage(%d) callJs ok=%d"), idx, ok ? 1 : 0);
+    }
+
+    void WebUi::pickFirstProfile()
+    {
+        if (m_window)
+            m_window->callJs("__pickFirstProfile", NULL, NULL);
+    }
 
 bool WebUi::capturePreview(const ZString& path)
 {

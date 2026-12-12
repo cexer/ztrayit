@@ -387,3 +387,12 @@
 - 最大化标题按钮字形缩小到 8x7。
 - Profile 左列去 groupbox 与"窗口配置列表"文字：.split-left 透明无边框 + flex 列，列表框直接撑满（下沉 3D 边框保留）。
 - 验证：p0 右列底对齐/关于填底/无中间留白；p3 左列直接列表框；commit 见本轮。
+
+## 第 80 轮：最小窗口尺寸/按钮沉底/表头与标题按钮/左右底对齐/TAB 抖动
+- 原生：WebUi 初始化 setMinMaxSize(880,637,0,0)；app.js windowCommand setMinMaxSize 同步改 880x637；app_config 默认高度 680→720、加载钳制 400x300→880x637（用户：最小 880x637，默认高度以窗口配置 tab 无滚动条为准）。
+- Profile 编辑器按钮行沉底：#profileEditor flex 列 + 末 .toolbar margin-top:auto + justify-flex-end + position:sticky bottom:0（滚动时吸附可视底部）；__pickFirstProfile 调试通道（WM_APP+31 page==3 自动选中首项）便于截图验证。
+- 左右底对齐：#optChecks 末组 fieldset flex:1 撑满列底，右列运行时与左列栈底边对齐。
+- 顶角透出线：nav margin 0 8px + padding 左 0，首尾标签与面板等宽盖住转角线。
+- 最大化标题按钮字形 7x6 居中；.win-btn padding 0 !important 修按下跳尺寸。
+- TAB 栏抖动：选中态 font-weight:bold 使文字变宽标签跳变 → 改 normal。
+- 验证：p0 底对齐/无抖动观感；p3 按钮行吸附底部、编辑器全分组渲染；commit 见本轮。

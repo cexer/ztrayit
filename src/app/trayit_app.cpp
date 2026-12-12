@@ -462,6 +462,8 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         int page = (int)wParam;
         if (m_webUi && page >= 0 && page < 5)
             m_webUi->jsSetPage(page);
+        if (m_webUi && page == 3)
+            m_webUi->pickFirstProfile();
         ZString tmpPath;
         {
             wchar_t buf[MAX_PATH] = { 0 };
