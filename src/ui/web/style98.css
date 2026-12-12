@@ -162,9 +162,8 @@ body[data-ui="classic"] main {
     margin: 0 8px 8px;
     padding: 8px;
     background: #c0c0c0;
-    /* TAB 控件整圈 3D：顶/左白灰、底/右黑灰（header 底边线已去，顶角不再突出） */
-    box-shadow: inset -1px -1px #000, inset 1px 1px #fff,
-        inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+    /* TAB 控件整圈 3D：顶/左白 1px、底/右黑灰；去掉第二层灰线（内侧多灰线投诉） */
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080;
 }
 body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
 /* 选项页两列网格：去掉外层"全局选项"组（display:contents 拆包），
@@ -249,13 +248,14 @@ body[data-ui="classic"] input[type="radio"] { accent-color: #000; }
 
 body[data-ui="classic"] .form-grid { column-gap: 6px; row-gap: 3px; }
 body[data-ui="classic"] .form-row { margin: 2px 0; gap: 6px; }
-/* 编辑器纵向压缩：880x637 最小窗口下窗口配置页不出滚动条 */
-body[data-ui="classic"] #profileEditor fieldset { padding: 3px 5px 4px; }
-body[data-ui="classic"] #profileEditor .opt-grid { gap: 1px 8px; }
-body[data-ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 12px; }
+/* 编辑器分组内垂直 padding 加回；637 最小高度由页眉/页签行压缩兜底 */
+body[data-ui="classic"] #profileEditor fieldset { padding: 6px 6px 6px; }
+body[data-ui="classic"] #profileEditor .opt-grid { gap: 3px 8px; }
+body[data-ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 14px; }
 body[data-ui="classic"] .brand { padding: 2px 44px 2px 5px; }
-body[data-ui="classic"] nav { padding: 6px 0 0 0; }
-body[data-ui="classic"] main { padding: 6px; }
+body[data-ui="classic"] nav { padding: 4px 0 0 0; }
+body[data-ui="classic"] main { padding: 4px; }
+body[data-ui="classic"] .tab { min-height: 22px; padding: 3px 9px; }
 body[data-ui="classic"] .form-row label { flex: 0 0 110px; color: #000; }
 body[data-ui="classic"] .form-grid label { color: #000; }
 

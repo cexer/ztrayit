@@ -441,3 +441,8 @@
 - 最小高度 637 滚动条：继续纵向压缩（分组 padding 3/5/4、legend line-height 12、brand padding 2、nav padding-top 6、main padding 6）；探针 pfScroll=539/539 无滚动。
 - 最大化按钮图标 8x7（flex 居中），放大确认比例与 demo 一致。
 - 验证：z86_left/z86_right 侧线恢复且无透出横线、选中态不突线；z_title 字形居中；pfScroll 539/539；commit 见本轮。
+
+## 第 87 轮：内侧灰线去除/分组内垂直 padding 加回
+- 内侧多一条灰线 = 面板 bevel 第二层 inset 2px 2px #dfdfdf（白分隔线下又一条灰线）→ main box-shadow 去掉该层，顶/左仅白 1px。
+- 分组内垂直 padding 加回：#profileEditor fieldset padding 6px、opt-grid gap 3px、legend line-height 14；637 最小高度由页眉/页签行压缩兜底（nav padding-top 4、main padding 4、tab min-height 22），探针 pfScroll=548/548 仍无滚动条。
+- 验证：z87_left 左缘单白线无内侧灰线；z87_group/z87_group2 分组内边距可见；commit 见本轮。
