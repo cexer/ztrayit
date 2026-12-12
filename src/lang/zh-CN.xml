@@ -9,7 +9,7 @@
     <S key="menu.hide">隐藏</S>
     <S key="menu.close">关闭</S>
     <S key="menu.placeInTray">放入系统托盘</S>
-    <S key="menu.editProfile">编辑窗口配置(E)...</S>
+    <S key="menu.editProfile">托管配置(E)...</S>
 
     <S key="tab.options">选项</S>
     <S key="tab.windows">托管窗口</S>
@@ -59,7 +59,7 @@
     <S key="btn.manageWin">放入托盘</S>
     <S key="btn.configWin">托管窗口</S>
     <S key="msg.noActiveWindows">没有活动窗口</S>
-    <S key="btn.editProfile">编辑窗口配置</S>
+    <S key="btn.editProfile">托管配置</S>
     <S key="msg.noWindows">没有托管窗口</S>
     <S key="col.shellIcon">图标</S>
     <S key="col.shellHidden">隐藏</S>
@@ -119,7 +119,7 @@
 
     <S key="msg.saved">已保存</S>
     <S key="msg.confirmDelete">确定删除该窗口配置？</S>
-    <S key="msg.selectProfile">请选择或新建窗口配置</S>
+    <S key="msg.selectProfile">请选择窗口配置</S>
     <S key="msg.appNameRequired">应用名不能为空</S>
     <S key="msg.nameRequired">名称不能为空</S>
     <S key="msg.loadFailed">加载失败</S>

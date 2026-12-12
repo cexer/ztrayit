@@ -46,6 +46,9 @@ public:
     void applyOptionsChanged();
     void updateSelfTrayIcon();
 
+    // Profile 保存/切换后即时落地：启用+放入托盘→重建托管图标；否则解除托管
+    void applyProfileChange(const ZString& profileName);
+
     // ---- Shell Icons 清理（NIS_HIDDEN 列表应用/切换）----
     void applyShellIconsOption();
     void setShellIconHiddenState(const ZString& iconKey, bool hidden);

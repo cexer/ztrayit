@@ -73,6 +73,9 @@
         <div id="awEmpty" class="empty" data-i18n="msg.noWindows">没有活动窗口</div>
         <div id="awScroll" class="fill-scroll">
         <table id="awTable" style="display:none">
+            <colgroup>
+                <col><col><col><col><col>
+            </colgroup>
             <thead>
                 <tr>
                     <th data-i18n="col.title">标题</th>
@@ -131,7 +134,6 @@
             <div class="split-left">
                 <div class="toolbar">
                     <span class="toolbar-label" data-i18n="lbl.profiles">窗口配置列表</span>
-                    <button id="btnNewProfile" data-i18n="btn.newProfile">新建</button>
                 </div>
                 <ul id="profileList" class="profile-list"></ul>
             </div>
@@ -162,7 +164,6 @@
                     </div>
                     </div>
                     <div class="editor-section">
-                    <div class="editor-section-label" data-i18n="pfSection.flags">窗口配置开关</div>
                     <div id="pfFlags"></div>
                     </div>
                     <div class="editor-section">
@@ -196,7 +197,7 @@
                         <button id="btnDeleteProfile" data-i18n="btn.deleteProfile">删除</button>
                     </div>
                 </div>
-                <div id="profileEmpty" class="empty" data-i18n="msg.selectProfile">请选择或新建 Profile</div>
+                <div id="profileEmpty" class="empty" data-i18n="msg.selectProfile">请选择窗口配置</div>
             </div>
         </div>
     </section>

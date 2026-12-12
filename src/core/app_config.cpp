@@ -27,6 +27,7 @@ TrayConfig::TrayConfig()
     m_mainWindowY = -1;
     m_mainWindowW = 960;
     m_mainWindowH = 680;
+    m_splitWidth = 300;
     m_scanIntervalMs = 3000;
     m_logLevel = ZTEXT("info");
     m_language = ZTEXT("zh-CN");
@@ -75,6 +76,8 @@ bool TrayConfig::load(const ZString& path)
     m_mainWindowY = -1;
     m_mainWindowW = 960;
     m_mainWindowH = 680;
+    m_splitWidth = 300;
+    m_awColWidths.clear();
     m_scanIntervalMs = 3000;
 
     if (!zbase_utils::pathExists(path))
@@ -126,23 +129,45 @@ bool TrayConfig::load(const ZString& path)
             m_shellHiddenIcons.push_back(ZString(keyAttr.as_string()));
     }
 
+    // <Ui><MainWindow x y w h/></Ui>；兼容旧版 <Ui mainWindowX=.../> 属性
     ZXmlNode uiNode = root.child(ZTEXT("Ui"));
-    ZXmlAttribute xAttr = uiNode.attribute(ZTEXT("mainWindowX"));
-    ZXmlAttribute yAttr = uiNode.attribute(ZTEXT("mainWindowY"));
+    ZXmlNode mwNode = uiNode.child(ZTEXT("MainWindow"));
+    ZXmlAttribute xAttr = mwNode.attribute(ZTEXT("x"));
+    if (!xAttr.as_string() || !*xAttr.as_string())
+        xAttr = uiNode.attribute(ZTEXT("mainWindowX"));
     if (xAttr.as_string() && *xAttr.as_string())
         m_mainWindowX = xAttr.as_int(m_mainWindowX);
+    ZXmlAttribute yAttr = mwNode.attribute(ZTEXT("y"));
+    if (!yAttr.as_string() || !*yAttr.as_string())
+        yAttr = uiNode.attribute(ZTEXT("mainWindowY"));
     if (yAttr.as_string() && *yAttr.as_string())
         m_mainWindowY = yAttr.as_int(m_mainWindowY);
-    ZXmlAttribute wAttr = uiNode.attribute(ZTEXT("mainWindowW"));
-    ZXmlAttribute hAttr = uiNode.attribute(ZTEXT("mainWindowH"));
+    ZXmlAttribute wAttr = mwNode.attribute(ZTEXT("w"));
+    if (!wAttr.as_string() || !*wAttr.as_string())
+        wAttr = uiNode.attribute(ZTEXT("mainWindowW"));
     if (wAttr.as_string() && *wAttr.as_string())
         m_mainWindowW = wAttr.as_int(m_mainWindowW);
+    ZXmlAttribute hAttr = mwNode.attribute(ZTEXT("h"));
+    if (!hAttr.as_string() || !*hAttr.as_string())
+        hAttr = uiNode.attribute(ZTEXT("mainWindowH"));
     if (hAttr.as_string() && *hAttr.as_string())
         m_mainWindowH = hAttr.as_int(m_mainWindowH);
     if (m_mainWindowW < 400)
         m_mainWindowW = 400;
     if (m_mainWindowH < 300)
         m_mainWindowH = 300;
+
+    ZXmlAttribute swAttr = uiNode.attribute(ZTEXT("splitWidth"));
+    if (swAttr.as_string() && *swAttr.as_string())
+        m_splitWidth = swAttr.as_int(m_splitWidth);
+    if (m_splitWidth < 180)
+        m_splitWidth = 180;
+    if (m_splitWidth > 600)
+        m_splitWidth = 600;
+
+    ZXmlAttribute awAttr = uiNode.attribute(ZTEXT("awColWidths"));
+    if (awAttr.as_string() && *awAttr.as_string())
+        m_awColWidths = ZString(awAttr.as_string());
 
     ZXmlNode scanNode = root.child(ZTEXT("Scan"));
     ZXmlAttribute intervalAttr = scanNode.attribute(ZTEXT("intervalMs"));
@@ -199,10 +224,14 @@ bool TrayConfig::save()
     optionsNode.append_attribute(ZTEXT("shellIconsRemoval")).set_value(o.shellIconsRemoval ? 1 : 0);
 
     ZXmlNode uiNode = root.append_child(ZTEXT("Ui"));
-    uiNode.append_attribute(ZTEXT("mainWindowX")).set_value(m_mainWindowX);
-    uiNode.append_attribute(ZTEXT("mainWindowY")).set_value(m_mainWindowY);
-    uiNode.append_attribute(ZTEXT("mainWindowW")).set_value(m_mainWindowW);
-    uiNode.append_attribute(ZTEXT("mainWindowH")).set_value(m_mainWindowH);
+    uiNode.append_attribute(ZTEXT("splitWidth")).set_value(m_splitWidth);
+    if (!m_awColWidths.empty())
+        uiNode.append_attribute(ZTEXT("awColWidths")).set_value(m_awColWidths.c_str());
+    ZXmlNode mwNode = uiNode.append_child(ZTEXT("MainWindow"));
+    mwNode.append_attribute(ZTEXT("x")).set_value(m_mainWindowX);
+    mwNode.append_attribute(ZTEXT("y")).set_value(m_mainWindowY);
+    mwNode.append_attribute(ZTEXT("w")).set_value(m_mainWindowW);
+    mwNode.append_attribute(ZTEXT("h")).set_value(m_mainWindowH);
 
     ZXmlNode scanNode = root.append_child(ZTEXT("Scan"));
     scanNode.append_attribute(ZTEXT("intervalMs")).set_value(m_scanIntervalMs);
@@ -317,6 +346,28 @@ void TrayConfig::setMainWindowSize(int w, int h)
     {
         m_mainWindowW = w;
         m_mainWindowH = h;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setSplitWidth(int w)
+{
+    if (w < 180)
+        w = 180;
+    if (w > 600)
+        w = 600;
+    if (m_splitWidth != w)
+    {
+        m_splitWidth = w;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setAwColWidths(const ZString& widths)
+{
+    if (m_awColWidths != widths)
+    {
+        m_awColWidths = widths;
         m_dirty = true;
     }
 }

@@ -221,29 +221,37 @@
         var items = [];
         if (tid === "awRows") {
             var hwnd = parseInt(tr.getAttribute("data-hwnd"), 10);
-            var wApp = tr.getAttribute("data-app") || "";
-            var wClass = tr.getAttribute("data-class") || "";
-            var wTitle = tr.getAttribute("data-title") || "";
+            var wManaged = tr.getAttribute("data-managed") === "1";
+            var wProfile = tr.getAttribute("data-profile") || "";
             items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: hwnd, action: "restore" }); refreshActiveLater(); } });
             items.push({ label: T("btn.minimizeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "minimize" }); refreshActiveLater(); } });
             items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "close" }); refreshActiveLater(); } });
             items.push({ sep: true });
-            items.push({ label: T("btn.manageWin"), fn: function () { var r = call("manageWindow", { hwnd: hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } });
-            items.push({ label: T("btn.configWin"), fn: function () {
-                var r = call("manageWindow", { hwnd: hwnd });
-                if (r && r.ok && r.profileName) call("openProfile", { name: r.profileName });
-                refreshWindows();
-            } });
+            if (wManaged && wProfile) {
+                items.push({ label: T("btn.editProfile"), fn: function () { call("openProfile", { name: wProfile }); } });
+            } else {
+                items.push({ label: T("btn.manageWin"), fn: function () { var r = call("manageWindow", { hwnd: hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } });
+                items.push({ label: T("btn.configWin"), fn: function () {
+                    var r = call("manageWindow", { hwnd: hwnd });
+                    if (r && r.ok && r.profileName) call("openProfile", { name: r.profileName });
+                    refreshWindows();
+                } });
+            }
         } else if (tid === "winRows") {
             var wh = parseInt(tr.getAttribute("data-hwnd"), 10);
             var prof = tr.getAttribute("data-profile") || "";
             var rowHidden = tr.getAttribute("data-hidden") === "1";
+            var rowShowTray = tr.getAttribute("data-showtray") !== "0";
             items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: wh, action: "restore" }); refreshWindows(); } });
             if (!rowHidden)
                 items.push({ label: T("btn.hideWin"), fn: function () { call("windowAction", { hwnd: wh, action: "hide" }); refreshWindows(); } });
             items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: wh, action: "close" }); refreshWindows(); } });
             if (prof) {
                 items.push({ sep: true });
+                items.push({ label: T("btn.showInTray") + (rowShowTray ? " ✓" : ""), fn: function () {
+                    call("toggleProfile", { name: prof, field: "showInTray", value: !rowShowTray });
+                    refreshWindows();
+                } });
                 items.push({ label: T("btn.editProfile"), fn: function () { call("openProfile", { name: prof }); } });
             }
         } else {
@@ -326,6 +334,85 @@
         syncWindowGlyph();
     }
 
+    var AW_COLS = null;
+    var UI_AW_WIDTHS = "";
+    var UI_AW_CUSTOM = false;
+
+    function splitWidthNow() {
+        var left = document.querySelector(".split-left");
+        return left ? Math.round(left.getBoundingClientRect().width) : 0;
+    }
+
+    function awColWidthsValue() {
+        if (UI_AW_CUSTOM && AW_COLS) {
+            var arr = [];
+            for (var i = 0; i < AW_COLS.length; i++)
+                arr.push(AW_COLS[i].style.width ? parseInt(AW_COLS[i].style.width, 10) : 0);
+            return arr.join(",");
+        }
+        return UI_AW_WIDTHS;
+    }
+
+    function saveUiPrefs() {
+        call("setUiPrefs", { splitWidth: splitWidthNow(), awColWidths: awColWidthsValue() });
+    }
+
+    function applyUiPrefs() {
+        var prefs = (BOOT && BOOT.uiPrefs) || {};
+        var left = document.querySelector(".split-left");
+        if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600)
+            left.style.flex = "0 0 " + prefs.splitWidth + "px";
+
+        var table = $("awTable");
+        if (!table) return;
+        AW_COLS = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        if (!AW_COLS || !AW_COLS.length) return;
+
+        UI_AW_WIDTHS = String(prefs.awColWidths || "");
+        if (UI_AW_WIDTHS && AW_COLS.length === ths.length) {
+            var arr = UI_AW_WIDTHS.split(",");
+            var ok = arr.length === AW_COLS.length;
+            for (var i = 0; ok && i < arr.length; i++) ok = parseInt(arr[i], 10) >= 40;
+            if (ok) {
+                for (var j = 0; j < arr.length; j++) AW_COLS[j].style.width = parseInt(arr[j], 10) + "px";
+                table.style.tableLayout = "fixed";
+                UI_AW_CUSTOM = true;
+            } else {
+                UI_AW_WIDTHS = "";
+            }
+        }
+
+        for (var k = 0; k < ths.length; k++) {
+            (function (idx) {
+                ths[idx].addEventListener("mousedown", function (e) {
+                    if (e.which !== 1) return;
+                    e.preventDefault();
+                    if (!UI_AW_CUSTOM) {
+                        for (var m = 0; m < ths.length; m++)
+                            AW_COLS[m].style.width = Math.round(ths[m].getBoundingClientRect().width) + "px";
+                        table.style.tableLayout = "fixed";
+                        UI_AW_CUSTOM = true;
+                    }
+                    var startX = e.clientX;
+                    var startW = ths[idx].getBoundingClientRect().width;
+                    function onMove(ev) {
+                        var w = startW + (ev.clientX - startX);
+                        if (w < 60) w = 60;
+                        AW_COLS[idx].style.width = w + "px";
+                    }
+                    function onUp() {
+                        document.removeEventListener("mousemove", onMove);
+                        document.removeEventListener("mouseup", onUp);
+                        saveUiPrefs();
+                    }
+                    document.addEventListener("mousemove", onMove);
+                    document.addEventListener("mouseup", onUp);
+                });
+            })(k);
+        }
+    }
+
     function bindSplitDivider() {
         var div = $("splitDivider");
         var left = document.querySelector(".split-left");
@@ -344,6 +431,7 @@
             function onUp() {
                 document.removeEventListener("mousemove", onMove);
                 document.removeEventListener("mouseup", onUp);
+                saveUiPrefs();
             }
             document.addEventListener("mousemove", onMove);
             document.addEventListener("mouseup", onUp);
@@ -381,8 +469,19 @@
                 tr.setAttribute("data-hwnd", String(w.hwnd));
                 tr.setAttribute("data-profile", w.profileName || "");
                 tr.setAttribute("data-hidden", w.hidden ? "1" : "0");
+                tr.setAttribute("data-showtray", w.showInTray ? "1" : "0");
                 bindRowSelect(tr, "winRows");
-                tr.appendChild(cell(w.title || ""));
+                var wtd = document.createElement("td");
+                wtd.className = "clip";
+                if (w.icon) {
+                    var wim = document.createElement("img");
+                    wim.className = "icon16";
+                    wim.src = w.icon;
+                    wtd.appendChild(wim);
+                    wtd.appendChild(document.createTextNode(" "));
+                }
+                wtd.appendChild(document.createTextNode(w.title || ""));
+                tr.appendChild(wtd);
                 tr.appendChild(cell(w.appName || ""));
                 tr.appendChild(cell(w.profileName || ""));
 
@@ -443,6 +542,8 @@
                 tr.setAttribute("data-app", w.appName || "");
                 tr.setAttribute("data-class", w.className || "");
                 tr.setAttribute("data-title", w.title || "");
+                tr.setAttribute("data-managed", w.managed ? "1" : "0");
+                tr.setAttribute("data-profile", w.profileName || "");
                 bindRowSelect(tr, "awRows");
                 if (w.managed) tr.className = "managed";
                 var ttd = document.createElement("td");
@@ -503,36 +604,22 @@
                 main.addEventListener("click", function () { selectProfile(p.name); });
                 li.appendChild(main);
 
-                var toggles = document.createElement("div");
-                toggles.className = "profile-toggles";
-
-                var cbEnabled = makeToggle(p.enabled, T("btn.enabled"), function (v) {
-                    call("toggleProfile", { name: p.name, field: "enabled", value: v });
-                    refreshProfiles(true);
+                var del = document.createElement("button");
+                del.className = "profile-del";
+                del.textContent = "×";
+                del.title = T("btn.deleteProfile");
+                del.addEventListener("click", function (ev) {
+                    ev.stopPropagation();
+                    if (!window.confirm(T("msg.confirmDelete"))) return;
+                    call("deleteProfile", { name: p.name });
+                    if (SEL_PROFILE === p.name) { SEL_PROFILE = null; showEditor(false); }
+                    refreshProfiles(false);
+                    refreshWindows();
                 });
-                var cbTray = makeToggle(p.showInTray, T("btn.showInTray"), function (v) {
-                    call("toggleProfile", { name: p.name, field: "showInTray", value: v });
-                    refreshProfiles(true);
-                });
-
-                toggles.appendChild(cbEnabled);
-                toggles.appendChild(cbTray);
-                li.appendChild(toggles);
+                li.appendChild(del);
                 ul.appendChild(li);
             })(PROFILES[i]);
         }
-    }
-
-    function makeToggle(checked, labelText, onChange) {
-        var label = document.createElement("label");
-        label.className = "inline";
-        var cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = !!checked;
-        cb.addEventListener("change", function () { onChange(cb.checked); });
-        label.appendChild(cb);
-        label.appendChild(document.createTextNode(" " + labelText));
-        return label;
     }
 
     function findProfile(name) {
@@ -600,14 +687,6 @@
                 box.appendChild(wrap);
             })(FLAG_GROUPS[g]);
         }
-    }
-
-    function newProfile() {
-        SEL_PROFILE = null;
-        renderProfileList();
-        fillProfileForm({ name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0, createdAt: "" });
-        showEditor(true);
-        $("pfAppName").focus();
     }
 
     function readProfileForm() {
@@ -732,6 +811,7 @@
         applyBootstrap();
         bindWindowChrome();
         bindSplitDivider();
+        applyUiPrefs();
         refreshLogs();
 
         // tab 按钮
@@ -759,7 +839,6 @@
 
         $("scanInterval").addEventListener("change", onOptionChanged);
         $("btnRefreshWindows").addEventListener("click", refreshWindows);
-        $("btnNewProfile").addEventListener("click", newProfile);
         $("btnSaveProfile").addEventListener("click", saveProfile);
         $("btnDeleteProfile").addEventListener("click", deleteProfile);
         $("btnRefreshLogs").addEventListener("click", refreshLogs);
@@ -831,7 +910,23 @@
             }
         } catch (e) { shellRoundTrip = "err:" + e.message; }
         // 复现用户点击后的延迟刷新路径（windows TAB 下 onWindowsChanged → setTimeout refreshWindows）
-        try { if (typeof window.onWindowsChanged === "function") window.onWindowsChanged(null); } catch (e2) { shellRoundTrip += " /onWCerr:" + e2.message; }
+        try { if (typeof window.onWindowsChanged === "function") window.onWindowsChanged(null);         } catch (e2) { shellRoundTrip += " /onWCerr:" + e2.message; }
+        var iconStats = "n/a";
+        var uiPrefsEcho = null;
+        try {
+            var awr = call("getActiveWindows");
+            var awl = (awr && awr.windows) || [];
+            var withIcon = 0;
+            for (var q = 0; q < awl.length; q++)
+                if (awl[q].icon && String(awl[q].icon).indexOf("data:image/png") === 0) withIcon++;
+            iconStats = withIcon + "/" + awl.length;
+            uiPrefsEcho = BOOT ? BOOT.uiPrefs : null;
+            // 触发两次配置落盘，验证新 <Ui><MainWindow/></Ui> 格式写入
+            var sw0 = (uiPrefsEcho && uiPrefsEcho.splitWidth) || 300;
+            var aw0 = awColWidthsValue();
+            call("setUiPrefs", { splitWidth: sw0 <= 599 ? sw0 + 1 : sw0 - 1, awColWidths: aw0 });
+            call("setUiPrefs", { splitWidth: sw0, awColWidths: aw0 });
+        } catch (e3) { iconStats = "err:" + e3.message; }
         if (_prevTab !== "windows") switchTab(_prevTab);
         return {
             title: document.title,
@@ -845,7 +940,10 @@
             windowRows: document.querySelectorAll("#winRows tr").length,
             activeWindowRows: document.querySelectorAll("#awRows tr").length,
             profileItems: document.querySelectorAll("#profileList li").length,
+            profileDelButtons: document.querySelectorAll("#profileList .profile-del").length,
             shellIcons: shellRoundTrip,
+            activeWindowIcons: iconStats,
+            uiPrefs: uiPrefsEcho,
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };
     };

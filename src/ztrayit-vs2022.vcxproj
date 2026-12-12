@@ -115,7 +115,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
-      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='lib-debug|x64'">
@@ -139,7 +139,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
-      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='lib-release|Win32'">
@@ -169,7 +169,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
-      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='lib-release|x64'">
@@ -199,7 +199,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
-      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>

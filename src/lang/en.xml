@@ -9,7 +9,7 @@
     <S key="menu.hide">Hide</S>
     <S key="menu.close">Close</S>
     <S key="menu.placeInTray">Place in System Tray</S>
-    <S key="menu.editProfile">Edit Profile(E)...</S>
+    <S key="menu.editProfile">Managed config(E)...</S>
 
     <S key="tab.options">Options</S>
     <S key="tab.windows">Managed Windows</S>
@@ -59,7 +59,7 @@
     <S key="btn.manageWin">Place in tray</S>
     <S key="btn.configWin">Manage window</S>
     <S key="msg.noActiveWindows">No active windows</S>
-    <S key="btn.editProfile">Edit Profile</S>
+    <S key="btn.editProfile">Managed config</S>
     <S key="msg.noWindows">No managed windows</S>
     <S key="col.shellIcon">Icon</S>
     <S key="col.shellHidden">Hidden</S>
@@ -119,7 +119,7 @@
 
     <S key="msg.saved">Saved</S>
     <S key="msg.confirmDelete">Delete this profile?</S>
-    <S key="msg.selectProfile">Select or create a profile</S>
+    <S key="msg.selectProfile">Select a window profile</S>
     <S key="msg.appNameRequired">App name is required</S>
     <S key="msg.nameRequired">Name is required</S>
     <S key="msg.loadFailed">Load failed</S>

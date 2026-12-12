@@ -32,6 +32,9 @@ static ZString _exeOriginalName(DWORD pid)
     CloseHandle(h);
     return result;
 }
+
+static ZString _iconToDataUrl(HICON icon);
+static ZString _windowIconDataUrl(HWND hwnd);
 #include <algorithm>
 
 static const char* kLogLevels[] = { "trace", "debug", "info", "warn", "error", "fatal" };
@@ -305,6 +308,7 @@ bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonO
     if (name == ZTEXT("getLogs"))            return _cmdGetLogs(args, result);
     if (name == ZTEXT("setLogLevel"))        return _cmdSetLogLevel(args, result);
     if (name == ZTEXT("getActiveWindows"))   return _cmdGetActiveWindows(args, result);
+    if (name == ZTEXT("setUiPrefs"))         return _cmdSetUiPrefs(args, result);
     if (name == ZTEXT("setFinderMode"))      return _cmdSetFinderMode(args, result);
     if (name == ZTEXT("regenerateProfileGuid")) return _cmdRegenerateProfileGuid(args, result);
     if (name == ZTEXT("importPredefined"))   return _cmdImportPredefined(args, result);
@@ -438,8 +442,34 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
 
     result->setInt("scanIntervalMs", config->scanIntervalMs());
     result->setString("logFilePath", ZLOG_PATH);
+
+    ZJsonOwned uiPrefs;
+    uiPrefs.createObjectIfNull();
+    uiPrefs.setInt("splitWidth", config->splitWidth());
+    uiPrefs.setString("awColWidths", config->awColWidths());
+    result->setField("uiPrefs", uiPrefs.detach());
+
     ZTRACE(ZTEXT("bootstrap: done"));
 
+    return true;
+}
+
+bool WebUi::_cmdSetUiPrefs(ZJsonHandle args, ZJsonOwned* result)
+{
+    TrayConfig* config = TrayConfig::instance();
+
+    ZString awColWidths = args.stringValue("awColWidths");
+    int splitWidth = args.intValue("splitWidth", config->splitWidth());
+    if (splitWidth >= 180 && splitWidth <= 600)
+        config->setSplitWidth(splitWidth);
+    config->setAwColWidths(awColWidths);
+    config->saveIfDirty();
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", true);
+    }
     return true;
 }
 
@@ -534,6 +564,9 @@ bool WebUi::_cmdGetManagedWindows(ZJsonHandle args, ZJsonOwned* result)
         item.setBool("hidden", entry->hidden);
         item.setBool("temporary", entry->temporary);
         item.setBool("iconPending", entry->iconPending);
+        item.setString("icon", entry->icon ? _iconToDataUrl(entry->icon) : _windowIconDataUrl(entry->hwnd));
+        TrayProfile* entryProfile = TrayProfileStore::instance()->findByName(entry->profileName);
+        item.setBool("showInTray", entryProfile ? entryProfile->showInTray : true);
         windows.addField(item.detach());
     }
 
@@ -932,10 +965,12 @@ bool WebUi::_cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result)
 
     bool ok = false;
     ZString error;
+    ZString savedName;
 
     if (profileJson)
     {
         ZString name = profileJson.stringValue("name");
+        savedName = name;
         TrayProfile* existing = name.empty() ? NULL : store->findByName(name);
 
         if (existing)
@@ -972,7 +1007,7 @@ bool WebUi::_cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result)
     }
 
     if (ok && m_app)
-        m_app->applyOptionsChanged();
+        m_app->applyProfileChange(savedName);
 
     if (result)
     {
@@ -992,7 +1027,7 @@ bool WebUi::_cmdDeleteProfile(ZJsonHandle args, ZJsonOwned* result)
     {
         TrayProfileStore::instance()->save();
         if (m_app)
-            m_app->applyOptionsChanged();
+            m_app->applyProfileChange(name);
     }
 
     if (result)
@@ -1026,7 +1061,7 @@ bool WebUi::_cmdToggleProfile(ZJsonHandle args, ZJsonOwned* result)
             TrayProfileStore::instance()->markDirty();
             ok = TrayProfileStore::instance()->save();
             if (ok && m_app)
-                m_app->applyOptionsChanged();
+                m_app->applyProfileChange(name);
         }
     }
 
@@ -1202,13 +1237,29 @@ static void _pngChunk(std::vector<unsigned char>* out, const char* type, const s
 }
 
 // 窗口小图标 → RGBA → PNG(stored deflate) → base64 data URL
-static ZString _windowIconDataUrl(HWND hwnd)
+static HICON _processFileIcon(DWORD pid)
 {
-    HICON icon = (HICON)SendMessageTimeoutW(hwnd, WM_GETICON, ICON_SMALL, 0, SMTO_ABORTIFHUNG, 100, NULL);
-    if (!icon)
-        icon = (HICON)GetClassLongPtrW(hwnd, GCLP_HICONSM);
-    if (!icon)
-        icon = (HICON)GetClassLongPtrW(hwnd, GCLP_HICON);
+    if (!pid)
+        return NULL;
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h)
+        return NULL;
+    ZChar path[MAX_PATH + 1] = { 0 };
+    DWORD len = MAX_PATH;
+    HICON result = NULL;
+    if (QueryFullProcessImageNameW(h, 0, path, &len))
+    {
+        SHFILEINFOW sfi;
+        memset(&sfi, 0, sizeof(sfi));
+        if (SHGetFileInfoW(path, 0, &sfi, sizeof(sfi), SHGFI_ICON | SHGFI_SMALLICON))
+            result = sfi.hIcon;
+    }
+    CloseHandle(h);
+    return result;
+}
+
+static ZString _iconToDataUrl(HICON icon)
+{
     if (!icon)
         return ZString();
 
@@ -1258,15 +1309,19 @@ static ZString _windowIconDataUrl(HWND hwnd)
     if (info.hbmMask && mw > 0 && mh > 0)
     {
         maskStride = ((mw + 31) / 32) * 4;
-        mask.assign((size_t)maskStride * mh, 0);
-        BITMAPINFO bmiMask;
-        memset(&bmiMask, 0, sizeof(bmiMask));
-        bmiMask.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmiMask.bmiHeader.biWidth = mw;
-        bmiMask.bmiHeader.biHeight = -mh;
-        bmiMask.bmiHeader.biPlanes = 1;
-        bmiMask.bmiHeader.biBitCount = 1;
-        GetDIBits(screen, info.hbmMask, 0, mh, mask.data(), &bmiMask, DIB_RGB_COLORS);
+        // GDI 对单色源做 1bpp GetDIBits 时会越界多写，缓冲与 BITMAPINFO 均留余量放堆上
+        mask.assign((size_t)maskStride * mh + 64, 0);
+        BITMAPINFO* bmiMask = (BITMAPINFO*)calloc(1, sizeof(BITMAPINFO) + 2 * sizeof(RGBQUAD));
+        if (bmiMask)
+        {
+            bmiMask->bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bmiMask->bmiHeader.biWidth = mw;
+            bmiMask->bmiHeader.biHeight = -mh;
+            bmiMask->bmiHeader.biPlanes = 1;
+            bmiMask->bmiHeader.biBitCount = 1;
+            GetDIBits(screen, info.hbmMask, 0, mh, mask.data(), bmiMask, DIB_RGB_COLORS);
+            free(bmiMask);
+        }
     }
     ReleaseDC(NULL, screen);
 
@@ -1277,7 +1332,7 @@ static ZString _windowIconDataUrl(HWND hwnd)
         {
             size_t p = ((size_t)y * w + x) * 4;
             bool transparent = false;
-            if (maskStride > 0 && mw > 0)
+            if (maskStride > 0 && mw > 0 && y < mh && x < mw)
             {
                 const unsigned char* row = &mask[(size_t)y * maskStride];
                 transparent = (row[x >> 3] & (0x80 >> (x & 7))) != 0;
@@ -1355,6 +1410,26 @@ static ZString _windowIconDataUrl(HWND hwnd)
     return ZTEXT("data:image/png;base64,") + b64;
 }
 
+static ZString _windowIconDataUrl(HWND hwnd)
+{
+    // WM_GETICON → 类小图标 → 类大图标 → 进程 exe 文件图标
+    HICON icon = NULL;
+    DWORD_PTR res = 0;
+    SendMessageTimeoutW(hwnd, WM_GETICON, ICON_SMALL, 0, SMTO_ABORTIFHUNG, 100, &res);
+    icon = (HICON)res;
+    if (!icon)
+        icon = (HICON)GetClassLongPtrW(hwnd, GCLP_HICONSM);
+    if (!icon)
+        icon = (HICON)GetClassLongPtrW(hwnd, GCLP_HICON);
+    if (!icon)
+    {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(hwnd, &pid);
+        icon = _processFileIcon(pid);
+    }
+    return _iconToDataUrl(icon);
+}
+
 static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
 {
     _ActiveWindowsContext* ctx = (_ActiveWindowsContext*)lParam;
@@ -1403,7 +1478,10 @@ static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
     item.setInt("w", rc.right - rc.left);
     item.setInt("h", rc.bottom - rc.top);
     item.setString("handler", zbase_utils::format1024(ZTEXT("(0x%p)"), hwnd));
-    item.setBool("managed", TrayManagedWindows::instance()->findByHwnd(hwnd) != NULL);
+    ManagedWindowEntry* managedEntry = TrayManagedWindows::instance()->findByHwnd(hwnd);
+    item.setBool("managed", managedEntry != NULL);
+    if (managedEntry)
+        item.setString("profileName", managedEntry->profileName);
     item.setString("icon", _windowIconDataUrl(hwnd));
     ctx->windows->addField(item.detach());
     ctx->count++;

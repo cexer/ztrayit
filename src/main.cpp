@@ -16,6 +16,44 @@
 #include "resource.h"
 
 #include <shellapi.h>
+#include <crtdbg.h>
+#include <vector>
+
+#ifdef _DEBUG
+// CRT 断言/RTC 失败写入日志（含栈帧地址），替代桌面模态对话框
+static int __cdecl _crtReportToLog(int reportType, char* message, int* returnValue)
+{
+    ZString text;
+    if (message)
+    {
+        int wlen = MultiByteToWideChar(CP_ACP, 0, message, -1, NULL, 0);
+        if (wlen > 0)
+        {
+            std::vector<ZChar> buf((size_t)wlen, 0);
+            MultiByteToWideChar(CP_ACP, 0, message, -1, &buf[0], wlen);
+            text.assign(&buf[0]);
+        }
+    }
+    for (size_t i = 0; i < text.size(); ++i)
+        if (text[i] == '\n' || text[i] == '\r')
+            text[i] = ' ';
+
+    void* frames[24];
+    USHORT depth = CaptureStackBackTrace(0, 24, frames, NULL);
+    ZString stackText;
+    stackText += zbase_utils::format1024(ZTEXT("base=%p"), GetModuleHandleW(NULL));
+    for (USHORT i = 0; i < depth; ++i)
+    {
+        stackText += ZTEXT(" <- ");
+        stackText += zbase_utils::format1024(ZTEXT("%p"), frames[i]);
+    }
+
+    ZERROR(ZTEXT("CRT report(%d): %s | stack: %s"), reportType, text.c_str(), stackText.c_str());
+    if (returnValue)
+        *returnValue = 1;
+    return 1;
+}
+#endif
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
@@ -53,6 +91,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         ZTEXT("ztrayit"), ZTEXT(""));
     ZLogger* logger = ZLogService::instance();
     logger->enableConsole(cmdLine.optionSwitch(ZTEXT("console"), false));
+
+#ifdef _DEBUG
+    _CrtSetReportHook(_crtReportToLog);
+#endif
 
     // 配置加载（日志级别可能来自配置文件，加载后再覆盖）
     TrayConfig* config = TrayConfig::instance();

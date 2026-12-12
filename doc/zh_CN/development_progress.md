@@ -74,3 +74,34 @@
       Remove 列表=取消勾选的图标；选项门控 byte_418332/lang59）。已实现：tray_icons `setIconHidden`、
       config `ShellIcons/Hidden` 持久化、WebUI 托管窗口页 Shell 图标列表复选框、选项页总开关。
 - [ ] 可选：打包 release 版 + 图标多尺寸资源核对
+
+## 第十轮反馈落实（2026-12-12）
+
+1. **配置结构**：`<Ui>` 下改子节点 `<MainWindow x= y= w= h=/>`，兼容读取旧 `<Ui mainWindowX=.../>` 属性；
+   新增 `<Ui splitWidth= awColWidth=...>` 记忆：窗口配置页左右分隔条宽度、活动窗口列表列宽。
+   命令 `setUiPrefs` 持久化，`getBootstrap.uiPrefs` 下发页面恢复。
+2. **界面间距统一标准**：去掉"窗口配置开关"大标题；fieldset / editor-section padding 统一
+   12px 14px 14px；form-row 行距 8px；opt-grid 间距 10px 18px；flag-group 组间距 12px 0 16px。
+3. **活动窗口列宽可拖拽+记忆**：awTable 加 colgroup，表头 mousedown 拖列宽，首次拖动把当前各列
+   实测宽度快照进 col 并切 `table-layout:fixed`；拖完 `setUiPrefs` 落盘，启动时恢复。
+4. **Profile 列表**：右侧"启用托管/放入托盘"勾选列删除，改为行尾 × 删除按钮（confirm 后 deleteProfile）；
+   去掉"新建"按钮与 newProfile()（创建统一走活动窗口右键"托管窗口/托管配置"）。
+5. **菜单文案**：`btn.editProfile`/`menu.editProfile` 中文改"托管配置"、英文 "Managed config"；
+   活动窗口列表已托管行右键直接显示"托管配置"（打开其 Profile），未托管行仍为 放入托盘/托管窗口；
+   托管窗口行右键新增"放入托盘"开关项（带 ✓ 状态，toggleProfile showInTray）。
+6. **托管窗口列表图标**：`getManagedWindows` 增加 `icon` 字段（entry->icon 优先，回落窗口/ exe 图标）。
+7. **保存即时生效**：saveProfile / deleteProfile / toggleProfile 后调用 `TrayItApp::applyProfileChange(name)`：
+   enabled+showInTray → 重建该配置全部托管图标并 `scanNow()` 立即重扫登记；
+   否则 `unregisterWindow` 解除托管（sink 回调清图标）。
+8. **图标链修复**：`_windowIconDataUrl` = WM_GETICON → 类小/大图标 → **进程 exe 文件图标**
+   （`_processFileIcon`：QueryFullProcessImageNameW + SHGetFileInfoW SHGFI_SMALLICON）；
+   编码主体拆出 `_iconToDataUrl`。探针实测活动窗口图标 16/16 命中。
+9. **两处崩溃修复**（用户桌面弹出 Debug Assertion / RTC 对话框定位）：
+   - vector subscript out of range：color/mask 尺寸不一致时 mask 读取越界 → 加 `y < mh && x < mw` 守卫；
+   - RTC #2 stack around 'bmiMask'：GDI 对单色源做 1bpp GetDIBits 越界多写 →
+     BITMAPINFO 改堆分配（+2×RGBQUAD 余量）、mask 缓冲 +64 slack。
+10. **自监测异常**：debug 构建 `_CrtSetReportHook` 把 CRT assert/RTC 失败写入日志
+    （文件/行/表达式 + `CaptureStackBackTrace` 栈帧 + 模块基址），不再弹桌面模态框；
+    zmake 开 `/MAP`，栈帧用基址偏移对照 map 公共符号离线解析（本轮据此定位到 _iconToDataUrl）。
+11. **探针增强**：`activeWindowIcons`（带图标的活动窗口数/总数）、`profileDelButtons`、`uiPrefs` 回显；
+    探针内 setUiPrefs 双写验证新配置格式落盘。

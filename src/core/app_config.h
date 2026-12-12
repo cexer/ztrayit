@@ -77,6 +77,14 @@ public:
     void setMainWindowPosition(int x, int y);
     void setMainWindowSize(int w, int h);
 
+    // 窗口配置页左右分隔条宽度（记忆）
+    int splitWidth() const { return m_splitWidth; }
+    void setSplitWidth(int w);
+
+    // 活动窗口列表列宽（逗号分隔像素值，记忆）
+    const ZString& awColWidths() const { return m_awColWidths; }
+    void setAwColWidths(const ZString& widths);
+
     int scanIntervalMs() const { return m_scanIntervalMs; }
     void setScanIntervalMs(int ms);
 
@@ -103,6 +111,8 @@ protected:
     int m_mainWindowY;
     int m_mainWindowW;
     int m_mainWindowH;
+    int m_splitWidth;
+    ZString m_awColWidths;
     int m_scanIntervalMs;
     bool m_dirty;
     bool m_firstRun;

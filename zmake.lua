@@ -40,7 +40,8 @@ solution("ztrayit", function()
 		}
 
 		linkoptions {
-			"/MANIFESTUAC:\"level='requireAdministrator' uiAccess='false'\""
+			"/MANIFESTUAC:\"level='requireAdministrator' uiAccess='false'\"",
+			"/MAP"
 		}
 
 		targetname("ztrayit")

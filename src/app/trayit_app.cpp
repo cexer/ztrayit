@@ -469,6 +469,39 @@ void TrayItApp::applyOptionsChanged()
         opt.selfTrayIcon ? 1 : 0, opt.runAtStartup ? 1 : 0);
 }
 
+void TrayItApp::applyProfileChange(const ZString& profileName)
+{
+    if (profileName.empty())
+        return;
+
+    TrayProfile* profile = TrayProfileStore::instance()->findByName(profileName);
+    bool want = profile && profile->enabled && profile->showInTray;
+
+    TrayManagedWindows* managed = TrayManagedWindows::instance();
+    std::vector<ManagedWindowEntry*> entries = managed->allEntries();
+    int synced = 0, unmanaged = 0;
+    for (size_t i = 0; i < entries.size(); ++i)
+    {
+        ManagedWindowEntry* entry = entries[i];
+        if (entry->profileName != profileName)
+            continue;
+        if (want)
+        {
+            _syncEntryIcon(entry);
+            ++synced;
+        }
+        else if (managed->unregisterWindow(entry->hwnd, false))
+            ++unmanaged;
+    }
+
+    // 重新启用后立刻全量重扫登记，不必等下一个扫描周期
+    if (want)
+        TrayWindowScanner::instance()->scanNow();
+
+    ZINFO(ZTEXT("profile change applied: name=%s wantManaged=%d iconSynced=%d unmanaged=%d"),
+        profileName.c_str(), want ? 1 : 0, synced, unmanaged);
+}
+
 void TrayItApp::applyShellIconsOption()
 {
     TrayConfig* config = TrayConfig::instance();

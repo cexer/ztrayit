@@ -118,6 +118,12 @@
 **追加改进**：最小化隐藏改为事件驱动（WinEventHook `EVENT_SYSTEM_MINIMIZESTART` → `TrayWindowScanner::syncNow`，
 实测 124ms），消除扫描轮询的 1-3s 延迟；产品名/目录/配置名统一为 ZTrayIt/ztrayit/ztrayit.xml。
 
+**第十轮（用户反馈）**：配置 `<Ui><MainWindow/></Ui>` 子节点化 + splitWidth/awColWidths 记忆；
+"编辑窗口配置"菜单统一改"托管配置"（托盘菜单/托管行右键/活动窗口已托管行右键）；
+托管窗口行右键补"放入托盘"开关；托管窗口列表标题加窗口图标；活动窗口图标补 exe 文件图标回落；
+Profile 列表勾选列改删除按钮、去"新建"按钮；保存/删除/切换配置即时生效（applyProfileChange）；
+全局间距与 fieldset 标准统一；活动窗口列宽拖拽记忆。debug 构建 CRT 断言/RTC 失败写日志自监测。
+
 **❓ 待回 IDA 核实**：complexity 过滤语义；disableQuickMinimize/Quick Minimize 映射；lockSettings/
 statusMonitorFallback/unhookableExtra 行为；ConsoleWindowClass 特判；单实例机制细节；/H 解析位置；
 RunMode/MouseHook 注册表值用途；对话框 141/151 归属。

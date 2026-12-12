@@ -70,19 +70,20 @@ fieldset {
     border-radius: 8px;
     background: #fff;
     margin: 0 0 12px;
-    padding: 10px 14px 12px;
+    padding: 12px 14px 14px;
     flex: 0 0 auto;
 }
 legend { padding: 0 6px; color: #444; font-weight: 600; }
 .list-label { font-weight: 600; color: #444; margin: 16px 2px 6px; }
-.flag-group { margin: 2px 0 10px; }
-.flag-group-label { font-weight: 600; color: #444; margin-bottom: 4px; }
+.flag-group { margin: 12px 0 16px; }
+.flag-group:first-child { margin-top: 2px; }
+.flag-group-label { font-weight: 600; color: #444; margin-bottom: 8px; }
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 6px 14px;
+    gap: 10px 18px;
 }
 .inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; }
 .opt-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -91,7 +92,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 4px 0;
+    margin: 8px 0;
 }
 .form-row label { flex: 0 0 120px; color: #444; text-align: left; }
 .form-row input[type="text"],
@@ -183,8 +184,15 @@ tr.sel:hover { background: #dbe7fb; }
 }
 .profile-list li.selected { background: #e3edff; }
 .profile-main { cursor: pointer; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile-toggles { display: flex; gap: 8px; flex: 0 0 auto; }
-.profile-toggles .inline { font-size: 11px; color: #666; }
+.profile-del {
+    flex: 0 0 auto;
+    padding: 1px 8px 3px;
+    font-size: 14px;
+    line-height: 1;
+    color: #888;
+    border-radius: 4px;
+}
+.profile-del:hover { background: #fdecea; color: #c0392b; border-color: #e6b0aa; }
 
 .editor {
     border: 1px solid #d8dbe2;
@@ -197,13 +205,13 @@ tr.sel:hover { background: #dbe7fb; }
 }
 .editor.hidden { display: none; }
 .editor-section {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     border: 1px solid #d8dbe2;
     border-radius: 8px;
     background: #fafbfc;
-    padding: 8px 12px 10px;
+    padding: 12px 14px 14px;
 }
-.editor-section-label { font-weight: 600; color: #444; margin-bottom: 6px; }
+.editor-section-label { font-weight: 600; color: #444; margin-bottom: 8px; }
 #logSection {
     flex: 1 1 auto;
     min-height: 160px;
@@ -246,6 +254,7 @@ input, select, textarea { user-select: text; }
 .chk-green { color: #1a7f37; font-weight: 700; }
 img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
 #winTable td + td, #awTable td + td { border-left: 1px solid #eceef2; }
+#awTable thead th { cursor: col-resize; }
 tr.managed { background: #eef7f0; }
 tr.managed:hover { background: #e2f1e7; }
 
