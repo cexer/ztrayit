@@ -388,9 +388,56 @@
         if (arr.length !== cols.length || arr.length !== ths.length) return;
         for (var i = 0; i < arr.length; i++)
             if (!(parseInt(arr[i], 10) >= 40)) return;
-        for (var j = 0; j < arr.length; j++) cols[j].style.width = parseInt(arr[j], 10) + "px";
+        var sum = 0;
+        for (var j = 0; j < arr.length; j++) {
+            cols[j].style.width = parseInt(arr[j], 10) + "px";
+            sum += parseInt(arr[j], 10);
+        }
         table.style.tableLayout = "fixed";
+        // 恢复即归一化到容器宽（一次性），避免记忆宽污染手势计算
+        var parentW0 = table.parentNode ? table.parentNode.clientWidth : 0;
+        if (parentW0 > 0 && sum > parentW0 - 2) {
+            var fac = parentW0 / sum;
+            sum = 0;
+            for (var q = 0; q < arr.length; q++) {
+                var wn = Math.max(60, Math.round(parseInt(arr[q], 10) * fac));
+                cols[q].style.width = wn + "px";
+                sum += wn;
+            }
+            // 第二遍：仍超宽则压缩非末列，末列兜底 60
+            if (sum > parentW0 - 2) {
+                var othersSum = sum - parseInt(cols[arr.length - 1].style.width, 10);
+                var targetOthers = parentW0 - 60;
+                if (othersSum > targetOthers && targetOthers > 0) {
+                    var fac2 = targetOthers / othersSum;
+                    var sum2 = 0;
+                    for (var r = 0; r < arr.length - 1; r++) {
+                        var wn2 = Math.max(40, Math.round(parseInt(cols[r].style.width, 10) * fac2));
+                        cols[r].style.width = wn2 + "px";
+                        sum2 += wn2;
+                    }
+                    cols[arr.length - 1].style.width = Math.max(60, parentW0 - sum2) + "px";
+                    sum = sum2 + parseInt(cols[arr.length - 1].style.width, 10);
+                }
+            }
+        }
+        table.style.width = sum + "px";
         table.setAttribute("data-col-custom", "1");
+    }
+
+    function readSpecs(cols, ths) {
+        var spec = [];
+        var allPx = true;
+        for (var i = 0; i < cols.length; i++) {
+            var st = cols[i].style.width || "";
+            if (/^\d+px$/.test(st)) spec.push(parseInt(st, 10));
+            else allPx = false;
+        }
+        if (!allPx) {
+            spec = [];
+            for (var j = 0; j < ths.length; j++) spec.push(Math.round(ths[j].getBoundingClientRect().width));
+        }
+        return spec;
     }
 
     function bindColResize(table) {
@@ -419,6 +466,8 @@
             var startX = e.clientX;
             var startY = e.clientY;
             var armed = false;
+            table.setAttribute("data-dragging", "1");
+            table.removeAttribute("data-overflow-ok");
             var startW = 0;
             var startLastW = 0;
             var restStart = 0;
@@ -428,19 +477,19 @@
             function armOnce(ev) {
                 if (armed) return;
                 armed = true;
+                var spec = readSpecs(cols, ths);
                 var sum = 0;
-                for (var m = 0; m < ths.length; m++) {
-                    var w0 = Math.round(ths[m].getBoundingClientRect().width);
-                    cols[m].style.width = w0 + "px";
-                    sum += w0;
+                for (var m = 0; m < spec.length; m++) {
+                    cols[m].style.width = spec[m] + "px";
+                    sum += spec[m];
                 }
                 table.style.tableLayout = "fixed";
+                table.style.width = sum + "px";
                 table.setAttribute("data-col-custom", "1");
                 var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
                 containerW = parentW > 0 ? parentW : sum;
-                table.style.width = sum + "px";
-                startW = ths[idx].getBoundingClientRect().width;
-                startLastW = ths[lastIdx].getBoundingClientRect().width;
+                startW = spec[idx];
+                startLastW = spec[lastIdx];
                 restStart = sum - startLastW;
             }
             function onMove(ev) {
@@ -451,51 +500,123 @@
                     // 末列自己的手柄：末列直接变宽/变窄，可超出容器（横向滚动展示）
                     var wl = startLastW + dx;
                     if (wl < 60) wl = 60;
-                    cols[lastIdx].style.width = wl + "px";
-                    table.style.width = (restStart + wl) + "px";
-                    window.__moveDbg = "LAST idx=" + idx + " wl=" + wl + " rest=" + restStart;
+                    if (wl > 4000) wl = 4000;
+                    var specAll = readSpecs(cols, ths);
+                    specAll[lastIdx] = wl;
+                    var sumAll = 0;
+                    for (var q = 0; q < specAll.length; q++) { cols[q].style.width = specAll[q] + "px"; sumAll += specAll[q]; }
+                    table.style.width = sumAll + "px";
+                    window.__moveDbg = "LAST wl=" + wl + " sum=" + sumAll;
                     return;
                 }
-                // 中间列：本列变，末列填充剩余；末列到 60 下限后表格超宽（横向滚动展示）
+                // 中间列：本列变，末列反向补偿；末列到 60 下限后表格超宽（横向滚动展示）
                 var w = startW + dx;
                 if (w < 60) w = 60;
-                var lastW = containerW - (restStart + w);
-                if (lastW < 60) lastW = 60;
-                cols[idx].style.width = w + "px";
-                cols[lastIdx].style.width = lastW + "px";
-                table.style.width = (restStart + w + lastW) + "px";
-                window.__moveDbg = "idx=" + idx + " dx=" + dx + " w=" + w + " lastW=" + lastW +
-                    " cw=" + containerW + " rest=" + restStart + " sw=" + startW + " slw=" + startLastW;
+                if (w > 4000) w = 4000;
+                var lastW = startLastW - dx;
+                if (lastW < 60) { lastW = 60; w = startW + (startLastW - 60); }
+                if (w > 4000) w = 4000;
+                var specAll2 = readSpecs(cols, ths);
+                specAll2[idx] = w;
+                specAll2[lastIdx] = lastW;
+                var sumAll2 = 0;
+                for (var q2 = 0; q2 < specAll2.length; q2++) { cols[q2].style.width = specAll2[q2] + "px"; sumAll2 += specAll2[q2]; }
+                table.style.width = sumAll2 + "px";
+                window.__moveDbg = "idx=" + idx + " dx=" + dx + " w=" + w + " lastW=" + lastW + " sum=" + sumAll2;
                 } catch (ed) { window.__dragErr = String(ed && ed.message); }
             }
             function onUp() {
                 document.removeEventListener("mousemove", onMove);
                 document.removeEventListener("mouseup", onUp);
-                if (armed) saveUiPrefs();
+                table.setAttribute("data-dragging", "0");
+                if (armed) {
+                    var sp = readSpecs(cols, ths);
+                    var sumUp = 0;
+                    for (var z = 0; z < sp.length; z++) sumUp += sp[z];
+                    var pwUp = table.parentNode ? table.parentNode.clientWidth : 0;
+                    if (pwUp > 0 && sumUp > pwUp + 2) table.setAttribute("data-overflow-ok", "1");
+                    saveUiPrefs();
+                    fillLastVisible();
+                }
             }
             document.addEventListener("mousemove", onMove);
             document.addEventListener("mouseup", onUp);
         });
     }
 
-    // 末列填充容器剩余宽度，避免列表右侧留白
+    // 末列填充容器剩余宽度，避免列表右侧留白（仅补留白；拖拽期间跳过；超宽不回 snap）
     function fillLastColumn(table) {
         if (!table || !table.offsetParent) return;
+        if (table.getAttribute("data-dragging") === "1") return;
         var cols = table.querySelectorAll("colgroup col");
         var ths = table.querySelectorAll("thead th");
         if (cols.length < 2 || ths.length !== cols.length) return;
         var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
         if (parentW <= 0) return;
         var lastIdx = cols.length - 1;
+        var spec = [];
+        var hasPct = false;
+        for (var i = 0; i < cols.length; i++) {
+            var st = cols[i].style.width || "";
+            if (/^\d+px$/.test(st)) spec.push(parseInt(st, 10));
+            else { hasPct = true; spec.push(Math.round(ths[i].getBoundingClientRect().width)); }
+        }
+        if (hasPct) {
+            var sum0 = 0;
+            for (var k = 0; k < spec.length; k++) sum0 += spec[k];
+            table.style.tableLayout = "fixed";
+            for (var m = 0; m < spec.length; m++) cols[m].style.width = spec[m] + "px";
+            table.style.width = sum0 + "px";
+        }
         var others = 0;
-        var rendered = [];
-        for (var i = 0; i < ths.length; i++) rendered.push(Math.round(ths[i].getBoundingClientRect().width));
-        for (var j = 0; j < lastIdx; j++) others += rendered[j];
+        for (var j = 0; j < lastIdx; j++) others += spec[j];
+        var lastSpec = spec[lastIdx];
+        var sumAll = others + lastSpec;
+        var overflowOk = table.getAttribute("data-overflow-ok") === "1";
+        var changed = hasPct;
+        if (sumAll > parentW + 2) {
+            if (overflowOk) return;   // 用户拖出的超宽：保持
+            // 超宽：压缩到容器内（两遍，非末列优先兜底 40、末列 60）
+            var fac = parentW / sumAll;
+            var nspec = [];
+            var s2 = 0;
+            for (var a = 0; a < spec.length; a++) {
+                var wn = Math.max(60, Math.round(spec[a] * fac));
+                nspec.push(wn);
+                s2 += wn;
+            }
+            if (s2 > parentW - 2) {
+                var othersSum = s2 - nspec[lastIdx];
+                var targetOthers = parentW - 60;
+                if (othersSum > targetOthers && targetOthers > 40) {
+                    var fac2 = targetOthers / othersSum;
+                    var s3 = 0;
+                    for (var b = 0; b < lastIdx; b++) {
+                        var wn3 = Math.max(40, Math.round(nspec[b] * fac2));
+                        nspec[b] = wn3;
+                        s3 += wn3;
+                    }
+                    nspec[lastIdx] = Math.max(60, parentW - s3);
+                    s2 = s3 + nspec[lastIdx];
+                }
+            }
+            spec = nspec;
+            for (var c = 0; c < spec.length; c++) {
+                if (cols[c].style.width !== spec[c] + "px") { cols[c].style.width = spec[c] + "px"; changed = true; }
+            }
+            table.style.tableLayout = "fixed";
+            table.style.width = s2 + "px";
+            changed = true;
+            others = 0;
+            for (var d = 0; d < lastIdx; d++) others += spec[d];
+            lastSpec = spec[lastIdx];
+        }
+        if (others + lastSpec >= parentW - 2) {
+            if (changed) table.style.width = (others + lastSpec) + "px";
+            return;
+        }
         var target = parentW - others;
         if (target < 60) target = 60;
-        if (Math.abs(rendered[lastIdx] - target) <= 2) return;
-        table.style.tableLayout = "fixed";
-        for (var k = 0; k < lastIdx; k++) cols[k].style.width = rendered[k] + "px";
         cols[lastIdx].style.width = target + "px";
         table.style.width = (others + target) + "px";
     }
@@ -1175,6 +1296,56 @@
             if (prevT3 !== ACTIVE_TAB) switchTab(prevT3);
             resizeAll = r1 + " " + r2;
         } catch (e9) { resizeAll = "err:" + e9.message; }
+        var matrixTest = "n/a";
+        try {
+            function mk3(type, x, y) {
+                return new MouseEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    view: window,
+                    clientX: x,
+                    clientY: y,
+                    button: 0
+                });
+            }
+            function dragCol(tbl, idx, dx) {
+                var ths2 = tbl.querySelectorAll("thead th");
+                var hd2 = ths2[idx].querySelector(".th-resize");
+                if (!hd2) return "?:?";
+                var rr = ths2[idx].getBoundingClientRect();
+                var hx = Math.round(rr.right);
+                var hy = Math.round(rr.top + rr.height / 2);
+                var b0 = Math.round(rr.width);
+                var lastB = Math.round(ths2[ths2.length - 1].getBoundingClientRect().width);
+                hd2.dispatchEvent(mk3("mousedown", hx, hy));
+                document.dispatchEvent(mk3("mousemove", hx + dx, hy));
+                document.dispatchEvent(mk3("mouseup", hx + dx, hy));
+                var a0 = Math.round(tbl.querySelectorAll("thead th")[idx].getBoundingClientRect().width);
+                var lastA = Math.round(tbl.querySelectorAll("thead th")[ths2.length - 1].getBoundingClientRect().width);
+                return (a0 - b0) + "/" + (lastA - lastB);
+            }
+            var prevM = ACTIVE_TAB;
+            var parts = [];
+            var t = $("awTable");
+            switchTab("activewin");
+            var n = t.querySelectorAll("thead th").length;
+            var s = "aw:";
+            for (var ci = 0; ci < n; ci++) s += " c" + ci + dragCol(t, ci, 40) + "," + dragCol(t, ci, -40);
+            parts.push(s);
+            var t2 = $("winTable");
+            switchTab("windows");
+            var n2 = t2.querySelectorAll("thead th").length;
+            var s2 = "win:";
+            for (var cj = 0; cj < n2; cj++) s2 += " c" + cj + dragCol(t2, cj, 40) + "," + dragCol(t2, cj, -40);
+            parts.push(s2);
+            var t3 = $("shellTable");
+            var n3 = t3.querySelectorAll("thead th").length;
+            var s3 = "shell:";
+            for (var ck = 0; ck < n3; ck++) s3 += " c" + ck + dragCol(t3, ck, 40) + "," + dragCol(t3, ck, -40);
+            parts.push(s3);
+            if (prevM !== ACTIVE_TAB) switchTab(prevM);
+            matrixTest = parts.join(" ");
+        } catch (e11) { matrixTest = "err:" + e11.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1250,6 +1421,9 @@
                 } else dragTest = "no-handle";
                 var tblGap = Math.round(tbl.parentNode.getBoundingClientRect().right) - Math.round(tbl.getBoundingClientRect().right);
                 dragTest += " gap=" + tblGap;
+                var dbgCols = [];
+                for (var dc = 0; dc < cols.length; dc++) dbgCols.push(cols[dc].style.width || "-");
+                dragTest += " tw=" + (tbl.style.width || "-") + " pw=" + (tbl.parentNode ? tbl.parentNode.clientWidth : 0) + " cs=" + dbgCols.join(",");
                 if (hd0) {
                     var hx2 = Math.round(ths[0].getBoundingClientRect().right);
                     var hy2 = Math.round(r0.top + r0.height / 2);
@@ -1292,6 +1466,7 @@
             logSelect: logSelect,
             logLayout: logLayout,
             resizeAll: resizeAll,
+            matrixTest: matrixTest,
             handleXY: handleXY,
             handleAudit: handleAudit,
             actHandleXY: actHandleXY,
