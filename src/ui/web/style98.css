@@ -150,7 +150,7 @@ body[data-ui="classic"] .tab::before {
 }
 body[data-ui="classic"] .tab.active {
     z-index: 2;
-    padding-bottom: 7px;
+    padding-bottom: 10px;
     margin-top: -2px;
     /* 背景压过分隔线 1px 遮住线；侧边由伪元素在上线处收口不再向下透出 */
     margin-bottom: -1px;
@@ -273,7 +273,7 @@ body[data-ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 14p
 body[data-ui="classic"] .brand { padding: 2px 44px 2px 5px; }
 body[data-ui="classic"] nav { padding: 4px 0 0 0; }
 body[data-ui="classic"] main { padding: 4px; }
-body[data-ui="classic"] .tab { min-height: 23px; padding: 3px 9px 6px; }
+body[data-ui="classic"] .tab { min-height: 23px; padding: 3px 9px 6px; line-height: 14px; }
 body[data-ui="classic"] .form-row label { flex: 0 0 110px; color: #000; }
 body[data-ui="classic"] .form-grid label { color: #000; }
 
