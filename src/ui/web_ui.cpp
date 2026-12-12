@@ -373,6 +373,19 @@ bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonO
         return true;
     }
 
+    if (name == ZTEXT("openUrl"))
+    {
+        ZString url = args.stringValue("url");
+        bool ok = false;
+        if (!url.empty())
+        {
+            HINSTANCE r = ShellExecuteW(NULL, ZTEXT("open"), url.c_str(), NULL, NULL, SW_SHOWNORMAL);
+            ok = (INT_PTR)r > 32;
+        }
+        if (result) result->createObjectIfNull().setBool("ok", ok);
+        return true;
+    }
+
     if (name == ZTEXT("openLogFolder"))
     {
         bool ok = false;

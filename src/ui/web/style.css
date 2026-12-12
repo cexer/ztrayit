@@ -318,6 +318,8 @@ th + th { border-left: 1px solid #c9cdd6; }
     z-index: 6;
 }
     #shellBox { margin-top: 12px; }
+    #aboutRepoLink { color: #2f6fd6; text-decoration: none; }
+    #aboutRepoLink:hover { text-decoration: underline; }
     #aboutSection { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
     #aboutHelp { flex: 1 1 auto; min-height: 70px; margin: 8px 0 0; }
 tr.managed { background: #eef7f0; }

@@ -1092,6 +1092,11 @@
         $("btnRefreshLogs").addEventListener("click", refreshLogs);
         $("autoRefreshChk").addEventListener("change", startStopLogTimer);
         $("btnOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
+        var repoLink = $("aboutRepoLink");
+        if (repoLink) repoLink.addEventListener("click", function (e) {
+            e.preventDefault();
+            call("openUrl", { url: repoLink.getAttribute("href") });
+        });
 
         $("btnRefreshAW").addEventListener("click", refreshActiveWindows);
         $("awSearch").addEventListener("input", renderActiveWindows);
