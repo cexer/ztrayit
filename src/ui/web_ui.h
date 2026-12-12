@@ -33,6 +33,7 @@ public:
     void jsClearDbgLogs();                      // 调试：清空页面事件日志
     void jsSetPage(int idx);                    // 调试/截图：同步切页（__setPage）
     void pickFirstProfile();                    // 调试/截图：选中 Profile 首项（__pickFirstProfile）
+    void debugSetBounds(int w, int h);          // 调试：改主窗口尺寸（WM_APP+34）
     bool capturePreview(const ZString& path);   // WebView2 CapturePreview 抓当前页为 PNG
     void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）
     void pushFinderPick(HWND hwnd);            // Finder Tool 拾取结果推送

@@ -271,6 +271,22 @@ void WebUi::jsSetPage(int idx)
             m_window->callJs("__pickFirstProfile", NULL, NULL);
     }
 
+    void WebUi::debugSetBounds(int w, int h)
+    {
+        if (!m_window || w < 100 || h < 100)
+            return;
+        TrayConfig* config = TrayConfig::instance();
+        int x = config ? config->mainWindowX() : -1;
+        int y = config ? config->mainWindowY() : -1;
+        if (x == -1 || y == -1)
+        {
+            x = -32000;
+            y = -32000;
+        }
+        m_window->setBounds(x, y, w, h);
+        ZINFO(ZTEXT("Debug setBounds %dx%d"), w, h);
+    }
+
 bool WebUi::capturePreview(const ZString& path)
 {
     if (!m_window)

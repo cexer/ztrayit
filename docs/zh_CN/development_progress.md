@@ -412,3 +412,10 @@
 - 表头左上留白：th padding 6px→4px 横向。
 - 最大化字形 8x8、left 4 top 3 精确居中于 16x14 按钮。
 - 验证：zoom 页签行凸起 bevel + 选中态无缝；p3 编辑器分组间距恢复；commit 见本轮。
+
+## 第 83 轮：tab 控件整体 3D 边框/编辑器分组间距/壳分组右缘
+- tab 控件 3D：恢复 main（内容面板）w98 property-panel 4 层 inset bevel——用户所指"tab 控件整个的 3D 边框"即面板整圈蚀刻；首尾标签与面板等宽遮转角、选中态塞入面板不露底线。
+- 编辑器垂直间距：#profileEditor 直接 fieldset 与 #pfFlags 之间 margin 0 0 8px（上轮只修了 #pfFlags 内部）。
+- 壳图标分组右缘刀切：#shellBox 显式蚀刻边框（border #808080 + 1px 白对）+ max-width/box-sizing 约束 + 表满宽固定布局；1174 宽复抓右缘完整。
+- 调试通道：WM_APP+34 debugSetBounds(w,h) 复现宽度相关布局。
+- 验证：p0 面板整圈 bevel 恢复且标签无缝相接；p3 五组间距齐整；p1 壳分组右缘完整；commit 见本轮。

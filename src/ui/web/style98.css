@@ -151,8 +151,9 @@ body[data-ui="classic"] main {
     margin: 0 8px 8px;
     padding: 8px;
     background: #c0c0c0;
-    /* 面板侧线在顶角透出被多次投诉：去掉整圈 bevel，窗口外框已足够 */
-    box-shadow: none;
+    /* tab 控件整体 3D 边框 = w98 property-panel 4 层 bevel（首尾标签与面板等宽遮转角） */
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff,
+        inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
 /* 选项页两列网格：去掉外层"全局选项"组（display:contents 拆包），
@@ -193,7 +194,9 @@ body[data-ui="classic"] fieldset { margin: 0; padding: 6px 8px 8px; background: 
 body[data-ui="classic"] legend { color: #000; font-weight: normal; padding: 0 4px; background: #c0c0c0; }
 /* 经典模式选项页分组间距由网格 gap 控制；margin 清零保证底边与右列对齐 */
 body[data-ui="classic"] #optChecks .flag-group { margin: 0; }
-/* Profile 编辑器分组保留垂直间距 */
+/* Profile 编辑器分组保留垂直间距（含直接 fieldset 与 #pfFlags 之间） */
+body[data-ui="classic"] #profileEditor > fieldset,
+body[data-ui="classic"] #profileEditor > #pfFlags { margin: 0 0 8px; }
 body[data-ui="classic"] #pfFlags > fieldset.flag-group { margin: 0 0 8px; }
 body[data-ui="classic"] #pfFlags > fieldset.flag-group:last-child { margin-bottom: 0; }
 
@@ -294,6 +297,13 @@ body[data-ui="classic"] .tag {
 
 body[data-ui="classic"] #shellBox table { width: 100%; table-layout: fixed; }
 body[data-ui="classic"] #shellBox td { overflow: hidden; text-overflow: ellipsis; }
+/* 壳图标分组显式蚀刻边框 + 表满宽，保证右缘完整不被裁切 */
+body[data-ui="classic"] #shellBox {
+    border: 1px solid #808080;
+    box-shadow: 1px 1px #fff, inset 1px 1px #fff;
+    max-width: 100%;
+    box-sizing: border-box;
+}
 /* 经典模式字体更小、容器更窄：忽略保存的内联列宽，避免横向溢出滚动条 */
 body[data-ui="classic"] #winTable,
 body[data-ui="classic"] #awTable,

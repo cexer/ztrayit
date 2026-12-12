@@ -456,6 +456,14 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 34)
+    {
+        // 调试：改主窗口尺寸（wParam=宽 lParam=高）复现宽度相关布局问题
+        if (m_webUi)
+            m_webUi->debugSetBounds((int)(int)wParam, (int)(int)lParam);
+        return 0;
+    }
+
     if (message == WM_APP + 31)
     {
         // 调试：WebView2 CapturePreview 截图：wParam=页号 0-4，窗口可保持隐藏不弹出
