@@ -83,10 +83,10 @@ body[data-ui="classic"] #windowMinimize::before {
 body[data-ui="classic"] #windowToggleMaximize::before {
     content: "";
     position: absolute;
-    left: 5px;
-    top: 4px;
-    width: 7px;
-    height: 6px;
+    left: 4px;
+    top: 3px;
+    width: 8px;
+    height: 8px;
     border: 1px solid #000;
     border-top-width: 2px;
 }
@@ -118,17 +118,27 @@ body[data-ui="classic"] .tab {
     min-height: 24px;
     padding: 4px 9px;
     font-size: 11px;
-    box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 #808080;
+    /* 凸起 4 层 bevel：恢复页签 3D 边框（仅顶角圆角，两侧不再透横线） */
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf,
+        inset -2px -2px #808080, inset 2px 2px #fff;
     position: relative;
 }
 body[data-ui="classic"] .tab.active {
     z-index: 2;
     padding-bottom: 8px;
     margin-top: -2px;
-    margin-bottom: -2px;
+    margin-bottom: -3px;
     transform: translateY(1px);
     /* 不加粗：粗体使文字变宽、标签宽度跳变导致整栏抖动 */
     font-weight: normal;
+    /* 选中态去掉底边线，避免与内容分隔线重叠透出 */
+    box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 #808080;
+}
+/* 点击按下态取消：只保留选中/未选中两态 */
+body[data-ui="classic"] .tab:active:not(:disabled) {
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf,
+        inset -2px -2px #808080, inset 2px 2px #fff;
+    padding: 4px 9px;
 }
 body[data-ui="classic"] .tab-ico { display: none; }
 
@@ -181,8 +191,11 @@ body[data-ui="classic"] .win-btn:active { padding: 0 !important; }
 
 body[data-ui="classic"] fieldset { margin: 0; padding: 6px 8px 8px; background: transparent; }
 body[data-ui="classic"] legend { color: #000; font-weight: normal; padding: 0 4px; background: #c0c0c0; }
-/* 经典模式分组间距由网格 gap 控制；margin 清零保证底边与右列对齐 */
-body[data-ui="classic"] .flag-group { margin: 0; }
+/* 经典模式选项页分组间距由网格 gap 控制；margin 清零保证底边与右列对齐 */
+body[data-ui="classic"] #optChecks .flag-group { margin: 0; }
+/* Profile 编辑器分组保留垂直间距 */
+body[data-ui="classic"] #pfFlags > fieldset.flag-group { margin: 0 0 8px; }
+body[data-ui="classic"] #pfFlags > fieldset.flag-group:last-child { margin-bottom: 0; }
 
 /* 按钮：win-button 4 层 bevel */
 body[data-ui="classic"] button {
@@ -261,7 +274,7 @@ body[data-ui="classic"] th {
     color: #000;
     font-weight: normal;
     text-align: left;
-    padding: 2px 6px;
+    padding: 2px 4px;
     box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
 }
 body[data-ui="classic"] td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }

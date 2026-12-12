@@ -403,3 +403,12 @@
 - 底边 6px 差值根因：.flag-group margin-bottom 6px（网格 gap 之外又多 6px）→ 经典模式 .flag-group margin 0；同时选项页改显式网格放置（左列两组各占一行、运行时跨两行），探针 botL/botR 验证对齐。
 - 880x637 初始滚动条问题：编辑器五组+页脚高于最小可视高度属正常溢出；拖拽往返后滚动条不复现系滚动状态陈旧 → window resize 监听重排（__reflow + profiles 页 refreshProfiles(true)）保证滚动条状态即时正确。
 - 验证：p0 左右底边齐平、侧线消失；p1 壳表右缘完整；commit 见本轮。
+
+## 第 82 轮：页签 3D 边框恢复/选中态透线/编辑器分组间距/表头留白/按下态/最大化字形
+- 页签 3D：恢复凸起 4 层 bevel（inset -1px -1px #000 / 1px 1px #dfdfdf / -2px -2px #808080 / 2px 2px #fff）+ 3px 顶角圆角；两侧透出横线保持移除。
+- 选中态：去掉底边线阴影（仅右黑+左上白）+ margin-bottom -3px 塞入面板，分隔线不再透过标签底。
+- 点击按下态取消：.tab:active 覆写回未选中 bevel + 原 padding，只留选中/未选中两态（抖动真因）。
+- Profile 编辑器分组垂直间距恢复：#pfFlags > fieldset.flag-group margin 0 0 8px（末组 0）；选项页分组仍 margin 0 由网格 gap 控制。
+- 表头左上留白：th padding 6px→4px 横向。
+- 最大化字形 8x8、left 4 top 3 精确居中于 16x14 按钮。
+- 验证：zoom 页签行凸起 bevel + 选中态无缝；p3 编辑器分组间距恢复；commit 见本轮。
