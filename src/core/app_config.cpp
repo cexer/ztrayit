@@ -60,7 +60,7 @@ bool TrayConfig::_readBoolAttr(ZXmlNode node, const ZChar* name, bool defaultVal
         return true;
     if (value == ZTEXT("0") || value == ZTEXT("false") || value == ZTEXT("no"))
         return false;
-    ZWARN(ZTEXT("config attr '%s' has invalid bool value '%s', fallback to %d"),
+    ZWARN(ZTEXT("Config attr '%s' has invalid bool value '%s', fallback to %d"),
         name, value.c_str(), defaultValue ? 1 : 0);
     return defaultValue;
 }
@@ -82,7 +82,7 @@ bool TrayConfig::load(const ZString& path)
 
     if (!zbase_utils::pathExists(path))
     {
-        ZINFO(ZTEXT("config file '%s' not found, use defaults"), path.c_str());
+        ZINFO(ZTEXT("Config file '%s' not found, use defaults"), path.c_str());
         m_firstRun = true;
         return true;
     }
@@ -91,7 +91,7 @@ bool TrayConfig::load(const ZString& path)
     pugi::xml_parse_result parseResult = doc.load_file(path.c_str());
     if (!parseResult)
     {
-        ZERROR(ZTEXT("config file '%s' parse failed: %s (offset %u)"),
+        ZERROR(ZTEXT("Config file '%s' parse failed: %s (offset %u)"),
             path.c_str(), parseResult.description(), parseResult.offset);
         return false;
     }
@@ -99,7 +99,7 @@ bool TrayConfig::load(const ZString& path)
     ZXmlNode root = doc.child(ZTEXT("TrayItConfig"));
     if (!root)
     {
-        ZWARN(ZTEXT("config file '%s' has no TrayItConfig root, use defaults"), path.c_str());
+        ZWARN(ZTEXT("Config file '%s' has no TrayItConfig root, use defaults"), path.c_str());
         return true;
     }
 
@@ -177,7 +177,7 @@ bool TrayConfig::load(const ZString& path)
         m_logLevel = logAttr.as_string();
 
     m_dirty = false;
-    ZINFO(ZTEXT("config loaded from '%s': language=%s logLevel=%s scan=%dms groupIcons=%d selfTrayIcon=%d"),
+    ZINFO(ZTEXT("Config loaded from '%s': language=%s logLevel=%s scan=%dms groupIcons=%d selfTrayIcon=%d"),
         path.c_str(), m_language.c_str(), m_logLevel.c_str(), m_scanIntervalMs,
         m_options.groupIcons ? 1 : 0, m_options.selfTrayIcon ? 1 : 0);
     return true;
@@ -187,7 +187,7 @@ bool TrayConfig::save()
 {
     if (m_configPath.empty())
     {
-        ZERROR(ZTEXT("config save skipped: path not set"));
+        ZERROR(ZTEXT("Config save skipped: path not set"));
         return false;
     }
 
@@ -249,12 +249,12 @@ bool TrayConfig::save()
     bool saved = doc.save_file(m_configPath.c_str(), ZTEXT("  "));
     if (!saved)
     {
-        ZERROR(ZTEXT("config save to '%s' failed"), m_configPath.c_str());
+        ZERROR(ZTEXT("Config save to '%s' failed"), m_configPath.c_str());
         return false;
     }
 
     m_dirty = false;
-    ZDEBUG(ZTEXT("config saved to '%s'"), m_configPath.c_str());
+    ZDEBUG(ZTEXT("Config saved to '%s'"), m_configPath.c_str());
     return true;
 }
 
@@ -316,7 +316,7 @@ void TrayConfig::setShellIconHidden(const ZString& iconKey, bool hidden)
         }
     }
     m_dirty = true;
-    ZINFO(ZTEXT("shell icon hidden list: key=%s hidden=%d count=%u"),
+    ZINFO(ZTEXT("Shell icon hidden list: key=%s hidden=%d count=%u"),
         iconKey.c_str(), hidden ? 1 : 0, (unsigned)m_shellHiddenIcons.size());
 }
 

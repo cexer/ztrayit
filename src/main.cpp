@@ -122,14 +122,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     if (!logLevel.empty())
         logger->setMinLevelByName(logLevel.c_str());
 
-    ZINFO(ZTEXT("ztrayit %s starting: config=%s exeDir=%s"),
+    ZINFO(ZTEXT("Ztrayit %s starting: config=%s exeDir=%s"),
         TRAYIT_VERSION_TEXT, configPath.c_str(), exeDir.c_str());
 
     // 单实例
     ZSingleInstance singleInstance;
     if (!singleInstance.tryAcquire(ZTEXT("Local\\ZTrayItSingleInstance"), ZTEXT("ZTrayItAppMessageWindow")))
     {
-        ZINFO(ZTEXT("another instance is running; exiting"));
+        ZINFO(ZTEXT("Another instance is running; exiting"));
         ZLogService::finalizeInstance();
         return 0;
     }
@@ -138,7 +138,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     ZString langDir = zbase_utils::pathAppend(exeDir, ZTEXT("lang"));
     ZString defaultLang = config->language().empty() ? ZTEXT("zh-CN") : config->language();
     if (!ZLangService::initializeInstance(langDir, defaultLang))
-        ZWARN(ZTEXT("lang service initialization failed; UI will show raw keys"));
+        ZWARN(ZTEXT("Lang service initialization failed; UI will show raw keys"));
 
     // Profile 库（settings/profiles.xml；旧 profiles.xml 自动迁移）
     ZString profilesPath = zbase_utils::pathAppend(settingsDir, ZTEXT("profiles.xml"));
@@ -156,7 +156,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     TrayItApp* app = TrayItApp::instance();
     if (!app->initialize(hInstance))
     {
-        ZERROR(ZTEXT("app initialization failed"));
+        ZERROR(ZTEXT("App initialization failed"));
         singleInstance.release();
         TrayConfig::finalizeInstance();
         ZLogService::finalizeInstance();
@@ -166,7 +166,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     app->run();
 
     // 清理（顺序：应用 → 核心单例 → 配置 → 语言 → 日志）
-    ZINFO(ZTEXT("ztrayit message loop exited"));
+    ZINFO(ZTEXT("Ztrayit message loop exited"));
     TrayItApp::finalizeInstance();
     TrayWindowScanner::finalizeInstance();
     TrayManagedWindows::finalizeInstance();

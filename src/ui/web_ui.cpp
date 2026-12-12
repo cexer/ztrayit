@@ -57,14 +57,14 @@ bool WebUi::initialize(TrayItApp* app)
 
     if (!ZWebWindow2::initializeEnvironment())
     {
-        ZERROR(ZTEXT("web ui environment initialization failed"));
+        ZERROR(ZTEXT("Web ui environment initialization failed"));
         return false;
     }
 
     m_window = ZWebWindow2::createOne(ZTEXT("main"));
     if (!m_window)
     {
-        ZERROR(ZTEXT("web window creation failed"));
+        ZERROR(ZTEXT("Web window creation failed"));
         return false;
     }
 
@@ -91,7 +91,7 @@ bool WebUi::initialize(TrayItApp* app)
 
     ZString indexPath = zbase_utils::currentModuleSubPath(ZTEXT("ui\\index.html"));
     if (!zbase_utils::pathExists(indexPath))
-        ZWARN(ZTEXT("web index not found: %s"), indexPath.c_str());
+        ZWARN(ZTEXT("Web index not found: %s"), indexPath.c_str());
     m_window->loadFile(indexPath);
 
     _applyFramelessStyle();
@@ -103,7 +103,7 @@ bool WebUi::initialize(TrayItApp* app)
             std::bind(&WebUi::pushStrings, this));
     }
 
-    ZINFO(ZTEXT("web ui initialized: index=%s"), indexPath.c_str());
+    ZINFO(ZTEXT("Web ui initialized: index=%s"), indexPath.c_str());
     return true;
 }
 
@@ -121,7 +121,7 @@ void WebUi::shutdown()
     }
 
     ZWebWindow2::finalzieEnvironment();
-    ZINFO(ZTEXT("web ui shutdown"));
+    ZINFO(ZTEXT("Web ui shutdown"));
 }
 
 void WebUi::show(bool show)
@@ -155,6 +155,33 @@ void WebUi::show(bool show)
         m_window->show(false);
         m_visible = false;
     }
+}
+
+HWND WebUi::nativeHwnd() const
+{
+    return m_window ? m_window->nativeWindow() : NULL;
+}
+
+void WebUi::bringToFront()
+{
+    if (!m_window)
+        return;
+    HWND hwnd = m_window->nativeWindow();
+    if (!hwnd)
+        return;
+
+    // 三重前台锁：解锁按键 + AttachThreadInput + 置顶（300ms 再确认由 TrayItApp 定时器补）
+    keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0);
+    HWND fg = GetForegroundWindow();
+    DWORD fgThread = fg ? GetWindowThreadProcessId(fg, NULL) : 0;
+    DWORD curThread = GetCurrentThreadId();
+    if (fgThread && fgThread != curThread)
+        AttachThreadInput(curThread, fgThread, TRUE);
+    SetForegroundWindow(hwnd);
+    SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    BringWindowToTop(hwnd);
+    if (fgThread && fgThread != curThread)
+        AttachThreadInput(curThread, fgThread, FALSE);
 }
 
 void WebUi::captureBoundsIfVisible()
@@ -217,12 +244,12 @@ void WebUi::debugProbe()
 {
     if (!m_window)
     {
-        ZWARN(ZTEXT("probe: web window unavailable"));
+        ZWARN(ZTEXT("Probe: web window unavailable"));
         return;
     }
     ZJsonOwned result;
     bool ok = m_window->callJs("__probe", NULL, &result);
-    ZINFO(ZTEXT("probe ok=%d result=%s"), ok ? 1 : 0,
+    ZINFO(ZTEXT("Probe ok=%d result=%s"), ok ? 1 : 0,
         result.toString().c_str());
 }
 
@@ -282,7 +309,7 @@ void WebUi::_flushPendingJsCalls()
 
 bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result)
 {
-    ZTRACE(ZTEXT("web command: %s"), name.c_str());
+    ZTRACE(ZTEXT("Web command: %s"), name.c_str());
 
     if (name == ZTEXT("ping"))
     {
@@ -345,7 +372,7 @@ bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonO
         return ok;
     }
 
-    ZWARN(ZTEXT("unknown web command: %s"), name.c_str());
+    ZWARN(ZTEXT("Unknown web command: %s"), name.c_str());
     if (result)
     {
         result->createObjectIfNull();
@@ -382,38 +409,38 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
     result->createObjectIfNull();
     result->setBool("ok", true);
     result->setString("version", TRAYIT_VERSION_TEXT);
-    ZTRACE(ZTEXT("bootstrap: version ok"));
+    ZTRACE(ZTEXT("Bootstrap: version ok"));
 
     ZLangService* lang = ZLangService::instance();
     TrayConfig* config = TrayConfig::instance();
 
     result->setString("language", lang ? lang->currentLanguage() : ZString());
-    ZTRACE(ZTEXT("bootstrap: language ok"));
+    ZTRACE(ZTEXT("Bootstrap: language ok"));
 
     // 可用语言列表
     ZJsonOwned languages;
     languages.createArrayIfNull();
-    ZTRACE(ZTEXT("bootstrap: languages array created"));
+    ZTRACE(ZTEXT("Bootstrap: languages array created"));
     if (lang)
     {
         std::vector<ZString> available;
         bool listed = lang->listAvailableLanguages(&available);
-        ZTRACE(ZTEXT("bootstrap: listAvailableLanguages listed=%d count=%d"), listed ? 1 : 0, (int)available.size());
+        ZTRACE(ZTEXT("Bootstrap: listAvailableLanguages listed=%d count=%d"), listed ? 1 : 0, (int)available.size());
         for (size_t i = 0; i < available.size(); ++i)
         {
             ZJsonOwned item;
             item.createObjectIfNull();
             item.setString("name", available[i]);
             ZString displayName = lang->languageDisplayName(available[i]);
-            ZTRACE(ZTEXT("bootstrap: display name resolved: %s"), displayName.c_str());
+            ZTRACE(ZTEXT("Bootstrap: display name resolved: %s"), displayName.c_str());
             item.setString("displayName", displayName);
-            ZTRACE(ZTEXT("bootstrap: item strings set"));
+            ZTRACE(ZTEXT("Bootstrap: item strings set"));
             languages.addField(item.detach());
-            ZTRACE(ZTEXT("bootstrap: language item %d ok: %s"), (int)i, available[i].c_str());
+            ZTRACE(ZTEXT("Bootstrap: language item %d ok: %s"), (int)i, available[i].c_str());
         }
     }
     result->setField("languages", languages.detach());
-    ZTRACE(ZTEXT("bootstrap: languages ok"));
+    ZTRACE(ZTEXT("Bootstrap: languages ok"));
 
     // 全部文案
     ZJsonOwned strings;
@@ -426,14 +453,14 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
             strings.setString(it->first.c_str(), it->second);
     }
     result->setField("strings", strings.detach());
-    ZTRACE(ZTEXT("bootstrap: strings ok"));
+    ZTRACE(ZTEXT("Bootstrap: strings ok"));
 
     // 当前选项
     ZJsonOwned options;
     options.createObjectIfNull();
     _fillOptionsJson(&options, config->options());
     result->setField("options", options.detach());
-    ZTRACE(ZTEXT("bootstrap: options ok"));
+    ZTRACE(ZTEXT("Bootstrap: options ok"));
 
     result->setString("logLevel", ZLogService::instance() ? ZLogService::instance()->minLevelName() : ZTEXT("info"));
     ZJsonOwned levels;
@@ -454,7 +481,7 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
     result->setString("appIcon",
         _iconToDataUrl((HICON)LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_TRAYIT_APP))));
 
-    ZTRACE(ZTEXT("bootstrap: done"));
+    ZTRACE(ZTEXT("Bootstrap: done"));
 
     return true;
 }
@@ -503,7 +530,7 @@ bool WebUi::_cmdChooseIconFile(ZJsonHandle args, ZJsonOwned* result)
     if (ok && buf[0])
         chosen = buf;
 
-    ZINFO(ZTEXT("pick icon dlg: ok=%d path=%s index=%d"), ok ? 1 : 0, chosen.c_str(), iconIndex);
+    ZINFO(ZTEXT("Pick icon dlg: ok=%d path=%s index=%d"), ok ? 1 : 0, chosen.c_str(), iconIndex);
 
     if (result)
     {
@@ -778,7 +805,7 @@ void WebUi::_applyFramelessStyle()
 
     SetWindowPos(hwnd, NULL, windowRect.left, windowRect.top, clientWidth, clientHeight,
         SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
-    ZINFO(ZTEXT("frameless window style applied: style=0x%llX"), (unsigned long long)newStyle);
+    ZINFO(ZTEXT("Frameless window style applied: style=0x%llX"), (unsigned long long)newStyle);
 }
 
 void WebUi::_applyTaskbarIcon()
@@ -791,14 +818,14 @@ void WebUi::_applyTaskbarIcon()
     HICON icon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_TRAYIT_APP));
     if (!icon)
     {
-        ZWARN(ZTEXT("taskbar icon: load failed"));
+        ZWARN(ZTEXT("Taskbar icon: load failed"));
         return;
     }
     SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)icon);
     SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)icon);
     SetClassLongPtrW(hwnd, GCLP_HICON, (LPARAM)icon);
     SetClassLongPtrW(hwnd, GCLP_HICONSM, (LPARAM)icon);
-    ZINFO(ZTEXT("window icon set (taskbar button)"));
+    ZINFO(ZTEXT("Window icon set (taskbar button)"));
 }
 
 bool WebUi::_cmdGetWindowState(ZJsonHandle args, ZJsonOwned* result)
@@ -858,13 +885,13 @@ bool WebUi::_cmdWindowCommand(ZJsonHandle args, ZJsonOwned* result)
         }
         else
         {
-            ZWARN(ZTEXT("unknown window command: %s"), command.c_str());
+            ZWARN(ZTEXT("Unknown window command: %s"), command.c_str());
         }
         ok = true;
     }
     else
     {
-        ZWARN(ZTEXT("window command without window: %s"), command.c_str());
+        ZWARN(ZTEXT("Window command without window: %s"), command.c_str());
     }
 
     if (result)
@@ -1161,7 +1188,7 @@ bool WebUi::_cmdSetLogLevel(ZJsonHandle args, ZJsonOwned* result)
         TrayConfig::instance()->setLogLevel(logger->minLevelName());
         TrayConfig::instance()->save();
         ok = true;
-        ZINFO(ZTEXT("log level changed to %s"), logger->minLevelName().c_str());
+        ZINFO(ZTEXT("Log level changed to %s"), logger->minLevelName().c_str());
     }
 
     if (result)
@@ -1671,7 +1698,7 @@ bool WebUi::_cmdExportSettings(ZJsonHandle args, ZJsonOwned* result)
             store->_writeProfileToXml(profilesNode, all[i]);
 
         ok = doc.save_file(chosen.c_str(), ZTEXT("  ")) != FALSE;
-        ZINFO_IF(ok, ZTEXT("settings exported to '%s'"), chosen.c_str());
+        ZINFO_IF(ok, ZTEXT("Settings exported to '%s'"), chosen.c_str());
     }
 
     if (result)
@@ -1696,7 +1723,7 @@ bool WebUi::_cmdUninstall(ZJsonHandle args, ZJsonOwned* result)
     if (!profPath.empty() && zbase_utils::pathExists(profPath) && DeleteFileW(profPath.c_str()))
         removed++;
 
-    ZINFO(ZTEXT("uninstall: removed %d settings files"), removed);
+    ZINFO(ZTEXT("Uninstall: removed %d settings files"), removed);
 
     if (result)
     {

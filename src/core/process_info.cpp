@@ -73,7 +73,7 @@ bool getProcessPath(DWORD processId, ZString* path)
     CloseHandle(hSnapshot);
 
     if (found)
-        ZTRACE(ZTEXT("process path resolved via snapshot fallback: pid=%u path=%s"), processId, path->c_str());
+        ZTRACE(ZTEXT("Process path resolved via snapshot fallback: pid=%u path=%s"), processId, path->c_str());
     return found;
 }
 

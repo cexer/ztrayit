@@ -292,6 +292,7 @@ tr.sel:hover { background: #dbe7fb; }
     font-size: 12px;
     white-space: pre;
     margin: 0;
+    user-select: text;
 }
 .lg-dim { color: #8a8f98; }
 .lg-info { color: #d5d9e0; }
@@ -304,6 +305,7 @@ input, select, textarea { user-select: text; }
 img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
 #winTable td + td, #awTable td + td { border-left: 1px solid #eceef2; }
 #awTable thead th { cursor: col-resize; }
+th + th { border-left: 1px solid #c9cdd6; }
 tr.managed { background: #eef7f0; }
 tr.managed:hover { background: #e2f1e7; }
 

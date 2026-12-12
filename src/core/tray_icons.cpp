@@ -23,7 +23,7 @@ bool TrayIconManager::initialize(HWND callbackWindow, UINT callbackMessage, cons
     m_nextSlotId = 1;
     m_initialized = true;
 
-    ZINFO(ZTEXT("tray icon manager initialized: callbackWnd=0x%p msg=0x%04X"), callbackWindow, callbackMessage);
+    ZINFO(ZTEXT("Tray icon manager initialized: callbackWnd=0x%p msg=0x%04X"), callbackWindow, callbackMessage);
     return true;
 }
 
@@ -31,7 +31,7 @@ void TrayIconManager::shutdown()
 {
     removeAllIcons();
     m_initialized = false;
-    ZINFO(ZTEXT("tray icon manager shutdown"));
+    ZINFO(ZTEXT("Tray icon manager shutdown"));
 }
 
 TrayIconManager::Slot* TrayIconManager::_findSlotByKey(const ZString& iconKey)
@@ -88,7 +88,7 @@ bool TrayIconManager::_shellAdd(Slot* slot)
     nid.dwState = slot->hidden ? NIS_HIDDEN : 0;
 
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
-    ZTRACE(ZTEXT("tray NIM_ADD key=%s uID=%u ok=%d err=%u"),
+    ZTRACE(ZTEXT("Tray NIM_ADD key=%s uID=%u ok=%d err=%u"),
         slot->key.c_str(), slot->id, ok ? 1 : 0, ok ? 0 : GetLastError());
     return ok != FALSE;
 }
@@ -109,7 +109,7 @@ bool TrayIconManager::_shellModify(Slot* slot)
     nid.dwState = slot->hidden ? NIS_HIDDEN : 0;
 
     BOOL ok = Shell_NotifyIconW(NIM_MODIFY, &nid);
-    ZTRACE(ZTEXT("tray NIM_MODIFY key=%s uID=%u ok=%d"), slot->key.c_str(), slot->id, ok ? 1 : 0);
+    ZTRACE(ZTEXT("Tray NIM_MODIFY key=%s uID=%u ok=%d"), slot->key.c_str(), slot->id, ok ? 1 : 0);
     return ok != FALSE;
 }
 
@@ -123,7 +123,7 @@ bool TrayIconManager::_shellDelete(Slot* slot)
     nid.uCallbackMessage = m_callbackMessage;
 
     BOOL ok = Shell_NotifyIconW(NIM_DELETE, &nid);
-    ZTRACE(ZTEXT("tray NIM_DELETE key=%s uID=%u ok=%d"), slot->key.c_str(), slot->id, ok ? 1 : 0);
+    ZTRACE(ZTEXT("Tray NIM_DELETE key=%s uID=%u ok=%d"), slot->key.c_str(), slot->id, ok ? 1 : 0);
     return ok != FALSE;
 }
 
@@ -148,16 +148,16 @@ bool TrayIconManager::addOrUpdateIcon(const ZString& iconKey, HICON icon, const 
     bool ok = created ? _shellAdd(slot) : _shellModify(slot);
     if (ok)
     {
-        ZINFO_IF(!created, ZTEXT("tray icon updated: key=%s uID=%u"), iconKey.c_str(), slot->id);
+        ZINFO_IF(!created, ZTEXT("Tray icon updated: key=%s uID=%u"), iconKey.c_str(), slot->id);
         if (created)
-            ZINFO(ZTEXT("tray icon added: key=%s uID=%u tooltip=%s"), iconKey.c_str(), slot->id, slot->tooltip.c_str());
+            ZINFO(ZTEXT("Tray icon added: key=%s uID=%u tooltip=%s"), iconKey.c_str(), slot->id, slot->tooltip.c_str());
     }
     else if (created)
     {
         // 添加失败：释放槽位，避免留下幽灵记录
         m_slots.erase(std::find(m_slots.begin(), m_slots.end(), slot));
         delete slot;
-        ZERROR(ZTEXT("tray icon add failed: key=%s"), iconKey.c_str());
+        ZERROR(ZTEXT("Tray icon add failed: key=%s"), iconKey.c_str());
     }
     return ok;
 }
@@ -194,7 +194,7 @@ void TrayIconManager::setIconHidden(const ZString& iconKey, bool hidden)
         return;
     slot->hidden = hidden;
     _shellModify(slot);
-    ZINFO(ZTEXT("tray icon hidden state: key=%s hidden=%d"), iconKey.c_str(), hidden ? 1 : 0);
+    ZINFO(ZTEXT("Tray icon hidden state: key=%s hidden=%d"), iconKey.c_str(), hidden ? 1 : 0);
 }
 
 bool TrayIconManager::getSlotInfo(size_t index, ZString* key, ZString* tooltip, bool* hidden) const
@@ -227,7 +227,7 @@ void TrayIconManager::removeIcon(const ZString& iconKey)
         }
     }
     delete slot;
-    ZINFO(ZTEXT("tray icon removed: key=%s"), iconKey.c_str());
+    ZINFO(ZTEXT("Tray icon removed: key=%s"), iconKey.c_str());
 }
 
 void TrayIconManager::removeAllIcons()
@@ -249,7 +249,7 @@ void TrayIconManager::rebuildAllIcons()
         if (_shellAdd(m_slots[i]))
             okCount++;
     }
-    ZINFO(ZTEXT("tray icons rebuilt after taskbar recreation: %d/%d"), okCount, (int)m_slots.size());
+    ZINFO(ZTEXT("Tray icons rebuilt after taskbar recreation: %d/%d"), okCount, (int)m_slots.size());
 }
 
 TrayIconManager::TrayEvent TrayIconManager::_normalizeEvent(LPARAM lParam, Slot* slot)
@@ -285,7 +285,7 @@ void TrayIconManager::onCallbackMessage(WPARAM wParam, LPARAM lParam)
     Slot* slot = _findSlotById((UINT)wParam);
     if (!slot)
     {
-        ZWARN(ZTEXT("tray callback for unknown slot uID=%u"), (UINT)wParam);
+        ZWARN(ZTEXT("Tray callback for unknown slot uID=%u"), (UINT)wParam);
         return;
     }
 
@@ -293,7 +293,7 @@ void TrayIconManager::onCallbackMessage(WPARAM wParam, LPARAM lParam)
     if (event == TRAY_EVENT_NONE)
         return;
 
-    ZTRACE(ZTEXT("tray event: key=%s uID=%u event=%d lParam=0x%llX"),
+    ZTRACE(ZTEXT("Tray event: key=%s uID=%u event=%d lParam=0x%llX"),
         slot->key.c_str(), slot->id, (int)event, (unsigned long long)lParam);
 
     if (m_sink)

@@ -1580,7 +1580,7 @@ void ZWebWindow2::_onControllerCreated(HRESULT hr, ICoreWebView2Controller* crea
     hr = m_controller->get_CoreWebView2(&m_webview);
     if (FAILED(hr) || !m_webview)
     {
-        ZERROR(ZTEXT("get_CoreWebView2 failed: 0x%08X"), hr);
+        ZERROR(ZTEXT("Get_CoreWebView2 failed: 0x%08X"), hr);
         return;
     }
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) get_CoreWebView2 success, webview=%p"), m_name.c_str(), m_webview);

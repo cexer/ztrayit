@@ -26,6 +26,8 @@ public:
 
     void show(bool show);
     bool isVisible() const { return m_visible; }
+    HWND nativeHwnd() const;                   // 主窗口句柄（前台激活用）
+    void bringToFront();                       // 主窗口提到前台（三重前台锁）
 
     void pushStrings();                        // 语言切换 → 页面刷新文案
     void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）

@@ -48,7 +48,7 @@ void TrayWindowScanner::requestTemporaryTray(HWND hwnd)
         if (m_pendingTemporary[i].hwnd == hwnd)
         {
             m_pendingTemporary[i].tick = now;
-            ZTRACE(ZTEXT("temporary tray request refreshed: hwnd=0x%p"), hwnd);
+            ZTRACE(ZTEXT("Temporary tray request refreshed: hwnd=0x%p"), hwnd);
             return;
         }
     }
@@ -57,7 +57,7 @@ void TrayWindowScanner::requestTemporaryTray(HWND hwnd)
     pending.hwnd = hwnd;
     pending.tick = now;
     m_pendingTemporary.push_back(pending);
-    ZINFO(ZTEXT("temporary tray requested: hwnd=0x%p (waiting minimize)"), hwnd);
+    ZINFO(ZTEXT("Temporary tray requested: hwnd=0x%p (waiting minimize)"), hwnd);
 }
 
 void TrayWindowScanner::scanNow()
@@ -93,7 +93,7 @@ void TrayWindowScanner::_scanPass()
     int cacheCount = (int)ctx.appNameCache->size();
     delete ctx.appNameCache;
 
-    ZTRACE(ZTEXT("scan pass done in %u ms: scanned=%d cached=%d managed=%d pending=%d"),
+    ZTRACE(ZTEXT("Scan pass done in %u ms: scanned=%d cached=%d managed=%d pending=%d"),
         GetTickCount() - beginTick, ctx.scannedCount, cacheCount,
         (int)TrayManagedWindows::instance()->count(), (int)m_pendingTemporary.size());
 }
@@ -201,13 +201,13 @@ bool TrayWindowScanner::_syncManagedEntry(ManagedWindowEntry* entry, const TrayP
     {
         if (profile && profile->safeMode)
         {
-            ZTRACE(ZTEXT("managed window iconic but safe-mode: keep visible: hwnd=0x%p"), entry->hwnd);
+            ZTRACE(ZTEXT("Managed window iconic but safe-mode: keep visible: hwnd=0x%p"), entry->hwnd);
         }
         else
         {
             ShowWindow(entry->hwnd, SW_HIDE);
             entry->hidden = true;
-            ZTRACE(ZTEXT("managed window minimized to tray: hwnd=0x%p"), entry->hwnd);
+            ZTRACE(ZTEXT("Managed window minimized to tray: hwnd=0x%p"), entry->hwnd);
             IManagedWindowsSink* sink = TrayManagedWindows::instance()->sink();
             if (sink)
                 sink->onManagedWindowsChanged();
@@ -232,7 +232,7 @@ void TrayWindowScanner::_processPendingTemporary()
 
         if (now - pending.tick > PENDING_TEMPORARY_MAX_AGE_MS || !IsWindow(pending.hwnd))
         {
-            ZTRACE(ZTEXT("temporary tray request expired: hwnd=0x%p"), pending.hwnd);
+            ZTRACE(ZTEXT("Temporary tray request expired: hwnd=0x%p"), pending.hwnd);
             m_pendingTemporary.erase(m_pendingTemporary.begin() + i);
             continue;
         }
@@ -261,7 +261,7 @@ void TrayWindowScanner::_processPendingTemporary()
                 {
                     ShowWindow(entry->hwnd, SW_HIDE);
                     entry->hidden = true;
-                    ZTRACE(ZTEXT("temporary tray: already managed, hidden: hwnd=0x%p"), entry->hwnd);
+                    ZTRACE(ZTEXT("Temporary tray: already managed, hidden: hwnd=0x%p"), entry->hwnd);
                     if (managed->sink())
                         managed->sink()->onManagedWindowsChanged();
                 }
@@ -280,7 +280,7 @@ void TrayWindowScanner::_processPendingTemporary()
                         ShowWindow(entry->hwnd, SW_HIDE);
                         entry->hidden = true;
                         entry->temporary = true;
-                        ZINFO(ZTEXT("temporary tray applied: hwnd=0x%p app=%s profile=%s"),
+                        ZINFO(ZTEXT("Temporary tray applied: hwnd=0x%p app=%s profile=%s"),
                             entry->hwnd, entry->appName.c_str(), profile->name.c_str());
                     }
                 }
@@ -314,7 +314,7 @@ void TrayWindowScanner::_pruneUnmanaged()
 
         if (!keep)
         {
-            ZINFO(ZTEXT("pruning managed window: hwnd=0x%p profile=%s (missing/disabled/unchecked)"),
+            ZINFO(ZTEXT("Pruning managed window: hwnd=0x%p profile=%s (missing/disabled/unchecked)"),
                 entry->hwnd, entry->profileName.c_str());
             managed->unregisterWindow(entry->hwnd, false);
         }
@@ -354,7 +354,7 @@ void TrayWindowScanner::_applyProfileAttributes(ManagedWindowEntry* entry, const
     {
         ShowWindow(hwnd, SW_HIDE);
         entry->hidden = true;
-        ZTRACE(ZTEXT("start-hidden applied: hwnd=0x%p"), hwnd);
+        ZTRACE(ZTEXT("Start-hidden applied: hwnd=0x%p"), hwnd);
     }
 }
 
@@ -391,7 +391,7 @@ void TrayWindowScanner::_applyLayeredStyle(HWND hwnd, bool enable, int transpare
             // 档位 0=不透明 … 9=高度透明
             BYTE alpha = (BYTE)(255 * (10 - t) / 10);
             s_setLayered(hwnd, 0, alpha, LWA_ALPHA);
-            ZTRACE(ZTEXT("layered style applied: hwnd=0x%p transparency=%d alpha=%u"), hwnd, t, alpha);
+            ZTRACE(ZTEXT("Layered style applied: hwnd=0x%p transparency=%d alpha=%u"), hwnd, t, alpha);
         }
     }
     else

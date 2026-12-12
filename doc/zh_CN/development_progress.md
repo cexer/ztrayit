@@ -126,3 +126,16 @@
 8. **trayit.std 说明**：原版预定义窗口配置库（.std 文本，reg 文件风格），exe 同目录；
    选项页"导入预定义窗口配置"按钮经 `TrayProfileStore::importFromRegFile` 读入（trayit_app.cpp WM_APP+20、
    web_ui.cpp importPredefined 命令同源）。
+## 第 12–23 轮 UI 迭代（2026-12-12）
+
+- **12**：aw/win 表 table-layout:fixed + colgroup 默认百分比宽度 + 单元格单行省略；表单标签明确化；fieldset 内边距 14/16/16；opt-grid gap 12/14；小标题去色块、设置项缩进。
+- **13**：图标路径说明移入 placeholder；开关重分三组（核心功能 7 / 窗口属性 8 / 匹配与其他 10）。
+- **14**：5 个 TAB 加内联 SVG 图标；39 条 tip.* 挂到选项 label title；所有分区标题统一 fieldset+legend；去重复 tip 键。
+- **15**：取消修改按钮 + dirty 跟踪；自绘确认模态替换 window.confirm；功能按钮/页眉加 SVG 图标；图标"选择"按钮；透明度改滑杆；托管窗口数置顶。
+- **16**：三组 fieldset 改 form-grid（max-content 标签列）；图标选择改系统 PickIconDlg；TrayProfile::iconIndex 持久化（ExtractIconExW 按索引取图）。
+- **17**：长标签精简防折行；form-grid 控件 1px 边框 + width:100%；列宽拖动相邻列反向补偿（初版）。
+- **18**：页眉品牌图标改真实应用图标（getBootstrap.appIcon，IDI_TRAYIT_APP/IDI_TRAYIT_TRAY 同指 trayit.ico）。
+- **19/20**：图标 alpha 判定改"任一非零 alpha 即保留"；列宽改仅列头右缘 6px 分隔线可拖、右列平移；表宽跟随列和（修整行等比缩放反向）；托盘激活三重前台锁（key 解锁 + AttachThreadInput + 300ms 再确认）；窗口控制按钮 SVG 化。自测：dragTest grow:50/0 shrink:-30/0；WM_APP+21 模拟托管单击 fg match=True。
+- **21**：品牌图标加白底 chip（canvas 采样证实 PNG alpha 正确，黑底实为深色 header 透出）；WM_APP+23 模拟自身托盘单击自测主窗口前台；自测通过（fg match=True）。
+- **22**：列头加竖直分隔线（th+th border-left）；列宽拖动每次 mousedown 快照渲染宽度并同步表宽（修"拖不动/反向"）；日志框/关于框 user-select:text + 右键放行原生菜单（可复制）；探针内置拖动模拟与 logSelect 校验；主窗口 showMainWindow 加 WebUi::bringToFront（三重前台锁）+ 定时器再确认；修定时器 id 冲突（扫描=1，前台再确认改=2，原 case WM_TIMER 提前 return 导致再确认永不触发）。自测：dragTest/logSelect=text/主窗口 fg match=True 全过。
+- **23**：全部日志消息首字母大写（15 文件 163 处，ZINFO/ZWARN/ZERROR/ZDEBUG/ZTRACE/ZFATAL 及 _IF 变体）；脚本副作用修复：源文件为 UTF-8 BOM + 混合行尾（CRLF/LF 混用），按行还原原始行尾与编码。

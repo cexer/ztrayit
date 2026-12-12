@@ -1007,7 +1007,7 @@ struct _OpenCC
           if (const char* p = opencc_error())
           {
             ZString error = zbase_utils::codePageToWstring(p, CP_UTF8);
-            ZERROR(ZTEXT("opencc_open('%s') failed, error=%s"), path.c_str(), error.c_str());
+            ZERROR(ZTEXT("Opencc_open('%s') failed, error=%s"), path.c_str(), error.c_str());
           }
         }
         SetDllDirectoryW(dllDirectory);

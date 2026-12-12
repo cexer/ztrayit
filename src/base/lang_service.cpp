@@ -42,7 +42,7 @@ bool ZLangService::initializeInstance(const ZString& langDirectory, const ZStrin
     ZString start = defaultLanguage;
     if (p->m_displayNames.find(start) == p->m_displayNames.end())
     {
-        ZWARN(ZTEXT("lang file for default language '%s' not found in '%s'"),
+        ZWARN(ZTEXT("Lang file for default language '%s' not found in '%s'"),
             defaultLanguage.c_str(), p->m_langDirectory.c_str());
         if (!p->m_displayNames.empty())
             start = p->m_displayNames.begin()->first;
@@ -51,13 +51,13 @@ bool ZLangService::initializeInstance(const ZString& langDirectory, const ZStrin
     ZString loadError;
     if (!p->_loadLanguageFile(start, &(p->m_currentStrings), &(p->m_displayNames[start])))
     {
-        ZERROR(ZTEXT("load language '%s' failed"), start.c_str());
+        ZERROR(ZTEXT("Load language '%s' failed"), start.c_str());
         delete p;
         return false;
     }
     p->m_currentLanguage = start;
 
-    ZINFO(ZTEXT("lang service initialized, language=%s, strings=%d, dir=%s"),
+    ZINFO(ZTEXT("Lang service initialized, language=%s, strings=%d, dir=%s"),
         start.c_str(), (int)p->m_currentStrings.size(), p->m_langDirectory.c_str());
 
     s_langService = p;
@@ -95,7 +95,7 @@ bool ZLangService::_loadLanguageFile(const ZString& language, std::map<ZString, 
     pugi::xml_parse_result parseResult = doc.load_file(path.c_str());
     if (!parseResult)
     {
-        ZWARN(ZTEXT("lang file '%s' parse failed: %s"), path.c_str(), parseResult.description());
+        ZWARN(ZTEXT("Lang file '%s' parse failed: %s"), path.c_str(), parseResult.description());
         return false;
     }
 
@@ -134,7 +134,7 @@ bool ZLangService::_loadLanguageFile(const ZString& language, std::map<ZString, 
 
     if (count == 0)
     {
-        ZWARN(ZTEXT("lang file '%s' contains no strings"), path.c_str());
+        ZWARN(ZTEXT("Lang file '%s' contains no strings"), path.c_str());
         return false;
     }
 
@@ -153,11 +153,11 @@ bool ZLangService::listAvailableLanguages(std::vector<ZString>* languages) const
         return false;
 
     ZLockGuard guard(&m_mutex);
-    ZTRACE(ZTEXT("lang: listAvailableLanguages locked"));
+    ZTRACE(ZTEXT("Lang: listAvailableLanguages locked"));
     languages->clear();
     for (std::map<ZString, ZString>::const_iterator it = m_displayNames.begin(); it != m_displayNames.end(); ++it)
         languages->push_back(it->first);
-    ZTRACE(ZTEXT("lang: listAvailableLanguages collected %d"), (int)languages->size());
+    ZTRACE(ZTEXT("Lang: listAvailableLanguages collected %d"), (int)languages->size());
 
     // 按显示名排序，界面列表更自然
     std::sort(languages->begin(), languages->end(), [this](const ZString& a, const ZString& b)
@@ -168,16 +168,16 @@ bool ZLangService::listAvailableLanguages(std::vector<ZString>* languages) const
         ZString db = (ib != m_displayNames.end()) ? ib->second : b;
         return da < db;
     });
-    ZTRACE(ZTEXT("lang: listAvailableLanguages sorted"));
+    ZTRACE(ZTEXT("Lang: listAvailableLanguages sorted"));
     return true;
 }
 
 ZString ZLangService::languageDisplayName(const ZString& language) const
 {
     ZLockGuard guard(&m_mutex);
-    ZTRACE(ZTEXT("lang: languageDisplayName locked: %s"), language.c_str());
+    ZTRACE(ZTEXT("Lang: languageDisplayName locked: %s"), language.c_str());
     std::map<ZString, ZString>::const_iterator it = m_displayNames.find(language);
-    ZTRACE(ZTEXT("lang: languageDisplayName found=%d"), (it != m_displayNames.end()) ? 1 : 0);
+    ZTRACE(ZTEXT("Lang: languageDisplayName found=%d"), (it != m_displayNames.end()) ? 1 : 0);
     if (it != m_displayNames.end() && !it->second.empty())
         return it->second;
     return language;
@@ -189,7 +189,7 @@ bool ZLangService::setLanguage(const ZString& language)
     ZString displayName;
     if (!_loadLanguageFile(language, &newStrings, &displayName))
     {
-        ZERROR(ZTEXT("switch language '%s' failed: load error"), language.c_str());
+        ZERROR(ZTEXT("Switch language '%s' failed: load error"), language.c_str());
         return false;
     }
 
@@ -201,7 +201,7 @@ bool ZLangService::setLanguage(const ZString& language)
             m_displayNames[language] = displayName;
     }
 
-    ZINFO(ZTEXT("language switched to '%s', strings=%d"), language.c_str(), (int)newStrings.size());
+    ZINFO(ZTEXT("Language switched to '%s', strings=%d"), language.c_str(), (int)newStrings.size());
     _notifyChanged();
     return true;
 }

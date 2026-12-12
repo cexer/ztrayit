@@ -118,7 +118,7 @@ ManagedWindowEntry* TrayManagedWindows::registerWindow(HWND hwnd, TrayProfile* p
         existing->temporary = temporary;
         if (m_sink)
             m_sink->onManagedWindowsChanged();
-        ZTRACE(ZTEXT("managed window already registered: hwnd=0x%p profile=%s"), hwnd, profile->name.c_str());
+        ZTRACE(ZTEXT("Managed window already registered: hwnd=0x%p profile=%s"), hwnd, profile->name.c_str());
         return existing;
     }
 
@@ -142,7 +142,7 @@ ManagedWindowEntry* TrayManagedWindows::registerWindow(HWND hwnd, TrayProfile* p
     // 缓存窗口图标（大图标优先）
     entry->icon = zprocess_info::getWindowIconLarge(hwnd);
 
-    ZINFO(ZTEXT("managed window registered: hwnd=0x%p pid=%u app=%s profile=%s temporary=%d guid=%s"),
+    ZINFO(ZTEXT("Managed window registered: hwnd=0x%p pid=%u app=%s profile=%s temporary=%d guid=%s"),
         hwnd, pid, entry->appName.c_str(), profile->name.c_str(), temporary ? 1 : 0, entry->iconGuid.c_str());
 
     if (m_sink)
@@ -159,7 +159,7 @@ void TrayManagedWindows::_removeEntryAt(size_t index, bool byUser)
 
     m_entries.erase(m_entries.begin() + index);
 
-    ZINFO(ZTEXT("managed window removed: hwnd=0x%p app=%s profile=%s byUser=%d"),
+    ZINFO(ZTEXT("Managed window removed: hwnd=0x%p app=%s profile=%s byUser=%d"),
         entry->hwnd, entry->appName.c_str(), entry->profileName.c_str(), byUser ? 1 : 0);
 
     if (entry->icon)
@@ -226,7 +226,7 @@ bool TrayManagedWindows::syncWindowTitle(HWND hwnd, const ZString& title)
         return false;
 
     entry->title = title;
-    ZTRACE(ZTEXT("managed window title changed: hwnd=0x%p title=%s"), hwnd, title.c_str());
+    ZTRACE(ZTEXT("Managed window title changed: hwnd=0x%p title=%s"), hwnd, title.c_str());
     if (m_sink)
         m_sink->onManagedWindowsChanged();
     return true;

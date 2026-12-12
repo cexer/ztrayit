@@ -209,6 +209,9 @@
     }
 
     document.addEventListener("contextmenu", function (e) {
+        // 日志/关于等文本框：放行原生右键菜单（含复制）
+        if (e.target && e.target.closest && e.target.closest(".log-text"))
+            return;
         var tr = (e.target && e.target.closest) ? e.target.closest("tr") : null;
         var tbody = tr ? tr.parentElement : null;
         var tid = tbody ? tbody.id : "";
@@ -392,17 +395,16 @@
                     var rect = ths[idx].getBoundingClientRect();
                     if (e.clientX < rect.right - 6) return;   // 仅列头分隔线上可拖
                     e.preventDefault();
-                    if (!UI_AW_CUSTOM) {
-                        var sum = 0;
-                        for (var m = 0; m < ths.length; m++) {
-                            var w0 = Math.round(ths[m].getBoundingClientRect().width);
-                            AW_COLS[m].style.width = w0 + "px";
-                            sum += w0;
-                        }
-                        table.style.tableLayout = "fixed";
-                        table.style.width = sum + "px";
-                        UI_AW_CUSTOM = true;
+                    // 每次拖动开始都把渲染宽度快照进 col 并同步表宽，保证存储=渲染
+                    var sum = 0;
+                    for (var m = 0; m < ths.length; m++) {
+                        var w0 = Math.round(ths[m].getBoundingClientRect().width);
+                        AW_COLS[m].style.width = w0 + "px";
+                        sum += w0;
                     }
+                    table.style.tableLayout = "fixed";
+                    table.style.width = sum + "px";
+                    UI_AW_CUSTOM = true;
                     var startX = e.clientX;
                     var startW = rect.width;
                     function onMove(ev) {
@@ -987,6 +989,11 @@
         var uiPrefsEcho = null;
         var brandPixel = "n/a";
         var dragTest = "n/a";
+        var logSelect = "n/a";
+        try {
+            var lt = document.querySelector(".log-text");
+            logSelect = lt ? getComputedStyle(lt).userSelect : "no-el";
+        } catch (e6) { logSelect = "err:" + e6.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1068,6 +1075,7 @@
             uiPrefs: uiPrefsEcho,
             brandPixel: brandPixel,
             dragTest: dragTest,
+            logSelect: logSelect,
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };
     };

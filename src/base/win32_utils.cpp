@@ -747,7 +747,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const char* toReplaceCod
     {
         ZString hex = zbase_utils::codePageToWstring(toReplaceCode);
         //zbase_utils::bytesToHexString((const char*)toReplaceCode, toReplaceLen, &hex, ZTEXT(' '));
-        ZERROR(ZTEXT("replaceCode failed, can't find '%s' at %p"), hex.c_str(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, can't find '%s' at %p"), hex.c_str(), toReplaceAddr);
         DebugBreak();
         return false;
     }
@@ -760,7 +760,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const char* toReplaceCod
     zuint8_t* buf = new zuint8_t[toReplaceLen];
     if (!buf)
     {
-        ZERROR(ZTEXT("replaceCode failed, VirtualAllocEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, VirtualAllocEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
         CloseHandle(hprocess);
         return false;
     }
@@ -775,7 +775,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const char* toReplaceCod
     DWORD oldProtect = 0;
     if (!VirtualProtectEx(hprocess, toReplaceAddr, toReplaceLen, PAGE_EXECUTE_READWRITE, &oldProtect))
     {
-        ZERROR(ZTEXT("replaceCode failed, VirtualProtectEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, VirtualProtectEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
         CloseHandle(hprocess);
         delete [] buf;
         return false;
@@ -785,7 +785,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const char* toReplaceCod
     BOOL succ = WriteProcessMemory(hprocess, toReplaceAddr, buf, toReplaceLen, &writtenLen);
     if (!succ)
     {
-        ZERROR(ZTEXT("replaceCode failed, WriteProcessMemory failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, WriteProcessMemory failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
     }
 
     delete [] buf;
@@ -826,7 +826,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const zuint8_t* toReplac
     {
         ZString hex;
         zbase_utils::bytesToHexString((const char*)toReplaceCode, toReplaceLen, &hex, ZTEXT(' '));
-        ZERROR(ZTEXT("replaceCode failed, can't find '%s' at %p"), hex.c_str(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, can't find '%s' at %p"), hex.c_str(), toReplaceAddr);
         DebugBreak();
         return false;
     }
@@ -838,7 +838,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const zuint8_t* toReplac
     zuint8_t* buf = new zuint8_t[toReplaceLen];
     if (!buf)
     {
-        ZERROR(ZTEXT("replaceCode failed, VirtualAllocEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, VirtualAllocEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
         CloseHandle(hprocess);
         return false;
     }
@@ -853,7 +853,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const zuint8_t* toReplac
     DWORD oldProtect = 0;
     if (!VirtualProtectEx(hprocess, toReplaceAddr, toReplaceLen, PAGE_EXECUTE_READWRITE, &oldProtect))
     {
-        ZERROR(ZTEXT("replaceCode failed, VirtualProtectEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, VirtualProtectEx failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
         CloseHandle(hprocess);
         delete [] buf;
         return false;
@@ -863,7 +863,7 @@ bool zwin32_utils::replaceCode(zuint8_t* toReplaceAddr, const zuint8_t* toReplac
     BOOL succ = WriteProcessMemory(hprocess, toReplaceAddr, buf, toReplaceLen, &writtenLen);
     if (!succ)
     {
-        ZERROR(ZTEXT("replaceCode failed, WriteProcessMemory failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
+        ZERROR(ZTEXT("ReplaceCode failed, WriteProcessMemory failed, error=%d, target=%p"), GetLastError(), toReplaceAddr);
     }
 
     delete [] buf;

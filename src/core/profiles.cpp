@@ -52,7 +52,7 @@ bool TrayProfileStore::load(const ZString& path)
 
     if (!zbase_utils::pathExists(path))
     {
-        ZINFO(ZTEXT("profiles file '%s' not found, start empty"), path.c_str());
+        ZINFO(ZTEXT("Profiles file '%s' not found, start empty"), path.c_str());
         return true;
     }
 
@@ -60,14 +60,14 @@ bool TrayProfileStore::load(const ZString& path)
     pugi::xml_parse_result parseResult = doc.load_file(path.c_str());
     if (!parseResult)
     {
-        ZERROR(ZTEXT("profiles file '%s' parse failed: %s"), path.c_str(), parseResult.description());
+        ZERROR(ZTEXT("Profiles file '%s' parse failed: %s"), path.c_str(), parseResult.description());
         return false;
     }
 
     ZXmlNode rootNode = doc.child(ZTEXT("Profiles"));
     if (!rootNode)
     {
-        ZWARN(ZTEXT("profiles file '%s' has no Profiles root"), path.c_str());
+        ZWARN(ZTEXT("Profiles file '%s' has no Profiles root"), path.c_str());
         return true;
     }
 
@@ -85,7 +85,7 @@ bool TrayProfileStore::load(const ZString& path)
     }
 
     m_dirty = false;
-    ZINFO(ZTEXT("profiles loaded from '%s': %d"), path.c_str(), loaded);
+    ZINFO(ZTEXT("Profiles loaded from '%s': %d"), path.c_str(), loaded);
     return true;
 }
 
@@ -188,7 +188,7 @@ bool TrayProfileStore::save()
 {
     if (m_storePath.empty())
     {
-        ZERROR(ZTEXT("profiles save skipped: path not set"));
+        ZERROR(ZTEXT("Profiles save skipped: path not set"));
         return false;
     }
 
@@ -208,12 +208,12 @@ bool TrayProfileStore::save()
     bool saved = doc.save_file(m_storePath.c_str(), ZTEXT("  "));
     if (!saved)
     {
-        ZERROR(ZTEXT("profiles save to '%s' failed"), m_storePath.c_str());
+        ZERROR(ZTEXT("Profiles save to '%s' failed"), m_storePath.c_str());
         return false;
     }
 
     m_dirty = false;
-    ZDEBUG(ZTEXT("profiles saved to '%s': %d"), m_storePath.c_str(), (int)m_profiles.size());
+    ZDEBUG(ZTEXT("Profiles saved to '%s': %d"), m_storePath.c_str(), (int)m_profiles.size());
     return true;
 }
 
@@ -303,7 +303,7 @@ TrayProfile* TrayProfileStore::findOrCreateForWindow(const ZString& appNameUpper
     TrayProfile* existing = findForWindow(appNameUpper, className, title);
     if (existing)
     {
-        ZTRACE(ZTEXT("profile matched: '%s' for app=%s class=%s"),
+        ZTRACE(ZTEXT("Profile matched: '%s' for app=%s class=%s"),
             existing->name.c_str(), appNameUpper.c_str(), className.c_str());
         return existing;
     }
@@ -341,7 +341,7 @@ TrayProfile* TrayProfileStore::findOrCreateForWindow(const ZString& appNameUpper
     m_profiles.push_back(profile);
     m_dirty = true;
 
-    ZINFO(ZTEXT("profile created: '%s' app=%s class=%s guid=%s"),
+    ZINFO(ZTEXT("Profile created: '%s' app=%s class=%s guid=%s"),
         profile.name.c_str(), profile.appName.c_str(), profile.classPattern.c_str(), profile.iconGuid.c_str());
 
     return &(m_profiles.back());
@@ -356,7 +356,7 @@ bool TrayProfileStore::addProfile(const TrayProfile& profile)
 
     m_profiles.push_back(profile);
     m_dirty = true;
-    ZINFO(ZTEXT("profile added: '%s'"), profile.name.c_str());
+    ZINFO(ZTEXT("Profile added: '%s'"), profile.name.c_str());
     return true;
 }
 
@@ -368,7 +368,7 @@ bool TrayProfileStore::deleteProfile(const ZString& name)
 
     m_profiles.erase(m_profiles.begin() + index);
     m_dirty = true;
-    ZINFO(ZTEXT("profile deleted: '%s'"), name.c_str());
+    ZINFO(ZTEXT("Profile deleted: '%s'"), name.c_str());
     return true;
 }
 
@@ -494,7 +494,7 @@ int TrayProfileStore::importFromRegFile(const ZString& path)
     ZString content;
     if (!zbase_utils::fileReadToWString(path, &content))
     {
-        ZERROR(ZTEXT("predefined import: read failed: %s"), path.c_str());
+        ZERROR(ZTEXT("Predefined import: read failed: %s"), path.c_str());
         return 0;
     }
 
@@ -595,7 +595,7 @@ int TrayProfileStore::importFromRegFile(const ZString& path)
     if (imported > 0)
     {
         save();
-        ZINFO(ZTEXT("predefined profiles imported: %d from '%s'"), imported, path.c_str());
+        ZINFO(ZTEXT("Predefined profiles imported: %d from '%s'"), imported, path.c_str());
     }
     return imported;
 }

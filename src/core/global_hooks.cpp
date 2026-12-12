@@ -24,7 +24,7 @@ GlobalHooks::GlobalHooks()
 void GlobalHooks::setFinderMode(bool on)
 {
     m_finderMode = on;
-    ZINFO(ZTEXT("finder mode %s"), on ? "enabled" : "disabled");
+    ZINFO(ZTEXT("Finder mode %s"), on ? "enabled" : "disabled");
 }
 
 bool GlobalHooks::initialize()
@@ -34,33 +34,33 @@ bool GlobalHooks::initialize()
     m_mouseHook = SetWindowsHookExW(WH_MOUSE, _mouseProc, GetModuleHandleW(NULL), 0);
     if (m_mouseHook)
     {
-        ZINFO(ZTEXT("global mouse hook installed (WH_MOUSE): ctrl/shift + minimize"));
+        ZINFO(ZTEXT("Global mouse hook installed (WH_MOUSE): ctrl/shift + minimize"));
     }
     else
     {
-        ZWARN(ZTEXT("global mouse hook WH_MOUSE failed: err=%u; falling back to WH_MOUSE_LL"), GetLastError());
+        ZWARN(ZTEXT("Global mouse hook WH_MOUSE failed: err=%u; falling back to WH_MOUSE_LL"), GetLastError());
         m_mouseLLHook = SetWindowsHookExW(WH_MOUSE_LL, _mouseLLProc, GetModuleHandleW(NULL), 0);
         if (m_mouseLLHook)
-            ZINFO(ZTEXT("global mouse hook installed (WH_MOUSE_LL): ctrl/shift + minimize"));
+            ZINFO(ZTEXT("Global mouse hook installed (WH_MOUSE_LL): ctrl/shift + minimize"));
         else
-            ZWARN(ZTEXT("global mouse hook WH_MOUSE_LL also FAILED: err=%u"), GetLastError());
+            ZWARN(ZTEXT("Global mouse hook WH_MOUSE_LL also FAILED: err=%u"), GetLastError());
     }
 
     // 2) 窗口销毁事件：托管窗口被销毁时立即清理图标
     m_destroyHook = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_DESTROY,
         NULL, _winEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
     if (m_destroyHook)
-        ZINFO(ZTEXT("win event hook installed (EVENT_OBJECT_DESTROY)"));
+        ZINFO(ZTEXT("Win event hook installed (EVENT_OBJECT_DESTROY)"));
     else
-        ZWARN(ZTEXT("win event hook FAILED: err=%u"), GetLastError());
+        ZWARN(ZTEXT("Win event hook FAILED: err=%u"), GetLastError());
 
     // 3) 最小化开始事件：托管窗口最小化后立即隐藏（消除扫描周期延迟）
     m_minimizeHook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZESTART,
         NULL, _winEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
     if (m_minimizeHook)
-        ZINFO(ZTEXT("win event hook installed (EVENT_SYSTEM_MINIMIZESTART)"));
+        ZINFO(ZTEXT("Win event hook installed (EVENT_SYSTEM_MINIMIZESTART)"));
     else
-        ZWARN(ZTEXT("minimize win event hook FAILED: err=%u"), GetLastError());
+        ZWARN(ZTEXT("Minimize win event hook FAILED: err=%u"), GetLastError());
 
     return m_mouseHook != NULL || m_mouseLLHook != NULL || m_destroyHook != NULL;
 }
@@ -71,25 +71,25 @@ void GlobalHooks::shutdown()
     {
         UnhookWindowsHookEx(m_mouseHook);
         m_mouseHook = NULL;
-        ZINFO(ZTEXT("global mouse hook (WH_MOUSE) removed"));
+        ZINFO(ZTEXT("Global mouse hook (WH_MOUSE) removed"));
     }
     if (m_mouseLLHook)
     {
         UnhookWindowsHookEx(m_mouseLLHook);
         m_mouseLLHook = NULL;
-        ZINFO(ZTEXT("global mouse hook (WH_MOUSE_LL) removed"));
+        ZINFO(ZTEXT("Global mouse hook (WH_MOUSE_LL) removed"));
     }
     if (m_destroyHook)
     {
         UnhookWinEvent(m_destroyHook);
         m_destroyHook = NULL;
-        ZINFO(ZTEXT("win event hook removed"));
+        ZINFO(ZTEXT("Win event hook removed"));
     }
     if (m_minimizeHook)
     {
         UnhookWinEvent(m_minimizeHook);
         m_minimizeHook = NULL;
-        ZINFO(ZTEXT("minimize win event hook removed"));
+        ZINFO(ZTEXT("Minimize win event hook removed"));
     }
 }
 
@@ -151,7 +151,7 @@ LRESULT CALLBACK GlobalHooks::_mouseProc(int code, WPARAM wParam, LPARAM lParam)
                     // 仅处理他人进程的顶层窗口
                     if (pid != GetCurrentProcessId() && GetAncestor(target, GA_ROOT) == target)
                     {
-                        ZTRACE(ZTEXT("minimize with modifier: hwnd=0x%p"), target);
+                        ZTRACE(ZTEXT("Minimize with modifier: hwnd=0x%p"), target);
                         TrayWindowScanner::instance()->requestTemporaryTray(target);
                     }
                 }
@@ -163,7 +163,7 @@ LRESULT CALLBACK GlobalHooks::_mouseProc(int code, WPARAM wParam, LPARAM lParam)
                 GetWindowThreadProcessId(cwp->hwnd, &pid);
                 if (pid != GetCurrentProcessId() && GetAncestor(cwp->hwnd, GA_ROOT) == cwp->hwnd)
                 {
-                    ZTRACE(ZTEXT("minimize button right-click: hwnd=0x%p"), cwp->hwnd);
+                    ZTRACE(ZTEXT("Minimize button right-click: hwnd=0x%p"), cwp->hwnd);
                     TrayWindowScanner::instance()->requestTemporaryTray(cwp->hwnd);
                 }
             }
@@ -196,7 +196,7 @@ LRESULT CALLBACK GlobalHooks::_mouseLLProc(int code, WPARAM wParam, LPARAM lPara
             HWND target = _hitTestMinimizeButton(ms->pt, true);
             if (target)
             {
-                ZTRACE(ZTEXT("minimize with modifier (LL): hwnd=0x%p"), target);
+                ZTRACE(ZTEXT("Minimize with modifier (LL): hwnd=0x%p"), target);
                 TrayWindowScanner::instance()->requestTemporaryTray(target);
             }
         }
@@ -210,7 +210,7 @@ LRESULT CALLBACK GlobalHooks::_mouseLLProc(int code, WPARAM wParam, LPARAM lPara
             HWND target = _hitTestMinimizeButton(ms->pt, false);
             if (target)
             {
-                ZTRACE(ZTEXT("minimize button right-click (LL): hwnd=0x%p"), target);
+                ZTRACE(ZTEXT("Minimize button right-click (LL): hwnd=0x%p"), target);
                 TrayWindowScanner::instance()->requestTemporaryTray(target);
             }
         }
