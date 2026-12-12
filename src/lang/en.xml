@@ -56,6 +56,9 @@
     <S key="btn.hideWin">Hide window</S>
     <S key="btn.showIcon">Show icon</S>
     <S key="btn.hideIcon">Hide icon</S>
+    <S key="btn.manageWin">Place in tray</S>
+    <S key="btn.configWin">Configure window</S>
+    <S key="msg.noActiveWindows">No active windows</S>
     <S key="btn.editProfile">Edit Profile</S>
     <S key="msg.noWindows">No managed windows</S>
     <S key="col.shellIcon">Icon</S>
@@ -81,7 +84,7 @@
     <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">Name</S>
-    <S key="pf.appName">App name (upper case, e.g. NOTEPAD.EXE)</S>
+    <S key="pf.appName">Process name (upper case)</S>
     <S key="pf.classPattern">Class pattern</S>
     <S key="pf.titlePattern">Title pattern</S>
     <S key="pf.iconPath">Icon file path</S>

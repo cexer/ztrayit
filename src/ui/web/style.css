@@ -1,4 +1,4 @@
-/* trayit 主窗口样式 */
+﻿/* trayit 主窗口样式 */
 * { box-sizing: border-box; }
 html, body {
     height: 100%;
@@ -37,7 +37,8 @@ nav { display: flex; gap: 6px; }
 main { flex: 1 1 auto; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
 .page { display: none; }
 .page.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.fill-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.fill-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #d8dbe2; border-radius: 8px; background: #fff; }
+td.empty-cell { color: #888; padding: 24px 6px; text-align: center; }
 
 footer {
     flex: 0 0 auto;
@@ -61,7 +62,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 
 .opt-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     gap: 6px 14px;
 }
 .inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
@@ -72,7 +73,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
     gap: 10px;
     margin: 7px 0;
 }
-.form-row label { flex: 0 0 190px; color: #444; text-align: right; }
+.form-row label { flex: 0 0 160px; color: #444; text-align: left; }
 .form-row input[type="text"],
 .form-row input[type="number"],
 .form-row select {

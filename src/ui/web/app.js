@@ -206,9 +206,15 @@
         var items = [];
         if (tid === "awRows") {
             var hwnd = parseInt(tr.getAttribute("data-hwnd"), 10);
+            var wApp = tr.getAttribute("data-app") || "";
+            var wClass = tr.getAttribute("data-class") || "";
+            var wTitle = tr.getAttribute("data-title") || "";
             items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: hwnd, action: "restore" }); refreshActiveLater(); } });
             items.push({ label: T("btn.minimizeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "minimize" }); refreshActiveLater(); } });
             items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "close" }); refreshActiveLater(); } });
+            items.push({ sep: true });
+            items.push({ label: T("btn.manageWin"), fn: function () { var r = call("manageWindow", { hwnd: hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } });
+            items.push({ label: T("btn.configWin"), fn: function () { call("newProfileFromWindow", { hwnd: hwnd, appName: wApp, className: wClass, title: wTitle }); } });
         } else if (tid === "winRows") {
             var wh = parseInt(tr.getAttribute("data-hwnd"), 10);
             var prof = tr.getAttribute("data-profile") || "";
@@ -263,15 +269,19 @@
     function renderWindows() {
         var tbody = $("winRows");
         tbody.innerHTML = "";
-        if (!WINDOWS.length) {
-            $("winEmpty").style.display = "block";
-            $("winTable").style.display = "none";
-            $("winScroll").style.display = "none";
-            return;
-        }
         $("winEmpty").style.display = "none";
         $("winTable").style.display = "table";
         $("winScroll").style.display = "";
+        if (!WINDOWS.length) {
+            var tr0 = document.createElement("tr");
+            var td0 = document.createElement("td");
+            td0.colSpan = 5;
+            td0.className = "empty-cell";
+            td0.textContent = T("msg.noWindows");
+            tr0.appendChild(td0);
+            tbody.appendChild(tr0);
+            return;
+        }
         for (var i = 0; i < WINDOWS.length; i++) {
             (function (w) {
                 var tr = document.createElement("tr");
@@ -336,6 +346,9 @@
             (function (w) {
                 var tr = document.createElement("tr");
                 tr.setAttribute("data-hwnd", String(w.hwnd));
+                tr.setAttribute("data-app", w.appName || "");
+                tr.setAttribute("data-class", w.className || "");
+                tr.setAttribute("data-title", w.title || "");
                 bindRowSelect(tr, "awRows");
                 tr.appendChild(cell(w.title || ""));
                 tr.appendChild(cell(w.className || ""));
@@ -345,9 +358,18 @@
                 tbody.appendChild(tr);
             })(w);
         }
-        $("awEmpty").style.display = shown ? "none" : "block";
-        $("awTable").style.display = shown ? "table" : "none";
-        $("awScroll").style.display = shown ? "" : "none";
+        $("awEmpty").style.display = "none";
+        $("awTable").style.display = "table";
+        $("awScroll").style.display = "";
+        if (!shown) {
+            var tr0 = document.createElement("tr");
+            var td0 = document.createElement("td");
+            td0.colSpan = 5;
+            td0.className = "empty-cell";
+            td0.textContent = T("msg.noActiveWindows");
+            tr0.appendChild(td0);
+            tbody.appendChild(tr0);
+        }
     }
 
     // ---------- 关于页 ----------
@@ -702,6 +724,28 @@
     // ---------- 原生 → 页面事件 ----------
     window.defineJsCall("onSwitchPage", function (data) {
         if (data && data.page) switchTab(data.page);
+    });
+
+    window.defineJsCall("onNewProfileFromWindow", function (data) {
+        if (!data) return;
+        switchTab("profiles");
+        SEL_PROFILE = null;
+        var lis = $("profileList").querySelectorAll("li");
+        for (var i = 0; i < lis.length; i++) lis[i].className = "";
+        $("profileEditor").className = "editor";
+        $("profileEmpty").style.display = "none";
+        $("pfName").value = data.appName || "";
+        $("pfAppName").value = data.appName || "";
+        $("pfClassPattern").value = data.className || "";
+        $("pfTitlePattern").value = data.title || "";
+        $("pfIconPath").value = "";
+        var cbs = $("pfFlags").querySelectorAll("input[type=checkbox]");
+        for (var j = 0; j < cbs.length; j++) cbs[j].checked = false;
+        $("pfComplexity").value = 0;
+        $("pfTransparency").value = 0;
+        $("pfWindowCount").textContent = "0";
+        $("pfCreatedAt").textContent = "-";
+        $("pfGuid").textContent = "-";
     });
 
     window.defineJsCall("onLangChanged", function (data) {

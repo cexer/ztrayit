@@ -28,6 +28,8 @@ public:
     void requestTemporaryTray(HWND hwnd);
     // 立即同步单个托管窗口（最小化事件驱动，绕开扫描周期延迟）
     bool syncNow(HWND hwnd);
+    // 立即按 Profile 匹配登记单个窗口（活动窗口列表"放入托盘"用）
+    bool discoverNow(HWND hwnd);
     size_t pendingTemporaryCount() const { return m_pendingTemporary.size(); }
 
 protected:

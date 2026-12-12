@@ -250,7 +250,7 @@ TrayProfile* TrayProfileStore::findForWindow(const ZString& appNameUpper, const 
         TrayProfile& profile = m_profiles[i];
         if (!profile.enabled || !profile.dominant)
             continue;
-        if (profile.appName != appNameUpper)
+        if (zbase_utils::toUpper(profile.appName) != appNameUpper)
             continue;
         if (profile.matchesWindow(className, title))
             return &profile;
@@ -260,7 +260,7 @@ TrayProfile* TrayProfileStore::findForWindow(const ZString& appNameUpper, const 
         TrayProfile& profile = m_profiles[i];
         if (!profile.enabled || profile.dominant)
             continue;
-        if (profile.appName != appNameUpper)
+        if (zbase_utils::toUpper(profile.appName) != appNameUpper)
             continue;
         if (profile.matchesWindow(className, title))
             return &profile;

@@ -56,6 +56,9 @@
     <S key="btn.hideWin">隐藏窗口</S>
     <S key="btn.showIcon">显示图标</S>
     <S key="btn.hideIcon">隐藏图标</S>
+    <S key="btn.manageWin">放入托盘</S>
+    <S key="btn.configWin">配置窗口</S>
+    <S key="msg.noActiveWindows">没有活动窗口</S>
     <S key="btn.editProfile">编辑窗口配置</S>
     <S key="msg.noWindows">没有托管窗口</S>
     <S key="col.shellIcon">图标</S>
@@ -81,7 +84,7 @@
     <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">名称</S>
-    <S key="pf.appName">应用名（大写，如 NOTEPAD.EXE）</S>
+    <S key="pf.appName">大写应用名</S>
     <S key="pf.classPattern">类名模式</S>
     <S key="pf.titlePattern">标题模式</S>
     <S key="pf.iconPath">图标文件路径</S>

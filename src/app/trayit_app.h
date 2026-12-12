@@ -52,6 +52,9 @@ public:
     // ---- 窗口操作（WebUI 右键菜单）：restore/minimize/hide/close ----
     bool windowAction(HWND hwnd, const ZString& action);
 
+    // 活动窗口列表"放入托盘"：匹配 Profile 登记托管；无匹配则按窗口新建配置再登记
+    ZString manageWindowNow(HWND hwnd);
+
     // Finder Tool：开启后左键拾取他人窗口 → 推送页面高亮
     void setFinderMode(bool on);
 

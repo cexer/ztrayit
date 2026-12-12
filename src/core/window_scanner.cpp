@@ -176,6 +176,14 @@ bool TrayWindowScanner::syncNow(HWND hwnd)
     return _syncManagedEntry(entry, profile);
 }
 
+bool TrayWindowScanner::discoverNow(HWND hwnd)
+{
+    if (!hwnd || !IsWindow(hwnd))
+        return false;
+    std::map<DWORD, ZString> appNameCache;
+    return _handleDiscoveredWindow(hwnd, appNameCache);
+}
+
 bool TrayWindowScanner::_syncManagedEntry(ManagedWindowEntry* entry, const TrayProfile* profile)
 {
     if (!entry || !profile)

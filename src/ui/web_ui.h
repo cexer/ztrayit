@@ -45,6 +45,8 @@ protected:
     bool _cmdSetShellIconHidden(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdWindowAction(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdOpenProfile(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdManageWindow(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdNewProfileFromWindow(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetProfiles(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result);

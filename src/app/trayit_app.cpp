@@ -529,6 +529,58 @@ bool TrayItApp::windowAction(HWND hwnd, const ZString& action)
     return true;
 }
 
+ZString TrayItApp::manageWindowNow(HWND hwnd)
+{
+    if (!hwnd || !IsWindow(hwnd))
+        return ZString();
+
+    ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(hwnd);
+    if (!entry)
+    {
+        TrayWindowScanner::instance()->discoverNow(hwnd);
+        entry = TrayManagedWindows::instance()->findByHwnd(hwnd);
+    }
+
+    if (!entry)
+    {
+        // 无匹配配置：按窗口信息（进程名/类名/标题）新建窗口配置再登记
+        DWORD pid = 0;
+        ZString className;
+        ZString title;
+        zprocess_info::getWindowInfo(hwnd, &pid, &className, &title);
+        ZString appNameUpper;
+        if (pid && zprocess_info::getProcessExeNameUpper(pid, &appNameUpper))
+        {
+            TrayProfileStore* store = TrayProfileStore::instance();
+            if (!store->findByName(appNameUpper))
+            {
+                TrayProfile profile;
+                profile.name = appNameUpper;
+                profile.appName = appNameUpper;
+                profile.classPattern = className;
+                profile.titlePattern = title;
+                profile.enabled = true;
+                profile.showInTray = true;
+                if (store->addProfile(profile))
+                    store->save();
+            }
+            TrayWindowScanner::instance()->discoverNow(hwnd);
+            entry = TrayManagedWindows::instance()->findByHwnd(hwnd);
+        }
+    }
+
+    if (!entry)
+    {
+        ZWARN(ZTEXT("manage window failed: hwnd=0x%p"), hwnd);
+        return ZString();
+    }
+
+    ZINFO(ZTEXT("manage window now: hwnd=0x%p profile=%s"), hwnd, entry->profileName.c_str());
+    if (TrayManagedWindows::instance()->sink())
+        TrayManagedWindows::instance()->sink()->onManagedWindowsChanged();
+    return entry->profileName;
+}
+
 void TrayItApp::setFinderMode(bool on)
 {
     m_hooks.setFinderMode(on);

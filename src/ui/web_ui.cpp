@@ -213,6 +213,8 @@ bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* 
     if (name == ZTEXT("setShellIconHidden")) return _cmdSetShellIconHidden(args, result);
     if (name == ZTEXT("windowAction"))       return _cmdWindowAction(args, result);
     if (name == ZTEXT("openProfile"))        return _cmdOpenProfile(args, result);
+    if (name == ZTEXT("manageWindow"))       return _cmdManageWindow(args, result);
+    if (name == ZTEXT("newProfileFromWindow")) return _cmdNewProfileFromWindow(args, result);
     if (name == ZTEXT("restoreWindow"))      return _cmdRestoreWindow(args, result);
     if (name == ZTEXT("getProfiles"))        return _cmdGetProfiles(args, result);
     if (name == ZTEXT("saveProfile"))        return _cmdSaveProfile(args, result);
@@ -545,6 +547,48 @@ bool WebUi::_cmdOpenProfile(ZJsonHandle args, ZJsonOwned* result)
         result->setBool("ok", ok);
     }
     return ok;
+}
+
+bool WebUi::_cmdManageWindow(ZJsonHandle args, ZJsonOwned* result)
+{
+    double hwndValue = args.floatValue("hwnd", 0);
+    HWND hwnd = (HWND)(INT_PTR)hwndValue;
+
+    bool ok = false;
+    ZString profileName;
+    if (m_app && hwnd)
+    {
+        profileName = m_app->manageWindowNow(hwnd);
+        ok = !profileName.empty();
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+        result->setString("profileName", profileName);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdNewProfileFromWindow(ZJsonHandle args, ZJsonOwned* result)
+{
+    if (!m_window)
+        return true;
+
+    ZJsonOwned payload;
+    payload.createObjectIfNull();
+    payload.setString("appName", args.stringValue("appName"));
+    payload.setString("className", args.stringValue("className"));
+    payload.setString("title", args.stringValue("title"));
+    m_window->callJs("onNewProfileFromWindow", payload, NULL);
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", true);
+    }
+    return true;
 }
 
 bool WebUi::_cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result)
