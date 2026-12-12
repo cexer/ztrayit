@@ -728,7 +728,19 @@ void TrayItApp::_showTrayMenu(const ZString& iconKey)
         AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
 
         // 组语义：Hide/Close/开关 作用于全部受影响窗口（对应原版组操作）
-        AppendMenuW(menu, MF_STRING, IDM_HIDE, ZT(ZTEXT("menu.hide")));
+        bool hiddenAll = true;
+        for (size_t i = 0; i < m_menuWindowHwnds.size(); ++i)
+        {
+            ManagedWindowEntry* e = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[i]);
+            bool hid = (e && e->hidden) || !IsWindowVisible(m_menuWindowHwnds[i]);
+            if (!hid)
+            {
+                hiddenAll = false;
+                break;
+            }
+        }
+        if (!hiddenAll)
+            AppendMenuW(menu, MF_STRING, IDM_HIDE, ZT(ZTEXT("menu.hide")));
         AppendMenuW(menu, MF_STRING, IDM_CLOSE, ZT(ZTEXT("menu.close")));
 
         ManagedWindowEntry* firstEntry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[0]);

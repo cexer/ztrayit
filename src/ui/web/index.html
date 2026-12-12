@@ -14,7 +14,6 @@
         <button class="tab" data-tab="windows" data-i18n="tab.windows">托管窗口</button>
         <button class="tab" data-tab="activewin" data-i18n="tab.activeWindows">活动窗口</button>
         <button class="tab" data-tab="profiles" data-i18n="tab.profiles">Profile</button>
-        <button class="tab" data-tab="logs" data-i18n="tab.logs">日志</button>
         <button class="tab" data-tab="about" data-i18n="tab.about">关于</button>
     </nav>
     <span class="win-controls">
@@ -46,11 +45,21 @@
                 <input type="number" id="scanInterval" min="500" max="60000" step="500">
             </div>
             <div class="toolbar">
-                <button id="btnImportPredef" data-i18n="btn.importPredef">导入预定义 Profile</button>
+                <button id="btnImportPredef" data-i18n="btn.importPredef">导入预定义窗口配置</button>
                 <button id="btnExportSettings" data-i18n="btn.exportSettings">导出设置</button>
                 <button id="btnUninstall" data-i18n="btn.uninstall">卸载</button>
             </div>
         </fieldset>
+        <div class="editor-section" id="logSection">
+            <div class="editor-section-label" data-i18n="logs.recent">最近日志</div>
+            <div class="toolbar">
+                <label class="inline"><input type="checkbox" id="autoRefreshChk"> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
+                <button id="btnRefreshLogs" data-i18n="btn.refresh">刷新</button>
+                <button id="btnOpenLogFolder" data-i18n="btn.openLogFolder">打开日志目录</button>
+            </div>
+            <div id="logMeta" class="log-meta"></div>
+            <pre id="logText" class="log-text"></pre>
+        </div>
     </section>
 
     <!-- 活动窗口页 -->
@@ -66,8 +75,6 @@
         <table id="awTable" style="display:none">
             <thead>
                 <tr>
-                    <th data-i18n="col.managed">托管</th>
-                    <th data-i18n="col.icon">图标</th>
                     <th data-i18n="col.title">标题</th>
                     <th data-i18n="col.class">类名</th>
                     <th data-i18n="col.app">应用</th>
@@ -194,17 +201,7 @@
         </div>
     </section>
 
-    <!-- 日志页 -->
-    <section id="page-logs" class="page">
-        <div class="toolbar">
-            <span class="toolbar-label" data-i18n="logs.recent">最近日志</span>
-            <label class="inline"><input type="checkbox" id="autoRefreshChk"> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
-            <button id="btnRefreshLogs" data-i18n="btn.refresh">刷新</button>
-            <button id="btnOpenLogFolder" data-i18n="btn.openLogFolder">打开日志目录</button>
-        </div>
-        <div id="logMeta" class="log-meta"></div>
-        <pre id="logText" class="log-text"></pre>
-    </section>
+    <!-- 日志页（已并入选项页底部） -->
 
     <!-- 关于页 -->
     <section id="page-about" class="page">
@@ -219,7 +216,7 @@
     </section>
 </main>
 
-<footer><span id="status"></span></footer>
+<footer id="footerBar"><span id="status"></span></footer>
 
 <div id="ctxMenu" class="ctx-menu hidden"></div>
 

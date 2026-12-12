@@ -40,7 +40,11 @@
     function T(key) { return (S && S[key]) ? S[key] : key; }
     function $(id) { return document.getElementById(id); }
     function call(name, args) { return window.callNative(name, args || {}); }
-    function setStatus(msg) { $("status").textContent = msg || ""; }
+    function setStatus(msg) {
+        $("status").textContent = msg || "";
+        var fb = $("footerBar");
+        if (fb) fb.style.display = msg ? "" : "none";
+    }
 
     // ---------- 通用：i18n 静态文案 ----------
     function applyStaticI18n() {
@@ -69,7 +73,10 @@
                 cb.setAttribute("data-opt", key);
                 cb.addEventListener("change", onOptionChanged);
                 label.appendChild(cb);
-                label.appendChild(document.createTextNode(" " + T("opt." + key)));
+                var otxt = document.createElement("span");
+                otxt.className = "opt-text";
+                otxt.textContent = T("opt." + key);
+                label.appendChild(otxt);
                 box.appendChild(label);
             })(OPTION_KEYS[i]);
         }
@@ -230,8 +237,10 @@
         } else if (tid === "winRows") {
             var wh = parseInt(tr.getAttribute("data-hwnd"), 10);
             var prof = tr.getAttribute("data-profile") || "";
+            var rowHidden = tr.getAttribute("data-hidden") === "1";
             items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: wh, action: "restore" }); refreshWindows(); } });
-            items.push({ label: T("btn.hideWin"), fn: function () { call("windowAction", { hwnd: wh, action: "hide" }); refreshWindows(); } });
+            if (!rowHidden)
+                items.push({ label: T("btn.hideWin"), fn: function () { call("windowAction", { hwnd: wh, action: "hide" }); refreshWindows(); } });
             items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: wh, action: "close" }); refreshWindows(); } });
             if (prof) {
                 items.push({ sep: true });
@@ -371,6 +380,7 @@
                 var tr = document.createElement("tr");
                 tr.setAttribute("data-hwnd", String(w.hwnd));
                 tr.setAttribute("data-profile", w.profileName || "");
+                tr.setAttribute("data-hidden", w.hidden ? "1" : "0");
                 bindRowSelect(tr, "winRows");
                 tr.appendChild(cell(w.title || ""));
                 tr.appendChild(cell(w.appName || ""));
@@ -434,23 +444,17 @@
                 tr.setAttribute("data-class", w.className || "");
                 tr.setAttribute("data-title", w.title || "");
                 bindRowSelect(tr, "awRows");
-                var mtd = document.createElement("td");
-                if (w.managed) {
-                    var ck = document.createElement("span");
-                    ck.className = "chk-green";
-                    ck.textContent = "✓";
-                    mtd.appendChild(ck);
-                }
-                tr.appendChild(mtd);
-                var itd = document.createElement("td");
+                if (w.managed) tr.className = "managed";
+                var ttd = document.createElement("td");
                 if (w.icon) {
                     var im = document.createElement("img");
                     im.className = "icon16";
                     im.src = w.icon;
-                    itd.appendChild(im);
+                    ttd.appendChild(im);
+                    ttd.appendChild(document.createTextNode(" "));
                 }
-                tr.appendChild(itd);
-                tr.appendChild(cell(w.title || ""));
+                ttd.appendChild(document.createTextNode(w.title || ""));
+                tr.appendChild(ttd);
                 tr.appendChild(cell(w.className || ""));
                 tr.appendChild(cell(w.appName || ""));
                 tr.appendChild(cell(w.x + "," + w.y + " " + w.w + "x" + w.h));
@@ -585,7 +589,10 @@
                         cb.checked = !!p[key];
                         cb.setAttribute("data-pf", key);
                         label.appendChild(cb);
-                        label.appendChild(document.createTextNode(" " + T("pf." + key)));
+                        var ftxt = document.createElement("span");
+                        ftxt.className = "opt-text";
+                        ftxt.textContent = T("pf." + key);
+                        label.appendChild(ftxt);
                         grid.appendChild(label);
                     })(grp.keys[i]);
                 }
@@ -701,7 +708,7 @@
         }
         if (name === "windows") refreshWindows();
         if (name === "profiles") refreshProfiles(true);
-        if (name === "logs") refreshLogs();
+        if (name === "options") refreshLogs();
         if (name === "activewin") refreshActiveWindows();
         if (name === "about") renderAbout();
     }
@@ -725,6 +732,7 @@
         applyBootstrap();
         bindWindowChrome();
         bindSplitDivider();
+        refreshLogs();
 
         // tab 按钮
         var tabs = document.querySelectorAll(".tab");

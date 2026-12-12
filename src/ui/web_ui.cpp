@@ -14,6 +14,24 @@
 
 #include <string>
 #include <vector>
+
+static ZString _exeOriginalName(DWORD pid)
+{
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h)
+        return ZString();
+    ZChar path[MAX_PATH + 1] = { 0 };
+    DWORD len = MAX_PATH;
+    ZString result;
+    if (QueryFullProcessImageNameW(h, 0, path, &len))
+    {
+        ZString full(path);
+        size_t pos = full.find_last_of(ZTEXT('\\'));
+        result = (pos == ZString::npos) ? full : full.substr(pos + 1);
+    }
+    CloseHandle(h);
+    return result;
+}
 #include <algorithm>
 
 static const char* kLogLevels[] = { "trace", "debug", "info", "warn", "error", "fatal" };
@@ -507,7 +525,10 @@ bool WebUi::_cmdGetManagedWindows(ZJsonHandle args, ZJsonOwned* result)
         item.createObjectIfNull();
         item.setDouble("hwnd", (double)(INT_PTR)entry->hwnd);
         item.setString("title", entry->title);
-        item.setString("appName", entry->appName);
+        DWORD entryPid = 0;
+        GetWindowThreadProcessId(entry->hwnd, &entryPid);
+        ZString appDisplay = entryPid ? _exeOriginalName(entryPid) : ZString();
+        item.setString("appName", appDisplay.empty() ? entry->appName : appDisplay);
         item.setString("profileName", entry->profileName);
         item.setString("iconGuid", entry->iconGuid);
         item.setBool("hidden", entry->hidden);
@@ -1135,7 +1156,52 @@ static ZString _base64Encode(const unsigned char* data, size_t len)
     return out;
 }
 
-// 窗口小图标 → BMP(top-down,32bpp)+AND mask 合成透明 → base64 data URL
+static unsigned long _crc32Calc(const unsigned char* data, size_t len)
+{
+    static unsigned long table[256];
+    static bool tableInit = false;
+    if (!tableInit)
+    {
+        for (unsigned i = 0; i < 256; ++i)
+        {
+            unsigned c = i;
+            for (int k = 0; k < 8; ++k)
+                c = (c & 1) ? (0xEDB88320UL ^ (c >> 1)) : (c >> 1);
+            table[i] = c;
+        }
+        tableInit = true;
+    }
+    unsigned long crc = 0xFFFFFFFFUL;
+    for (size_t i = 0; i < len; ++i)
+        crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
+    return crc ^ 0xFFFFFFFFUL;
+}
+
+static void _putU32BE(std::vector<unsigned char>* out, unsigned long x)
+{
+    out->push_back((unsigned char)((x >> 24) & 0xFF));
+    out->push_back((unsigned char)((x >> 16) & 0xFF));
+    out->push_back((unsigned char)((x >> 8) & 0xFF));
+    out->push_back((unsigned char)(x & 0xFF));
+}
+
+static void _putU16LE(std::vector<unsigned char>* out, unsigned x)
+{
+    out->push_back((unsigned char)(x & 0xFF));
+    out->push_back((unsigned char)((x >> 8) & 0xFF));
+}
+
+static void _pngChunk(std::vector<unsigned char>* out, const char* type, const std::vector<unsigned char>& data)
+{
+    _putU32BE(out, (unsigned long)data.size());
+    size_t typePos = out->size();
+    out->insert(out->end(), type, type + 4);
+    out->insert(out->end(), data.begin(), data.end());
+    std::vector<unsigned char> crcBuf(out->begin() + typePos, out->end());
+    _putU32BE(out, _crc32Calc(&crcBuf[0], crcBuf.size()));
+}
+
+// 窗口小图标 → RGBA → PNG(stored deflate) → base64 data URL
 static ZString _windowIconDataUrl(HWND hwnd)
 {
     HICON icon = (HICON)SendMessageTimeoutW(hwnd, WM_GETICON, ICON_SMALL, 0, SMTO_ABORTIFHUNG, 100, NULL);
@@ -1230,31 +1296,63 @@ static ZString _windowIconDataUrl(HWND hwnd)
     if (info.hbmColor) DeleteObject(info.hbmColor);
     if (info.hbmMask) DeleteObject(info.hbmMask);
 
-    // BMP：file header + info header(top-down) + 像素
-    size_t pixelBytes = pixels.size();
-    size_t headerSize = 14 + 40;
-    std::vector<unsigned char> bmp(headerSize + pixelBytes, 0);
-    bmp[0] = 'B';
-    bmp[1] = 'M';
-    size_t offBits = headerSize;
-    size_t fileSize = headerSize + pixelBytes;
-    memcpy(&bmp[2], &fileSize, 4);
-    bmp[6] = 0; bmp[7] = 0;
-    bmp[8] = 0; bmp[9] = 0;
-    memcpy(&bmp[10], &offBits, 4);
-    size_t ih = 14;
-    unsigned long biSize = 40;
-    memcpy(&bmp[ih], &biSize, 4);
-    memcpy(&bmp[ih + 4], &w, 4);
-    memcpy(&bmp[ih + 8], &h, 4);
-    unsigned short planes = 1, bitCount = 32;
-    memcpy(&bmp[ih + 12], &planes, 2);
-    memcpy(&bmp[ih + 14], &bitCount, 2);
-    memcpy(&bmp[ih + 20], &pixelBytes, 4);
-    memcpy(&bmp[headerSize], pixels.data(), pixelBytes);
+    // PNG：IHDR + IDAT(stored deflate) + IEND
+    std::vector<unsigned char> png;
+    png.push_back(0x89); png.push_back('P'); png.push_back('N'); png.push_back('G');
+    png.push_back(0x0D); png.push_back(0x0A); png.push_back(0x1A); png.push_back(0x0A);
+    std::vector<unsigned char> ihdr;
+    _putU32BE(&ihdr, (unsigned long)w);
+    _putU32BE(&ihdr, (unsigned long)h);
+    ihdr.push_back(8);  // bit depth
+    ihdr.push_back(6);  // RGBA
+    ihdr.push_back(0);
+    ihdr.push_back(0);
+    ihdr.push_back(0);
+    _pngChunk(&png, "IHDR", ihdr);
 
-    ZString b64 = _base64Encode(&bmp[0], bmp.size());
-    return ZTEXT("data:image/bmp;base64,") + b64;
+    std::vector<unsigned char> raw;
+    raw.reserve((size_t)h * (1 + w * 4));
+    for (int y = 0; y < h; ++y)
+    {
+        raw.push_back(0);
+        for (int x = 0; x < w; ++x)
+        {
+            size_t p = ((size_t)y * w + x) * 4;
+            raw.push_back(pixels[p + 2]);
+            raw.push_back(pixels[p + 1]);
+            raw.push_back(pixels[p]);
+            raw.push_back(pixels[p + 3]);
+        }
+    }
+    std::vector<unsigned char> idat;
+    idat.push_back(0x78);
+    idat.push_back(0x01);
+    size_t off = 0;
+    while (off < raw.size())
+    {
+        size_t blk = raw.size() - off;
+        if (blk > 65535)
+            blk = 65535;
+        bool last = (off + blk >= raw.size());
+        idat.push_back(last ? 1 : 0);
+        _putU16LE(&idat, (unsigned)blk);
+        _putU16LE(&idat, (unsigned)~blk);
+        idat.insert(idat.end(), raw.begin() + off, raw.begin() + off + blk);
+        off += blk;
+    }
+    unsigned long adlerA = 1, adlerB = 0;
+    for (size_t i = 0; i < idat.size(); ++i)
+    {
+        adlerA = (adlerA + idat[i]) % 65521;
+        adlerB = (adlerB + adlerA) % 65521;
+    }
+    _putU32BE(&idat, (adlerB << 16) | adlerA);
+    _pngChunk(&png, "IDAT", idat);
+    std::vector<unsigned char> empty;
+    _pngChunk(&png, "IEND", empty);
+
+    ZString b64 = _base64Encode(&png[0], png.size());
+    return ZTEXT("data:image/png;base64,") + b64;
 }
 
 static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
@@ -1286,6 +1384,9 @@ static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
             appName.clear();
         ctx->appNameCache[pid] = appName;
     }
+    ZString appDisplay = _exeOriginalName(pid);
+    if (appDisplay.empty())
+        appDisplay = appName;
 
     RECT rc;
     GetWindowRect(hwnd, &rc);
@@ -1295,7 +1396,7 @@ static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
     item.setDouble("hwnd", (double)(INT_PTR)hwnd);
     item.setString("title", title);
     item.setString("className", className);
-    item.setString("appName", appName);
+    item.setString("appName", appDisplay);
     item.setInt("pid", (int)pid);
     item.setInt("x", rc.left);
     item.setInt("y", rc.top);

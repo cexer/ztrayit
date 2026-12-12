@@ -80,19 +80,20 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 6px 14px;
 }
-.inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.opt-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .form-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 7px 0;
+    margin: 4px 0;
 }
-.form-row label { flex: 0 0 160px; color: #444; text-align: left; }
+.form-row label { flex: 0 0 120px; color: #444; text-align: left; }
 .form-row input[type="text"],
 .form-row input[type="number"],
 .form-row select {
@@ -195,8 +196,22 @@ tr.sel:hover { background: #dbe7fb; }
     min-height: 0;
 }
 .editor.hidden { display: none; }
-.editor-section { margin-bottom: 14px; }
+.editor-section {
+    margin-bottom: 10px;
+    border: 1px solid #d8dbe2;
+    border-radius: 8px;
+    background: #fafbfc;
+    padding: 8px 12px 10px;
+}
 .editor-section-label { font-weight: 600; color: #444; margin-bottom: 6px; }
+#logSection {
+    flex: 1 1 auto;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+}
+#logSection .toolbar { flex: 0 0 auto; }
+#logText { flex: 1 1 auto; min-height: 100px; }
 .window-resize-handle { position: fixed; z-index: 90; }
 .window-resize-handle[data-edge="left"] { left: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
 .window-resize-handle[data-edge="right"] { right: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
@@ -230,6 +245,9 @@ body, label, button, th, .toolbar-label, .legend { user-select: none; }
 input, select, textarea { user-select: text; }
 .chk-green { color: #1a7f37; font-weight: 700; }
 img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
+#winTable td + td, #awTable td + td { border-left: 1px solid #eceef2; }
+tr.managed { background: #eef7f0; }
+tr.managed:hover { background: #e2f1e7; }
 
 .ctx-menu {
     position: fixed;
