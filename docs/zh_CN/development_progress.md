@@ -357,3 +357,12 @@
 - 标题按钮：隐藏 svg 字形，改 CSS 像素字形（最小化 6x2 条、最大化 9x8 上边 2px 框、关闭两条 45° 旋转 9x2 条），与 demo .title-button 的 i 元素画法一致；按钮保持 title-button bevel。
 - 页签-面板相接：nav padding 8px 8px 0；main 改 w98 .property-panel 配方（margin 0 8px 8px + 4 层 inset bevel），选中页签 translateY(1px) 与面板上沿相接，复现 demo 的结构。
 - 验证：经典截图出现窗口外框、像素 _ □ × 标题按钮、页签连接下沉内容面板、经典滚动条；文档截图 docs/images/zh/shot_classic.png 更新。
+
+## 第 77 轮：逐 TAB 排查经典模式异常（外框/焦点态/滚动条/标题按钮/横向溢出）
+- 用户逐 TAB 反馈异常：窗口多一层黑边、边框无失焦态区分、最右异常滚动条、顶部关闭等工具按钮异常。
+- 外框重做：去掉 body box-shadow 框（随滚动错位、左缘多黑线），改 body::before 固定层（position:fixed inset:0）：上/左 1px #dfdfdf + 内 1px 白、下/右 1px 黑 + 内 1px 灰，与 demo 窗口边缘像素采样一致。
+- 焦点态：webview blur/focus 监听切 body.inactive；经典失焦标题栏改 w98 非 active 配方（灰渐变 #808080→#b5b5b5、文字 #c0c0c0）。
+- 滚动结构：body 经典态 overflow:hidden + flex 列布局，main flex:1 overflow:auto 承担滚动，消除文档级异常滚动条；html 背景保持桌面青。
+- 标题按钮：全局 button 规则 min-height:23px 压过 .win-btn height:14px 导致按钮过高探出标题栏 → .win-btn 补 min-height:14px；像素字形 ::before/::after 同第 76 轮。
+- 横向溢出：探针 oxDbg 定位 winScroll 867/846（保存的内联列宽超窄容器）；applyUiStyle 新增 resetColWidthsUi() 切换主题时清 th/col/table 内联宽并 fillLastVisible 重算；style98 加 #winTable/#awTable/#shellTable width:100% !important 兜底。验证 oxDbg=none。
+- 验证：5 个 TAB 经典截图复抓（tmp/cap_p0..p4），托管窗口页横向滚动条消失；文档截图 docs/images/zh/shot_classic.png 更新为新一轮 p0。

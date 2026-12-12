@@ -71,11 +71,31 @@
 
     // Win98 紧凑主题开关：body[data-ui=classic] 同时挂载 w98-classic.css
     // （wieslawsoltes/Win98 视觉基础）与 style98.css 覆盖层
+    // 失焦态：webview 失去激活时标题栏灰渐变（经典主题 .inactive）
+    window.addEventListener("blur", function () { document.body.classList.add("inactive"); });
+    window.addEventListener("focus", function () { document.body.classList.remove("inactive"); });
+
+    // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
+    function resetColWidthsUi() {
+        var tids = ["winTable", "awTable", "shellTable"];
+        for (var i = 0; i < tids.length; i++) {
+            var t = $(tids[i]);
+            if (!t) continue;
+            var ths = t.querySelectorAll("th");
+            for (var j = 0; j < ths.length; j++) ths[j].style.width = "";
+            var cols = t.querySelectorAll("colgroup col");
+            for (var k = 0; k < cols.length; k++) cols[k].style.width = "";
+            t.style.width = "";
+        }
+        fillLastVisible();
+    }
+
     function applyUiStyle() {
         var cls = (BOOT && BOOT.options && BOOT.options.uiClassic) ? "classic" : "web";
         document.body.setAttribute("data-ui", cls);
         var cssW98 = document.getElementById("cssW98");
         if (cssW98) cssW98.media = (cls === "classic") ? "all" : "none";
+        resetColWidthsUi();
         __reflow();
     }
 
@@ -1731,7 +1751,35 @@
             cb98 = "cssW98=" + (cssW98l ? cssW98l.media : "?") + " ui=" +
                 document.body.getAttribute("data-ui") + " " + det;
         } catch (eC) { cb98 = "err:" + eC.message; }
+        var ox = [];
+        try {
+            var allEl = document.querySelectorAll("body *");
+            for (var oi = 0; oi < allEl.length; oi++) {
+                var oel = allEl[oi];
+                var ocs = getComputedStyle(oel);
+                if (oel.scrollWidth > oel.clientWidth + 2 && oel.clientWidth > 50 &&
+                    ocs.overflowX !== "visible" && ocs.overflowX !== "hidden") {
+                    var detO = "";
+                    if (oel.id === "winScroll") {
+                        var ce = oel.firstElementChild;
+                        detO = " child=" + (ce ? ce.tagName + "#" + ce.id + " ow=" + ce.offsetWidth + " stw=" + (ce.style ? ce.style.width : "-") : "none");
+                        var ths = oel.querySelectorAll("thead th");
+                        var ws = [];
+                        for (var ti = 0; ti < ths.length; ti++) ws.push(ths[ti].offsetWidth);
+                        detO += " thw=" + ws.join(",");
+                        var ccs2 = getComputedStyle(ce);
+                        detO += " cw=" + ccs2.width + " tl=" + ccs2.tableLayout +
+                            " pad=" + getComputedStyle(oel).padding + " scrollPad=" + (oel.scrollWidth);
+                    }
+                    ox.push((oel.id || oel.className || oel.tagName) + ":" + oel.scrollWidth + "/" + oel.clientWidth + detO);
+                }
+            }
+        } catch (eX) { ox.push("err:" + eX.message); }
+        var oxDbg = ox.join("; ") || "none";
         return {
+            oxDbg: oxDbg,
+            switchLog: (window.__switchLog || []).join(","),
+            activeTab: ACTIVE_TAB,
             cb98: cb98,
             ovfDbg: ovfDbg,
             title: document.title,
