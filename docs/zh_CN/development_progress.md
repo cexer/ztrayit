@@ -481,3 +481,8 @@
 - 现象：第 93 轮左缘留了 col1 #dfdfdf 内层灰线，用户对照 demo 指出多余；demo 标签左缘为单条白线直连面板边。
 - 修复：.tab::before 左 bevel 只保留 inset 1px 0 #fff，去掉内层灰线。
 - 验证：像素采样左缘单白线 x9 自 y23 贯通到 y52+；z94_join 放大图与 demo 连接方式一致。
+
+## 第 95 轮：未选中标签填满 nav 高度、左白线贯通面板边
+- 现象：首标签未选中时（如托管窗口页）标签底边不满 nav 内容高（padding 简写抹掉了底 padding），底与面板顶之间留 2px 灰带，左白线断开；demo 中首标签始终与面板边连接。
+- 修复：.tab min-height 23px + padding 3px 9px 6px 填满 nav 内容高；::before 侧边 bottom:0 画到标签底，白线紧邻分隔线白行连续；删除选中标签单独 bottom:0 规则。
+- 验证：p0/p2 像素采样 x9 白线自标签顶贯通到 y52+ 无缺口；z95_join 放大图目检与 demo 一致。

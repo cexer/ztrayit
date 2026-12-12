@@ -140,16 +140,14 @@ body[data-ui="classic"] .tab::before {
     top: 0;
     left: 0;
     right: 0;
-    bottom: 1px;
-    /* 侧边 bevel 跟随标签顶部圆角 */
+    bottom: 0;
+    /* 侧边 bevel 跟随标签顶部圆角；底画到标签底：未选中标签填满 nav 内容高后
+       侧边白线紧邻分隔线白行，首标签左白线与面板边连续（同 demo） */
     border-radius: 3px 3px 0 0;
     pointer-events: none;
-    /* 左侧单条白线（同 demo）：与面板左缘白线同列同色连续，内侧不再加灰线 */
     box-shadow: inset 1px 0 #fff,
         inset -1px 0 #000, inset -2px 0 #808080;
 }
-/* 选中标签侧边穿透分隔线接到面板边（背景已压线，侧边继续画到 nav 底） */
-body[data-ui="classic"] .tab.active::before { bottom: 0; }
 body[data-ui="classic"] .tab.active {
     z-index: 2;
     padding-bottom: 7px;
@@ -275,7 +273,7 @@ body[data-ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 14p
 body[data-ui="classic"] .brand { padding: 2px 44px 2px 5px; }
 body[data-ui="classic"] nav { padding: 4px 0 0 0; }
 body[data-ui="classic"] main { padding: 4px; }
-body[data-ui="classic"] .tab { min-height: 22px; padding: 3px 9px; }
+body[data-ui="classic"] .tab { min-height: 23px; padding: 3px 9px 6px; }
 body[data-ui="classic"] .form-row label { flex: 0 0 110px; color: #000; }
 body[data-ui="classic"] .form-grid label { color: #000; }
 
