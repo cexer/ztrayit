@@ -426,10 +426,16 @@
             table.setAttribute("data-col-custom", "1");
             var startX = e.clientX;
             var startW = ths[idx].getBoundingClientRect().width;
+            var startLastW = ths[ths.length - 1].getBoundingClientRect().width;
+            var compIdx = (idx === ths.length - 1) ? 0 : ths.length - 1;
             function onMove(ev) {
                 var w = startW + (ev.clientX - startX);
                 if (w < 60) w = 60;
+                // 末列（或首列）跟随补偿宽度，总宽不变
+                var newComp = startLastW - (w - startW);
+                if (newComp < 60) { newComp = 60; w = startW + (startLastW - 60); }
                 cols[idx].style.width = w + "px";
+                if (compIdx !== idx) cols[compIdx].style.width = newComp + "px";
                 // 表宽跟随列宽和，避免 fixed 布局整行等比缩放
                 var sum = 0;
                 for (var s = 0; s < cols.length; s++)
@@ -1161,11 +1167,15 @@
                     if (!hd) return 0;
                     var rr = ths[0].getBoundingClientRect();
                     var hx = Math.round(rr.right);
+                    var hy = Math.round(rr.top + rr.height / 2);
                     var before = Math.round(rr.width);
-                    hd.dispatchEvent(mkAt("mousedown", hx, y));
-                    document.dispatchEvent(mkAt("mousemove", hx + dx, y));
-                    document.dispatchEvent(mkAt("mouseup", hx + dx, y));
-                    return Math.round(ths[0].getBoundingClientRect().width) - before;
+                    var lastBefore = Math.round(ths[ths.length - 1].getBoundingClientRect().width);
+                    hd.dispatchEvent(mkAt("mousedown", hx, hy));
+                    document.dispatchEvent(mkAt("mousemove", hx + dx, hy));
+                    document.dispatchEvent(mkAt("mouseup", hx + dx, hy));
+                    var after = Math.round(ths[0].getBoundingClientRect().width);
+                    var lastAfter = Math.round(ths[ths.length - 1].getBoundingClientRect().width);
+                    return (after - before) + "/" + (lastAfter - lastBefore);
                 }
                 var r0 = ths[0].getBoundingClientRect();
                 var hd0 = ths[0].querySelector(".th-resize");
