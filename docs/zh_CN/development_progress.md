@@ -366,3 +366,14 @@
 - 标题按钮：全局 button 规则 min-height:23px 压过 .win-btn height:14px 导致按钮过高探出标题栏 → .win-btn 补 min-height:14px；像素字形 ::before/::after 同第 76 轮。
 - 横向溢出：探针 oxDbg 定位 winScroll 867/846（保存的内联列宽超窄容器）；applyUiStyle 新增 resetColWidthsUi() 切换主题时清 th/col/table 内联宽并 fillLastVisible 重算；style98 加 #winTable/#awTable/#shellTable width:100% !important 兜底。验证 oxDbg=none。
 - 验证：5 个 TAB 经典截图复抓（tmp/cap_p0..p4），托管窗口页横向滚动条消失；文档截图 docs/images/zh/shot_classic.png 更新为新一轮 p0。
+
+## 第 78 轮：用户十处标注逐条修正（经典模式）
+- 拆外层"全局选项"组：#page-options 首 fieldset display:contents + legend 隐藏；#optChecks 改单列 flex 栈（gap 8px）作网格第一列，运行时占右列首行，关于通栏第二行；两列边缘网格对齐解决参差不齐。
+- 工具条去整条背景/边线（.toolbar border 0 background transparent padding 0），只留按钮。
+- 列表/日志/profile 列表恢复 Win98 下沉 3D 边框：border-color #808080/#fff + inset 1px 1px #000 / -1px -1px #dfdfdf；列表容器加 2px padding 使表头包进 3D 边框内。
+- 横向滚动条始终显示：.page.active overflow-x hidden + .fill-scroll overflow-x hidden；shell 表内联列宽在 applyUiPrefs 后由 resetColWidthsUi 再清（探针 wide=shellBox:966 定位）。
+- slider：input[type=range] appearance none + 下沉槽（inset 灰/白）+ 立体滑块（4 层 bevel 10x16）。
+- 选中页签与面板分隔线：.tab.active margin-bottom -2px + padding-bottom 8px 覆盖面板上沿。
+- 菜单：.ctx-sep 改上灰下白双线带 margin；菜单 bevel 保持窗口级配方。
+- Profile 左列套 groupbox：.split-left 蚀刻边框 + 标签行负 margin 压在上边框作 legend。
+- 验证：p0 双列对齐、分组连续；p1 无横向滚动条、表头入框；五 TAB 截图随飞书汇报发送；commit 2ffa100。
