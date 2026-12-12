@@ -65,14 +65,55 @@
     // 固定 200px 列网格 + JS 精确逐行排布：按文案宽度升序（短项前排），
     // 行内放不下（含跨列项）顺延下一行，行尾留空可接受、行中不留洞
     window.__reflow = function () {
+        if (document.body.getAttribute("data-ui") === "classic") convertChecks98(document);
         fixOptSpans($("optChecks"));
         fixOptSpans($("pfFlags"));
     };
 
     // Win98 紧凑主题开关：body[data-ui=classic] 切换 style98.css 覆盖层
+    // 98.css 的复选框像素美术依赖 input + label 兄弟结构，classic 下做 DOM 转换
+    var CB98_SEQ = 0;
+    function convertChecks98(root) {
+        var labs = root.querySelectorAll("label.inline:not([data-x98])");
+        for (var i = 0; i < labs.length; i++) {
+            var lab = labs[i];
+            var input = lab.querySelector("input[type=checkbox]");
+            if (!input) continue;
+            var newLab = document.createElement("label");
+            newLab.className = lab.className + " x98";
+            newLab.setAttribute("data-x98", "1");
+            if (!input.id) input.id = "cb98_" + (++CB98_SEQ);
+            newLab.setAttribute("for", input.id);
+            while (lab.firstChild) newLab.appendChild(lab.firstChild);
+            var par = lab.parentNode;
+            par.insertBefore(input, lab);
+            par.insertBefore(newLab, lab);
+            par.removeChild(lab);
+        }
+    }
+    function revertChecks98(root) {
+        var labs = root.querySelectorAll("label.x98");
+        for (var i = 0; i < labs.length; i++) {
+            var newLab = labs[i];
+            var input = document.getElementById(newLab.getAttribute("for") || "");
+            if (!input) continue;
+            var lab2 = document.createElement("label");
+            lab2.className = "inline";
+            lab2.appendChild(input);
+            while (newLab.firstChild) lab2.appendChild(newLab.firstChild);
+            var par = newLab.parentNode;
+            par.insertBefore(lab2, newLab);
+            par.removeChild(newLab);
+        }
+    }
     function applyUiStyle() {
         var cls = (BOOT && BOOT.options && BOOT.options.uiClassic) ? "classic" : "web";
+        var was = document.body.getAttribute("data-ui");
         document.body.setAttribute("data-ui", cls);
+        var css98 = document.getElementById("css98");
+        if (css98) css98.media = (cls === "classic") ? "all" : "none";
+        if (cls === "classic") convertChecks98(document);
+        else if (was === "classic") revertChecks98(document);
         __reflow();
     }
 
@@ -160,6 +201,11 @@
         for (g = 0; g < grids.length; g++) {
             var grid = grids[g];
             grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(0, 1fr))";
+            // 98 模式复选框 input 与 label 为兄弟节点：清空网格前暂存 input，放置时先 input 后 label 保持相邻
+            var inMap = {};
+            var cbsOld = grid.querySelectorAll("input[type=checkbox]");
+            for (var c0 = 0; c0 < cbsOld.length; c0++)
+                if (cbsOld[c0].id) inMap[cbsOld[c0].id] = cbsOld[c0];
             grid.innerHTML = "";
             var rowsG2 = rowsAll[g];
             if (!rowsG2) continue;
@@ -170,6 +216,9 @@
                     rowsG2[r9][q9].el.style.gridColumn =
                         col2 + " / span " + rowsG2[r9][q9].k;
                     col2 += rowsG2[r9][q9].k;
+                    var fid9 = rowsG2[r9][q9].el.getAttribute
+                        ? rowsG2[r9][q9].el.getAttribute("for") : null;
+                    if (fid9 && inMap[fid9]) grid.appendChild(inMap[fid9]);
                     grid.appendChild(rowsG2[r9][q9].el);
                 }
             }
@@ -216,6 +265,7 @@
             })(OPT_GROUPS[g]);
         }
         if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
+        if (document.body.getAttribute("data-ui") === "classic") convertChecks98(box);
         fixOptSpans(box);
     }
 
@@ -1707,7 +1757,28 @@
             }
             ovfDbg = "sw=" + de.scrollWidth + "/vw=" + vw + " worst=" + (worst || "none") + " kids=" + (kids.join(";") || "none");
         } catch (eO) { ovfDbg = "err:" + eO.message; }
+        var cb98 = "n/a";
+        try {
+            var n98 = document.querySelectorAll("label.x98").length;
+            var nPlain = document.querySelectorAll("label.inline:not([data-x98])").length;
+            var first98 = document.querySelector("label.x98");
+            var det = "-";
+            if (first98) {
+                var inp = document.getElementById(first98.getAttribute("for") || "");
+                var prev = first98.previousElementSibling;
+                var bcs = getComputedStyle(first98, "::before");
+                var lcs = getComputedStyle(first98);
+                var css98l = $("css98");
+                det = "inp=" + (inp ? "ok" : "null") +
+                    " bContent=" + bcs.content + " bW=" + bcs.width + " bBg=" + bcs.backgroundColor + " bPos=" + bcs.position +
+                    " lPos=" + lcs.position + " ml=" + lcs.marginLeft +
+                    " css98=" + (css98l ? css98l.media : "?") +
+                    " varCkW=" + getComputedStyle(document.documentElement).getPropertyValue("--checkbox-width");
+            }
+            cb98 = "x98=" + n98 + " plain=" + nPlain + " " + det;
+        } catch (eC) { cb98 = "err:" + eC.message; }
         return {
+            cb98: cb98,
             ovfDbg: ovfDbg,
             title: document.title,
             language: BOOT ? BOOT.language : null,

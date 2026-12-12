@@ -331,3 +331,13 @@
 - 开关：新全局选项 uiClassic（默认关）+ opt.uiClassic/tip.uiClassic 文案；applyUiStyle() 在 applyBootstrap 与 onOptionChanged 成功后切换 body data-ui 并 __reflow；fixOptSpans 间隙 G 按主题取 8/20。
 - 配置链：TrayOptions.uiClassic + settings.xml 读写 + getBootstrap/setOptions JSON + 导出设置属性。
 - 验证：勾选后整页切换经典风格、两栏紧凑排布正常；文档截图 docs/images/zh/shot_classic.png；双 README 补功能说明。
+
+## 第 74 轮：引入 jdan/98.css 库替代手写 Win98 控件美术
+- 用户反馈手写 style98 控件皮肤不完整、不像真 Win98，询问现成库；选定 jdan/98.css（MIT，11.7k★）。
+- vendored：src/ui/web/98.css（raw main/style.css，svg-load("./icon/X.svg") 改写为 url("icon/X.svg")）+ 98-LICENSE.txt + fonts/converted/ 4 个 woff/woff2 + icon/ 22 个 svg。
+- index.html 在 style.css 与 style98.css 之间挂 <link id="css98" media="none">；applyUiStyle() 按 uiClassic 切 media="all"/"none"。
+- 98.css 复选框美术要求 input 与 label 为兄弟节点（input+label::before 画盒子、:checked+label::after 画勾），现有结构为 label>input+span：convertChecks98() 在经典模式把 label 拆为 input + label.x98（for 关联），revertChecks98() 切回 web 时还原；renderOptions/__reflow 钩子自动转换。
+- 坑1：fixOptSpans 重排时 grid.innerHTML="" 会清掉转换后的孤儿 input → 清空前暂存 inputMap，放置时先 append input 再 append label 保持相邻（探针 cb98 验证 inp=ok prev=INPUT）。
+- 坑2：build.bat 的 xcopy "src\ui\web\*.*" 不拷子目录 → icon/、fonts/ 未进 bin/ui，勾选勾与像素字体 404 → 改 xcopy /E 递归。
+- style98.css 删除已被 98.css 接管的控件皮肤（按钮/输入框/分组框边框等），仅保留面色、页签、两栏布局、表格、日志、右键菜单等；body 字体栈加 "Pixelated MS Sans Serif"（98.css @font-face）置前，中文回退雅黑（与真 Win98 中文环境混排一致）。
+- 验证：经典模式复选框像素盒子+勾选勾、输入框凹陷/按钮立体/分组框蚀刻、像素字体生效；两栏紧凑布局与 fixOptSpans 等宽轨道不受影响；文档截图 docs/images/zh/shot_classic.png 更新。
