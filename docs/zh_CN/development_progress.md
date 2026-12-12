@@ -277,3 +277,10 @@
 - 长项归末列：存在 k>1 项时重分行——长项只放末列（列宽=最宽长项），短项每行至多 C-1 个，避免 en 长文案撑宽中段列造成行中段缝；全短项组（zh）不受影响仍满排 C。
 - 行首修复/升级/回填/紧凑各 pass 保留；重建 DOM 时清除 gridRow/gridColumn 内联样式。
 - 验证：1280 宽 en/zh 选项页与配置编辑器列对齐（gridDbg 跨行 left 一致）、横距收紧、行首短项、洞仅末行；文档 shot_options.png/shot_managed.png（en/zh）更新。
+
+## 第 64 轮：系统性排版算法（取代逐轮补丁）
+- 用户反馈：表格布局全挤一起（列间仅 6px）、右侧整片空（明明还放得下）、要求"系统一点的排版方案"不要老打补丁。
+- fixOptSpans 重写为单一算法：列数 C=floor((cw+G)/(wMax+G))（容器按最宽标签能塞下的列数）；升序切行（每行 C 个）；行首长项从前行末位借短项（保留行首规则）；列轨道 grid-template-columns: repeat(C, minmax(min-content,1fr))——min=该列最宽项（跨行对齐），1fr 均分容器余量（铺满宽度、间隙=余量/C 中等）；删除 k/span、行升级、回填、紧凑、长项归末列、px 余量等全部补丁 pass。
+- 根因修复：px 轨道方案余量除 (C-1) 却摊到 C 轨道致超宽横向滚动条；改 fr 轨道后 ovfDbg 探针 worst=none 无超宽。
+- 探针改造：debugProbe 隐藏态先离屏显示+__reflow 再测（隐藏态宽度不可靠）；新增 ovfDbg（scrollWidth/最宽元素/内层横滚容器 kids 列表）、fixDbg 改报每行宽度明细。
+- 验证：1280 宽 zh 选项页/配置编辑器整行铺满、列对齐、间隙约 60px 中等、无横向滚动条；en C=3 行尾 2 项为规则内取舍；文档 shot_options.png/shot_managed.png（en/zh）更新。

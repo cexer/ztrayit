@@ -309,8 +309,29 @@ void WebUi::debugProbe()
         ZWARN(ZTEXT("Probe: web window unavailable"));
         return;
     }
+    // 隐藏态布局宽度不可靠：探针期间离屏显示，测完还原
+    bool wasVisible = m_visible;
+    if (!wasVisible)
+    {
+        TrayConfig* config = TrayConfig::instance();
+        int w = config ? config->mainWindowWidth() : 0;
+        int h = config ? config->mainWindowHeight() : 0;
+        if (w < 200 || h < 150)
+        {
+            w = 1280;
+            h = 860;
+        }
+        m_window->setBounds(-32000, -32000, w, h);
+        m_window->show(true, false);
+        pushStrings(true);
+        Sleep(600);
+        m_window->callJs("__reflow", NULL, NULL);
+        Sleep(300);
+    }
     ZJsonOwned result;
     bool ok = m_window->callJs("__probe", NULL, &result);
+    if (!wasVisible)
+        m_window->show(false);
     ZINFO(ZTEXT("Probe ok=%d result=%s"), ok ? 1 : 0,
         result.toString().c_str());
 }

@@ -78,53 +78,35 @@
             if (grid.parentNode) cw = grid.parentNode.clientWidth - 24;
             if (!cw) cw = grid.clientWidth;
             if (!cw) continue;
-            var C = Math.max(1, Math.floor((cw + 10) / 250));
             var labels = grid.querySelectorAll("label.inline");
             var arr = [];
             var i = 0;
             for (i = 0; i < labels.length; i++) {
                 var txt0 = labels[i].querySelector(".opt-text");
-                arr.push({ el: labels[i], w: txt0 ? txt0.offsetWidth : 0 });
+                if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
             }
-            var anyVisible = false;
-            for (i = 0; i < arr.length; i++) if (arr[i].w > 0) { anyVisible = true; break; }
-            if (!anyVisible) continue;
+            if (!arr.length) continue;
             arr.sort(function (a, b) { return a.w - b.w; });
-            for (i = 0; i < arr.length; i++) {
-                if (arr[i].el.parentNode) arr[i].el.parentNode.appendChild(arr[i].el);
-            }
-            // 行首规则：每行第一项必须是短项(k=1)；行模式优先级 短短短>短短长>短长长
+            var n = arr.length;
+            var wMax = arr[n - 1].w;
+            var G = 20;
+            // 系统排版：列数=容器按最宽标签能塞下的列数；升序切行；余量均分进列间隙（封顶）
+            var C = Math.floor((cw + G) / (wMax + G));
+            if (C < 1) C = 1;
+            if (C > n) C = n;
             var rows = [];
-            var row = 0, col = 1;
-            for (i = 0; i < arr.length; i++) {
-                var txt = arr[i].el.querySelector(".opt-text");
-                if (!txt) continue;
-                var tw = txt.offsetWidth;
-                if (!tw) continue;
-                var itemW = tw + 24;
-                var k = Math.ceil(itemW / 240);
-                if (k > C) k = C;
-                if (col + k - 1 > C) {
-                    row++;
-                    col = 1;
-                    rows.push([]);
-                }
-                if (rows.length === 0) rows.push([]);
-                rows[row].push({ el: arr[i].el, w: tw, k: k });
-                col += k;
-            }
-            // 行首修复：某行以长项开头时，从更前面的行借一个短项做本行行首
+            for (i = 0; i < n; i += C) rows.push(arr.slice(i, i + C));
+            var isLong = function (it) { return it.w > wMax * 0.6; };
             var fixHeads = function () {
                 for (var pass = 0; pass < rows.length + 2; pass++) {
                     var badRow = -1;
                     for (var r3 = 0; r3 < rows.length; r3++) {
-                        if (rows[r3].length && rows[r3][0].k > 1) { badRow = r3; break; }
+                        if (rows[r3].length && isLong(rows[r3][0])) { badRow = r3; break; }
                     }
                     if (badRow < 0) break;
                     var donor = -1;
                     for (var q3 = badRow - 1; q3 >= 0; q3--) {
-                        if (rows[q3].length >= 2 && rows[q3][rows[q3].length - 1].k === 1) { donor = q3; break; }
-                        if (rows[q3].length === 1 && rows[q3][0].k === 1) { donor = q3; break; }
+                        if (rows[q3].length >= 2 && !isLong(rows[q3][rows[q3].length - 1])) { donor = q3; break; }
                     }
                     if (donor < 0) break;
                     var moved = rows[donor].pop();
@@ -133,160 +115,17 @@
                 }
             };
             fixHeads();
-            // 行升级："短 长"开头的行：借短项入行首、末位长项腾到有空位的行，凑"短 短 长"
-            var upCount = 0;
-            for (var up = 0; up < rows.length + 2; up++) {
-                var upgraded = false;
-                for (var r5 = 1; r5 < rows.length; r5++) {
-                    var lst5 = rows[r5];
-                    if (lst5.length >= 2 && lst5[0].k === 1 && lst5[1].k > 1) {
-                        var dn5 = -1;
-                        for (var q5 = r5 - 1; q5 >= 0; q5--) {
-                            var sCount = 0;
-                            for (var z5 = 0; z5 < rows[q5].length; z5++) if (rows[q5][z5].k === 1) sCount++;
-                            if (sCount >= 2) { dn5 = q5; break; }
-                        }
-                        if (dn5 < 0) continue;
-                        var mv5 = null;
-                        for (var z6 = rows[dn5].length - 1; z6 >= 0; z6--)
-                            if (rows[dn5][z6].k === 1) { mv5 = rows[dn5].splice(z6, 1)[0]; break; }
-                        // 行有余量：直接插入短项凑"短 短 长"
-                        var usedUp = 0;
-                        for (var z8 = 0; z8 < lst5.length; z8++) usedUp += lst5[z8].k;
-                        if (C - usedUp >= 1) {
-                            lst5.unshift(mv5);
-                            lst5.sort(function (a, b) { return a.w - b.w; });
-                            if (rows[dn5].length === 0) rows.splice(dn5, 1);
-                            upgraded = true;
-                            upCount++;
-                            break;
-                        }
-                        var ev5 = lst5[lst5.length - 1];
-                        var land5 = -1;
-                        for (var m5 = 0; m5 < rows.length; m5++) {
-                            if (m5 === r5) continue;
-                            var used5 = 0;
-                            for (var z7 = 0; z7 < rows[m5].length; z7++) used5 += rows[m5][z7].k;
-                            if (C - used5 >= ev5.k) { land5 = m5; break; }
-                        }
-                        if (land5 < 0) { rows[dn5].push(mv5); continue; }
-                        lst5.pop();
-                        lst5.unshift(mv5);
-                        lst5.sort(function (a, b) { return a.w - b.w; });
-                        rows[land5].push(ev5);
-                        rows[land5].sort(function (a, b) { return a.w - b.w; });
-                        if (rows[dn5].length === 0) rows.splice(dn5, 1);
-                        upgraded = true;
-                        upCount++;
-                        break;
-                    }
-                }
-                if (!upgraded) break;
-                fixHeads();
-            }
-            // 最终回填：尾有空位的行从其他行借末位短项补满（不掏空来源行）
-            for (var bf = 0; bf < rows.length + 2; bf++) {
-                var filled = false;
-                for (var r6 = 0; r6 < rows.length; r6++) {
-                    var used6 = 0;
-                    for (var z9 = 0; z9 < rows[r6].length; z9++) used6 += rows[r6][z9].k;
-                    if (C - used6 < 1) continue;
-                    var cand = null;
-                    for (var s6 = rows.length - 1; s6 >= 0; s6--) {
-                        if (s6 === r6) continue;
-                        var usedS = 0;
-                        for (var zS = 0; zS < rows[s6].length; zS++) usedS += rows[s6][zS].k;
-                        if (usedS < C) continue; // 只从满行借
-                        for (var t6 = rows[s6].length - 1; t6 >= 0; t6--) {
-                            if (rows[s6][t6].k === 1) { cand = { row: s6, idx: t6 }; break; }
-                        }
-                        if (cand) break;
-                    }
-                    if (!cand) continue;
-                    var srcRow = rows[cand.row];
-                    if (srcRow.length === 1) continue;
-                    var it6 = srcRow.splice(cand.idx, 1)[0];
-                    rows[r6].push(it6);
-                    rows[r6].sort(function (a, b) { return a.w - b.w; });
-                    srcRow.sort(function (a, b) { return a.w - b.w; });
-                    filled = true;
-                    break;
-                }
-                if (!filled) break;
-            }
-            // 行紧凑：前排尾洞从更后行末位借短项补（洞集中到末行）
-            for (var cp = 0; cp < rows.length * 2 + 2; cp++) {
-                var movedCp = false;
-                for (var r7 = 0; r7 < rows.length - 1; r7++) {
-                    var used7 = 0;
-                    for (var zA = 0; zA < rows[r7].length; zA++) used7 += rows[r7][zA].k;
-                    if (C - used7 < 1) continue;
-                    for (var s7 = r7 + 1; s7 < rows.length; s7++) {
-                        var lst7 = rows[s7];
-                        if (!lst7.length) continue;
-                        var last7 = lst7[lst7.length - 1];
-                        if (last7.k !== 1) continue;
-                        if (lst7.length === 1) continue;
-                        lst7.pop();
-                        lst7.sort(function (a, b) { return a.w - b.w; });
-                        rows[r7].push(last7);
-                        rows[r7].sort(function (a, b) { return a.w - b.w; });
-                        movedCp = true;
-                        break;
-                    }
-                    if (movedCp) break;
-                }
-                if (!movedCp) break;
-            }
-            fixHeads();
-            // 存在长项时：长项只放末列（列宽=最宽长项），短项每行至多 C-1 个，避免中长项撑宽中段列
-            var hasLong = false;
-            for (var rL = 0; rL < rows.length; rL++)
-                for (var qL = 0; qL < rows[rL].length; qL++)
-                    if (rows[rL][qL].k > 1) hasLong = true;
-            if (hasLong) {
-                var shortsL = [], longsL = [];
-                for (var rL2 = 0; rL2 < rows.length; rL2++)
-                    for (var qL2 = 0; qL2 < rows[rL2].length; qL2++)
-                        (rows[rL2][qL2].k > 1 ? longsL : shortsL).push(rows[rL2][qL2]);
-                shortsL.sort(function (a, b) { return a.w - b.w; });
-                longsL.sort(function (a, b) { return b.w - a.w; });
-                rows = [];
-                var siL = 0;
-                for (var liL = 0; liL < longsL.length; liL++) {
-                    var rwL = [];
-                    while (siL < shortsL.length && rwL.length < C - 1) rwL.push(shortsL[siL++]);
-                    rwL.push(longsL[liL]);
-                    rows.push(rwL);
-                }
-                while (siL < shortsL.length) {
-                    var rw2L = [];
-                    while (siL < shortsL.length && rw2L.length < C - 1) rw2L.push(shortsL[siL++]);
-                    rows.push(rw2L);
-                }
-            }
-            var pats = [];
-            for (var rp = 0; rp < rows.length; rp++) {
-                var kp = [];
-                for (var qp = 0; qp < rows[rp].length; qp++) kp.push(rows[rp][qp].k);
-                pats.push(kp.join(""));
-            }
-            window.__fixDbg = (window.__fixDbg || "") + " [" + pats.join(",") + "] up=" + upCount;
-            // 行内升序；DOM 重建为 table 行（列宽按内容自适应：跨行对齐+横距紧凑）
-            for (var r4 = 0; r4 < rows.length; r4++) {
-                rows[r4].sort(function (a, b) { return a.w - b.w; });
-            }
+            // 列轨道 min=该列最宽项（跨行对齐）、1fr 均分容器余量（铺满不留右侧空档）
+            grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(min-content, 1fr))";
             grid.innerHTML = "";
-            for (var r9 = 0; r9 < rows.length; r9++) {
-                var rowDiv = document.createElement("div");
-                rowDiv.className = "opt-row";
-                grid.appendChild(rowDiv);
+            for (var r9 = 0; r9 < rows.length; r9++)
                 for (var q9 = 0; q9 < rows[r9].length; q9++) {
-                    rows[r9][q9].el.style.gridRow = "";
-                    rows[r9][q9].el.style.gridColumn = "";
-                    rowDiv.appendChild(rows[r9][q9].el);
+                    rows[r9][q9].el.style.gridRow = String(r9 + 1);
+                    rows[r9][q9].el.style.gridColumn = String(q9 + 1);
+                    grid.appendChild(rows[r9][q9].el);
                 }
-            }
+            window.__fixDbg = (window.__fixDbg || "") + " C=" + C + " cw=" + cw + " [" +
+                rows.map(function (r) { return r.map(function (it) { return it.w; }).join("+"); }).join(",") + "]";
         }
     }
 
@@ -1788,7 +1627,35 @@
             wideDbg = "opt[" + optStat + "] pf[" + pfStat + "]";
         } catch (eW) { wideDbg = "err:" + eW.message; }
         if (_prevTab !== "windows") switchTab(_prevTab);
+        var ovfDbg = "n/a";
+        try {
+            var de = document.documentElement;
+            var vw = de.clientWidth;
+            var worst = "";
+            var worstD = 2;
+            var all = document.querySelectorAll("*");
+            for (var qo = 0; qo < all.length; qo++) {
+                var elq = all[qo];
+                var d = elq.scrollWidth - elq.clientWidth;
+                if (d > worstD) {
+                    worstD = d;
+                    worst = elq.tagName + "#" + (elq.id || "") + "." + (elq.className || "") + " sw=" + elq.scrollWidth + "/cw=" + elq.clientWidth;
+                }
+            }
+            var kids = [];
+            var sec = document.getElementById("page-options");
+            if (sec) {
+                var ch = sec.querySelectorAll("*");
+                for (var qk = 0; qk < ch.length && qk < 400; qk++) {
+                    var rk = ch[qk].getBoundingClientRect();
+                    if (rk.right > sec.getBoundingClientRect().right + 1)
+                        kids.push(ch[qk].tagName + "#" + (ch[qk].id || "") + "." + (ch[qk].className || "") + "@" + Math.round(rk.right));
+                }
+            }
+            ovfDbg = "sw=" + de.scrollWidth + "/vw=" + vw + " worst=" + (worst || "none") + " kids=" + (kids.join(";") || "none");
+        } catch (eO) { ovfDbg = "err:" + eO.message; }
         return {
+            ovfDbg: ovfDbg,
             title: document.title,
             language: BOOT ? BOOT.language : null,
             version: BOOT ? BOOT.version : null,
