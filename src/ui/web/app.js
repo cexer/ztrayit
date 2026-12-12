@@ -63,10 +63,25 @@
 
     // ---------- 选项页 ----------
     // 固定 200px 列网格：按实测文案宽度给每项设 span，列起点跨行对齐、长文案跨列不折行
+    // 先按宽度升序重排 DOM：短项在前占前列，长项落到行末
     function fixOptSpans(root) {
         if (!root) return;
         var labels = root.querySelectorAll("label.inline");
-        for (var i = 0; i < labels.length; i++) {
+        var arr = [];
+        var i = 0;
+        for (i = 0; i < labels.length; i++) {
+            var txt0 = labels[i].querySelector(".opt-text");
+            arr.push({ el: labels[i], w: txt0 ? txt0.offsetWidth : 0 });
+        }
+        var anyVisible = false;
+        for (i = 0; i < arr.length; i++) if (arr[i].w > 0) { anyVisible = true; break; }
+        if (anyVisible) {
+            arr.sort(function (a, b) { return a.w - b.w; });
+            for (i = 0; i < arr.length; i++) {
+                if (arr[i].el.parentNode) arr[i].el.parentNode.appendChild(arr[i].el);
+            }
+        }
+        for (i = 0; i < labels.length; i++) {
             var txt = labels[i].querySelector(".opt-text");
             if (!txt) continue;
             var tw = txt.offsetWidth;
@@ -1520,6 +1535,23 @@
             } else dragTest = "no-cols";
             if (prevTab2 !== "activewin") switchTab(prevTab2);
         } catch (e5) { dragTest = "err:" + e5.message; }
+        var gridDbg = "n/a";
+        try {
+            var grpsG = $("optChecks").querySelectorAll("fieldset.flag-group");
+            var partsG = [];
+            for (var giG = 0; giG < grpsG.length && giG < 2; giG++) {
+                var contG = grpsG[giG].querySelector(".opt-grid");
+                var clG = contG.getBoundingClientRect().left;
+                var labsG = contG.querySelectorAll("label.inline");
+                var ppG = [];
+                for (var liG = 0; liG < labsG.length; liG++) {
+                    var rrG = labsG[liG].getBoundingClientRect();
+                    ppG.push(Math.round(rrG.left - clG) + "/" + (labsG[liG].style.gridColumn || "-") + "/" + Math.round(rrG.top - contG.getBoundingClientRect().top));
+                }
+                partsG.push(ppG.join(" "));
+            }
+            gridDbg = partsG.join(" || ");
+        } catch (eG) { gridDbg = "err:" + eG.message; }
         var wideDbg = "n/a";
         try {
             function wideStat(sel) {
@@ -1583,6 +1615,7 @@
             actName: actName,
             activeTabDbg: activeTabDbg,
             wideDbg: wideDbg,
+            gridDbg: gridDbg,
             switchLog: window.__switchLog ? window.__switchLog.join(",") : "none",
             mdLog: window.__mdLog ? window.__mdLog.join(",") : "none",
             dragErr: window.__dragErr || "none",

@@ -235,3 +235,10 @@
 - 方案：.opt-grid 回到 grid，固定列 repeat(auto-fill, 200px) + dense；fixOptSpans（原 fixWideWraps 改名）按 .opt-text 实测宽度（nowrap 下 offsetWidth 即文本宽）计算 k=ceil((tw+24+10)/210) 设 grid-column: span k——列起点跨行对齐、长文案跨列不折行、空档只剩取整余量。
 - 挂载：renderOptions/fillProfileForm 末尾、switchTab("options")、showEditor(true)、window resize（150ms 防抖）；隐藏态 offsetWidth=0 跳过。
 - 探针 wideDbg 改报 span 计数：en opt[wide=6 wrap=0]、pf[wide=2 wrap=0]；en/zh 选项页与配置编辑器截图核对：列对齐、全单行；文档 shot_options.png 同步。
+
+## 第 57 轮：组内按文案宽度升序重排（长的放行末）
+- 用户反馈：Window & others 看着乱没对齐；Core features 与配置编辑器 Window attributes 要求"长的放一行最后"。
+- fixOptSpans 增加前置重排：按 .opt-text 实测宽度升序 stable sort 后 appendChild 回各自 grid（隐藏态 offsetWidth=0 跳过）；短项占前列、长项（span2）落到行末/组末，列起点仍在 200px 网格线上。
+- 新增探针 gridDbg：每组每项 left/span/top 相对容器坐标（隐藏态全 0，需可见页测量）。
+- 验证：1000 与 1280 宽下 en/zh 选项页、配置编辑器均列对齐+长项行末；文档 shot_options.png（en/zh）更新为排序后布局。
+- 记录：用户实机窗口被手动改为 320,83,1280x903（captureBoundsIfVisible 记忆），capturePreview 跟随配置尺寸。
