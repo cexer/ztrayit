@@ -89,11 +89,11 @@
     <S key="pfSection.numeric">数值与其他</S>
     <S key="lbl.guid">GUID</S>
 
-    <S key="pf.name">名称</S>
-    <S key="pf.appName">应用名</S>
-    <S key="pf.classPattern">类名模式</S>
-    <S key="pf.titlePattern">标题模式</S>
-    <S key="pf.iconPath">图标文件路径</S>
+    <S key="pf.name">配置名称</S>
+    <S key="pf.appName">进程名（exe 文件名）</S>
+    <S key="pf.classPattern">窗口类名模式</S>
+    <S key="pf.titlePattern">窗口标题模式</S>
+    <S key="pf.iconPath">图标文件路径（空=窗口图标）</S>
     <S key="pf.createdAt">创建时间</S>
     <S key="pf.windowCount">托管窗口数</S>
     <S key="pf.startMinimized">启动时最小化</S>

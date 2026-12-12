@@ -70,28 +70,21 @@ fieldset {
     border-radius: 8px;
     background: #fff;
     margin: 0 0 12px;
-    padding: 12px 14px 14px;
+    padding: 14px 16px 16px;
     flex: 0 0 auto;
 }
 legend { padding: 0 6px; color: #444; font-weight: 600; }
 .list-label { font-weight: 600; color: #444; margin: 16px 2px 6px; }
 .flag-group { margin: 12px 0 16px; }
 .flag-group:first-child { margin-top: 2px; }
-.flag-group-label {
-    display: inline-block;
-    font-weight: 600;
-    color: #444;
-    background: #eef1f5;
-    border-radius: 4px;
-    padding: 3px 10px;
-    margin-bottom: 8px;
-}
+.flag-group-label { font-weight: 600; color: #444; margin-bottom: 8px; }
+.flag-group .opt-grid { margin-left: 16px; }
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 10px 18px;
+    gap: 12px 14px;
 }
 .inline { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
 .inline input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
@@ -101,9 +94,9 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 8px 0;
+    margin: 6px 0;
 }
-.form-row label { flex: 0 0 120px; color: #444; text-align: left; }
+.form-row label { flex: 0 0 150px; color: #444; text-align: left; }
 .form-row input[type="text"],
 .form-row input[type="number"],
 .form-row select {
@@ -149,6 +142,12 @@ th, td {
 th { background: #eef0f4; color: #444; font-weight: 600; }
 td.clip {
     max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#awTable, #winTable { table-layout: fixed; }
+#awTable td, #winTable td {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -218,7 +217,7 @@ tr.sel:hover { background: #dbe7fb; }
     border: 1px solid #d8dbe2;
     border-radius: 8px;
     background: #fafbfc;
-    padding: 12px 14px 14px;
+    padding: 14px 16px 16px;
 }
 .editor-section-label { font-weight: 600; color: #444; margin-bottom: 8px; }
 #logSection {

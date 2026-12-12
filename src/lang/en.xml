@@ -89,11 +89,11 @@
     <S key="pfSection.numeric">Numeric &amp; other</S>
     <S key="lbl.guid">GUID</S>
 
-    <S key="pf.name">Name</S>
-    <S key="pf.appName">Process name</S>
-    <S key="pf.classPattern">Class pattern</S>
-    <S key="pf.titlePattern">Title pattern</S>
-    <S key="pf.iconPath">Icon file path</S>
+    <S key="pf.name">Profile name</S>
+    <S key="pf.appName">Process name (exe file)</S>
+    <S key="pf.classPattern">Window class name pattern</S>
+    <S key="pf.titlePattern">Window title pattern</S>
+    <S key="pf.iconPath">Icon file path (empty = window icon)</S>
     <S key="pf.createdAt">Created at</S>
     <S key="pf.windowCount">Managed windows</S>
     <S key="pf.startMinimized">Start minimized</S>
