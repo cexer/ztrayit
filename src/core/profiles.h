@@ -94,6 +94,7 @@ public:
     bool saveIfDirty();
 
     ZString storePath() const { return m_storePath; }
+    void setStorePath(const ZString& path) { m_storePath = path; }
 
     std::vector<TrayProfile>& profiles() { return m_profiles; }
     const std::vector<TrayProfile>& profiles() const { return m_profiles; }

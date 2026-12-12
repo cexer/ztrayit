@@ -124,6 +124,10 @@
 Profile 列表勾选列改删除按钮、去"新建"按钮；保存/删除/切换配置即时生效（applyProfileChange）；
 全局间距与 fieldset 标准统一；活动窗口列宽拖拽记忆。debug 构建 CRT 断言/RTC 失败写日志自监测。
 
+**第十一轮（用户反馈）**：去旧属性兼容；配置/Profile 库迁至 `settings/` 目录（旧文件自动迁移）；
+`bin\web`→`bin\ui`；WebView2 用户数据目录迁 `%Temp%\ztrayit\webview2-data`；
+复选框标签自然换行（260px 列宽）+ 分组 label 色块 chip 规整；图标 alpha 保留修复背景瑕疵。
+
 **❓ 待回 IDA 核实**：complexity 过滤语义；disableQuickMinimize/Quick Minimize 映射；lockSettings/
 statusMonitorFallback/unhookableExtra 行为；ConsoleWindowClass 特判；单实例机制细节；/H 解析位置；
 RunMode/MouseHook 注册表值用途；对话框 141/151 归属。

@@ -77,16 +77,25 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 .list-label { font-weight: 600; color: #444; margin: 16px 2px 6px; }
 .flag-group { margin: 12px 0 16px; }
 .flag-group:first-child { margin-top: 2px; }
-.flag-group-label { font-weight: 600; color: #444; margin-bottom: 8px; }
+.flag-group-label {
+    display: inline-block;
+    font-weight: 600;
+    color: #444;
+    background: #eef1f5;
+    border-radius: 4px;
+    padding: 3px 10px;
+    margin-bottom: 8px;
+}
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 10px 18px;
 }
-.inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; }
-.opt-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inline { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
+.inline input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
+.opt-text { white-space: normal; word-break: break-word; }
 
 .form-row {
     display: flex;

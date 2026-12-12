@@ -105,3 +105,24 @@
     zmake 开 `/MAP`，栈帧用基址偏移对照 map 公共符号离线解析（本轮据此定位到 _iconToDataUrl）。
 11. **探针增强**：`activeWindowIcons`（带图标的活动窗口数/总数）、`profileDelButtons`、`uiPrefs` 回显；
     探针内 setUiPrefs 双写验证新配置格式落盘。
+
+## 第十一轮反馈落实（2026-12-12）
+
+1. **去掉旧属性兼容**：`<Ui>` 只读 `<MainWindow x/y/w/h/>` 子节点，删除 mainWindowX/Y/W/H 回落分支。
+2. **配置目录化**：`settings/settings.xml`、`settings/profiles.xml`（`zbase_utils::pathCreateDirectoryRecursive`
+   建目录）；exe 目录旧 `ztrayit.xml`/`profiles.xml` 存在且新路径缺失时自动迁移（读旧→写新）；
+   新增 `TrayConfig::setConfigPath` / `TrayProfileStore::setStorePath` 支撑迁移改写。
+3. **web → ui**：部署目录 `bin\web` 改 `bin\ui`（build.bat xcopy 目标、web_ui.cpp index 路径）。
+4. **webview2-data 出 exe 目录**：WebView2 用户数据目录改 `%Temp%\ztrayit\webview2-data`
+   （web_window.cpp，递归建目录）。
+5. **复选框换行不截断**：`.opt-grid` 列宽 minmax(260px,1fr)（宽窗 4 列、窄窗自动减列）；
+   `.opt-text` 去 ellipsis/nowrap 改自然换行；`.inline` 顶对齐 + checkbox margin-top 微调；
+   长标签（如"用 Shift 代替 Ctrl 触发临时最小化"）折行显示不再截断。
+6. **分组规整**：`.flag-group-label` 改 inline-block 色块 chip（#eef1f5 圆角底），分组视觉结构化；
+   组间距 12px 0 16px 保持。
+7. **图标背景瑕疵修复**：`_iconToDataUrl` 先扫描 color 位图是否含真实 alpha（0<a<255）；
+   含 alpha 的图标保留原 alpha（透明背景不再被 AND mask 逻辑补成不透明色块），
+   无 alpha 的经典图标才走"alpha==0 补 255"。
+8. **trayit.std 说明**：原版预定义窗口配置库（.std 文本，reg 文件风格），exe 同目录；
+   选项页"导入预定义窗口配置"按钮经 `TrayProfileStore::importFromRegFile` 读入（trayit_app.cpp WM_APP+20、
+   web_ui.cpp importPredefined 命令同源）。

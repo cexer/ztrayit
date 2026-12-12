@@ -97,9 +97,24 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 #endif
 
     // 配置加载（日志级别可能来自配置文件，加载后再覆盖）
+    // settings/settings.xml；exe 目录旧 ztrayit.xml 存在且新路径缺失时先读旧再迁写新
+    ZString settingsDir = zbase_utils::pathAppend(exeDir, ZTEXT("settings"));
+    zbase_utils::pathCreateDirectoryRecursive(settingsDir);
+    ZString configPath = zbase_utils::pathAppend(settingsDir, ZTEXT("settings.xml"));
+    ZString legacyConfig = zbase_utils::pathAppend(exeDir, ZTEXT("ztrayit.xml"));
+    bool migratedConfig = false;
+    if (!zbase_utils::pathExists(configPath) && zbase_utils::pathExists(legacyConfig))
+    {
+        configPath = legacyConfig;
+        migratedConfig = true;
+    }
     TrayConfig* config = TrayConfig::instance();
-    ZString configPath = zbase_utils::pathAppend(exeDir, ZTEXT("ztrayit.xml"));
     config->load(configPath);
+    if (migratedConfig)
+    {
+        config->setConfigPath(zbase_utils::pathAppend(settingsDir, ZTEXT("settings.xml")));
+        config->save();
+    }
 
     ZString logLevel = cmdLine.optionValue(ZTEXT("log-level"));
     if (logLevel.empty())
@@ -125,8 +140,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     if (!ZLangService::initializeInstance(langDir, defaultLang))
         ZWARN(ZTEXT("lang service initialization failed; UI will show raw keys"));
 
-    // Profile 库
-    TrayProfileStore::instance()->load(zbase_utils::pathAppend(exeDir, ZTEXT("profiles.xml")));
+    // Profile 库（settings/profiles.xml；旧 profiles.xml 自动迁移）
+    ZString profilesPath = zbase_utils::pathAppend(settingsDir, ZTEXT("profiles.xml"));
+    ZString legacyProfiles = zbase_utils::pathAppend(exeDir, ZTEXT("profiles.xml"));
+    if (!zbase_utils::pathExists(profilesPath) && zbase_utils::pathExists(legacyProfiles))
+    {
+        TrayProfileStore::instance()->load(legacyProfiles);
+        TrayProfileStore::instance()->setStorePath(profilesPath);
+        TrayProfileStore::instance()->save();
+    }
+    else
+        TrayProfileStore::instance()->load(profilesPath);
 
     // 应用
     TrayItApp* app = TrayItApp::instance();

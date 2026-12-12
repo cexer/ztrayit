@@ -1108,9 +1108,11 @@ bool ZWebWindow2::initializeEnvironment()
         return false;
     }
 
-    // trayit: WebView2 用户数据目录放在 exe 同目录（绿色软件风格）
-    ZString userDataFolder = zbase_utils::currentModuleSubPath(ZTEXT("webview2-data"));
-    CreateDirectoryW(userDataFolder.c_str(), NULL);
+    // WebView2 用户数据目录：%Temp%\ztrayit\webview2-data（不污染 exe 目录）
+    ZChar tempPath[MAX_PATH + 1] = { 0 };
+    GetTempPathW(MAX_PATH, tempPath);
+    ZString userDataFolder = zbase_utils::pathAppend(ZString(tempPath), ZTEXT("ztrayit\\webview2-data"));
+    zbase_utils::pathCreateDirectoryRecursive(userDataFolder);
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 userDataFolder=%s"), userDataFolder.c_str());
 
     if (!s_webView2LoaderModule)

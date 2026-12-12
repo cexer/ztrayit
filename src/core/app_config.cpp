@@ -129,27 +129,19 @@ bool TrayConfig::load(const ZString& path)
             m_shellHiddenIcons.push_back(ZString(keyAttr.as_string()));
     }
 
-    // <Ui><MainWindow x y w h/></Ui>；兼容旧版 <Ui mainWindowX=.../> 属性
+    // <Ui><MainWindow x y w h/></Ui>；splitWidth/awColWidths 为 Ui 属性
     ZXmlNode uiNode = root.child(ZTEXT("Ui"));
     ZXmlNode mwNode = uiNode.child(ZTEXT("MainWindow"));
     ZXmlAttribute xAttr = mwNode.attribute(ZTEXT("x"));
-    if (!xAttr.as_string() || !*xAttr.as_string())
-        xAttr = uiNode.attribute(ZTEXT("mainWindowX"));
     if (xAttr.as_string() && *xAttr.as_string())
         m_mainWindowX = xAttr.as_int(m_mainWindowX);
     ZXmlAttribute yAttr = mwNode.attribute(ZTEXT("y"));
-    if (!yAttr.as_string() || !*yAttr.as_string())
-        yAttr = uiNode.attribute(ZTEXT("mainWindowY"));
     if (yAttr.as_string() && *yAttr.as_string())
         m_mainWindowY = yAttr.as_int(m_mainWindowY);
     ZXmlAttribute wAttr = mwNode.attribute(ZTEXT("w"));
-    if (!wAttr.as_string() || !*wAttr.as_string())
-        wAttr = uiNode.attribute(ZTEXT("mainWindowW"));
     if (wAttr.as_string() && *wAttr.as_string())
         m_mainWindowW = wAttr.as_int(m_mainWindowW);
     ZXmlAttribute hAttr = mwNode.attribute(ZTEXT("h"));
-    if (!hAttr.as_string() || !*hAttr.as_string())
-        hAttr = uiNode.attribute(ZTEXT("mainWindowH"));
     if (hAttr.as_string() && *hAttr.as_string())
         m_mainWindowH = hAttr.as_int(m_mainWindowH);
     if (m_mainWindowW < 400)

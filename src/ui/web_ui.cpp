@@ -88,7 +88,7 @@ bool WebUi::initialize(TrayItApp* app)
         std::bind(&WebUi::_onNativeCommand, this,
             std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 
-    ZString indexPath = zbase_utils::currentModuleSubPath(ZTEXT("web\\index.html"));
+    ZString indexPath = zbase_utils::currentModuleSubPath(ZTEXT("ui\\index.html"));
     if (!zbase_utils::pathExists(indexPath))
         ZWARN(ZTEXT("web index not found: %s"), indexPath.c_str());
     m_window->loadFile(indexPath);
@@ -1326,6 +1326,16 @@ static ZString _iconToDataUrl(HICON icon)
     ReleaseDC(NULL, screen);
 
     // AND mask 置透明；无 alpha 信息时补 255
+    bool hasAlpha = false;
+    for (size_t i = 3; i < pixels.size(); i += 4)
+    {
+        unsigned char a = pixels[i];
+        if (a != 0 && a != 255)
+        {
+            hasAlpha = true;
+            break;
+        }
+    }
     for (int y = 0; y < h; ++y)
     {
         for (int x = 0; x < w; ++x)
@@ -1341,7 +1351,7 @@ static ZString _iconToDataUrl(HICON icon)
             {
                 pixels[p] = 0; pixels[p + 1] = 0; pixels[p + 2] = 0; pixels[p + 3] = 0;
             }
-            else if (pixels[p + 3] == 0)
+            else if (!hasAlpha && pixels[p + 3] == 0)
             {
                 pixels[p + 3] = 255;
             }

@@ -59,6 +59,7 @@ public:
     bool saveIfDirty();
 
     ZString configPath() const { return m_configPath; }
+    void setConfigPath(const ZString& path) { m_configPath = path; }
 
     TrayOptions& options() { m_dirty = true; return m_options; }
     const TrayOptions& options() const { return m_options; }
