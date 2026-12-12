@@ -350,3 +350,10 @@
 - style98.css 全量重写为 w98 语言：标题栏 navy→#1084d0 渐变+白色粗体、win-btn 用 title-button bevel、页签用 property-tabs 配方（inset -1px 0 #000 / 选中 translateY(1px)）、按钮 win-button 4 层 inset bevel、输入框/下拉 inset 1px 1px #000/-1px -1px #dfdfdf、列表/日志 sunken 4 层、表头 inset bevel、选中行/菜单 hover #000080、确认框/右键菜单 .window/.popup-menu bevel、经典滚动条；保留两栏 47% 布局与 G=8 紧凑间隙。
 - w98 基础 html,body{overflow:hidden} 与本页滚动冲突：style98 用 html:has(body[data-ui="classic"]){overflow:auto} + body 高度还原解决。
 - 验证：探针 cssW98=all ui=classic accent=rgb(0,0,0)；经典截图标题栏/页签/控件均为 Win98 SE 观感；web 模式回归截图无泄漏；文档截图 docs/images/zh/shot_classic.png 更新。
+
+## 第 76 轮：对齐 live demo 的窗口外框/标题按钮/页签-面板结构
+- 用户对照 wieslawsoltes/Win98 live demo 截图指出：窗口边框、关闭等功能按钮与 demo 不一致。
+- 窗口外框：body[data-ui=classic] 加 w98 .window 的 4 层 inset bevel（inset -1px -1px #000 / 1px 1px #dfdfdf / -2px -2px #808080 / 2px 2px #fff）+ padding 2px；html 背景改桌面青 #008080。
+- 标题按钮：隐藏 svg 字形，改 CSS 像素字形（最小化 6x2 条、最大化 9x8 上边 2px 框、关闭两条 45° 旋转 9x2 条），与 demo .title-button 的 i 元素画法一致；按钮保持 title-button bevel。
+- 页签-面板相接：nav padding 8px 8px 0；main 改 w98 .property-panel 配方（margin 0 8px 8px + 4 层 inset bevel），选中页签 translateY(1px) 与面板上沿相接，复现 demo 的结构。
+- 验证：经典截图出现窗口外框、像素 _ □ × 标题按钮、页签连接下沉内容面板、经典滚动条；文档截图 docs/images/zh/shot_classic.png 更新。

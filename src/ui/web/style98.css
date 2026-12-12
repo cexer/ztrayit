@@ -2,12 +2,16 @@
    视觉语言取自 wieslawsoltes/Win98 styles/classic.css（MIT）：
    4 层 inset box-shadow bevel、navy→#1084d0 标题栏、property-tabs 页签、
    原生复选框 accent-color:#000（w98-classic.css 提供基础规则） */
-html:has(body[data-ui="classic"]) { overflow: auto; }
+html:has(body[data-ui="classic"]) { overflow: auto; background: #008080; }
 body[data-ui="classic"] {
     height: auto;
     overflow: auto;
     background: #c0c0c0;
     color: #000;
+    /* 窗口外框：w98 .window 的 4 层 bevel（外 1px 黑、1px 白、2px 灰、2px 白） */
+    padding: 2px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf,
+        inset -2px -2px #808080, inset 2px 2px #fff;
 }
 body[data-ui="classic"] ::selection { background: #000080; color: #fff; }
 
@@ -37,16 +41,49 @@ body[data-ui="classic"] .win-btn {
     border-radius: 0;
     background: #c0c0c0;
     color: #000;
+    position: relative;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
     padding: 0;
 }
 body[data-ui="classic"] .win-btn:active {
     box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
 }
-body[data-ui="classic"] .win-btn svg { width: 8px; height: 8px; }
+body[data-ui="classic"] .win-btn svg { display: none; }
+/* 像素字形：与 w98 .title-button 的 i 元素画法一致 */
+body[data-ui="classic"] #windowMinimize::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    bottom: 3px;
+    width: 6px;
+    height: 2px;
+    background: #000;
+}
+body[data-ui="classic"] #windowToggleMaximize::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 9px;
+    height: 8px;
+    border: 1px solid #000;
+    border-top-width: 2px;
+}
+body[data-ui="classic"] .win-close::before,
+body[data-ui="classic"] .win-close::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 2px;
+    left: 4px;
+    top: 6px;
+    background: #000;
+    transform: rotate(45deg);
+}
+body[data-ui="classic"] .win-close::after { transform: rotate(-45deg); }
 body[data-ui="classic"] nav {
     display: flex;
-    padding: 5px 6px 0;
+    padding: 8px 8px 0;
     gap: 0;
     background: #c0c0c0;
 }
@@ -70,7 +107,14 @@ body[data-ui="classic"] .tab.active {
 }
 body[data-ui="classic"] .tab-ico { display: none; }
 
-body[data-ui="classic"] main { padding: 6px; background: #c0c0c0; }
+/* 页签下的内容面板：w98 .property-panel 的 inset bevel，与选中页签相接 */
+body[data-ui="classic"] main {
+    margin: 0 8px 8px;
+    padding: 8px;
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff,
+        inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
 body[data-ui="classic"] .page.active { background: #c0c0c0; }
 body[data-ui="classic"] #page-options.active { display: block; }
 body[data-ui="classic"] #page-options.active > fieldset {
