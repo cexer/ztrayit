@@ -178,3 +178,7 @@
 ## 第 41 轮：列宽记忆闭环
 - restoreColWidths 去掉启动压缩（记忆=存档原值，超宽留滚动条）；fillLastColumn 补 data-col-custom 标记并回写存档（fill 结果也记忆）；修复 tableWidths 因缺标记返回空串导致存档被空串抹掉的路径。
 - 探针 colMem（applied vs saved）：重启后 saved==上一轮 applied，三表全对。
+
+## 第 42 轮：配置改名保存覆盖原条目
+- 根因：saveProfile 仅按 name 定位旧条目，改名=查无此名=新增。
+- 修复：JS 传 origName（编辑前 SEL_PROFILE）；_cmdSaveProfile 先按 origName 定位，原地改名+覆盖字段；探针 pfRename（建 __zt1→origName 改名 __zt2→验证旧无新有）oldGone=true newThere=true。

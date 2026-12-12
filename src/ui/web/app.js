@@ -905,7 +905,8 @@
         var p = readProfileForm();
         if (!p.name) { setStatus(T("msg.nameRequired")); return; }
         if (!p.appName) { setStatus(T("msg.appNameRequired")); return; }
-        var r = call("saveProfile", { profile: p });
+        var orig = SEL_PROFILE;
+        var r = call("saveProfile", { profile: p, origName: orig || "" });
         if (r && r.ok) {
             setStatus(T("msg.saved"));
             SEL_PROFILE = p.name;
@@ -1259,6 +1260,7 @@
         var optCheck = "n/a";
         var optFit = "n/a";
         var colMem = "n/a";
+        var pfRename = "n/a";
         try {
             function mk3(type, x, y) {
                 return new MouseEvent(type, {
@@ -1348,6 +1350,19 @@
             }
             colMem = cm.join(" | ");
         } catch (e15) { colMem = "err:" + e15.message; }
+        try {
+            call("saveProfile", { profile: { name: "__zt1", appName: "NOTEPAD.EXE" }, origName: "" });
+            call("saveProfile", { profile: { name: "__zt2", appName: "NOTEPAD.EXE" }, origName: "__zt1" });
+            var pr1 = call("getProfiles");
+            var lst1 = (pr1 && pr1.profiles) || [];
+            var has1 = false, has2 = false;
+            for (var ri = 0; ri < lst1.length; ri++) {
+                if (lst1[ri].name === "__zt1") has1 = true;
+                if (lst1[ri].name === "__zt2") has2 = true;
+            }
+            call("deleteProfile", { name: "__zt2" });
+            pfRename = "oldGone=" + (!has1) + " newThere=" + has2;
+        } catch (e16) { pfRename = "err:" + e16.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1475,6 +1490,7 @@
             optCheck: optCheck,
             optFit: optFit,
             colMem: colMem,
+            pfRename: pfRename,
             handleXY: handleXY,
             handleAudit: handleAudit,
             actHandleXY: actHandleXY,

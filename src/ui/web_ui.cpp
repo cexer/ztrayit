@@ -1054,10 +1054,18 @@ bool WebUi::_cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result)
     {
         ZString name = profileJson.stringValue("name");
         savedName = name;
-        TrayProfile* existing = name.empty() ? NULL : store->findByName(name);
+        // 改名保存：按编辑前的配置名定位旧条目，原地改名覆盖
+        ZString orig = args.stringValue("origName");
+        TrayProfile* existing = NULL;
+        if (!orig.empty())
+            existing = store->findByName(orig);
+        if (!existing && !name.empty())
+            existing = store->findByName(name);
 
         if (existing)
         {
+            if (!name.empty())
+                existing->name = name;
             _applyProfileFieldsFromJson(existing, profileJson);
             store->markDirty();
             ok = store->save();
