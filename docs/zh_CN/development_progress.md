@@ -471,3 +471,8 @@
 - 现象：第 91 轮把侧边 bevel 移到 .tab::before 后，伪元素为矩形，侧边直线填掉了标签顶部左右圆角。
 - 修复：.tab::before 加 border-radius: 3px 3px 0 0，侧边 bevel 跟随顶部圆角；像素采样确认角部曲线（抗锯齿 blend 像素、bevel 自边内 2-3px 起绘）。
 - 验证：z92_corner 放大图；commit 见本轮。
+
+## 第 93 轮：首标签左侧与面板边连接
+- 现象：首标签左白线在 col1、面板左缘白线在 col0，且选中标签侧边在分隔线收口留灰缺口， junction 看起来断开。
+- 修复：侧边 bevel 左白线改到 col0（与面板左缘同列同色，col1 改 #dfdfdf）；选中标签 ::before bottom:0 穿透分隔线接到面板边。
+- 验证：像素采样 x9 白线自标签顶 y23 贯通到 y56+；z93_join 放大图目检连续。

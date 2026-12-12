@@ -144,9 +144,12 @@ body[data-ui="classic"] .tab::before {
     /* 侧边 bevel 跟随标签顶部圆角 */
     border-radius: 3px 3px 0 0;
     pointer-events: none;
-    box-shadow: inset 1px 0 #dfdfdf, inset 2px 0 #fff,
+    /* 左侧白线在外列（col0）与面板左缘白线同列同色，首标签与面板边明显连接 */
+    box-shadow: inset 1px 0 #fff, inset 2px 0 #dfdfdf,
         inset -1px 0 #000, inset -2px 0 #808080;
 }
+/* 选中标签侧边穿透分隔线接到面板边（背景已压线，侧边继续画到 nav 底） */
+body[data-ui="classic"] .tab.active::before { bottom: 0; }
 body[data-ui="classic"] .tab.active {
     z-index: 2;
     padding-bottom: 7px;
