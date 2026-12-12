@@ -62,6 +62,17 @@
     }
 
     // ---------- 选项页 ----------
+    function fixWideWraps(root) {
+        if (!root) return;
+        var labels = root.querySelectorAll("label.inline");
+        for (var i = 0; i < labels.length; i++) {
+            var txt = labels[i].querySelector(".opt-text");
+            if (!txt) continue;
+            if (txt.offsetHeight > 26 || txt.getClientRects().length > 1)
+                labels[i].className = "inline wide";
+        }
+    }
+
     function renderOptions() {
         var box = $("optChecks");
         box.innerHTML = "";
@@ -98,6 +109,7 @@
             })(OPT_GROUPS[g]);
         }
         if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
+        fixWideWraps(box);
     }
 
     function onOptionChanged() {
@@ -827,6 +839,7 @@
     function showEditor(show) {
         $("profileEditor").className = show ? "editor" : "editor hidden";
         $("profileEmpty").style.display = show ? "none" : "block";
+        if (show) fixWideWraps($("pfFlags"));
     }
 
     function fillProfileForm(p) {
@@ -881,6 +894,7 @@
                 box.appendChild(wrap);
             })(FLAG_GROUPS[g]);
         }
+        fixWideWraps(box);
     }
 
     function readProfileForm() {
@@ -1025,6 +1039,7 @@
             pages[j].className = (pages[j].id === "page-" + name) ? "page active" : "page";
         }
         if (name === "windows") refreshWindows();
+        if (name === "options") fixWideWraps($("optChecks"));
         if (name === "profiles") refreshProfiles(true);
         if (name === "options") refreshLogs();
         if (name === "activewin") refreshActiveWindows();
@@ -1496,6 +1511,32 @@
             } else dragTest = "no-cols";
             if (prevTab2 !== "activewin") switchTab(prevTab2);
         } catch (e5) { dragTest = "err:" + e5.message; }
+        var wideDbg = "n/a";
+        try {
+            function wideStat(sel) {
+                var root = $(sel);
+                if (!root) return "no-el";
+                var labs = root.querySelectorAll("label.inline");
+                if (!labs.length) return "empty";
+                var nWide = 0, nWrap = 0;
+                for (var wi = 0; wi < labs.length; wi++) {
+                    if (labs[wi].className.indexOf("wide") >= 0) nWide++;
+                    var t = labs[wi].querySelector(".opt-text");
+                    if (t && (t.offsetHeight > 26 || t.getClientRects().length > 1)) nWrap++;
+                }
+                return "wide=" + nWide + " wrap=" + nWrap;
+            }
+            var curTabW = ACTIVE_TAB;
+            if (curTabW !== "options") switchTab("options");
+            var optStat = wideStat("optChecks");
+            if (curTabW !== "profiles") switchTab("profiles");
+            var pfLi2 = document.querySelectorAll("#profileList .profile-main");
+            if (pfLi2.length) pfLi2[0].click();
+            else fillProfileForm({ name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0 });
+            var pfStat = wideStat("pfFlags");
+            if (curTabW !== ACTIVE_TAB) switchTab(curTabW);
+            wideDbg = "opt[" + optStat + "] pf[" + pfStat + "]";
+        } catch (eW) { wideDbg = "err:" + eW.message; }
         if (_prevTab !== "windows") switchTab(_prevTab);
         return {
             title: document.title,
@@ -1532,6 +1573,7 @@
             actColW0: actColW0,
             actName: actName,
             activeTabDbg: activeTabDbg,
+            wideDbg: wideDbg,
             switchLog: window.__switchLog ? window.__switchLog.join(",") : "none",
             mdLog: window.__mdLog ? window.__mdLog.join(",") : "none",
             dragErr: window.__dragErr || "none",

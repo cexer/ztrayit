@@ -117,8 +117,10 @@ button:disabled:hover { background: #fff; }
 .opt-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 210px));
+    grid-auto-flow: row dense;
     gap: 8px 10px;
 }
+.opt-grid label.inline.wide { grid-column: span 2; }
 .inline { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
 .inline input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
 .opt-text { white-space: normal; word-break: break-word; }

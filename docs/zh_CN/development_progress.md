@@ -212,3 +212,9 @@
 - 隐藏态 CapturePreview 输出空图（controller IsVisible=false 不渲染）：WebUi::capturePreview 抓图期间 setBounds(-32000) + show(true, activate=false)（新增 ZWebWindow2::show 第二参数，SW_SHOWNOACTIVATE），抓完 show(false) 还原；窗口尺寸取配置 MainWindow 宽高。桌面零打扰、不激活、不置顶。
 - 新入口 WM_APP+31（0x801F）：wParam=页号 0-4，先 jsSetPage 再抓图到 %TEMP%\ztrayit_cap_<n>.png，日志 Debug capture；旧 shot1.ps1/pwshot.ps1（BitBlt/PrintWindow + 弹窗口）退役。
 - 验证：隐藏态抓 0 号页 1280x860 完整（zh 选项页），抓后窗口仍隐藏；可见态抓 60791 字节同尺寸。
+
+## 第 53 轮：选项/配置文案不折行（长文案占两列）
+- 用户反馈复选框文案折行难看：采用"占两项空间"方案。`.opt-grid` 加 grid-auto-flow:row dense；`label.inline.wide { grid-column: span 2 }`。
+- fixWideWraps(root)：渲染后按 .opt-text offsetHeight>26（或 getClientRects>1，flex 项 block 化后 rects 恒 1，故以高度为准）判定折行并加 wide 类；挂载点：renderOptions 末尾、fillProfileForm 末尾、switchTab("options")、showEditor(true)（fillProfileForm 先于 showEditor 执行，隐藏态测不到，须补挂）。
+- 探针 wideDbg：opt/pf 两容器 wide/wrap 计数；验证 en opt[wide=6 wrap=0]、pf[wide=1 wrap=0]、zh 全单行；文档截图 en/zh shot_options.png 同步更新。
+- 附带修复：WebUi::pushStrings 增加 force 参数——隐藏态切语言（WM_APP+14/15）原先因 !m_visible 直接 return 页面不刷新；capturePreview 离屏显示时 pushStrings(true) 强制推送，ZLangService 监听改 std::bind(&WebUi::pushStrings, this, false)（默认参数不能直接 bind）。

@@ -100,7 +100,7 @@ bool WebUi::initialize(TrayItApp* app)
     if (ZLangService::instance())
     {
         m_langListenerHandle = ZLangService::instance()->addChangeListener(
-            std::bind(&WebUi::pushStrings, this));
+            std::bind(&WebUi::pushStrings, this, false));
     }
 
     ZINFO(ZTEXT("Web ui initialized: index=%s"), indexPath.c_str());
@@ -200,9 +200,9 @@ void WebUi::captureBoundsIfVisible()
     TrayConfig::instance()->setMainWindowSize(bw, bh);
 }
 
-void WebUi::pushStrings()
+void WebUi::pushStrings(bool force)
 {
-    if (!m_window || !m_visible || !ZLangService::instance())
+    if (!m_window || (!m_visible && !force) || !ZLangService::instance())
         return;
 
     ZJsonOwned payload;
@@ -276,6 +276,7 @@ bool WebUi::capturePreview(const ZString& path)
         }
         m_window->setBounds(-32000, -32000, w, h);
         m_window->show(true, false);
+        pushStrings(true);
         Sleep(600);
     }
 

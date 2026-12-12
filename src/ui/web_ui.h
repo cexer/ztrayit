@@ -29,7 +29,7 @@ public:
     HWND nativeHwnd() const;                   // 主窗口句柄（前台激活用）
     void bringToFront();                       // 主窗口提到前台（三重前台锁）
 
-    void pushStrings();                        // 语言切换 → 页面刷新文案
+    void pushStrings(bool force = false);      // 语言切换 → 页面刷新文案（force=隐藏态也推）
     void jsClearDbgLogs();                      // 调试：清空页面事件日志
     void jsSetPage(int idx);                    // 调试/截图：同步切页（__setPage）
     bool capturePreview(const ZString& path);   // WebView2 CapturePreview 抓当前页为 PNG
