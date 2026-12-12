@@ -129,6 +129,7 @@ void WebUi::show(bool show)
     if (!m_window)
         return;
 
+    ZINFO(ZTEXT("WebUi::show(%d) m_visible=%d"), show ? 1 : 0, m_visible ? 1 : 0);
     if (show)
     {
         TrayConfig* config = TrayConfig::instance();
@@ -136,6 +137,7 @@ void WebUi::show(bool show)
         int y = config->mainWindowY();
         int w = config->mainWindowWidth();
         int h = config->mainWindowHeight();
+        ZINFO(ZTEXT("WebUi show bounds x=%d y=%d w=%d h=%d"), x, y, w, h);
         if (x != -1 || y != -1)
             m_window->setBounds(x, y, w, h);
         else
@@ -244,11 +246,15 @@ void WebUi::jsClearDbgLogs()
 void WebUi::jsSetPage(int idx)
 {
     if (!m_window)
+    {
+        ZWARN(ZTEXT("Debug jsSetPage: no web window"));
         return;
+    }
     ZJsonOwned payload;
     payload.createObjectIfNull();
     payload.setInt("i", idx);
-    m_window->callJs("__setPage", payload, NULL);
+    bool ok = m_window->callJs("__setPage", payload, NULL);
+    ZINFO(ZTEXT("Debug jsSetPage(%d) callJs ok=%d"), idx, ok ? 1 : 0);
 }
 
 void WebUi::showPage(const ZString& page)

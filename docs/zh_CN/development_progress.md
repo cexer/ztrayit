@@ -186,3 +186,23 @@
 ## 第 44 轮：组图标多窗口菜单 + 隐藏窗口可托管 + 托盘诊断`n- 组图标点击：组内 >1 窗口弹菜单选窗口（原版行为）；单窗口保持直接恢复。`n- 扫描门 isManageableTopWindowEx(allowHidden)：隐藏顶层窗口也可托管→115 主窗口（vis=false）进托管，managed=3。`n- showInTray 回 1；新增 getTrayDiag 命令 + 探针 trayDiag（cb 计数/last tick/slots），模拟 self 左键 cb 0→1 验证计数链路。`n- 待用户实机点 shell 图标后读 cb 判定 shell 投递是否正常（用户报 self 图标左右键无响应）。
 ## 第 45 轮：只托管配置窗口 + 菜单去重`n- 配置 title 模式恢复为建配置时的主窗口长标题（=用户配置的窗口），隐藏窗口放宽后仅主窗口匹配：managed=1[115浏览器主窗口]，传输管理/消息不再进托管与菜单。`n- 托盘菜单去掉"窗口属性(W)..."项（与"托管配置(E)..."重复），只保留托管配置。
 ## 第 46 轮：docs 目录 + 中文 README + GitHub`n- doc/ 改名 docs/（git mv）；lang about.re 引用同步改 docs/zh_CN/。`n- 新增 readme_zh-CN.md（功能分组+窗口截图示例+构建/配置/文档索引）与 README.md（英文概要+中文链接）；截图 docs/images/shot_options.png、shot_managed.png、tray_menu_example.jpg。`n- 截图工具链：WM_APP+26 切页（__setPage 同步 switchTab）；主窗口隐藏态 -32000/0 尺寸问题：captureBoundsIfVisible 加离屏/坍缩守卫；MainWindow 配置修复 60,40,1280,860。`n- gh repo create cexer/ztrayit --private 并 push。
+
+## 第 47 轮：关于页主页改仓库地址（11821b5）
+- 关于页"主页"由 www.trayit.com 改为仓库地址 https://github.com/cexer/ztrayit。
+
+## 第 48 轮：仓库地址可点击 + 仓库公开（ba40f0a）
+- 关于页仓库地址做成超链接：新增原生 openUrl 命令走 ShellExecuteW；#aboutRepoLink 点击拦截 + hover 样式。
+- gh repo edit cexer/ztrayit --visibility public（用户要求，GitHub 侧操作无提交）。
+
+## 第 49/50 轮：README 命名与互链
+- 中文 readme 先改 readme_cn.md，再按通用规则改名 README.zh-CN.md；README.md 为完整英译且首行中文链接；两文件头部互链。
+
+## 第 51 轮：截图按语言分目录 + 英文截图链路修复
+- docs/images/ 拆分 zh/ 与 en/：中文三图 git mv 入 zh/，README.zh-CN.md 链接同步改 docs/images/zh/*。
+- 英文截图链路根因修复：WM_APP+10~30 调试消息必须发给消息窗口（FindWindow("ZTrayItAppMessageWindow")），主窗口 TAI5_WEBVIEW2_WINDOW_CLASS 不转发 WM_APP；shot1.ps1 枚举主窗口用 EnumWindows 过滤类名（FindWindow 对 TAI5 类名返回 0）；BitBlt 抓屏前最小化前台窗（D3D 合成 surface 不进 PrintWindow）。
+- 新增调试日志：WM_APP+26 接收（wParam/webUi 指针）、WebUi::jsSetPage callJs 返回值；探针 switchLog 末位可佐证切页是否生效（activeTabDbg 为探针中途采样，不可作依据）。
+- 英文模式（settings.xml language=en）截 Global/Managed Windows 两页入 docs/images/en/；中文 Managed 页重截覆盖旧错图（旧 zh/shot_managed.png 实为选项页）；语言回 zh-CN 重启。
+- README.md 图片链接改 docs/images/en/*；托盘菜单示例仅中文 UI，英文 README 注明并引 zh/ 图。
+- 截图工具链再修复：桌面 BitBlt 在"隐藏→再显示"周期后抓到旧帧/空白（WebView2 合成面不重绘），改用 PrintWindow(PW_RENDERFULLCONTENT=2) 直抓窗口渲染；且首抓（重启后首次显示周期）才可靠，后续周期空白需重启再抓。pwshot.ps1（temp）固化该方法。
+- 语言实时切换消息为 WM_APP+14/15 = 0x800E/0x800F（注意 0x8015 是 WM_APP+21，非 +15）；切换后 ZLangService+TrayConfig::save+pushStrings，settings.xml 同步落盘，无需重启。
+- 观察项：早先中文 managed 截图"隐藏"区空行实为 Icon List 数据未渲染所致；重截后图标列表带标签（ZTrayIt / 115 浏览器），中英一致。

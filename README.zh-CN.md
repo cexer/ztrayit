@@ -1,4 +1,4 @@
-# ZTrayIt 使用说明（中文）
+﻿# ZTrayIt 使用说明（中文）
 
 ZTrayIt 是 [TrayIt! 4.6.5.5](http://www.trayit.com) 的独立重实现：把任意应用的窗口"收进"系统托盘，需要时一键恢复，并管理这些窗口的图标、属性与配置。技术栈：C++ / Win32 + WebView2（界面为本地 HTML）。
 
@@ -19,15 +19,15 @@ English overview: see [README.md](README.md).
 
 ### 全局页（选项分组 + 运行时 + 关于）
 
-![全局页](docs/images/shot_options.png)
+![全局页](docs/images/zh/shot_options.png)
 
 ### 托管窗口页（列宽可拖拽记忆、右键复制日志式文本）
 
-![托管窗口页](docs/images/shot_managed.png)
+![托管窗口页](docs/images/zh/shot_managed.png)
 
 ### 托盘分组图标右键菜单（组内多窗口弹菜单）
 
-![托盘菜单示例](docs/images/tray_menu_example.jpg)
+![托盘菜单示例](docs/images/zh/tray_menu_example.jpg)
 
 ## 安装与构建
 

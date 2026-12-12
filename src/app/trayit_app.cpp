@@ -371,6 +371,7 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
     if (message == WM_APP + 26)
     {
         // 调试：切换指定页截图用：wParam 0=选项 1=托管 2=活动 3=配置 4=日志
+        ZINFO(ZTEXT("Debug WM_APP+26 received: wParam=%d webUi=%p"), (int)wParam, (void*)m_webUi);
         if (m_webUi && wParam < 5)
         {
             m_webUi->jsSetPage((int)wParam);
