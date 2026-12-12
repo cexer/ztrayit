@@ -289,3 +289,8 @@
 - 用户截图指同页各分组列位置不一致（各组独立 min-content 轨道）；要求统一项宽、长项放末尾。
 - fixOptSpans 改等宽轨道：全页平均文案宽定目标 pitch P=clamp(wAvg+50,150,300)、列数 C=floor((cw+G)/(P+G))、轨道宽 T=(cw-(C-1)G)/C；grid-template-columns: repeat(C, minmax(0,1fr))——同 root 所有分组同一模板→跨组跨行列位置严格对齐、铺满容器；文案宽>T 的项 k=2（span 2）升序排到行末；行首长项借前行末位短项（行首规则保留）；行内按 k 占槽连续放置（洞只在行尾）。
 - 验证：1280 宽 zh/en 选项页与配置编辑器各分组列 x 坐标跨组一致、等宽间隙中等、长项行末、无横向滚动条（ovfDbg kids=none）；文档 shot_options.png/shot_managed.png（en/zh）更新。
+
+## 第 66 轮：用户确认排版，按用户当前窗口尺寸重截文档图
+- 用户确认"现在可以了"；要求按其当前排版（settings.xml 记忆窗口 1174x912）重截文档图并提交推送。
+- 重截 en/zh 选项页与窗口配置页四图（capturePreview 跟随配置尺寸）；删除 docs/images 残留 tmp_en_opts.png。
+- 验证：1174 宽等宽列跨组对齐、长项 span2 行末、行首短项；文档图与用户所见一致。
