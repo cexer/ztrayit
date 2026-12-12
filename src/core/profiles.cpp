@@ -104,6 +104,7 @@ bool TrayProfileStore::_readProfileFromXml(ZXmlNode node, TrayProfile* profile) 
     profile->classPattern = node.attribute(ZTEXT("class")).as_string(ZTEXT(""));
     profile->titlePattern = node.attribute(ZTEXT("title")).as_string(ZTEXT(""));
     profile->iconPath = node.attribute(ZTEXT("iconPath")).as_string(ZTEXT(""));
+    profile->iconIndex = node.attribute(ZTEXT("iconIndex")).as_int(0);
     profile->iconGuid = node.attribute(ZTEXT("guid")).as_string(ZTEXT(""));
     profile->createdAt = node.attribute(ZTEXT("createdAt")).as_string(ZTEXT(""));
 
@@ -150,6 +151,7 @@ void TrayProfileStore::_writeProfileToXml(ZXmlNode parent, const TrayProfile& pr
     node.append_attribute(ZTEXT("class")).set_value(profile.classPattern.c_str());
     node.append_attribute(ZTEXT("title")).set_value(profile.titlePattern.c_str());
     node.append_attribute(ZTEXT("iconPath")).set_value(profile.iconPath.c_str());
+    node.append_attribute(ZTEXT("iconIndex")).set_value(profile.iconIndex);
     node.append_attribute(ZTEXT("guid")).set_value(profile.iconGuid.c_str());
     node.append_attribute(ZTEXT("createdAt")).set_value(profile.createdAt.c_str());
 

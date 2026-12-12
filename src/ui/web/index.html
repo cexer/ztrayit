@@ -32,15 +32,11 @@
         </fieldset>
         <fieldset>
             <legend data-i18n="lbl.runtimeSection">运行时</legend>
-            <div class="form-row">
+            <div class="form-grid">
                 <label data-i18n="lbl.language">界面语言</label>
                 <select id="languageSelect"></select>
-            </div>
-            <div class="form-row">
                 <label data-i18n="lbl.logLevel">日志级别</label>
                 <select id="logLevelSelect"></select>
-            </div>
-            <div class="form-row">
                 <label data-i18n="lbl.scanInterval">扫描间隔（毫秒）</label>
                 <input type="number" id="scanInterval" min="500" max="60000" step="500">
             </div>
@@ -145,42 +141,31 @@
                 <div id="profileEditor" class="editor hidden">
                     <fieldset>
                     <legend data-i18n="pfSection.basic">基本信息</legend>
-                    <div class="form-row">
+                    <div class="form-grid">
                         <label data-i18n="pf.name">配置名称</label>
                         <input type="text" id="pfName">
-                    </div>
-                    <div class="form-row">
                         <label data-i18n="pf.appName">进程名</label>
                         <input type="text" id="pfAppName" placeholder="NOTEPAD.EXE">
-                    </div>
-                    <div class="form-row">
                         <label data-i18n="pf.classPattern">类名</label>
                         <input type="text" id="pfClassPattern">
-                    </div>
-                    <div class="form-row">
                         <label data-i18n="pf.titlePattern">标题</label>
                         <input type="text" id="pfTitlePattern">
-                    </div>
-                    <div class="form-row">
                         <label data-i18n="pf.iconPath">图标文件</label>
                         <span class="icon-cell">
                             <input type="text" id="pfIconPath" data-i18n-ph="pf.iconPathHint" placeholder="空 = 窗口图标">
-                            <button id="btnBrowseIcon"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM9.5 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM15 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/></svg><span data-i18n="btn.browseIcon">浏览…</span></button>
+                            <input type="hidden" id="pfIconIndex" value="0">
+                            <button id="btnBrowseIcon"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM9.5 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM15 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/></svg><span data-i18n="btn.browseIcon">选择</span></button>
                         </span>
                     </div>
                     </fieldset>
                     <div id="pfFlags"></div>
                     <fieldset>
                     <legend data-i18n="pfSection.numeric">数值与其他</legend>
-                    <div class="form-row">
+                    <div class="form-grid">
                         <label data-i18n="pf.windowCount">托管窗口数</label>
                         <span id="pfWindowCount">-</span>
-                    </div>
-                    <div class="form-row">
                         <label data-i18n="pf.complexity">复杂度值</label>
                         <input type="number" id="pfComplexity" min="0" max="999">
-                    </div>
-                    <div class="form-row">
                         <label data-i18n="pf.transparency">透明度</label>
                         <span class="range-cell">
                             <input type="range" id="pfTransparency" min="0" max="9" step="1">

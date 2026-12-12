@@ -10,6 +10,7 @@
 #include "resource.h"
 
 #include <shellapi.h>
+#include <shlobj.h>
 #include <commdlg.h>
 
 #include <string>
@@ -476,35 +477,39 @@ bool WebUi::_cmdSetUiPrefs(ZJsonHandle args, ZJsonOwned* result)
 
 bool WebUi::_cmdChooseIconFile(ZJsonHandle args, ZJsonOwned* result)
 {
-    UNREFERENCED_PARAMETER(args);
+    // 系统"更改图标"弹框（shell32 PickIconDlg）：文件 + 图标索引
+    ZString current = args.stringValue("current");
 
-    ZChar szFile[MAX_PATH] = { 0 };
-    ZChar sysDir[MAX_PATH] = { 0 };
-    UINT dirLen = GetSystemDirectoryW(sysDir, MAX_PATH);
+    ZChar buf[MAX_PATH] = { 0 };
+    if (!current.empty())
+        lstrcpynW(buf, current.c_str(), MAX_PATH);
+    else
+    {
+        ZChar sysDir[MAX_PATH] = { 0 };
+        UINT dirLen = GetSystemDirectoryW(sysDir, MAX_PATH);
+        if (dirLen > 0 && dirLen < MAX_PATH)
+            lstrcpynW(buf, sysDir, MAX_PATH);
+    }
 
-    OPENFILENAMEW ofn;
-    ZeroMemory(&ofn, sizeof(ofn));
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = m_window ? m_window->nativeWindow() : NULL;
-    ofn.lpstrFilter = ZTEXT("图标与程序文件 (*.ico;*.exe;*.dll)\0*.ico;*.exe;*.dll\0所有文件 (*.*)\0*.*\0");
-    ofn.lpstrFile = szFile;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.lpstrInitialDir = (dirLen > 0 && dirLen < MAX_PATH) ? sysDir : NULL;
-    ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+    int iconIndex = 0;
+    HWND owner = m_window ? m_window->nativeWindow() : NULL;
+    int ret = PickIconDlg(owner, buf, MAX_PATH, &iconIndex);
+    bool ok = ret != 0;
 
-    bool ok = GetOpenFileNameW(&ofn) != FALSE;
     ZString chosen;
-    if (ok)
-        chosen = szFile;
-    ZINFO(ZTEXT("choose icon file: ok=%d path=%s"), ok ? 1 : 0, chosen.c_str());
+    if (ok && buf[0])
+        chosen = buf;
+
+    ZINFO(ZTEXT("pick icon dlg: ok=%d path=%s index=%d"), ok ? 1 : 0, chosen.c_str(), iconIndex);
 
     if (result)
     {
         result->createObjectIfNull();
-        result->setBool("ok", ok);
+        result->setBool("ok", ok && !chosen.empty());
         result->setString("path", chosen);
+        result->setInt("iconIndex", iconIndex);
     }
-    return ok;
+    return ok && !chosen.empty();
 }
 
 bool WebUi::_cmdSetOptions(ZJsonHandle args, ZJsonOwned* result)
@@ -894,6 +899,7 @@ static void _fillProfileJson(ZJsonOwned* item, const TrayProfile& p, int windowC
     item->setString("classPattern", p.classPattern);
     item->setString("titlePattern", p.titlePattern);
     item->setString("iconPath", p.iconPath);
+    item->setInt("iconIndex", p.iconIndex);
     item->setString("iconGuid", p.iconGuid);
     item->setString("createdAt", p.createdAt);
     item->setBool("enabled", p.enabled);
@@ -962,6 +968,7 @@ static void _applyProfileFieldsFromJson(TrayProfile* p, ZJsonHandle json)
     p->classPattern = json.stringValue("classPattern");
     p->titlePattern = json.stringValue("titlePattern");
     p->iconPath = json.stringValue("iconPath");
+    p->iconIndex = json.intValue("iconIndex", p->iconIndex);
 
     p->startMinimized = json.boolValue("startMinimized", p->startMinimized);
     p->startMaximized = json.boolValue("startMaximized", p->startMaximized);

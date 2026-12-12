@@ -426,8 +426,23 @@ void TrayItApp::restoreManagedWindow(HWND hwnd)
     if (!entry)
         return;
 
-    ShowWindow(hwnd, SW_RESTORE);
+    // 托盘点击激活：恢复 + 真正提到前台（AttachThreadInput 绕过前台锁）
+    if (IsIconic(hwnd))
+        ShowWindow(hwnd, SW_RESTORE);
+    else
+        ShowWindow(hwnd, SW_SHOW);
+
+    HWND fg = GetForegroundWindow();
+    DWORD fgThread = fg ? GetWindowThreadProcessId(fg, NULL) : 0;
+    DWORD curThread = GetCurrentThreadId();
+    if (fgThread && fgThread != curThread)
+        AttachThreadInput(curThread, fgThread, TRUE);
     SetForegroundWindow(hwnd);
+    SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    BringWindowToTop(hwnd);
+    if (fgThread && fgThread != curThread)
+        AttachThreadInput(curThread, fgThread, FALSE);
+
     entry->hidden = false;
 
     ZINFO(ZTEXT("restore managed window: hwnd=0x%p temporary=%d"), hwnd, entry->temporary ? 1 : 0);
@@ -986,18 +1001,27 @@ void TrayItApp::_syncEntryIcon(ManagedWindowEntry* entry)
     if (profile && profile->iconFromProfile && !profile->iconPath.empty())
     {
         static std::map<ZString, HICON> s_profileIconCache;
-        std::map<ZString, HICON>::const_iterator cached = s_profileIconCache.find(profile->iconPath);
+        ZString cacheKey = profile->iconPath + ZTEXT("|") + zbase_utils::format1024(ZTEXT("%d"), profile->iconIndex);
+        std::map<ZString, HICON>::const_iterator cached = s_profileIconCache.find(cacheKey);
         if (cached != s_profileIconCache.end())
         {
             icon = cached->second;
         }
         else
         {
-            HICON loaded = (HICON)LoadImageW(NULL, profile->iconPath.c_str(), IMAGE_ICON,
-                0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
+            HICON loaded = NULL;
+            if (profile->iconIndex > 0)
+            {
+                HICON hLarge = NULL, hSmall = NULL;
+                ExtractIconExW(profile->iconPath.c_str(), profile->iconIndex, &hLarge, &hSmall, 1);
+                loaded = hLarge;
+            }
+            else
+                loaded = (HICON)LoadImageW(NULL, profile->iconPath.c_str(), IMAGE_ICON,
+                    0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
             if (loaded)
             {
-                s_profileIconCache[profile->iconPath] = loaded;
+                s_profileIconCache[cacheKey] = loaded;
                 icon = loaded;
             }
         }

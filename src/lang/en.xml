@@ -95,7 +95,7 @@
     <S key="pf.titlePattern">Title</S>
     <S key="pf.iconPath">Icon file</S>
     <S key="btn.revertProfile">Revert changes</S>
-    <S key="btn.browseIcon">Browse…</S>
+    <S key="btn.browseIcon">Select</S>
     <S key="btn.ok">OK</S>
     <S key="btn.cancel">Cancel</S>
     <S key="tip.pf.name">Identifier name of this profile</S>

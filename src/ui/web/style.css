@@ -112,8 +112,8 @@ button:disabled:hover { background: #fff; }
 
 .opt-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 240px));
-    gap: 12px 14px;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 210px));
+    gap: 8px 10px;
 }
 .inline { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
 .inline input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
@@ -124,6 +124,13 @@ button:disabled:hover { background: #fff; }
     align-items: center;
     gap: 10px;
     margin: 6px 0;
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 10px;
+    row-gap: 8px;
+    align-items: center;
 }
 .form-row label { flex: 0 0 150px; color: #444; text-align: left; }
 .form-row input[type="text"],

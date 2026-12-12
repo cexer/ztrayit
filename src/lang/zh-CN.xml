@@ -95,7 +95,7 @@
     <S key="pf.titlePattern">标题</S>
     <S key="pf.iconPath">图标文件</S>
     <S key="btn.revertProfile">取消修改</S>
-    <S key="btn.browseIcon">浏览…</S>
+    <S key="btn.browseIcon">选择</S>
     <S key="btn.ok">确定</S>
     <S key="btn.cancel">取消</S>
     <S key="tip.pf.name">该窗口配置的标识名称</S>

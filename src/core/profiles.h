@@ -16,6 +16,7 @@ struct TrayProfile
     ZString classPattern;          // 类名匹配模式（空 = 不限制）
     ZString titlePattern;          // 标题匹配模式（空 = 不限制）
     ZString iconPath;              // 自定义托盘图标路径（空 = 用窗口/程序图标）
+    int iconIndex;                 // 图标文件内图标索引（PickIconDlg 选择结果）
     ZString iconGuid;              // 托盘图标 GUID 字符串（原版 NIF_GUID 语义）
     ZString createdAt;             // 创建时间（显示用）
 
@@ -61,6 +62,7 @@ struct TrayProfile
         titleMatchEnabled = true;
         classMatchEnabled = true;
         iconFromProfile = false;
+        iconIndex = 0;
         transparencyEnabled = false;
         setAttrsOnStart = false;
         handleSdi = false;

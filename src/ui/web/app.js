@@ -650,6 +650,7 @@
         $("pfClassPattern").value = p.classPattern || "";
         $("pfTitlePattern").value = p.titlePattern || "";
         $("pfIconPath").value = p.iconPath || "";
+        $("pfIconIndex").value = String(p.iconIndex || 0);
         $("pfComplexity").value = p.complexity || 0;
         var tr = p.transparency || 0;
         $("pfTransparency").value = tr;
@@ -704,6 +705,7 @@
             classPattern: $("pfClassPattern").value.trim(),
             titlePattern: $("pfTitlePattern").value.trim(),
             iconPath: $("pfIconPath").value.trim(),
+            iconIndex: parseInt($("pfIconIndex").value, 10) || 0,
             complexity: parseInt($("pfComplexity").value, 10) || 0,
             transparency: parseInt($("pfTransparency").value, 10) || 0
         };
@@ -910,9 +912,10 @@
         });
         $("btnRevertProfile").addEventListener("click", revertProfile);
         $("btnBrowseIcon").addEventListener("click", function () {
-            var r = call("chooseIconFile", {});
+            var r = call("chooseIconFile", { current: $("pfIconPath").value });
             if (r && r.ok && r.path) {
                 $("pfIconPath").value = r.path;
+                $("pfIconIndex").value = String(r.iconIndex || 0);
                 updateEditorButtons();
             }
         });
@@ -1026,6 +1029,7 @@
         $("pfComplexity").value = 0;
         $("pfTransparency").value = 0;
         $("pfTransparencyVal").textContent = "0";
+        $("pfIconIndex").value = "0";
         $("pfWindowCount").textContent = "0";
         showEditor(true);
         snapshotForm();
