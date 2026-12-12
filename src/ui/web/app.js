@@ -416,35 +416,36 @@
             window.__hdCount = (window.__hdCount || 0) + 1;
             e.preventDefault();
             var idx = parseInt(h.getAttribute("data-idx"), 10);
-            // 每次拖动开始都把渲染宽度快照进 col 并同步表宽，保证存储=渲染
-            var sum = 0;
-            for (var m = 0; m < ths.length; m++) {
-                var w0 = Math.round(ths[m].getBoundingClientRect().width);
-                cols[m].style.width = w0 + "px";
-                sum += w0;
-            }
-            table.style.tableLayout = "fixed";
-            table.setAttribute("data-col-custom", "1");
-            var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
-            var containerW = parentW > 0 ? parentW : sum;
-            // 记忆列宽总和超出容器时先按比例归一化，避免 clamp 出负宽
-            if (sum > containerW + 2) {
-                var factor = containerW / sum;
-                sum = 0;
-                for (var n = 0; n < ths.length; n++) {
-                    var wn = Math.max(60, Math.round((parseInt(cols[n].style.width, 10) || 60) * factor));
-                    cols[n].style.width = wn + "px";
-                    sum += wn;
-                }
-            }
-            table.style.width = sum + "px";
             var startX = e.clientX;
-            var startW = ths[idx].getBoundingClientRect().width;
+            var startY = e.clientY;
+            var armed = false;
+            var startW = 0;
+            var startLastW = 0;
+            var restStart = 0;
+            var containerW = 0;
             var lastIdx = ths.length - 1;
-            var startLastW = ths[lastIdx].getBoundingClientRect().width;
-            var restStart = sum - startLastW;   // 除末列外各列宽之和
+            // 首次 mousemove 才快照+归一化：纯点击零副作用（不跳宽度）
+            function armOnce(ev) {
+                if (armed) return;
+                armed = true;
+                var sum = 0;
+                for (var m = 0; m < ths.length; m++) {
+                    var w0 = Math.round(ths[m].getBoundingClientRect().width);
+                    cols[m].style.width = w0 + "px";
+                    sum += w0;
+                }
+                table.style.tableLayout = "fixed";
+                table.setAttribute("data-col-custom", "1");
+                var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
+                containerW = parentW > 0 ? parentW : sum;
+                table.style.width = sum + "px";
+                startW = ths[idx].getBoundingClientRect().width;
+                startLastW = ths[lastIdx].getBoundingClientRect().width;
+                restStart = sum - startLastW;
+            }
             function onMove(ev) {
                 try {
+                armOnce(ev);
                 var dx = ev.clientX - startX;
                 if (idx === lastIdx) {
                     // 末列自己的手柄：末列直接变宽/变窄，可超出容器（横向滚动展示）
@@ -470,7 +471,7 @@
             function onUp() {
                 document.removeEventListener("mousemove", onMove);
                 document.removeEventListener("mouseup", onUp);
-                saveUiPrefs();
+                if (armed) saveUiPrefs();
             }
             document.addEventListener("mousemove", onMove);
             document.addEventListener("mouseup", onUp);
@@ -1249,6 +1250,19 @@
                 } else dragTest = "no-handle";
                 var tblGap = Math.round(tbl.parentNode.getBoundingClientRect().right) - Math.round(tbl.getBoundingClientRect().right);
                 dragTest += " gap=" + tblGap;
+                if (hd0) {
+                    var hx2 = Math.round(ths[0].getBoundingClientRect().right);
+                    var hy2 = Math.round(r0.top + r0.height / 2);
+                    var wb = Math.round(ths[0].getBoundingClientRect().width);
+                    hd0.dispatchEvent(mkAt("mousedown", hx2, hy2));
+                    document.dispatchEvent(mkAt("mouseup", hx2, hy2));
+                    var wa = Math.round(ths[0].getBoundingClientRect().width);
+                    hd0.dispatchEvent(mkAt("mousedown", hx2, hy2));
+                    document.dispatchEvent(mkAt("mousemove", hx2 + 1, hy2));
+                    document.dispatchEvent(mkAt("mouseup", hx2 + 1, hy2));
+                    var wd = Math.round(ths[0].getBoundingClientRect().width);
+                    dragTest += " click:" + (wa - wb) + " drag1:" + (wd - wa);
+                }
                 var dTop = dragAt(Math.round(r0.top) + 3, 50);
                 var dBot = dragAt(Math.round(r0.bottom) - 3, 50);
                 var dMid = dragAt(Math.round(r0.top + r0.height / 2), -30);
