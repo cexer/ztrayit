@@ -182,6 +182,37 @@
                 if (!upgraded) break;
                 fixHeads();
             }
+            // 最终回填：尾有空位的行从其他行借末位短项补满（不掏空来源行）
+            for (var bf = 0; bf < rows.length + 2; bf++) {
+                var filled = false;
+                for (var r6 = 0; r6 < rows.length; r6++) {
+                    var used6 = 0;
+                    for (var z9 = 0; z9 < rows[r6].length; z9++) used6 += rows[r6][z9].k;
+                    if (C - used6 < 1) continue;
+                    var cand = null;
+                    for (var s6 = rows.length - 1; s6 >= 0; s6--) {
+                        if (s6 === r6) continue;
+                        var usedS = 0;
+                        for (var zS = 0; zS < rows[s6].length; zS++) usedS += rows[s6][zS].k;
+                        if (usedS < C) continue; // 只从满行借
+                        for (var t6 = rows[s6].length - 1; t6 >= 0; t6--) {
+                            if (rows[s6][t6].k === 1) { cand = { row: s6, idx: t6 }; break; }
+                        }
+                        if (cand) break;
+                    }
+                    if (!cand) continue;
+                    var srcRow = rows[cand.row];
+                    if (srcRow.length === 1) continue;
+                    var it6 = srcRow.splice(cand.idx, 1)[0];
+                    rows[r6].push(it6);
+                    rows[r6].sort(function (a, b) { return a.w - b.w; });
+                    srcRow.sort(function (a, b) { return a.w - b.w; });
+                    filled = true;
+                    break;
+                }
+                if (!filled) break;
+            }
+            fixHeads();
             var pats = [];
             for (var rp = 0; rp < rows.length; rp++) {
                 var kp = [];
