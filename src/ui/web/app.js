@@ -773,6 +773,8 @@
 
     // ---------- 调试探针（原生 WM_APP+13 触发，验证页面真实渲染状态） ----------
     window.__probe = function () {
+        var _prevTab = ACTIVE_TAB;
+        if (_prevTab !== "windows") switchTab("windows");
         var tabs = [];
         var tabEls = document.querySelectorAll(".tab");
         for (var i = 0; i < tabEls.length; i++) tabs.push(tabEls[i].textContent);
@@ -800,6 +802,7 @@
                     " restored=" + !!(fin && fin.hidden === self.hidden);
             }
         } catch (e) { shellRoundTrip = "err:" + e.message; }
+        if (_prevTab !== "windows") switchTab(_prevTab);
         return {
             title: document.title,
             language: BOOT ? BOOT.language : null,
@@ -819,7 +822,10 @@
 
     // ---------- 原生 → 页面事件 ----------
     window.defineJsCall("onSwitchPage", function (data) {
-        if (data && data.page) switchTab(data.page);
+        if (data && data.page) {
+            var page = data.page;
+            setTimeout(function () { switchTab(page); }, 0);
+        }
     });
 
     window.defineJsCall("onNewProfileFromWindow", function (data) {
@@ -856,14 +862,16 @@
     });
 
     window.defineJsCall("onWindowsChanged", function () {
-        if (ACTIVE_TAB === "windows") refreshWindows();
+        if (ACTIVE_TAB === "windows") setTimeout(refreshWindows, 0);
     });
 
     window.defineJsCall("onOpenProfile", function (data) {
         if (!data || !data.name) return;
-        switchTab("profiles");
-        refreshProfiles(false);
-        selectProfile(data.name);
+        setTimeout(function () {
+            switchTab("profiles");
+            refreshProfiles(false);
+            selectProfile(data.name);
+        }, 0);
     });
 
     window.defineJsCall("onFinderPick", function (data) {
