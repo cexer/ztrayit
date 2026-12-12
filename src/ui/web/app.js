@@ -22,8 +22,7 @@
 
     var OPT_GROUPS = [
         { label: "pfGroup.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
-        { label: "pfGroup.window", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing"] },
-        { label: "pfGroup.other", keys: ["useProfileNameAsTooltip", "shellIconsRemoval"] }
+        { label: "optGroup.winOther", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval"] }
     ];
 
     var PROFILE_FLAG_KEYS = [

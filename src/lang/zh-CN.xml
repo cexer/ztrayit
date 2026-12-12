@@ -153,6 +153,7 @@
     <S key="pf.enabled">启用托管</S>
     <S key="pf.showInTray">放入托盘</S>
     <S key="pfGroup.basic">核心功能</S>
+    <S key="optGroup.winOther">窗口与其他</S>
     <S key="pfGroup.startup">启动行为</S>
     <S key="pfGroup.window">窗口属性</S>
     <S key="pfGroup.match">匹配与过滤</S>

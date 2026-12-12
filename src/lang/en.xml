@@ -153,6 +153,7 @@
     <S key="pf.enabled">Enabled</S>
     <S key="pf.showInTray">Place in tray</S>
     <S key="pfGroup.basic">Core features</S>
+    <S key="optGroup.winOther">Window &amp; others</S>
     <S key="pfGroup.startup">Startup behavior</S>
     <S key="pfGroup.window">Window attributes</S>
     <S key="pfGroup.match">Matching &amp; filtering</S>
