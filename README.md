@@ -27,9 +27,7 @@ ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.
 
 ### Grouped tray icon right-click menu (multi-window group pops menu)
 
-The tray menu example is captured with the Chinese UI; see [docs/images/zh/tray_menu_example.jpg](docs/images/zh/tray_menu_example.jpg).
-
-![Tray menu example (Chinese UI)](docs/images/zh/tray_menu_example.jpg)
+![Tray menu example](docs/images/tray_menu_example.jpg)
 
 ## Install & build
 

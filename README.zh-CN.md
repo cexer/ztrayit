@@ -27,7 +27,7 @@ English overview: see [README.md](README.md).
 
 ### 托盘分组图标右键菜单（组内多窗口弹菜单）
 
-![托盘菜单示例](docs/images/zh/tray_menu_example.jpg)
+![托盘菜单示例](docs/images/tray_menu_example.jpg)
 
 ## 安装与构建
 

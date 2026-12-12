@@ -299,3 +299,7 @@
 - 用户要求英文文档图也重截。
 - fixOptSpans 加保护：组内存在零宽 label（字符串/布局未就绪）时跳过该组保留上次排布，避免漏排项被 grid 自动放置造成错位；探针 gridDbg/fixDbg 双跑一致性验证通过（en：行 1111/11/12 与 1111/12，列 x 等宽 274 跨行跨组一致）。
 - 重截 en/zh 选项页与窗口配置页四图；文档图更新提交。
+
+## 第 68 轮：托盘菜单示例图替换（用户提供干净英文图）
+- 用户反馈：readme 托盘菜单示例图还是中文旧图且带红框，提供替换图（英文 UI、无红框）。
+- 新图存 docs/images/tray_menu_example.jpg（语言中性路径）；README.md 去掉"Chinese UI"说明改引用新图；README.zh-CN.md 改引用新图；删除旧 docs/images/zh/tray_menu_example.jpg。
