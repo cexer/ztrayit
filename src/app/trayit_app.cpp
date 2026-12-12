@@ -199,6 +199,8 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         if ((UINT_PTR)wParam == 1)
         {
             TrayWindowScanner::instance()->scanNow();
+            if (m_webUi)
+                m_webUi->captureBoundsIfVisible();
             TrayConfig::instance()->saveIfDirty();
             return 0;
         }

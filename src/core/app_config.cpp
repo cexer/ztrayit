@@ -25,6 +25,8 @@ TrayConfig::TrayConfig()
 {
     m_mainWindowX = -1;
     m_mainWindowY = -1;
+    m_mainWindowW = 960;
+    m_mainWindowH = 680;
     m_scanIntervalMs = 3000;
     m_logLevel = ZTEXT("info");
     m_language = ZTEXT("zh-CN");
@@ -71,6 +73,8 @@ bool TrayConfig::load(const ZString& path)
     m_logLevel = ZTEXT("info");
     m_mainWindowX = -1;
     m_mainWindowY = -1;
+    m_mainWindowW = 960;
+    m_mainWindowH = 680;
     m_scanIntervalMs = 3000;
 
     if (!zbase_utils::pathExists(path))
@@ -129,6 +133,16 @@ bool TrayConfig::load(const ZString& path)
         m_mainWindowX = xAttr.as_int(m_mainWindowX);
     if (yAttr.as_string() && *yAttr.as_string())
         m_mainWindowY = yAttr.as_int(m_mainWindowY);
+    ZXmlAttribute wAttr = uiNode.attribute(ZTEXT("mainWindowW"));
+    ZXmlAttribute hAttr = uiNode.attribute(ZTEXT("mainWindowH"));
+    if (wAttr.as_string() && *wAttr.as_string())
+        m_mainWindowW = wAttr.as_int(m_mainWindowW);
+    if (hAttr.as_string() && *hAttr.as_string())
+        m_mainWindowH = hAttr.as_int(m_mainWindowH);
+    if (m_mainWindowW < 400)
+        m_mainWindowW = 400;
+    if (m_mainWindowH < 300)
+        m_mainWindowH = 300;
 
     ZXmlNode scanNode = root.child(ZTEXT("Scan"));
     ZXmlAttribute intervalAttr = scanNode.attribute(ZTEXT("intervalMs"));
@@ -187,6 +201,8 @@ bool TrayConfig::save()
     ZXmlNode uiNode = root.append_child(ZTEXT("Ui"));
     uiNode.append_attribute(ZTEXT("mainWindowX")).set_value(m_mainWindowX);
     uiNode.append_attribute(ZTEXT("mainWindowY")).set_value(m_mainWindowY);
+    uiNode.append_attribute(ZTEXT("mainWindowW")).set_value(m_mainWindowW);
+    uiNode.append_attribute(ZTEXT("mainWindowH")).set_value(m_mainWindowH);
 
     ZXmlNode scanNode = root.append_child(ZTEXT("Scan"));
     scanNode.append_attribute(ZTEXT("intervalMs")).set_value(m_scanIntervalMs);
@@ -289,6 +305,18 @@ void TrayConfig::setMainWindowPosition(int x, int y)
     {
         m_mainWindowX = x;
         m_mainWindowY = y;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setMainWindowSize(int w, int h)
+{
+    if (w < 400 || h < 300)
+        return;
+    if (m_mainWindowW != w || m_mainWindowH != h)
+    {
+        m_mainWindowW = w;
+        m_mainWindowH = h;
         m_dirty = true;
     }
 }

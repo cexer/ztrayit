@@ -61,7 +61,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 
 .opt-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 6px 14px;
 }
 .inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
@@ -131,6 +131,9 @@ td.clip {
     font-size: 11px;
 }
 tr.picked { background: #fff3c2; }
+tr:hover { background: #f2f6fc; }
+tr.sel { background: #e3edff; }
+tr.sel:hover { background: #dbe7fb; }
 .mono { font-family: Consolas, "Courier New", monospace; }
 
 .split { display: flex; gap: 14px; flex: 1 1 auto; min-height: 0; }
@@ -182,10 +185,13 @@ tr.picked { background: #fff3c2; }
     overflow: auto;
     font-family: Consolas, "Courier New", monospace;
     font-size: 12px;
-    white-space: pre-wrap;
-    word-break: break-all;
+    white-space: pre;
     margin: 0;
 }
+.lg-dim { color: #8a8f98; }
+.lg-info { color: #d5d9e0; }
+.lg-warn { color: #e8b34b; }
+.lg-err { color: #ff6b6b; }
 
 .ctx-menu {
     position: fixed;

@@ -30,6 +30,8 @@ public:
     void openProfileEditor(const ZString& profileName);
     // 托盘菜单/外部触发：主窗口跳转指定页签（options/windows/activewin/profiles/logs/about）
     void showPage(const ZString& page);
+    // 主窗口可见时捕获当前大小/位置到配置（供"记住上次窗口"）
+    void captureBoundsIfVisible();
     void debugProbe();                         // 调试：拉取页面渲染状态写入日志
 
 protected:

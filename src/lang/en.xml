@@ -61,7 +61,7 @@
     <S key="col.shellIcon">Icon</S>
     <S key="col.shellHidden">Hidden</S>
     <S key="opt.shellIconsRemoval">Enable extra shell icon removal</S>
-    <S key="lbl.shellIconsList">Shell Icons List</S>
+    <S key="lbl.shellIconsList">Icon List</S>
     <S key="msg.noShellIcons">No tray icons</S>
     <S key="hint.shellIcons">Check "Hidden" to remove this tray icon from the notification area (NIS_HIDDEN).</S>
 
@@ -129,6 +129,8 @@
     <S key="pf.titleMatch">Title matching</S>
     <S key="pf.classMatch">Class matching</S>
     <S key="pf.iconFromProfile">Use profile icon</S>
+    <S key="pf.enabled">Enabled</S>
+    <S key="pf.showInTray">Place in tray</S>
     <S key="pf.transparencyEnabled">Set transparency on start</S>
 
     <S key="about.authorLabel">Author</S>

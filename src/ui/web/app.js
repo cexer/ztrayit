@@ -1,4 +1,4 @@
-// trayit 主窗口逻辑：选项 / 托管窗口 / Profile 编辑器 / 日志
+﻿// trayit 主窗口逻辑：选项 / 托管窗口 / Profile 编辑器 / 日志
 (function () {
     "use strict";
 
@@ -251,21 +251,33 @@
         if (ACTIVE_TAB === "activewin") setTimeout(refreshActiveWindows, 250);
     }
 
+    // 行选中高亮（与 hover 高亮区分）
+    function bindRowSelect(tr, tbodyId) {
+        tr.addEventListener("click", function () {
+            var rows = document.querySelectorAll("#" + tbodyId + " tr");
+            for (var i = 0; i < rows.length; i++) rows[i].className = "";
+            tr.className = "sel";
+        });
+    }
+
     function renderWindows() {
         var tbody = $("winRows");
         tbody.innerHTML = "";
         if (!WINDOWS.length) {
             $("winEmpty").style.display = "block";
             $("winTable").style.display = "none";
+            $("winScroll").style.display = "none";
             return;
         }
         $("winEmpty").style.display = "none";
         $("winTable").style.display = "table";
+        $("winScroll").style.display = "";
         for (var i = 0; i < WINDOWS.length; i++) {
             (function (w) {
                 var tr = document.createElement("tr");
                 tr.setAttribute("data-hwnd", String(w.hwnd));
                 tr.setAttribute("data-profile", w.profileName || "");
+                bindRowSelect(tr, "winRows");
                 tr.appendChild(cell(w.title || ""));
                 tr.appendChild(cell(w.appName || ""));
                 tr.appendChild(cell(w.profileName || ""));
@@ -324,6 +336,7 @@
             (function (w) {
                 var tr = document.createElement("tr");
                 tr.setAttribute("data-hwnd", String(w.hwnd));
+                bindRowSelect(tr, "awRows");
                 tr.appendChild(cell(w.title || ""));
                 tr.appendChild(cell(w.className || ""));
                 tr.appendChild(cell(w.appName || ""));
@@ -334,6 +347,7 @@
         }
         $("awEmpty").style.display = shown ? "none" : "block";
         $("awTable").style.display = shown ? "table" : "none";
+        $("awScroll").style.display = shown ? "" : "none";
     }
 
     // ---------- 关于页 ----------
@@ -495,11 +509,37 @@
     }
 
     // ---------- 日志页 ----------
+    function logLineClass(line) {
+        var m = line.match(/\[(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\]/);
+        if (!m) return "";
+        switch (m[1]) {
+            case "TRACE":
+            case "DEBUG": return "lg-dim";
+            case "INFO": return "lg-info";
+            case "WARN": return "lg-warn";
+            default: return "lg-err";
+        }
+    }
+
     function refreshLogs() {
         var r = call("getLogs", { count: 300 });
-        var lines = (r && r.lines) || [];
+        var raw = (r && r.lines) || [];
+        var lines = [];
+        for (var i = 0; i < raw.length; i++) {
+            var s = String(raw[i]).replace(/\s+$/, "");
+            if (s.length) lines.push(s);
+        }
         var pre = $("logText");
-        pre.textContent = lines.join("\n");
+        pre.innerHTML = "";
+        for (var j = 0; j < lines.length; j++) {
+            var span = document.createElement("span");
+            var cls = logLineClass(lines[j]);
+            if (cls) span.className = cls;
+            span.appendChild(document.createTextNode(lines[j]));
+            pre.appendChild(span);
+            if (j < lines.length - 1)
+                pre.appendChild(document.createTextNode("\n"));
+        }
         pre.scrollTop = pre.scrollHeight;
         $("logMeta").textContent = T("lbl.minLevel") + ": " + (r.minLevel || "-") +
             "    " + T("lbl.logFile") + ": " + (r.logFilePath || "-");

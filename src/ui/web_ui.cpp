@@ -53,6 +53,7 @@ bool WebUi::initialize(TrayItApp* app)
         {
             RECT bounds = rawWindow->bounds();
             TrayConfig::instance()->setMainWindowPosition(bounds.left, bounds.top);
+            TrayConfig::instance()->setMainWindowSize(bounds.right - bounds.left, bounds.bottom - bounds.top);
             m_visible = false;
             rawWindow->show(false);
         }
@@ -104,8 +105,10 @@ void WebUi::show(bool show)
         TrayConfig* config = TrayConfig::instance();
         int x = config->mainWindowX();
         int y = config->mainWindowY();
-        if (x != 0 || y != 0)
-            m_window->setBounds(x, y, 960, 680);
+        int w = config->mainWindowWidth();
+        int h = config->mainWindowHeight();
+        if (x != -1 || y != -1)
+            m_window->setBounds(x, y, w, h);
         else
             m_window->moveToCenter();
         m_window->show(true);
@@ -116,13 +119,19 @@ void WebUi::show(bool show)
     else
     {
         if (m_visible)
-        {
-            RECT bounds = m_window->bounds();
-            TrayConfig::instance()->setMainWindowPosition(bounds.left, bounds.top);
-        }
+            captureBoundsIfVisible();
         m_window->show(false);
         m_visible = false;
     }
+}
+
+void WebUi::captureBoundsIfVisible()
+{
+    if (!m_window || !m_visible)
+        return;
+    RECT bounds = m_window->bounds();
+    TrayConfig::instance()->setMainWindowPosition(bounds.left, bounds.top);
+    TrayConfig::instance()->setMainWindowSize(bounds.right - bounds.left, bounds.bottom - bounds.top);
 }
 
 void WebUi::pushStrings()

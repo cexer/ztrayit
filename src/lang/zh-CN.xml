@@ -9,22 +9,22 @@
     <S key="menu.hide">隐藏</S>
     <S key="menu.close">关闭</S>
     <S key="menu.placeInTray">放入系统托盘</S>
-    <S key="menu.editProfile">编辑 Profile(E)...</S>
+    <S key="menu.editProfile">编辑窗口配置(E)...</S>
 
     <S key="tab.options">选项</S>
     <S key="tab.windows">托管窗口</S>
     <S key="tab.activeWindows">活动窗口</S>
-    <S key="tab.profiles">Profile</S>
+    <S key="tab.profiles">窗口配置</S>
     <S key="tab.logs">日志</S>
     <S key="tab.about">关于</S>
 
     <S key="opt.singleClickActivate">托盘图标单击激活</S>
     <S key="opt.minimizeWhenForeground">前台时点击图标最小化窗口</S>
     <S key="opt.showIconOnlyWhenMinimized">仅最小化时显示托盘图标</S>
-    <S key="opt.useProfileNameAsTooltip">用 Profile 名作提示文字</S>
+    <S key="opt.useProfileNameAsTooltip">用窗口配置名作提示文字</S>
     <S key="opt.showWindowHandler">显示窗口句柄</S>
     <S key="opt.shiftInsteadOfCtrl">用 Shift 代替 Ctrl 触发临时进托盘</S>
-    <S key="opt.selfTrayIcon">显示 trayit 自身托盘图标</S>
+    <S key="opt.selfTrayIcon">显示 ZTrayIt 自身托盘图标</S>
     <S key="opt.runAtStartup">开机自启</S>
     <S key="opt.groupIcons">同应用图标合并</S>
     <S key="opt.disableQuickMinimize">禁用快速最小化</S>
@@ -43,7 +43,7 @@
     <S key="col.class">类名</S>
     <S key="col.position">位置</S>
     <S key="col.handler">句柄</S>
-    <S key="col.profile">Profile</S>
+    <S key="col.profile">窗口配置</S>
     <S key="col.state">状态</S>
     <S key="col.actions">操作</S>
     <S key="st.hidden">已隐藏</S>
@@ -56,23 +56,23 @@
     <S key="btn.hideWin">隐藏窗口</S>
     <S key="btn.showIcon">显示图标</S>
     <S key="btn.hideIcon">隐藏图标</S>
-    <S key="btn.editProfile">编辑 Profile</S>
+    <S key="btn.editProfile">编辑窗口配置</S>
     <S key="msg.noWindows">没有托管窗口</S>
     <S key="col.shellIcon">图标</S>
     <S key="col.shellHidden">隐藏</S>
     <S key="opt.shellIconsRemoval">启用多余 Shell 图标移除</S>
-    <S key="lbl.shellIconsList">Shell 图标列表</S>
+    <S key="lbl.shellIconsList">图标列表</S>
     <S key="msg.noShellIcons">没有托盘图标</S>
     <S key="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</S>
 
-    <S key="lbl.profiles">Profile 列表</S>
+    <S key="lbl.profiles">窗口配置列表</S>
     <S key="btn.newProfile">新建</S>
     <S key="btn.saveProfile">保存</S>
     <S key="btn.deleteProfile">删除</S>
     <S key="btn.enabled">启用</S>
     <S key="btn.showInTray">放入托盘</S>
     <S key="btn.openLogFolder">打开日志目录</S>
-    <S key="btn.importPredef">导入预定义 Profile</S>
+    <S key="btn.importPredef">导入预定义窗口配置</S>
     <S key="btn.exportSettings">导出设置</S>
     <S key="btn.uninstall">卸载</S>
     <S key="btn.regenGuid">重新生成 GUID</S>
@@ -109,26 +109,28 @@
     <S key="lbl.logFile">日志文件</S>
 
     <S key="msg.saved">已保存</S>
-    <S key="msg.confirmDelete">确定删除该 Profile？</S>
-    <S key="msg.selectProfile">请选择或新建 Profile</S>
+    <S key="msg.confirmDelete">确定删除该窗口配置？</S>
+    <S key="msg.selectProfile">请选择或新建窗口配置</S>
     <S key="msg.appNameRequired">应用名不能为空</S>
     <S key="msg.nameRequired">名称不能为空</S>
     <S key="msg.loadFailed">加载失败</S>
-    <S key="msg.imported">已导入 %d 个 Profile</S>
+    <S key="msg.imported">已导入 %d 个窗口配置</S>
     <S key="msg.exported">已导出</S>
-    <S key="msg.uninstalled">已卸载（删除配置与 Profile 库）</S>
-    <S key="msg.confirmUninstall">卸载：删除配置文件与 Profile 库？</S>
+    <S key="msg.uninstalled">已卸载（删除配置与窗口配置库）</S>
+    <S key="msg.confirmUninstall">卸载：删除配置文件与窗口配置库？</S>
     <S key="msg.regenGuid">GUID 已重新生成</S>
 
     <S key="pf.startMaximized">启动时最大化</S>
     <S key="pf.startHidden">启动时隐藏进托盘</S>
     <S key="pf.locked">锁定</S>
-    <S key="pf.dominant">主导 Profile</S>
+    <S key="pf.dominant">主导窗口配置</S>
     <S key="pf.hideTaskbarAlways">始终隐藏任务栏按钮</S>
     <S key="pf.usePolling">轮询模式</S>
     <S key="pf.titleMatch">标题匹配</S>
     <S key="pf.classMatch">类名匹配</S>
-    <S key="pf.iconFromProfile">使用 Profile 图标</S>
+    <S key="pf.iconFromProfile">使用窗口配置图标</S>
+    <S key="pf.enabled">启用</S>
+    <S key="pf.showInTray">放入托盘</S>
     <S key="pf.transparencyEnabled">启动时设置透明度</S>
 
     <S key="about.authorLabel">作者</S>
@@ -137,10 +139,10 @@
     <S key="about.author">cexer@qq.com（重实现）；原版 TrayIt! 作者 Igor Nys</S>
     <S key="about.re">TrayIt! 4.6.5.5 反编译 + 资源解析（见 doc/zh_CN/feature_traceability.md）</S>
     <S key="about.helpText">帮助：
-1) 勾选 Profile 的"放入系统托盘"后，该应用的窗口自动进托盘；
+1) 勾选窗口配置的"放入系统托盘"后，该应用的窗口自动进托盘；
 2) Ctrl(或 Shift)+点击最小化按钮 = 临时进托盘；右键最小化按钮同效；
-3) 托盘图标左键还原、右键菜单含 隐藏/关闭/放入托盘开关/编辑 Profile；
+3) 托盘图标左键还原、右键菜单含 隐藏/关闭/放入托盘开关/编辑窗口配置；
 4) "活动窗口"页可用 Finder Tool 点选桌面窗口定位句柄；
-5) 选项页可导入预定义 Profile、导出设置、切换语言（免重启）。</S>
+5) 选项页可导入预定义窗口配置、导出设置、切换语言（免重启）。</S>
   </Strings>
 </Lang>

@@ -72,7 +72,10 @@ public:
 
     int mainWindowX() const { return m_mainWindowX; }
     int mainWindowY() const { return m_mainWindowY; }
+    int mainWindowWidth() const { return m_mainWindowW; }
+    int mainWindowHeight() const { return m_mainWindowH; }
     void setMainWindowPosition(int x, int y);
+    void setMainWindowSize(int w, int h);
 
     int scanIntervalMs() const { return m_scanIntervalMs; }
     void setScanIntervalMs(int ms);
@@ -98,6 +101,8 @@ protected:
     ZString m_logLevel;
     int m_mainWindowX;
     int m_mainWindowY;
+    int m_mainWindowW;
+    int m_mainWindowH;
     int m_scanIntervalMs;
     bool m_dirty;
     bool m_firstRun;
