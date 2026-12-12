@@ -1636,13 +1636,21 @@
 
     window.defineJsCall("onLangChanged", function (data) {
         if (!data) return;
-        // 先更新 BOOT 缓存，applyBootstrap 会用 BOOT.strings 重刷 S
+        // 先更新 BOOT 数据，applyBootstrap 会用 BOOT.strings 刷 S
         if (BOOT)
         {
             BOOT.strings = data.strings || {};
             BOOT.language = data.language;
         }
         applyBootstrap();
+        // 配置编辑器是动态渲染：切语言后按当前语言重渲染复选框组
+        if (SEL_PROFILE) {
+            var pLang = findProfile(SEL_PROFILE);
+            if (pLang) {
+                fillProfileForm(pLang);
+                showEditor(true);
+            }
+        }
     });
 
     window.defineJsCall("onWindowsChanged", function () {

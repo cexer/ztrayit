@@ -218,3 +218,8 @@
 - fixWideWraps(root)：渲染后按 .opt-text offsetHeight>26（或 getClientRects>1，flex 项 block 化后 rects 恒 1，故以高度为准）判定折行并加 wide 类；挂载点：renderOptions 末尾、fillProfileForm 末尾、switchTab("options")、showEditor(true)（fillProfileForm 先于 showEditor 执行，隐藏态测不到，须补挂）。
 - 探针 wideDbg：opt/pf 两容器 wide/wrap 计数；验证 en opt[wide=6 wrap=0]、pf[wide=1 wrap=0]、zh 全单行；文档截图 en/zh shot_options.png 同步更新。
 - 附带修复：WebUi::pushStrings 增加 force 参数——隐藏态切语言（WM_APP+14/15）原先因 !m_visible 直接 return 页面不刷新；capturePreview 离屏显示时 pushStrings(true) 强制推送，ZLangService 监听改 std::bind(&WebUi::pushStrings, this, false)（默认参数不能直接 bind）。
+
+## 第 54 轮：切语言后配置编辑器文案残留英文
+- 根因：配置编辑器复选框组为动态渲染（fillProfileForm 内生成），onLangChanged→applyBootstrap 只重渲染选项页/托管/活动/配置列表，不碰编辑器。
+- 修复：onLangChanged 内 SEL_PROFILE 非空时 findProfile + fillProfileForm + showEditor(true) 按新语言重渲染（未保存编辑会被存档值覆盖，与切语言重渲染语义一致）。
+- 验证：en 开编辑器→切 zh→截图全中文（基本信息/核心功能/窗口属性/匹配与其他/数值与其他），wide 布局保留。
