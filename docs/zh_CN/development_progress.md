@@ -284,3 +284,8 @@
 - 根因修复：px 轨道方案余量除 (C-1) 却摊到 C 轨道致超宽横向滚动条；改 fr 轨道后 ovfDbg 探针 worst=none 无超宽。
 - 探针改造：debugProbe 隐藏态先离屏显示+__reflow 再测（隐藏态宽度不可靠）；新增 ovfDbg（scrollWidth/最宽元素/内层横滚容器 kids 列表）、fixDbg 改报每行宽度明细。
 - 验证：1280 宽 zh 选项页/配置编辑器整行铺满、列对齐、间隙约 60px 中等、无横向滚动条；en C=3 行尾 2 项为规则内取舍；文档 shot_options.png/shot_managed.png（en/zh）更新。
+
+## 第 65 轮：统一项宽等宽列（用户：统一项宽就对齐了，长项放末尾）
+- 用户截图指同页各分组列位置不一致（各组独立 min-content 轨道）；要求统一项宽、长项放末尾。
+- fixOptSpans 改等宽轨道：全页平均文案宽定目标 pitch P=clamp(wAvg+50,150,300)、列数 C=floor((cw+G)/(P+G))、轨道宽 T=(cw-(C-1)G)/C；grid-template-columns: repeat(C, minmax(0,1fr))——同 root 所有分组同一模板→跨组跨行列位置严格对齐、铺满容器；文案宽>T 的项 k=2（span 2）升序排到行末；行首长项借前行末位短项（行首规则保留）；行内按 k 占槽连续放置（洞只在行尾）。
+- 验证：1280 宽 zh/en 选项页与配置编辑器各分组列 x 坐标跨组一致、等宽间隙中等、长项行末、无横向滚动条（ovfDbg kids=none）；文档 shot_options.png/shot_managed.png（en/zh）更新。

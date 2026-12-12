@@ -72,42 +72,72 @@
     function fixOptSpans(root) {
         if (!root) return;
         var grids = root.querySelectorAll(".opt-grid");
+        var G = 20;
+        // 全页统一列模板：同 root 下所有分组共用同一组轨道宽，跨组列位置对齐
+        var cw = 0;
         for (var g = 0; g < grids.length; g++) {
-            var grid = grids[g];
-            var cw = 0;
-            if (grid.parentNode) cw = grid.parentNode.clientWidth - 24;
-            if (!cw) cw = grid.clientWidth;
-            if (!cw) continue;
-            var labels = grid.querySelectorAll("label.inline");
+            var p = grids[g].parentNode;
+            var c = p ? p.clientWidth - 24 : grids[g].clientWidth;
+            if (c > cw) cw = c;
+        }
+        if (!cw) return;
+        var per = [];
+        var wMax = 0;
+        var i = 0;
+        for (g = 0; g < grids.length; g++) {
+            var labels = grids[g].querySelectorAll("label.inline");
             var arr = [];
-            var i = 0;
             for (i = 0; i < labels.length; i++) {
                 var txt0 = labels[i].querySelector(".opt-text");
                 if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
             }
-            if (!arr.length) continue;
+            if (!arr.length) { per.push(null); continue; }
             arr.sort(function (a, b) { return a.w - b.w; });
-            var n = arr.length;
-            var wMax = arr[n - 1].w;
-            var G = 20;
-            // 系统排版：列数=容器按最宽标签能塞下的列数；升序切行；余量均分进列间隙（封顶）
-            var C = Math.floor((cw + G) / (wMax + G));
-            if (C < 1) C = 1;
-            if (C > n) C = n;
+            if (arr[arr.length - 1].w > wMax) wMax = arr[arr.length - 1].w;
+            per.push(arr);
+        }
+        if (!wMax) return;
+        // 统一项宽：等宽轨道 T；列数由全页平均文案宽度定（跨组同模板→对齐）
+        var wAvg = 0;
+        var nAll = 0;
+        for (g = 0; g < per.length; g++) {
+            if (!per[g]) continue;
+            for (i = 0; i < per[g].length; i++) { wAvg += per[g][i].w; nAll++; }
+        }
+        if (!nAll) return;
+        wAvg /= nAll;
+        var P = Math.max(150, Math.min(300, wAvg + 50));
+        var C = Math.floor((cw + G) / (P + G));
+        if (C < 1) C = 1;
+        var T = Math.floor((cw - (C - 1) * G) / C);
+        var isLong = function (it) { return it.k > 1; };
+        var rowsAll = [];
+        for (g = 0; g < grids.length; g++) {
+            rowsAll.push(null);
+            var arr2 = per[g];
+            if (!arr2) continue;
+            for (i = 0; i < arr2.length; i++) {
+                arr2[i].k = arr2[i].w > T ? 2 : 1;
+                if (arr2[i].k > C) arr2[i].k = C;
+            }
             var rows = [];
-            for (i = 0; i < n; i += C) rows.push(arr.slice(i, i + C));
-            var isLong = function (it) { return it.w > wMax * 0.6; };
+            var row = null, col = 1;
+            for (i = 0; i < arr2.length; i++) {
+                var k = arr2[i].k;
+                if (row && col + k - 1 > C) { row = null; col = 1; }
+                if (!row) { row = []; rows.push(row); }
+                row.push(arr2[i]);
+                col += k;
+            }
             var fixHeads = function () {
                 for (var pass = 0; pass < rows.length + 2; pass++) {
                     var badRow = -1;
-                    for (var r3 = 0; r3 < rows.length; r3++) {
+                    for (var r3 = 0; r3 < rows.length; r3++)
                         if (rows[r3].length && isLong(rows[r3][0])) { badRow = r3; break; }
-                    }
                     if (badRow < 0) break;
                     var donor = -1;
-                    for (var q3 = badRow - 1; q3 >= 0; q3--) {
+                    for (var q3 = badRow - 1; q3 >= 0; q3--)
                         if (rows[q3].length >= 2 && !isLong(rows[q3][rows[q3].length - 1])) { donor = q3; break; }
-                    }
                     if (donor < 0) break;
                     var moved = rows[donor].pop();
                     rows[badRow].unshift(moved);
@@ -115,18 +145,30 @@
                 }
             };
             fixHeads();
-            // 列轨道 min=该列最宽项（跨行对齐）、1fr 均分容器余量（铺满不留右侧空档）
-            grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(min-content, 1fr))";
-            grid.innerHTML = "";
-            for (var r9 = 0; r9 < rows.length; r9++)
-                for (var q9 = 0; q9 < rows[r9].length; q9++) {
-                    rows[r9][q9].el.style.gridRow = String(r9 + 1);
-                    rows[r9][q9].el.style.gridColumn = String(q9 + 1);
-                    grid.appendChild(rows[r9][q9].el);
-                }
-            window.__fixDbg = (window.__fixDbg || "") + " C=" + C + " cw=" + cw + " [" +
-                rows.map(function (r) { return r.map(function (it) { return it.w; }).join("+"); }).join(",") + "]";
+            rowsAll[g] = rows;
         }
+        // 等宽轨道：所有分组同一模板，列位置跨组跨行对齐；长项 span2 放行末
+        for (g = 0; g < grids.length; g++) {
+            var grid = grids[g];
+            grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(0, 1fr))";
+            grid.innerHTML = "";
+            var rowsG2 = rowsAll[g];
+            if (!rowsG2) continue;
+            for (var r9 = 0; r9 < rowsG2.length; r9++) {
+                var col2 = 1;
+                for (var q9 = 0; q9 < rowsG2[r9].length; q9++) {
+                    rowsG2[r9][q9].el.style.gridRow = String(r9 + 1);
+                    rowsG2[r9][q9].el.style.gridColumn =
+                        col2 + " / span " + rowsG2[r9][q9].k;
+                    col2 += rowsG2[r9][q9].k;
+                    grid.appendChild(rowsG2[r9][q9].el);
+                }
+            }
+        }
+        window.__fixDbg = (window.__fixDbg || "") + " C=" + C + " T=" + T + " cw=" + cw + " [" +
+            rowsAll.map(function (r) {
+                return r ? r.map(function (x) { return x.map(function (it) { return it.k; }).join(""); }).join(",") : "-";
+            }).join(" | ") + "]";
     }
 
     function renderOptions() {
