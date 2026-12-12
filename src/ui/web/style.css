@@ -38,11 +38,11 @@ nav { display: flex; gap: 6px; }
     border: 0;
     background: transparent;
     color: #cfd3da;
-    width: 36px;
-    height: 24px;
+    width: 46px;
+    height: 30px;
     padding: 0;
-    font-size: 14px;
-    line-height: 24px;
+    font-size: 16px;
+    line-height: 30px;
     border-radius: 4px;
 }
 .win-btn:hover { background: #3a4150; color: #fff; }

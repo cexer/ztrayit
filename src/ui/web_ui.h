@@ -11,6 +11,9 @@
 #include "web_window.h"
 #include "app_config.h"
 
+#include <vector>
+#include <utility>
+
 class TrayItApp;
 
 class WebUi
@@ -36,11 +39,19 @@ public:
 
 protected:
     bool _onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result);
+    bool _dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result);
 
     // 无边框窗口：剥离原生标题栏/边框（chrome 由页面自绘，ztkhack 原理）
     void _applyFramelessStyle();
     // 任务栏按钮图标（WM_SETICON + 类图标）
     void _applyTaskbarIcon();
+
+    // 原生命令执行期间的页面推送改为延迟到命令返回后同步执行：
+    // 渲染进程正阻塞在同源 callNative 中等待返回，此时同步 callJs 会循环等待超时（卡死 30s）
+    bool m_inNativeCommand;
+    std::vector<std::pair<std::string, std::string> > m_pendingJsCalls;
+    void _pushToJs(const char* func, ZJsonOwned* payload);
+    void _flushPendingJsCalls();
 
     bool _cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetOptions(ZJsonHandle args, ZJsonOwned* result);

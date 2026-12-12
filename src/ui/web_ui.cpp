@@ -20,6 +20,7 @@ WebUi::WebUi()
     : m_app(NULL)
     , m_visible(false)
     , m_langListenerHandle(0)
+    , m_inNativeCommand(false)
 {
 }
 
@@ -157,14 +158,14 @@ void WebUi::pushStrings()
         strings.setString(it->first.c_str(), it->second);
     payload.setField("strings", strings.detach());
 
-    m_window->callJs("onLangChanged", payload, NULL);
+    _pushToJs("onLangChanged", &payload);
 }
 
 void WebUi::pushWindowsChanged()
 {
     if (!m_window || !m_visible)
         return;
-    m_window->callJs("onWindowsChanged", NULL, NULL);
+    _pushToJs("onWindowsChanged", NULL);
 }
 
 void WebUi::openProfileEditor(const ZString& profileName)
@@ -174,7 +175,7 @@ void WebUi::openProfileEditor(const ZString& profileName)
     ZJsonOwned payload;
     payload.createObjectIfNull();
     payload.setString("name", profileName);
-    m_window->callJs("onOpenProfile", payload, NULL);
+    _pushToJs("onOpenProfile", &payload);
 }
 
 void WebUi::showPage(const ZString& page)
@@ -184,7 +185,7 @@ void WebUi::showPage(const ZString& page)
     ZJsonOwned payload;
     payload.createObjectIfNull();
     payload.setString("page", page);
-    m_window->callJs("onSwitchPage", payload, NULL);
+    _pushToJs("onSwitchPage", &payload);
 }
 
 void WebUi::debugProbe()
@@ -203,6 +204,51 @@ void WebUi::debugProbe()
 // ==================== 命令分发 ====================
 
 bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result)
+{
+    m_inNativeCommand = true;
+    bool ok = _dispatchNativeCommand(name, args, result);
+    m_inNativeCommand = false;
+    _flushPendingJsCalls();
+    return ok;
+}
+
+void WebUi::_pushToJs(const char* func, ZJsonOwned* payload)
+{
+    if (!m_window)
+        return;
+
+    if (!m_inNativeCommand)
+    {
+        if (payload)
+            m_window->callJs(func, *payload, NULL);
+        else
+            m_window->callJs(func, NULL, NULL);
+        return;
+    }
+
+    std::pair<std::string, std::string> item;
+    item.first = func;
+    if (payload)
+        item.second = payload->toStringUtf8();
+    m_pendingJsCalls.push_back(item);
+}
+
+void WebUi::_flushPendingJsCalls()
+{
+    if (!m_window || m_pendingJsCalls.empty())
+        return;
+
+    std::vector<std::pair<std::string, std::string> > pending = m_pendingJsCalls;
+    m_pendingJsCalls.clear();
+    for (size_t i = 0; i < pending.size(); ++i)
+    {
+        ZJsonOwned payload;
+        payload.fromStringUtf8(pending[i].second);
+        m_window->callJs(pending[i].first.c_str(), payload, NULL);
+    }
+}
+
+bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* result)
 {
     ZTRACE(ZTEXT("web command: %s"), name.c_str());
 
@@ -589,7 +635,7 @@ bool WebUi::_cmdNewProfileFromWindow(ZJsonHandle args, ZJsonOwned* result)
     payload.setString("appName", args.stringValue("appName"));
     payload.setString("className", args.stringValue("className"));
     payload.setString("title", args.stringValue("title"));
-    m_window->callJs("onNewProfileFromWindow", payload, NULL);
+    _pushToJs("onNewProfileFromWindow", &payload);
 
     if (result)
     {
