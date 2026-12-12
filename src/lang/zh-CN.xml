@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <Lang name="zh-CN" displayName="简体中文">
   <Strings>
-    <S key="tooltip.self">trayit</S>
+    <S key="tooltip.self">ZTrayIt</S>
     <S key="menu.options">选项(O)...</S>
     <S key="menu.exit">退出(X)</S>
     <S key="menu.restore">还原窗口</S>
@@ -51,6 +51,12 @@
     <S key="st.temporary">临时</S>
     <S key="btn.restore">还原</S>
     <S key="btn.refresh">刷新</S>
+    <S key="btn.minimizeWin">最小化窗口</S>
+    <S key="btn.closeWin">关闭窗口</S>
+    <S key="btn.hideWin">隐藏窗口</S>
+    <S key="btn.showIcon">显示图标</S>
+    <S key="btn.hideIcon">隐藏图标</S>
+    <S key="btn.editProfile">编辑 Profile</S>
     <S key="msg.noWindows">没有托管窗口</S>
     <S key="col.shellIcon">图标</S>
     <S key="col.shellHidden">隐藏</S>
@@ -128,7 +134,7 @@
     <S key="about.authorLabel">作者</S>
     <S key="about.homeLabel">主页</S>
     <S key="about.reLabel">逆向依据</S>
-    <S key="about.author">Igor Nys（原版 TrayIt!）</S>
+    <S key="about.author">cexer@qq.com（重实现）；原版 TrayIt! 作者 Igor Nys</S>
     <S key="about.re">TrayIt! 4.6.5.5 反编译 + 资源解析（见 doc/zh_CN/feature_traceability.md）</S>
     <S key="about.helpText">帮助：
 1) 勾选 Profile 的"放入系统托盘"后，该应用的窗口自动进托盘；

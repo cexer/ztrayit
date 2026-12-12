@@ -49,6 +49,9 @@ public:
     void applyShellIconsOption();
     void setShellIconHiddenState(const ZString& iconKey, bool hidden);
 
+    // ---- 窗口操作（WebUI 右键菜单）：restore/minimize/hide/close ----
+    bool windowAction(HWND hwnd, const ZString& action);
+
     // Finder Tool：开启后左键拾取他人窗口 → 推送页面高亮
     void setFinderMode(bool on);
 

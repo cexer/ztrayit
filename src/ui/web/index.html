@@ -2,13 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>trayit</title>
+<title>ZTrayIt</title>
 <link rel="stylesheet" href="style.css">
 <script src="native_bridge.js"></script>
 </head>
 <body>
 <header>
-    <span class="brand">trayit <span id="version" class="version"></span></span>
+    <span class="brand">ZTrayIt <span id="version" class="version"></span></span>
     <nav>
         <button class="tab active" data-tab="options" data-i18n="tab.options">选项</button>
         <button class="tab" data-tab="windows" data-i18n="tab.windows">托管窗口</button>
@@ -56,6 +56,7 @@
             <button id="btnRefreshAW" data-i18n="btn.refresh">刷新</button>
         </div>
         <div id="awEmpty" class="empty" data-i18n="msg.noWindows">没有活动窗口</div>
+        <div class="fill-scroll">
         <table id="awTable" style="display:none">
             <thead>
                 <tr>
@@ -68,6 +69,7 @@
             </thead>
             <tbody id="awRows"></tbody>
         </table>
+        </div>
     </section>
 
     <!-- 托管窗口页 -->
@@ -76,6 +78,7 @@
             <button id="btnRefreshWindows" data-i18n="btn.refresh">刷新</button>
         </div>
         <div id="winEmpty" class="empty" data-i18n="msg.noWindows">没有托管窗口</div>
+        <div class="fill-scroll">
         <table id="winTable" style="display:none">
             <thead>
                 <tr>
@@ -88,6 +91,7 @@
             </thead>
             <tbody id="winRows"></tbody>
         </table>
+        </div>
         <fieldset id="shellBox">
             <legend data-i18n="lbl.shellIconsList">Shell 图标列表</legend>
             <div id="shellEmpty" class="empty" data-i18n="msg.noShellIcons" style="display:none">没有托盘图标</div>
@@ -184,7 +188,7 @@
     <section id="page-about" class="page">
         <fieldset>
             <legend data-i18n="tab.about">关于</legend>
-            <div class="form-row"><label>trayit</label><span id="aboutVersion">-</span></div>
+            <div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>
             <div class="form-row"><label data-i18n="about.authorLabel">作者</label><span data-i18n="about.author">Igor Nys（原版）/ 重实现</span></div>
             <div class="form-row"><label data-i18n="about.homeLabel">主页</label><span class="mono">www.trayit.com</span></div>
             <div class="form-row"><label data-i18n="about.reLabel">逆向依据</label><span data-i18n="about.re">TrayIt! 4.6.5.5 反编译与资源解析</span></div>
@@ -194,6 +198,8 @@
 </main>
 
 <footer><span id="status"></span></footer>
+
+<div id="ctxMenu" class="ctx-menu hidden"></div>
 
 <script src="app.js"></script>
 </body>

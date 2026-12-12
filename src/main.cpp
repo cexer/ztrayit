@@ -50,13 +50,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     // 日志服务先行（TrayConfig::load 内部会写日志，必须先有 logger）
     ZLogService::initializeInstance(zbase_utils::pathAppend(exeDir, ZTEXT("log")),
-        ZTEXT("trayit"), ZTEXT(""));
+        ZTEXT("ztrayit"), ZTEXT(""));
     ZLogger* logger = ZLogService::instance();
     logger->enableConsole(cmdLine.optionSwitch(ZTEXT("console"), false));
 
     // 配置加载（日志级别可能来自配置文件，加载后再覆盖）
     TrayConfig* config = TrayConfig::instance();
-    ZString configPath = zbase_utils::pathAppend(exeDir, ZTEXT("trayit.xml"));
+    ZString configPath = zbase_utils::pathAppend(exeDir, ZTEXT("ztrayit.xml"));
     config->load(configPath);
 
     ZString logLevel = cmdLine.optionValue(ZTEXT("log-level"));
@@ -65,12 +65,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     if (!logLevel.empty())
         logger->setMinLevelByName(logLevel.c_str());
 
-    ZINFO(ZTEXT("trayit %s starting: config=%s exeDir=%s"),
+    ZINFO(ZTEXT("ztrayit %s starting: config=%s exeDir=%s"),
         TRAYIT_VERSION_TEXT, configPath.c_str(), exeDir.c_str());
 
     // 单实例
     ZSingleInstance singleInstance;
-    if (!singleInstance.tryAcquire(ZTEXT("Local\\TrayItSingleInstance"), ZTEXT("TrayItAppMessageWindow")))
+    if (!singleInstance.tryAcquire(ZTEXT("Local\\ZTrayItSingleInstance"), ZTEXT("ZTrayItAppMessageWindow")))
     {
         ZINFO(ZTEXT("another instance is running; exiting"));
         ZLogService::finalizeInstance();
@@ -100,7 +100,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     app->run();
 
     // 清理（顺序：应用 → 核心单例 → 配置 → 语言 → 日志）
-    ZINFO(ZTEXT("trayit message loop exited"));
+    ZINFO(ZTEXT("ztrayit message loop exited"));
     TrayItApp::finalizeInstance();
     TrayWindowScanner::finalizeInstance();
     TrayManagedWindows::finalizeInstance();

@@ -1,8 +1,8 @@
-solution("trayit", function()
+solution("ztrayit", function()
 	configurations { "lib-debug", "lib-release" }
 	platforms { "x64" }
 
-	project("trayit", function()
+	project("ztrayit", function()
 		category("WindowedApp")
 		directory("src")
 		sourcedirs({ "src" })
@@ -43,7 +43,7 @@ solution("trayit", function()
 			"/MANIFESTUAC:\"level='requireAdministrator' uiAccess='false'\""
 		}
 
-		targetname("trayit")
+		targetname("ztrayit")
 		targetsuffix("{-d}")
 	end)
 end)

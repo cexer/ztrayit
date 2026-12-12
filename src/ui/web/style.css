@@ -34,9 +34,10 @@ nav { display: flex; gap: 6px; }
 .tab:hover { background: #3a4150; color: #fff; }
 .tab.active { background: #4c8dff; color: #fff; }
 
-main { flex: 1 1 auto; overflow: auto; padding: 12px 14px; }
+main { flex: 1 1 auto; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
 .page { display: none; }
-.page.active { display: block; }
+.page.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.fill-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 
 footer {
     flex: 0 0 auto;
@@ -53,8 +54,10 @@ fieldset {
     background: #fff;
     margin: 0 0 12px;
     padding: 10px 14px 12px;
+    flex: 0 0 auto;
 }
 legend { padding: 0 6px; color: #444; font-weight: 600; }
+#shellBox { margin-top: 18px; }
 
 .opt-grid {
     display: grid;
@@ -73,7 +76,8 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 .form-row input[type="text"],
 .form-row input[type="number"],
 .form-row select {
-    flex: 0 1 320px;
+    flex: 1 1 auto;
+    min-width: 0;
     padding: 5px 8px;
     border: 1px solid #c6cad2;
     border-radius: 5px;
@@ -86,6 +90,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
     align-items: center;
     gap: 10px;
     margin-bottom: 10px;
+    flex: 0 0 auto;
 }
 .toolbar-label { font-weight: 600; color: #444; margin-right: 4px; }
 button {
@@ -128,9 +133,9 @@ td.clip {
 tr.picked { background: #fff3c2; }
 .mono { font-family: Consolas, "Courier New", monospace; }
 
-.split { display: flex; gap: 14px; height: 100%; }
-.split-left { flex: 0 0 300px; display: flex; flex-direction: column; }
-.split-right { flex: 1 1 auto; }
+.split { display: flex; gap: 14px; flex: 1 1 auto; min-height: 0; }
+.split-left { flex: 0 0 300px; display: flex; flex-direction: column; min-height: 0; }
+.split-right { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .profile-list {
     list-style: none;
     margin: 0;
@@ -139,7 +144,8 @@ tr.picked { background: #fff3c2; }
     border-radius: 8px;
     background: #fff;
     overflow: auto;
-    max-height: 520px;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 .profile-list li {
     display: flex;
@@ -160,7 +166,8 @@ tr.picked { background: #fff3c2; }
     background: #fff;
     padding: 12px 14px;
     overflow: auto;
-    max-height: 540px;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 .editor.hidden { display: none; }
 
@@ -170,7 +177,8 @@ tr.picked { background: #fff3c2; }
     color: #d5d9e0;
     border-radius: 8px;
     padding: 10px 12px;
-    height: 460px;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     font-family: Consolas, "Courier New", monospace;
     font-size: 12px;
@@ -178,3 +186,26 @@ tr.picked { background: #fff3c2; }
     word-break: break-all;
     margin: 0;
 }
+
+.ctx-menu {
+    position: fixed;
+    z-index: 100;
+    min-width: 170px;
+    background: #fff;
+    border: 1px solid #c6cad2;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    padding: 4px 0;
+}
+.ctx-menu.hidden { display: none; }
+.ctx-menu button {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    text-align: left;
+    padding: 6px 14px;
+    background: transparent;
+}
+.ctx-menu button:hover { background: #eef1f5; }
+.ctx-sep { height: 1px; background: #e3e6eb; margin: 4px 0; }

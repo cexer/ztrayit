@@ -19,11 +19,11 @@
     </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
-    <ProjectGuid>{A298BB1E-8E3A-E6F4-77F5-F94863366D45}</ProjectGuid>
+    <ProjectGuid>{3C25DDC9-A804-5C65-B11C-E73B1D7BC2C6}</ProjectGuid>
     <IgnoreWarnCompileDuplicatedFilename>true</IgnoreWarnCompileDuplicatedFilename>
     <Keyword>Win32Proj</Keyword>
-    <RootNamespace>trayit</RootNamespace>
-    <ProjectName>trayit</ProjectName>
+    <RootNamespace>ztrayit</RootNamespace>
+    <ProjectName>ztrayit</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='lib-debug|Win32'" Label="Configuration">
@@ -70,35 +70,35 @@
     <LinkIncremental>true</LinkIncremental>
     <OutDir>..\bin\</OutDir>
     <IntDir>..\build\x32\lib-debug\</IntDir>
-    <TargetName>trayit-d</TargetName>
+    <TargetName>ztrayit-d</TargetName>
     <TargetExt>.exe</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='lib-debug|x64'">
     <LinkIncremental>true</LinkIncremental>
     <OutDir>..\bin\</OutDir>
     <IntDir>..\build\x64\lib-debug\</IntDir>
-    <TargetName>trayit-d</TargetName>
+    <TargetName>ztrayit-d</TargetName>
     <TargetExt>.exe</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='lib-release|Win32'">
     <LinkIncremental>false</LinkIncremental>
     <OutDir>..\bin\</OutDir>
     <IntDir>..\build\x32\lib-release\</IntDir>
-    <TargetName>trayit</TargetName>
+    <TargetName>ztrayit</TargetName>
     <TargetExt>.exe</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='lib-release|x64'">
     <LinkIncremental>false</LinkIncremental>
     <OutDir>..\bin\</OutDir>
     <IntDir>..\build\x64\lib-release\</IntDir>
-    <TargetName>trayit</TargetName>
+    <TargetName>ztrayit</TargetName>
     <TargetExt>.exe</TargetExt>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='lib-debug|Win32'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>Disabled</Optimization>
@@ -107,7 +107,7 @@
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <ResourceCompile>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
@@ -122,7 +122,7 @@
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>Disabled</Optimization>
@@ -131,7 +131,7 @@
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <ResourceCompile>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
@@ -146,7 +146,7 @@
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>MaxSpeed</Optimization>
@@ -159,7 +159,7 @@
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <ResourceCompile>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
@@ -176,7 +176,7 @@
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>MaxSpeed</Optimization>
@@ -189,7 +189,7 @@
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <ResourceCompile>
-      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;TRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;TRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>

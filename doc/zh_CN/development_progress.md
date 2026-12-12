@@ -1,14 +1,15 @@
-# trayit 开发进展
+# ZTrayIt 开发进展
 
-> 重新实现 TrayIt! 4.6.5.5 的 C++ 独立托盘工具。逆向资料见
+> 参考 TrayIt! 4.6.5.5 重实现的 C++ 独立托盘工具（产品名 ZTrayIt）。
+> 作者：cexer@qq.com；原版 TrayIt! 作者：Igor Nys。逆向资料见
 > `F:\Develop\project\tools\trayit_hook\reversing\zh_CN\feature_mechanisms.md`。
 > 本文档记录实现状态、验证矩阵与已知缺口，随开发持续更新。
 
 ## 当前状态（2026-12-12）
 
-- 构建：`build.bat d|r`（zmake 生成 VS2022 工程 → MSBuild x64），产物 `bin\trayit-d.exe` / `bin\trayit.exe`
+- 构建：`build.bat d|r`（zmake 生成 VS2022 工程 → MSBuild x64），产物 `bin\ztrayit-d.exe` / `bin\ztrayit.exe`
 - 架构：base（移植自 ztkhack 的基础能力）→ core（托盘/扫描/钩子/配置/Profile/托管窗口）→ app（编排）→ ui（WebView2 主界面）
-- 配置：exe 同目录 `trayit.xml`（XML，不兼容老 TrayIt 注册表）；Profile 库 `profiles.xml`；语言 `lang\*.xml`；日志 `log\`
+- 配置：exe 同目录 `ztrayit.xml`（XML，不兼容老 TrayIt 注册表）；Profile 库 `profiles.xml`；语言 `lang\*.xml`；日志 `log\`
 - 单实例：命名互斥体 + 消息窗口类名查找；第二实例启动时给第一实例投递 WM_APP+12 显示主窗口后退出
 - 入口点注意：工程 EntryPointSymbol=WinMainCRTStartup（UNICODE 下仍调 WinMain），命令行用 GetCommandLineW 解析
 
@@ -22,7 +23,7 @@
 | 单击托盘图标 → 还原 + 置前 | ✓ |
 | 窗口销毁 → WinEvent 钩子即时清理托管与图标（僵尸图标修复） | ✓ |
 | 临时进托盘：请求→临时注册→图标→还原→解除托管→不再自动注册 | ✓ |
-| 主界面渲染：4 页签、13 选项复选框、语言/日志级别下拉、窗口列表、Profile 列表 | ✓（页面探针 WM_APP+13 验证） |
+| 主界面渲染：6 页签、14 选项复选框、语言/日志级别下拉、窗口列表、Profile 列表 | ✓（页面探针 WM_APP+13 验证） |
 | 运行时切换语言（zh-CN ↔ en，免重启，页面文案即时刷新） | ✓ |
 | 第二实例激活第一实例主窗口 | ✓ |
 | 配置/Profile 保存与回读 | ✓ |
@@ -30,6 +31,11 @@
 | 预定义 Profile 导入（trayit.std → 5 条，Options 位串 legend 落地） | ✓ |
 | 活动窗口页（20 行真实窗口）+ Finder Tool 钩子路径 | ✓（探针验证；Finder 点击需实机） |
 | 导出设置/卸载/About/Help/首运行自动弹主窗口 | ✓（代码路径；卸载/导出需实机点按钮） |
+| 最小化 → 即时隐藏：WinEventHook `EVENT_SYSTEM_MINIMIZESTART` → `TrayWindowScanner::syncNow`，实测 124ms（消除 1-3s 扫描轮询延迟） | ✓ |
+| Shell Icons 清理：NIS_HIDDEN 列表 + UI 复选 + `ztrayit.xml ShellIcons/Hidden` 持久化 | ✓（探针往返 setOk/applied/restored） |
+| 自定义右键菜单：活动窗口/托管窗口/Shell 图标列表三套菜单；屏蔽网页默认菜单 | ✓（代码路径；点击需实机） |
+| 托盘菜单"选项"跳转选项 TAB（WebUi::showPage → onSwitchPage） | ✓（代码路径） |
+| 布局自适应：main/page flex 填充、表格 fill-scroll、输入框拉伸、Profile 列表/编辑器/日志区随窗口撑满 | ✓（代码路径；目视待实机） |
 
 ## 关键实现决策与坑
 
@@ -59,7 +65,7 @@
 
 ## 已知缺口 / 待办
 
-- [ ] 用户实机验证：托盘右键菜单交互、主界面各页签操作、Ctrl/Shift+最小化真实点击、Finder Tool 点击拾取
+- [ ] 用户实机验证：托盘右键菜单交互、主界面各页签操作、Ctrl/Shift+最小化真实点击、Finder Tool 点击拾取、自定义右键菜单点击、窄窗布局自适应目视
 - [ ] Profile 编辑器完整 CRUD 的 UI 联调（保存/删除/重命名/启用开关）
 - [ ] 日志页自动刷新与级别切换联调
 - [ ] `showIconOnlyWhenMinimized`、`groupIcons` 开关切换后的图标重建实机验证

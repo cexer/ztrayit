@@ -91,7 +91,7 @@ bool TrayItApp::initialize(HINSTANCE hInstance)
         showMainWindow(true);
     }
 
-    ZINFO(ZTEXT("trayit app initialized: version=%s msgWnd=0x%p"),
+    ZINFO(ZTEXT("ztrayit app initialized: version=%s msgWnd=0x%p"),
         TRAYIT_VERSION_TEXT, m_hwndMessage);
     return true;
 }
@@ -112,7 +112,7 @@ void TrayItApp::exitApp()
         return;
     m_exiting = true;
 
-    ZINFO(ZTEXT("trayit exit requested"));
+    ZINFO(ZTEXT("ztrayit exit requested"));
 
     if (m_webUi)
         m_webUi->shutdown();
@@ -145,14 +145,14 @@ void TrayItApp::_createMessageWindow()
     wc.lpfnWndProc = _messageWndProc;
     wc.hInstance = m_hInstance;
     wc.hIcon = LoadIconW(m_hInstance, MAKEINTRESOURCEW(IDI_TRAYIT_APP));
-    wc.lpszClassName = ZTEXT("TrayItAppMessageWindow");
+    wc.lpszClassName = ZTEXT("ZTrayItAppMessageWindow");
     if (!RegisterClassExW(&wc))
     {
         ZERROR(ZTEXT("message window class register failed: err=%u"), GetLastError());
         return;
     }
 
-    m_hwndMessage = CreateWindowExW(0, ZTEXT("TrayItAppMessageWindow"), ZTEXT(""),
+    m_hwndMessage = CreateWindowExW(0, ZTEXT("ZTrayItAppMessageWindow"), ZTEXT(""),
         0, 0, 0, 0, 0, HWND_MESSAGE, NULL, m_hInstance, this);
 }
 
@@ -486,6 +486,47 @@ void TrayItApp::_applyShellHiddenToIcon(const ZString& iconKey)
         m_trayIcons.setIconHidden(iconKey, true);
 }
 
+bool TrayItApp::windowAction(HWND hwnd, const ZString& action)
+{
+    if (!hwnd || !IsWindow(hwnd) || action.empty())
+        return false;
+
+    ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(hwnd);
+
+    if (action == ZTEXT("restore"))
+    {
+        ShowWindow(hwnd, SW_RESTORE);
+        if (entry)
+            entry->hidden = false;
+    }
+    else if (action == ZTEXT("minimize"))
+    {
+        ShowWindow(hwnd, SW_MINIMIZE);
+    }
+    else if (action == ZTEXT("hide"))
+    {
+        ShowWindow(hwnd, SW_HIDE);
+        if (entry)
+            entry->hidden = true;
+    }
+    else if (action == ZTEXT("close"))
+    {
+        PostMessageW(hwnd, WM_CLOSE, 0, 0);
+    }
+    else
+    {
+        ZWARN(ZTEXT("window action unknown: %s"), action.c_str());
+        return false;
+    }
+
+    ZINFO(ZTEXT("window action %s: hwnd=0x%p managed=%d"),
+        action.c_str(), hwnd, entry ? 1 : 0);
+
+    if (entry && TrayManagedWindows::instance()->sink())
+        TrayManagedWindows::instance()->sink()->onManagedWindowsChanged();
+    return true;
+}
+
 void TrayItApp::setFinderMode(bool on)
 {
     m_hooks.setFinderMode(on);
@@ -662,6 +703,8 @@ void TrayItApp::_onTrayMenuCommand(int commandId)
     {
     case IDM_OPTIONS:
         showMainWindow(true);
+        if (m_webUi)
+            m_webUi->showPage(ZTEXT("options"));
         return;
 
     case IDM_EXIT:

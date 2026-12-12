@@ -1,0 +1,170 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="3rdparty">
+      <UniqueIdentifier>{3E7DA5C5-2A4A-00D1-5363-EE783F8F355F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="3rdparty\pugixml">
+      <UniqueIdentifier>{3393F5B9-1F8C-140C-48BE-F9903416F417}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{2DAB880B-99B4-887C-2230-9F7C8E38947C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\app">
+      <UniqueIdentifier>{FDEA2FA9-69CA-AE44-72E2-391BDE4015A6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\base">
+      <UniqueIdentifier>{F7972DCF-E364-88DA-0C7E-7682F8A9BD68}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\core">
+      <UniqueIdentifier>{C55F2ECF-B12C-89DA-DA45-7782C671BE68}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ui">
+      <UniqueIdentifier>{7A4F661C-66F1-90F2-4FAC-A4463BED1743}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="app\trayit_app.h">
+      <Filter>src\app</Filter>
+    </ClInclude>
+    <ClInclude Include="base\base_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\cJSON.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\command_line.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\json_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\lang_service.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\log_service.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\md5.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\single_instance.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\win32_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\xml_utils.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="base\zinttypes.h">
+      <Filter>src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="core\app_config.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\global_hooks.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\managed_windows.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\pattern_match.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\process_info.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\profiles.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\tray_icons.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\window_scanner.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="resource.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\web_ui.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\web_window.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\3rdparty\pugixml\pugixml.cpp">
+      <Filter>3rdparty\pugixml</Filter>
+    </ClCompile>
+    <ClCompile Include="app\trayit_app.cpp">
+      <Filter>src\app</Filter>
+    </ClCompile>
+    <ClCompile Include="base\base_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\cJSON.c">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\json_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\lang_service.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\log_service.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\md5.c">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\single_instance.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\win32_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="base\xml_utils.cpp">
+      <Filter>src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="core\app_config.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\global_hooks.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\managed_windows.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\pattern_match.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\process_info.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\profiles.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\tray_icons.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\window_scanner.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\web_ui.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\web_window.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="resource.rc">
+      <Filter>src</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+</Project>

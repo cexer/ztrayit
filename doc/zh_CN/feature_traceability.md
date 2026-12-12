@@ -1,7 +1,8 @@
-# trayit 功能对照与逆向溯源
+# ZTrayIt 功能对照与逆向溯源
 
 > 回答"逆向功能体现在哪"：本表把原版 TrayIt! 4.6.5.5 的每一项功能/命令/注册表值/对话框控件，
 > 与逆向证据（反编译函数地址、分析文档章节）和新实现代码位置逐条对照。
+> 重实现产品名 ZTrayIt，作者 cexer@qq.com；原版 TrayIt! 作者 Igor Nys。
 > 逆向证据主体：`F:\Develop\project\tools\trayit_hook\reversing\`
 > （zh_CN/feature_mechanisms.md、context_menu_analysis.md、icon_cleanup_analysis.md、
 > self_icon_and_options.md、window_management_analysis.md、decompiled/*.cpp、TrayIt!.exe.i64）。
@@ -114,6 +115,8 @@
 **P0 已完成**：托盘右键菜单补全（Hide/Close/Place-in-tray 开关/Edit Profile）；组语义；最小化按钮右键（推定）。
 **P1 已完成**：Windows 活动列表+Finder Tool；Maximize/Minimize/Hidden 属性；GUID 按钮；控制台特判仍 ❓。
 **P2 大部分完成**：Predefined Profiles 导入、导出设置、Uninstall、About/Help、首运行欢迎；Shell Icons 清理亦完成（语义已核实，见 §7）。
+**追加改进**：最小化隐藏改为事件驱动（WinEventHook `EVENT_SYSTEM_MINIMIZESTART` → `TrayWindowScanner::syncNow`，
+实测 124ms），消除扫描轮询的 1-3s 延迟；产品名/目录/配置名统一为 ZTrayIt/ztrayit/ztrayit.xml。
 
 **❓ 待回 IDA 核实**：complexity 过滤语义；disableQuickMinimize/Quick Minimize 映射；lockSettings/
 statusMonitorFallback/unhookableExtra 行为；ConsoleWindowClass 特判；单实例机制细节；/H 解析位置；

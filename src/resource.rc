@@ -1,4 +1,4 @@
-#include <windows.h>
+﻿#include <windows.h>
 #include "resource.h"
 
 IDI_TRAYIT_APP ICON "trayit.ico"
@@ -17,12 +17,12 @@ BEGIN
     BEGIN
         BLOCK "080404b0"
         BEGIN
-            VALUE "CompanyName", "trayit"
-            VALUE "FileDescription", "trayit - system tray window manager"
+            VALUE "CompanyName", "ztrayit"
+            VALUE "FileDescription", "ZTrayIt - system tray window manager"
             VALUE "FileVersion", "1.0.0.0"
-            VALUE "InternalName", "trayit"
-            VALUE "OriginalFilename", "trayit.exe"
-            VALUE "ProductName", "trayit"
+            VALUE "InternalName", "ztrayit"
+            VALUE "OriginalFilename", "ztrayit.exe"
+            VALUE "ProductName", "ZTrayIt"
             VALUE "ProductVersion", "1.0.0.0"
         END
     END

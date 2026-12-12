@@ -162,6 +162,16 @@ void WebUi::openProfileEditor(const ZString& profileName)
     m_window->callJs("onOpenProfile", payload, NULL);
 }
 
+void WebUi::showPage(const ZString& page)
+{
+    if (!m_window)
+        return;
+    ZJsonOwned payload;
+    payload.createObjectIfNull();
+    payload.setString("page", page);
+    m_window->callJs("onSwitchPage", payload, NULL);
+}
+
 void WebUi::debugProbe()
 {
     if (!m_window)
@@ -192,6 +202,8 @@ bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* 
     if (name == ZTEXT("getManagedWindows"))  return _cmdGetManagedWindows(args, result);
     if (name == ZTEXT("getShellIcons"))      return _cmdGetShellIcons(args, result);
     if (name == ZTEXT("setShellIconHidden")) return _cmdSetShellIconHidden(args, result);
+    if (name == ZTEXT("windowAction"))       return _cmdWindowAction(args, result);
+    if (name == ZTEXT("openProfile"))        return _cmdOpenProfile(args, result);
     if (name == ZTEXT("restoreWindow"))      return _cmdRestoreWindow(args, result);
     if (name == ZTEXT("getProfiles"))        return _cmdGetProfiles(args, result);
     if (name == ZTEXT("saveProfile"))        return _cmdSaveProfile(args, result);
@@ -483,6 +495,41 @@ bool WebUi::_cmdSetShellIconHidden(ZJsonHandle args, ZJsonOwned* result)
         pushWindowsChanged();
     }
 
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdWindowAction(ZJsonHandle args, ZJsonOwned* result)
+{
+    double hwndValue = args.floatValue("hwnd", 0);
+    HWND hwnd = (HWND)(INT_PTR)hwndValue;
+    ZString action = args.stringValue("action");
+
+    bool ok = false;
+    if (m_app && hwnd)
+        ok = m_app->windowAction(hwnd, action);
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
+}
+
+bool WebUi::_cmdOpenProfile(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString name = args.stringValue("name");
+    bool ok = false;
+    if (!name.empty())
+    {
+        openProfileEditor(name);
+        ok = true;
+    }
     if (result)
     {
         result->createObjectIfNull();
@@ -935,7 +982,7 @@ bool WebUi::_cmdExportSettings(ZJsonHandle args, ZJsonOwned* result)
     UNREFERENCED_PARAMETER(args);
 
     wchar_t szFile[MAX_PATH] = { 0 };
-    wcsncpy(szFile, ZTEXT("trayit-export.xml"), MAX_PATH - 1);
+    wcsncpy(szFile, ZTEXT("ztrayit-export.xml"), MAX_PATH - 1);
 
     OPENFILENAMEW ofn;
     ZeroMemory(&ofn, sizeof(ofn));
@@ -960,7 +1007,7 @@ bool WebUi::_cmdExportSettings(ZJsonHandle args, ZJsonOwned* result)
         ZXmlDocument doc;
         doc.append_child(pugi::node_declaration).append_attribute(ZTEXT("version"))
             .set_value(ZTEXT("1.0"));
-        ZXmlNode root = doc.append_child(ZTEXT("TrayItExport"));
+        ZXmlNode root = doc.append_child(ZTEXT("ZTrayItExport"));
         root.append_attribute(ZTEXT("version")).set_value(ZTEXT("1"));
 
         ZXmlNode configNode = root.append_child(ZTEXT("Config"));

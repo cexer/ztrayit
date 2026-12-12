@@ -161,6 +161,96 @@
         renderShellIcons();
     }
 
+    // ---------- 自定义右键菜单（屏蔽网页默认菜单） ----------
+    function hideCtxMenu() {
+        var m = $("ctxMenu");
+        if (m) m.className = "ctx-menu hidden";
+    }
+
+    function showCtxMenu(x, y, items) {
+        var m = $("ctxMenu");
+        m.innerHTML = "";
+        for (var i = 0; i < items.length; i++) {
+            (function (it) {
+                if (it.sep) {
+                    var s = document.createElement("div");
+                    s.className = "ctx-sep";
+                    m.appendChild(s);
+                    return;
+                }
+                var b = document.createElement("button");
+                b.textContent = it.label;
+                b.addEventListener("click", function () {
+                    hideCtxMenu();
+                    it.fn();
+                });
+                m.appendChild(b);
+            })(items[i]);
+        }
+        m.className = "ctx-menu";
+        var mw = m.offsetWidth;
+        var mh = m.offsetHeight;
+        m.style.left = Math.max(4, Math.min(x, window.innerWidth - mw - 4)) + "px";
+        m.style.top = Math.max(4, Math.min(y, window.innerHeight - mh - 4)) + "px";
+    }
+
+    document.addEventListener("contextmenu", function (e) {
+        var tr = (e.target && e.target.closest) ? e.target.closest("tr") : null;
+        var tbody = tr ? tr.parentElement : null;
+        var tid = tbody ? tbody.id : "";
+        if (tid !== "awRows" && tid !== "winRows" && tid !== "shellRows") {
+            e.preventDefault();
+            return;
+        }
+        e.preventDefault();
+        var items = [];
+        if (tid === "awRows") {
+            var hwnd = parseInt(tr.getAttribute("data-hwnd"), 10);
+            items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: hwnd, action: "restore" }); refreshActiveLater(); } });
+            items.push({ label: T("btn.minimizeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "minimize" }); refreshActiveLater(); } });
+            items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "close" }); refreshActiveLater(); } });
+        } else if (tid === "winRows") {
+            var wh = parseInt(tr.getAttribute("data-hwnd"), 10);
+            var prof = tr.getAttribute("data-profile") || "";
+            items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: wh, action: "restore" }); refreshWindows(); } });
+            items.push({ label: T("btn.hideWin"), fn: function () { call("windowAction", { hwnd: wh, action: "hide" }); refreshWindows(); } });
+            items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: wh, action: "close" }); refreshWindows(); } });
+            if (prof) {
+                items.push({ sep: true });
+                items.push({ label: T("btn.editProfile"), fn: function () { call("openProfile", { name: prof }); } });
+            }
+        } else {
+            var row = tbody ? null : null;
+            var sKey = null;
+            var sHidden = false;
+            for (var i = 0; i < SHELL_ICONS.length; i++) {
+                var el = tbody.children[i];
+                if (el === tr) { sKey = SHELL_ICONS[i].iconKey; sHidden = SHELL_ICONS[i].hidden; }
+            }
+            if (sKey) {
+                items.push({
+                    label: sHidden ? T("btn.showIcon") : T("btn.hideIcon"),
+                    fn: function () {
+                        call("setShellIconHidden", { iconKey: sKey, hidden: !sHidden });
+                        refreshShellOnly();
+                    }
+                });
+            }
+        }
+        showCtxMenu(e.clientX, e.clientY, items);
+    });
+
+    document.addEventListener("mousedown", function (e) {
+        var m = $("ctxMenu");
+        if (m && m.className.indexOf("hidden") < 0 && !m.contains(e.target))
+            hideCtxMenu();
+    });
+    window.addEventListener("blur", hideCtxMenu);
+
+    function refreshActiveLater() {
+        if (ACTIVE_TAB === "activewin") setTimeout(refreshActiveWindows, 250);
+    }
+
     function renderWindows() {
         var tbody = $("winRows");
         tbody.innerHTML = "";
@@ -174,6 +264,8 @@
         for (var i = 0; i < WINDOWS.length; i++) {
             (function (w) {
                 var tr = document.createElement("tr");
+                tr.setAttribute("data-hwnd", String(w.hwnd));
+                tr.setAttribute("data-profile", w.profileName || "");
                 tr.appendChild(cell(w.title || ""));
                 tr.appendChild(cell(w.appName || ""));
                 tr.appendChild(cell(w.profileName || ""));
@@ -568,6 +660,10 @@
     };
 
     // ---------- 原生 → 页面事件 ----------
+    window.defineJsCall("onSwitchPage", function (data) {
+        if (data && data.page) switchTab(data.page);
+    });
+
     window.defineJsCall("onLangChanged", function (data) {
         if (!data) return;
         // 先更新 BOOT 缓存，applyBootstrap 会用 BOOT.strings 重刷 S

@@ -26,6 +26,8 @@ public:
 
     // 全局钩子投递：用户在hwnd上按Ctrl/Shift点了最小化按钮，等待其进入最小化状态
     void requestTemporaryTray(HWND hwnd);
+    // 立即同步单个托管窗口（最小化事件驱动，绕开扫描周期延迟）
+    bool syncNow(HWND hwnd);
     size_t pendingTemporaryCount() const { return m_pendingTemporary.size(); }
 
 protected:

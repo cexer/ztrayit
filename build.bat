@@ -1,5 +1,5 @@
 @echo off
-rem trayit build script: generate VS2022 project files and build
+rem ztrayit build script: generate VS2022 project files and build
 rem usage: build.bat [d|r]   d=lib-debug(default)  r=lib-release
 setlocal EnableDelayedExpansion
 pushd "%~dp0"
@@ -27,7 +27,7 @@ if not exist "%MSBUILD%" (
 )
 
 echo === msbuild %CFG% x64 ===
-"%MSBUILD%" "trayit-vs2022.sln" /p:Configuration=%CFG% /p:Platform=x64 /m /v:m /nologo
+"%MSBUILD%" "ztrayit-vs2022.sln" /p:Configuration=%CFG% /p:Platform=x64 /m /v:m /nologo
 if errorlevel 1 goto :fail
 
 if not exist bin mkdir bin

@@ -28,6 +28,8 @@ public:
     void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）
     void pushFinderPick(HWND hwnd);            // Finder Tool 拾取结果推送
     void openProfileEditor(const ZString& profileName);
+    // 托盘菜单/外部触发：主窗口跳转指定页签（options/windows/activewin/profiles/logs/about）
+    void showPage(const ZString& page);
     void debugProbe();                         // 调试：拉取页面渲染状态写入日志
 
 protected:
@@ -39,6 +41,8 @@ protected:
     bool _cmdGetManagedWindows(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetShellIcons(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetShellIconHidden(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdWindowAction(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdOpenProfile(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetProfiles(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result);

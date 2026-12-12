@@ -15,6 +15,7 @@ GlobalHooks::GlobalHooks()
     : m_mouseHook(NULL)
     , m_mouseLLHook(NULL)
     , m_destroyHook(NULL)
+    , m_minimizeHook(NULL)
     , m_finderMode(false)
 {
     s_instance = this;
@@ -53,6 +54,14 @@ bool GlobalHooks::initialize()
     else
         ZWARN(ZTEXT("win event hook FAILED: err=%u"), GetLastError());
 
+    // 3) 最小化开始事件：托管窗口最小化后立即隐藏（消除扫描周期延迟）
+    m_minimizeHook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZESTART,
+        NULL, _winEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+    if (m_minimizeHook)
+        ZINFO(ZTEXT("win event hook installed (EVENT_SYSTEM_MINIMIZESTART)"));
+    else
+        ZWARN(ZTEXT("minimize win event hook FAILED: err=%u"), GetLastError());
+
     return m_mouseHook != NULL || m_mouseLLHook != NULL || m_destroyHook != NULL;
 }
 
@@ -75,6 +84,12 @@ void GlobalHooks::shutdown()
         UnhookWinEvent(m_destroyHook);
         m_destroyHook = NULL;
         ZINFO(ZTEXT("win event hook removed"));
+    }
+    if (m_minimizeHook)
+    {
+        UnhookWinEvent(m_minimizeHook);
+        m_minimizeHook = NULL;
+        ZINFO(ZTEXT("minimize win event hook removed"));
     }
 }
 
@@ -215,5 +230,9 @@ void CALLBACK GlobalHooks::_winEventProc(HWINEVENTHOOK hook, DWORD event, HWND h
     if (event == EVENT_OBJECT_DESTROY && hwnd && IsWindow(hwnd))
     {
         TrayManagedWindows::instance()->onWindowDestroyed(hwnd);
+    }
+    else if (event == EVENT_SYSTEM_MINIMIZESTART && hwnd && IsWindow(hwnd))
+    {
+        TrayWindowScanner::instance()->syncNow(hwnd);
     }
 }

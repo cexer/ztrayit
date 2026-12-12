@@ -19,6 +19,7 @@ public:
 
     bool mouseHookInstalled() const { return m_mouseHook != NULL; }
     bool destroyHookInstalled() const { return m_destroyHook != NULL; }
+    bool minimizeHookInstalled() const { return m_minimizeHook != NULL; }
 
     // Finder Tool：开启后左键点击任意他人窗口时回调 sink（对应原版"拖过目标窗口"拾取）
     typedef std::function<void (HWND pickedHwnd)> ZFinderSink;
@@ -39,6 +40,7 @@ protected:
     HHOOK m_mouseHook;
     HHOOK m_mouseLLHook;
     HWINEVENTHOOK m_destroyHook;
+    HWINEVENTHOOK m_minimizeHook;
     bool m_finderMode;
     ZFinderSink m_finderSink;
 

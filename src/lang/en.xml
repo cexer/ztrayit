@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <Lang name="en" displayName="English">
   <Strings>
-    <S key="tooltip.self">trayit</S>
+    <S key="tooltip.self">ZTrayIt</S>
     <S key="menu.options">Options(O)...</S>
     <S key="menu.exit">Exit(X)</S>
     <S key="menu.restore">Restore Window</S>
@@ -51,6 +51,12 @@
     <S key="st.temporary">Temporary</S>
     <S key="btn.restore">Restore</S>
     <S key="btn.refresh">Refresh</S>
+    <S key="btn.minimizeWin">Minimize window</S>
+    <S key="btn.closeWin">Close window</S>
+    <S key="btn.hideWin">Hide window</S>
+    <S key="btn.showIcon">Show icon</S>
+    <S key="btn.hideIcon">Hide icon</S>
+    <S key="btn.editProfile">Edit Profile</S>
     <S key="msg.noWindows">No managed windows</S>
     <S key="col.shellIcon">Icon</S>
     <S key="col.shellHidden">Hidden</S>
@@ -128,7 +134,7 @@
     <S key="about.authorLabel">Author</S>
     <S key="about.homeLabel">Home</S>
     <S key="about.reLabel">Reverse-engineering basis</S>
-    <S key="about.author">Igor Nys (original TrayIt!)</S>
+    <S key="about.author">cexer@qq.com (reimplementation); original TrayIt! by Igor Nys</S>
     <S key="about.re">TrayIt! 4.6.5.5 decompilation + resource dump (see doc/zh_CN/feature_traceability.md)</S>
     <S key="about.helpText">Help:
 1) Check "Place in System Tray" on a profile to auto-tray its windows;

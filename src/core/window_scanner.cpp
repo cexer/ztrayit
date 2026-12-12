@@ -163,6 +163,19 @@ bool TrayWindowScanner::_handleDiscoveredWindow(HWND hwnd, std::map<DWORD, ZStri
     return _syncManagedEntry(entry, profile);
 }
 
+bool TrayWindowScanner::syncNow(HWND hwnd)
+{
+    if (!hwnd)
+        return false;
+    ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(hwnd);
+    if (!entry)
+        return false;
+    const TrayProfile* profile = TrayProfileStore::instance()->findByName(entry->profileName);
+    if (!profile)
+        return false;
+    return _syncManagedEntry(entry, profile);
+}
+
 bool TrayWindowScanner::_syncManagedEntry(ManagedWindowEntry* entry, const TrayProfile* profile)
 {
     if (!entry || !profile)
