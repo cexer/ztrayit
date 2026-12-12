@@ -456,3 +456,8 @@
 - 用户三次投诉表头左上留白：链条 = fill-scroll padding 2px + th padding 2px 4px + th 内嵌 1px + 松行高。
 - 修正：.fill-scroll padding 1px；th padding 1px 3px + line-height 14px；放大裁切确认标题文字距表头上/左仅 ~3px，与 demo 紧凑度一致。
 - 验证：z89_header 放大图；commit 见本轮。
+
+## 第 90 轮：点击标签分隔线抖动/工具栏垂直居中
+- 抖动根因：选中态 padding-bottom/margin 变化改变 nav 内容高度，推动面板顶边白线上下移 → nav 固定 height 27px + align-items flex-start，切换时布局高度恒定。
+- 工具栏元素垂直中心不对齐（搜索框/窗口拾取复选框/刷新按钮）：.toolbar align-items center + .toolbar label.inline inline-flex 居中 height 22px。
+- 验证：z90_toolbar 放大图复选框/标签与输入框垂直居中；commit 见本轮。

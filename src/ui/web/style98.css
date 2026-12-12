@@ -109,11 +109,16 @@ body[data-ui="classic"] nav {
     display: flex;
     /* 与内容面板等宽：首尾标签与面板等宽遮转角线 */
     margin: 0 8px;
-    padding: 8px 0 0 0;
+    padding: 4px 0 0 0;
     gap: 0;
     background: #c0c0c0;
     /* 分隔线 = 面板顶边白 1px（demo 同款），nav 自身不画线 */
     margin-bottom: 0;
+    /* 固定高度：选中态 padding/margin 变化不再推动分隔线上下抖 */
+    height: 27px;
+    box-sizing: border-box;
+    align-items: flex-start;
+    overflow: visible;
 }
 body[data-ui="classic"] .tab {
     border: 0;
@@ -382,13 +387,19 @@ body[data-ui="classic"] .ctx-sep { background: #808080; border-bottom: 1px solid
 
 body[data-ui="classic"] .hint { color: #808080; font-size: 11px; }
 body[data-ui="classic"] .empty { color: #808080; padding: 12px 4px; }
-/* 工具条去掉整条背景/边线，只留按钮本体 */
+/* 工具条去掉整条背景/边线，只留按钮本体；元素垂直居中对齐 */
 body[data-ui="classic"] .toolbar {
     border: 0;
     background: transparent;
     padding: 0;
     gap: 4px;
     margin-bottom: 4px;
+    align-items: center;
+}
+body[data-ui="classic"] .toolbar label.inline {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
 }
 /* Win98 slider：下沉槽 + 立体滑块 */
 body[data-ui="classic"] input[type="range"] {
