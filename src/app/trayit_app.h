@@ -25,6 +25,7 @@ public:
     HINSTANCE hInstance() const { return m_hInstance; }
     HWND messageWindow() const { return m_hwndMessage; }
     TrayIconManager* trayIcons() { return &m_trayIcons; }
+    HWND hwndMessage() const { return m_hwndMessage; }
     WebUi* webUi() const { return m_webUi; }
 
     // ---- IManagedWindowsSink ----

@@ -802,6 +802,8 @@
                     " restored=" + !!(fin && fin.hidden === self.hidden);
             }
         } catch (e) { shellRoundTrip = "err:" + e.message; }
+        // 复现用户点击后的延迟刷新路径（windows TAB 下 onWindowsChanged → setTimeout refreshWindows）
+        try { if (typeof window.onWindowsChanged === "function") window.onWindowsChanged(null); } catch (e2) { shellRoundTrip += " /onWCerr:" + e2.message; }
         if (_prevTab !== "windows") switchTab(_prevTab);
         return {
             title: document.title,

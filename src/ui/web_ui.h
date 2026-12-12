@@ -53,6 +53,10 @@ protected:
     void _pushToJs(const char* func, ZJsonOwned* payload);
     void _flushPendingJsCalls();
 
+public:
+    // 由 WM_APP+30 触发：在消息循环空闲迭代里 flush 延迟推送
+    void flushPendingJs();
+
     bool _cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetOptions(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetLanguage(ZJsonHandle args, ZJsonOwned* result);

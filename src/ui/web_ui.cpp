@@ -208,8 +208,15 @@ bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* 
     m_inNativeCommand = true;
     bool ok = _dispatchNativeCommand(name, args, result);
     m_inNativeCommand = false;
-    _flushPendingJsCalls();
+    // flush 放到消息循环下一迭代（WM_APP+30）：避免同步 hostObject 未闭环期间再同步 callJs
+    if (!m_pendingJsCalls.empty() && m_app && m_app->hwndMessage())
+        PostMessageW(m_app->hwndMessage(), WM_APP + 30, 0, 0);
     return ok;
+}
+
+void WebUi::flushPendingJs()
+{
+    _flushPendingJsCalls();
 }
 
 void WebUi::_pushToJs(const char* func, ZJsonOwned* payload)

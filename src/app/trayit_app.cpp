@@ -304,6 +304,14 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 30)
+    {
+        // 延迟推送：原生命令返回后的消息循环迭代里 flush 页面推送
+        if (m_webUi)
+            m_webUi->flushPendingJs();
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("taskbar recreated; rebuilding tray icons"));
