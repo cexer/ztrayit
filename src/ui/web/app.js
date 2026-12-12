@@ -87,6 +87,7 @@
                 if (arr[i].el.parentNode) arr[i].el.parentNode.appendChild(arr[i].el);
             }
             var row = 1, col = 1;
+            var placed = [];
             for (i = 0; i < arr.length; i++) {
                 var txt = arr[i].el.querySelector(".opt-text");
                 if (!txt) continue;
@@ -95,10 +96,40 @@
                 var itemW = tw + 24;
                 var k = Math.ceil((itemW + 10) / 210);
                 if (k > C) k = C;
-                if (col + k - 1 > C) { row++; col = 1; }
-                arr[i].el.style.gridRow = String(row);
-                arr[i].el.style.gridColumn = col + " / span " + k;
-                col += k;
+                var targetRow = 0, targetCol = 0;
+                if (col + k - 1 <= C) {
+                    targetRow = row; targetCol = col;
+                    col += k;
+                } else {
+                    // 当前行尾放不下：回填上一行行尾空洞；否则新开行
+                    targetRow = 0;
+                    for (var r2 = placed.length ? placed[placed.length - 1].row : 1; r2 >= 1; r2--) {
+                        var used = 0;
+                        for (var j = 0; j < placed.length; j++)
+                            if (placed[j].row === r2) used += placed[j].k;
+                        var free = C - used;
+                        if (free >= k) { targetRow = r2; targetCol = C - free + 1; break; }
+                    }
+                    if (targetRow === 0) { row++; col = 1; targetRow = row; targetCol = col; col += k; }
+                }
+                placed.push({ el: arr[i].el, w: tw, k: k, row: targetRow, col: targetCol });
+            }
+            // 行内按宽度升序重排：短项在前、长项落行末
+            var rowsAll = {};
+            for (i = 0; i < placed.length; i++) {
+                var rk = String(placed[i].row);
+                if (!rowsAll[rk]) rowsAll[rk] = [];
+                rowsAll[rk].push(placed[i]);
+            }
+            for (var rk2 in rowsAll) {
+                var list = rowsAll[rk2];
+                list.sort(function (a, b) { return a.w - b.w; });
+                var c2 = 1;
+                for (var q = 0; q < list.length; q++) {
+                    list[q].el.style.gridRow = rk2;
+                    list[q].el.style.gridColumn = c2 + " / span " + list[q].k;
+                    c2 += list[q].k;
+                }
             }
         }
     }
