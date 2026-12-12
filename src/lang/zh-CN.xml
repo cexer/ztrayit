@@ -93,7 +93,8 @@
     <S key="pf.appName">进程名（exe 文件名）</S>
     <S key="pf.classPattern">窗口类名模式</S>
     <S key="pf.titlePattern">窗口标题模式</S>
-    <S key="pf.iconPath">图标文件路径（空=窗口图标）</S>
+    <S key="pf.iconPath">图标文件路径</S>
+    <S key="pf.iconPathHint">空 = 窗口图标</S>
     <S key="pf.createdAt">创建时间</S>
     <S key="pf.windowCount">托管窗口数</S>
     <S key="pf.startMinimized">启动时最小化</S>
@@ -144,7 +145,7 @@
     <S key="pfGroup.startup">启动行为</S>
     <S key="pfGroup.window">窗口属性</S>
     <S key="pfGroup.match">匹配与过滤</S>
-    <S key="pfGroup.other">其他</S>
+    <S key="pfGroup.other">匹配与其他</S>
     <S key="pf.transparencyEnabled">启动时设置透明度</S>
 
     <S key="about.authorLabel">作者</S>

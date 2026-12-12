@@ -30,11 +30,9 @@
     ];
 
     var FLAG_GROUPS = [
-        { label: "pfGroup.basic", keys: ["enabled", "showInTray"] },
-        { label: "pfGroup.startup", keys: ["startMinimized", "startMaximized", "startHidden", "setAttrsOnStart", "transparencyEnabled", "hideTaskbarAlways"] },
-        { label: "pfGroup.window", keys: ["topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
-        { label: "pfGroup.match", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant"] },
-        { label: "pfGroup.other", keys: ["lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
+        { label: "pfGroup.basic", keys: ["enabled", "showInTray", "startMinimized", "startMaximized", "startHidden", "hideTaskbarAlways", "transparencyEnabled"] },
+        { label: "pfGroup.window", keys: ["setAttrsOnStart", "topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
+        { label: "pfGroup.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
     ];
 
     function T(key) { return (S && S[key]) ? S[key] : key; }
