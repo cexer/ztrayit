@@ -306,7 +306,7 @@ input, select, textarea { user-select: text; }
 .chk-green { color: #1a7f37; font-weight: 700; }
 img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
 #winTable td + td, #awTable td + td { border-left: 1px solid #eceef2; }
-#awTable thead th { position: relative; }
+#awTable thead th { position: relative; cursor: col-resize; }
 th + th { border-left: 1px solid #c9cdd6; }
 .th-resize {
     position: absolute;

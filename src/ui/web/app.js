@@ -1071,10 +1071,18 @@
                     return Math.round(ths[0].getBoundingClientRect().width) - before;
                 }
                 var r0 = ths[0].getBoundingClientRect();
+                var hd0 = ths[0].querySelector(".th-resize");
+                if (hd0) {
+                    var rh = hd0.getBoundingClientRect();
+                    var efp = document.elementFromPoint(Math.round(rh.left + rh.width / 2), Math.round(r0.top + r0.height / 2));
+                    dragTest = "hd=" + Math.round(rh.width) + "x" + Math.round(rh.height) +
+                        " cur=" + getComputedStyle(hd0).cursor +
+                        " efp=" + (efp ? (efp.tagName + "." + (efp.className || "")) : "null");
+                } else dragTest = "no-handle";
                 var dTop = dragAt(Math.round(r0.top) + 3, 50);
                 var dBot = dragAt(Math.round(r0.bottom) - 3, 50);
                 var dMid = dragAt(Math.round(r0.top + r0.height / 2), -30);
-                dragTest = "top:" + dTop + " bottom:" + dBot + " shrMid:" + dMid;
+                dragTest += " top:" + dTop + " bottom:" + dBot + " shrMid:" + dMid;
             } else dragTest = "no-cols";
             if (prevTab2 !== "activewin") switchTab(prevTab2);
         } catch (e5) { dragTest = "err:" + e5.message; }
