@@ -39,7 +39,8 @@ body[data-ui="classic"] header {
     display: block;
     padding: 0;
     background: #c0c0c0;
-    border-bottom: 1px solid #808080;
+    /* 透出的横线根因是 header 底边线，去掉 */
+    border-bottom: 0;
     flex-shrink: 0;
 }
 body[data-ui="classic"] .brand {
@@ -87,8 +88,8 @@ body[data-ui="classic"] #windowToggleMaximize::before {
     content: "";
     /* flex 居中于 16x14 按钮 */
     position: static;
-    width: 9px;
-    height: 8px;
+    width: 8px;
+    height: 7px;
     border: 1px solid #000;
     border-top-width: 2px;
 }
@@ -125,15 +126,16 @@ body[data-ui="classic"] .tab {
     /* 凸起 bevel：顶/左白、右黑灰；底边压住面板顶边分隔线 2px（demo 同款） */
     box-shadow: inset 1px 1px #dfdfdf, inset 2px 2px #fff,
         inset -1px 0 #000, inset -2px 0 #808080;
-    margin-bottom: -2px;
+    margin-bottom: 0;
     padding-bottom: 6px;
     position: relative;
 }
 body[data-ui="classic"] .tab.active {
     z-index: 2;
-    padding-bottom: 9px;
+    padding-bottom: 7px;
     margin-top: -2px;
-    margin-bottom: -3px;
+    /* 仅压过分隔线 1px：左右边框不再突过分隔线 */
+    margin-bottom: -1px;
     transform: translateY(1px);
     /* 不加粗：粗体使文字变宽、标签宽度跳变导致整栏抖动 */
     font-weight: normal;
@@ -160,8 +162,9 @@ body[data-ui="classic"] main {
     margin: 0 8px 8px;
     padding: 8px;
     background: #c0c0c0;
-    /* 面板：顶边白 1px 分隔线（demo 同款）+ 底边蚀刻；无侧线 */
-    box-shadow: inset 0 1px #fff, inset 0 -1px #000, inset 0 -2px #808080;
+    /* TAB 控件整圈 3D：顶/左白灰、底/右黑灰（header 底边线已去，顶角不再突出） */
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff,
+        inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
 /* 选项页两列网格：去掉外层"全局选项"组（display:contents 拆包），
@@ -246,10 +249,13 @@ body[data-ui="classic"] input[type="radio"] { accent-color: #000; }
 
 body[data-ui="classic"] .form-grid { column-gap: 6px; row-gap: 3px; }
 body[data-ui="classic"] .form-row { margin: 2px 0; gap: 6px; }
-/* 编辑器纵向压缩：880x660 最小窗口下窗口配置页不出滚动条 */
-body[data-ui="classic"] #profileEditor fieldset { padding: 4px 6px 5px; }
+/* 编辑器纵向压缩：880x637 最小窗口下窗口配置页不出滚动条 */
+body[data-ui="classic"] #profileEditor fieldset { padding: 3px 5px 4px; }
 body[data-ui="classic"] #profileEditor .opt-grid { gap: 1px 8px; }
-body[data-ui="classic"] #profileEditor legend { padding: 0 3px; }
+body[data-ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 12px; }
+body[data-ui="classic"] .brand { padding: 2px 44px 2px 5px; }
+body[data-ui="classic"] nav { padding: 6px 0 0 0; }
+body[data-ui="classic"] main { padding: 6px; }
 body[data-ui="classic"] .form-row label { flex: 0 0 110px; color: #000; }
 body[data-ui="classic"] .form-grid label { color: #000; }
 

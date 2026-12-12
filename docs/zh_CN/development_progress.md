@@ -433,3 +433,11 @@
 - 两侧突出线：main 去掉侧 bevel 只留顶白+底蚀刻。
 - groupbox 右下白斑：下沉框（fill-scroll/log-text/profile-list）改单线 border #808080 + inset 1px 1px #000，去掉右/白边组件。
 - 验证：z_title 字形居中；z_tabs 分隔线 demo 同款；pfScroll 554/554；commit 见本轮。
+
+## 第 86 轮：透出横线真因=header 底边线；侧 3D 恢复/选中态压线/637 无滚动/字形缩小
+- 透出的两条横线真因定位：header border-bottom 1px #808080（此前两轮误归因于面板 bevel）→ 经典模式 header border-bottom 0。
+- TAB 控件左右 3D 边框恢复：main 整圈 4 层 bevel（顶/左白灰、底/右黑灰）；header 底边线去除后顶角不再突出。
+- 选中标签左右边框突过分隔线：未选中标签 margin-bottom 0（底边=分隔线上沿），选中态 -1px 仅压线 1px。
+- 最小高度 637 滚动条：继续纵向压缩（分组 padding 3/5/4、legend line-height 12、brand padding 2、nav padding-top 6、main padding 6）；探针 pfScroll=539/539 无滚动。
+- 最大化按钮图标 8x7（flex 居中），放大确认比例与 demo 一致。
+- 验证：z86_left/z86_right 侧线恢复且无透出横线、选中态不突线；z_title 字形居中；pfScroll 539/539；commit 见本轮。
