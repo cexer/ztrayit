@@ -162,11 +162,16 @@ void enumTopLevelWindows(EnumTopWindowProc proc, LPARAM lParam)
 
 bool isManageableTopWindow(HWND hwnd, HWND selfExemptHwnd)
 {
+    return isManageableTopWindowEx(hwnd, selfExemptHwnd, false);
+}
+
+bool isManageableTopWindowEx(HWND hwnd, HWND selfExemptHwnd, bool allowHidden)
+{
     if (!hwnd || !IsWindow(hwnd))
         return false;
     if (hwnd == selfExemptHwnd || hwnd == GetDesktopWindow())
         return false;
-    if (!IsWindowVisible(hwnd))
+    if (!allowHidden && !IsWindowVisible(hwnd))
         return false;
 
     // 排除 DWM cloaked 窗口（UWP 挂起实例、隐藏虚拟桌面窗口等）

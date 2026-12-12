@@ -55,6 +55,9 @@ public:
     ZString iconKeyOfSlot(UINT slotId) const;
     UINT slotIdOfIconKey(const ZString& iconKey) const;
     size_t iconCount() const { return m_slots.size(); }
+    // 诊断：shell 回调到达计数与最近一次 tick
+    UINT cbCount() const { return m_cbCount; }
+    DWORD lastCbTick() const { return m_lastCbTick; }
     // 供 UI 枚举：第 index 个槽位的 key/tooltip/hidden
     bool getSlotInfo(size_t index, ZString* key, ZString* tooltip, bool* hidden) const;
     HWND callbackWindow() const { return m_callbackWindow; }
@@ -84,4 +87,6 @@ protected:
     std::vector<Slot*> m_slots;
     UINT m_nextSlotId;
     bool m_initialized;
+    UINT m_cbCount;
+    DWORD m_lastCbTick;
 };

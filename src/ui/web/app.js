@@ -1262,6 +1262,7 @@
         var colMem = "n/a";
         var pfRename = "n/a";
         var detDiag = "n/a";
+        var trayDiag = "n/a";
         try {
             function mk3(type, x, y) {
                 return new MouseEvent(type, {
@@ -1383,6 +1384,13 @@
             detDiag = "managed=" + mwl.length + "[" + ms.join(",") + "] active=" + awl2.length + " profiles=" + gs.join(",") + " actTop=" + as.join(",");
             if (awl2.length) detDiag += " first=" + JSON.stringify(awl2[0]);
         } catch (e17) { detDiag = "err:" + e17.message; }
+        try {
+            var td = call("getTrayDiag");
+            var ss = [];
+            var sl = (td && td.slots) || [];
+            for (var ti = 0; ti < sl.length; ti++) ss.push(String(sl[ti].key) + (sl[ti].hidden ? "(h)" : ""));
+            trayDiag = "cb=" + (td && td.cbCount) + " last=" + (td && td.lastCbTick) + " slots=[" + ss.join(",") + "]";
+        } catch (e18) { trayDiag = "err:" + e18.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1512,6 +1520,7 @@
             colMem: colMem,
             pfRename: pfRename,
             detDiag: detDiag,
+            trayDiag: trayDiag,
             handleXY: handleXY,
             handleAudit: handleAudit,
             actHandleXY: actHandleXY,

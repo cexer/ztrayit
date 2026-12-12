@@ -183,3 +183,4 @@
 - 根因：saveProfile 仅按 name 定位旧条目，改名=查无此名=新增。
 - 修复：JS 传 origName（编辑前 SEL_PROFILE）；_cmdSaveProfile 先按 origName 定位，原地改名+覆盖字段；探针 pfRename（建 __zt1→origName 改名 __zt2→验证旧无新有）oldGone=true newThere=true。
 ## 第 43 轮：115 浏览器检测不到/无托盘图标`n- 根因1：_applyProfileFieldsFromJson 漏 enabled/showInTray 字段，表单勾选保存不生效（存档 showInTray=0，扫描器跳过）。`n- 根因2：配置 title 模式为建配置时的长标题，活窗口标题已变（云端管理），子串语义不成立→匹配失败；配置 title 置空（app+class 已限域）。`n- 诊断探针 detDiag（managed/active/profiles/actTop/first）+ 扫描器 115F/115W/115E trace；发现 logLevel=info 把 TRAC 全藏（曾误判扫描停摆），诊断后恢复 info。`n- 验证：managed=1，托盘图标 key=group:115CHROME.EXE 注册。
+## 第 44 轮：组图标多窗口菜单 + 隐藏窗口可托管 + 托盘诊断`n- 组图标点击：组内 >1 窗口弹菜单选窗口（原版行为）；单窗口保持直接恢复。`n- 扫描门 isManageableTopWindowEx(allowHidden)：隐藏顶层窗口也可托管→115 主窗口（vis=false）进托管，managed=3。`n- showInTray 回 1；新增 getTrayDiag 命令 + 探针 trayDiag（cb 计数/last tick/slots），模拟 self 左键 cb 0→1 验证计数链路。`n- 待用户实机点 shell 图标后读 cb 判定 shell 投递是否正常（用户报 self 图标左右键无响应）。

@@ -343,6 +343,7 @@ bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonO
     if (name == ZTEXT("setLogLevel"))        return _cmdSetLogLevel(args, result);
     if (name == ZTEXT("getActiveWindows"))   return _cmdGetActiveWindows(args, result);
     if (name == ZTEXT("setUiPrefs"))         return _cmdSetUiPrefs(args, result);
+    if (name == ZTEXT("getTrayDiag"))        return _cmdGetTrayDiag(args, result);
     if (name == ZTEXT("chooseIconFile"))     return _cmdChooseIconFile(args, result);
     if (name == ZTEXT("setFinderMode"))      return _cmdSetFinderMode(args, result);
     if (name == ZTEXT("regenerateProfileGuid")) return _cmdRegenerateProfileGuid(args, result);
@@ -514,6 +515,39 @@ bool WebUi::_cmdSetUiPrefs(ZJsonHandle args, ZJsonOwned* result)
         result->createObjectIfNull();
         result->setBool("ok", true);
     }
+    return true;
+}
+
+bool WebUi::_cmdGetTrayDiag(ZJsonHandle args, ZJsonOwned* result)
+{
+    if (!result)
+        return true;
+    result->createObjectIfNull();
+    TrayIconManager* tm = m_app ? m_app->trayIcons() : NULL;
+    result->setInt("cbCount", tm ? (int)tm->cbCount() : -1);
+    result->setInt("lastCbTick", tm ? (int)tm->lastCbTick() : -1);
+    ZJsonOwned slots;
+    slots.createArrayIfNull();
+    if (tm)
+    {
+        ZString key;
+        ZString tip;
+        bool hidden = false;
+        for (size_t i = 0; i < tm->iconCount(); ++i)
+        {
+            ZJsonOwned item;
+            item.createObjectIfNull();
+            if (tm->getSlotInfo(i, &key, &tip, &hidden))
+            {
+                item.setString("key", key);
+                item.setString("tooltip", tip);
+                item.setBool("hidden", hidden);
+            }
+            slots.addField(item.detach());
+        }
+    }
+    result->setField("slots", slots.detach());
+    result->setBool("ok", true);
     return true;
 }
 

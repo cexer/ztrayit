@@ -9,6 +9,8 @@ TrayIconManager::TrayIconManager()
     , m_callbackMessage(0)
     , m_nextSlotId(1)
     , m_initialized(false)
+    , m_cbCount(0)
+    , m_lastCbTick(0)
 {
 }
 
@@ -282,6 +284,9 @@ TrayIconManager::TrayEvent TrayIconManager::_normalizeEvent(LPARAM lParam, Slot*
 
 void TrayIconManager::onCallbackMessage(WPARAM wParam, LPARAM lParam)
 {
+    m_cbCount++;
+    m_lastCbTick = GetTickCount();
+    ZTRACE(ZTEXT("Tray cb entry: wParam=%u lParam=%u"), (UINT)wParam, (UINT)lParam);
     Slot* slot = _findSlotById((UINT)wParam);
     if (!slot)
     {

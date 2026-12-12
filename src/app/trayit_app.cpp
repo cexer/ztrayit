@@ -790,6 +790,13 @@ void TrayItApp::_onTrayEvent(const ZString& iconKey, TrayIconManager::TrayEvent 
         return;
     }
 
+    // 组内多窗口：点击弹菜单选窗口（原版 TrayIt 行为）
+    if (hwnds.size() > 1)
+    {
+        _showTrayMenu(iconKey);
+        return;
+    }
+
     const TrayOptions& opt = TrayConfig::instance()->options();
 
     if (event == TrayIconManager::TRAY_EVENT_CLICK && !opt.singleClickActivate)

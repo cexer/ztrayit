@@ -105,7 +105,7 @@ bool TrayWindowScanner::_handleDiscoveredWindow(HWND hwnd, std::map<DWORD, ZStri
     if (pid == GetCurrentProcessId())
         return true;
 
-    if (!zprocess_info::isManageableTopWindow(hwnd, NULL))
+    if (!zprocess_info::isManageableTopWindowEx(hwnd, NULL, true))
     {
         ZString appDbg;
         std::map<DWORD, ZString>::const_iterator itDbg = appNameCache.find(pid);

@@ -25,6 +25,9 @@ namespace zprocess_info
     // 窗口是否"可被管理"：可见、顶层、非 DWM cloaked、非自身工具窗口
     bool isManageableTopWindow(HWND hwnd, HWND selfExemptHwnd);
 
+    // allowHidden=true 时跳过可见性检查（隐藏顶层窗口也可被托管）
+    bool isManageableTopWindowEx(HWND hwnd, HWND selfExemptHwnd, bool allowHidden);
+
     // 取窗口图标（大图标优先，回退类图标/程序默认图标）；返回的 HICON 需要调用方 DestroyIcon
     HICON getWindowIconLarge(HWND hwnd);
 }
