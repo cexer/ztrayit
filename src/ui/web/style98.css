@@ -141,8 +141,8 @@ body[data-ui="classic"] main {
     margin: 0 8px 8px;
     padding: 8px;
     background: #c0c0c0;
-    box-shadow: inset -1px -1px #808080, inset 1px 1px #fff,
-        inset 2px 2px #dfdfdf;
+    /* 面板侧线在顶角透出被多次投诉：去掉整圈 bevel，窗口外框已足够 */
+    box-shadow: none;
 }
 body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
 /* 选项页两列网格：去掉外层"全局选项"组（display:contents 拆包），
@@ -150,22 +150,18 @@ body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; 
 body[data-ui="classic"] #page-options.active {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     gap: 8px 14px;
     align-items: stretch;
 }
 body[data-ui="classic"] #page-options > fieldset:first-of-type { display: contents; }
 body[data-ui="classic"] #page-options > fieldset:first-of-type > legend { display: none; }
-body[data-ui="classic"] #optChecks {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    grid-column: 1;
-    grid-row: 1;
-}
-body[data-ui="classic"] #optChecks > fieldset:last-child { flex: 1 1 auto; }
-body[data-ui="classic"] #page-options > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 1; }
-body[data-ui="classic"] #aboutSection { grid-column: 1 / span 2; grid-row: 2; }
+/* 左列两组各占一行；运行时跨两行 → 底边与左列第二组底边对齐 */
+body[data-ui="classic"] #optChecks { display: contents; }
+body[data-ui="classic"] #optChecks > fieldset:nth-child(1) { grid-column: 1; grid-row: 1; }
+body[data-ui="classic"] #optChecks > fieldset:nth-child(2) { grid-column: 1; grid-row: 2; }
+body[data-ui="classic"] #page-options > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 1 / span 2; }
+body[data-ui="classic"] #aboutSection { grid-column: 1 / span 2; grid-row: 3; }
 body[data-ui="classic"] #aboutSection pre#aboutHelp { min-height: 120px; }
 /* Profile 编辑器按钮行沉底右对齐 */
 body[data-ui="classic"] #profileEditor { display: flex; flex-direction: column; }
@@ -185,7 +181,8 @@ body[data-ui="classic"] .win-btn:active { padding: 0 !important; }
 
 body[data-ui="classic"] fieldset { margin: 0; padding: 6px 8px 8px; background: transparent; }
 body[data-ui="classic"] legend { color: #000; font-weight: normal; padding: 0 4px; background: #c0c0c0; }
-body[data-ui="classic"] .flag-group { margin: 0 0 6px; }
+/* 经典模式分组间距由网格 gap 控制；margin 清零保证底边与右列对齐 */
+body[data-ui="classic"] .flag-group { margin: 0; }
 
 /* 按钮：win-button 4 层 bevel */
 body[data-ui="classic"] button {

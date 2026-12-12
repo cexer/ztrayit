@@ -80,6 +80,14 @@
         return true;
     };
 
+    // 窗口尺寸变化后重排网格/列宽/编辑器，保证滚动条状态即时正确
+    window.addEventListener("resize", function () {
+        __reflow();
+        try {
+            if (typeof ACTIVE_TAB !== "undefined" && ACTIVE_TAB === "profiles") refreshProfiles(true);
+        } catch (eR) { }
+    });
+
     // 失焦态：webview 失去激活时标题栏灰渐变（经典主题 .inactive）
     window.addEventListener("blur", function () { document.body.classList.add("inactive"); });
     window.addEventListener("focus", function () { document.body.classList.remove("inactive"); });
@@ -345,6 +353,9 @@
                 tbody.appendChild(tr);
             })(SHELL_ICONS[i]);
         }
+        // 经典模式下列宽跟随容器：清除历史内联宽并重算，避免表宽超出被裁切
+        if (document.body.getAttribute("data-ui") === "classic")
+            resetColWidthsUi();
     }
 
     function refreshShellOnly() {
@@ -1803,6 +1814,16 @@
                 l2.push(fs[fi].tagName + "@" + Math.round(rc.top) + "+" + Math.round(rc.height));
             }
             og = "ocDisp=" + (oc ? getComputedStyle(oc).display : "?") + " n=" + fs.length + " " + l2.join(",");
+            var rt = document.querySelector("#page-options > fieldset:nth-of-type(2)");
+            if (rt && fs.length) {
+                var bL = fs[fs.length - 1].getBoundingClientRect().bottom;
+                var bR = rt.getBoundingClientRect().bottom;
+                og += " botL=" + Math.round(bL) + " botR=" + Math.round(bR) +
+                " ocH=" + Math.round(oc.getBoundingClientRect().height) +
+                " flexLast=" + (fs.length ? getComputedStyle(fs[fs.length - 1]).flexGrow : "?") +
+                " pageAlign=" + getComputedStyle($("page-options")).alignItems +
+                " pageDisp=" + getComputedStyle($("page-options")).display;
+            }
         } catch (eG) { og = "err"; }
         return {
             og: og,

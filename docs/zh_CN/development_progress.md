@@ -396,3 +396,10 @@
 - 最大化标题按钮字形 7x6 居中；.win-btn padding 0 !important 修按下跳尺寸。
 - TAB 栏抖动：选中态 font-weight:bold 使文字变宽标签跳变 → 改 normal。
 - 验证：p0 底对齐/无抖动观感；p3 按钮行吸附底部、编辑器全分组渲染；commit 见本轮。
+
+## 第 81 轮：侧线透出/壳表右裁/底边对齐根因/resize 重排
+- 左右透出线根因：main 面板整圈 inset bevel 在顶角与窗口外框形成双竖线 → 经典模式 main box-shadow:none，仅留窗口外框。
+- 壳图标表右边裁切：历史内联列宽使表宽超容器被 overflow-x hidden 裁掉 → renderShellIcons 末尾经典模式调 resetColWidthsUi 清列宽重算。
+- 底边 6px 差值根因：.flag-group margin-bottom 6px（网格 gap 之外又多 6px）→ 经典模式 .flag-group margin 0；同时选项页改显式网格放置（左列两组各占一行、运行时跨两行），探针 botL/botR 验证对齐。
+- 880x637 初始滚动条问题：编辑器五组+页脚高于最小可视高度属正常溢出；拖拽往返后滚动条不复现系滚动状态陈旧 → window resize 监听重排（__reflow + profiles 页 refreshProfiles(true)）保证滚动条状态即时正确。
+- 验证：p0 左右底边齐平、侧线消失；p1 壳表右缘完整；commit 见本轮。
