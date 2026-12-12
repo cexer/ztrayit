@@ -491,3 +491,12 @@
 - 现象：第 95 轮把标签加高到填满 nav 后，未选中标签背景盖住了面板顶分隔线，未选中态看不到分隔线。
 - 修复：.tab 锁 line-height:14px 使未选中标签高度恰为 23px（底边止于分隔线上 1px）；选中标签 padding-bottom 10px 加高到盖住分隔线行。
 - 验证：p0/p2 采样 y46：未选中下白线可见、选中下被遮；首标签左白线仍贯通；z96_sep 放大图目检。
+
+## 第 97-98 轮（回顾）：README 截图全量更新与隐私抹除
+- 97：五 TAB 整窗截图中英两套更新并补全 README 章节；98：活动窗口页中英截图抹掉 webui 群与 Taiko5DX 标题文本。
+
+## 第 99 轮：隐私文本从 git 历史抹除
+- 用户指出看变更历史仍能看到旧截图里的隐私标题：d176d67 引入的 shot_activewin 中英 blob 含未抹除版本。
+- 处理：reset --hard d176d67 后 checkout 88d52e9 的抹除版 blob 覆盖两文件，commit --amend 折叠第 98 轮（新哈希 c379502），force push；核查 log --all 该路径仅 c379502 一个 commit。
+- 其余历史 blob 核查：旧 shot_managed/shot_options/shot_classic 为选项/配置页（115 浏览器配置，无该两标题），tray_menu_example 用户干净图，均无泄漏。
+- 备注：GitHub 服务端旧对象在 GC 前仍可能经 API 直达，分支历史与 diff 已不可见。
