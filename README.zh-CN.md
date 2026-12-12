@@ -26,6 +26,18 @@ English overview: see [README.md](README.md).
 
 ![托管窗口页](docs/images/zh/shot_managed.png)
 
+### 活动窗口页（活动窗口列表与属性）
+
+![活动窗口页](docs/images/zh/shot_activewin.png)
+
+### 窗口配置页（配置编辑器与 Shell 图标列表）
+
+![窗口配置页](docs/images/zh/shot_profiles.png)
+
+### 日志页（日志级别、最近日志、清空与打开目录）
+
+![日志页](docs/images/zh/shot_logs.png)
+
 ### 托盘分组图标右键菜单（组内多窗口弹菜单）
 
 ![托盘菜单示例](docs/images/zh/tray_menu_example.jpg)

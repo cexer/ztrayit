@@ -26,6 +26,18 @@ ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.
 
 ![Managed windows page](docs/images/en/shot_managed.png)
 
+### Active windows page (active window list with attributes)
+
+![Active windows page](docs/images/en/shot_activewin.png)
+
+### Profiles page (profile editor and shell icon list)
+
+![Profiles page](docs/images/en/shot_profiles.png)
+
+### Logs page (log level, recent logs, clear and open folder)
+
+![Logs page](docs/images/en/shot_logs.png)
+
 ### Grouped tray icon right-click menu (multi-window group pops menu)
 
 ![Tray menu example](docs/images/tray_menu_example.jpg)
