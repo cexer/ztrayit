@@ -97,7 +97,7 @@
 
 | 原版功能 | 逆向证据 | 新实现位置 | 状态 |
 | --- | --- | --- | --- |
-| Shell Icons 清理（Remove 子键 + sub_40D0E1） | §5.3/§8 | 未实现 | ⬜ |
+| Shell Icons 清理（Remove 子键 + sub_40D0E1） | §5.3/§8；已核：sub_40D0E1→sub_40C96D 遍历图标列表，key 在 Remove 列表内→sub_40C1EA=NIM_MODIFY+NIF_STATE+NIS_HIDDEN；对话框 153/sub_40CF66 复选列表；选项门控 lang59 | core/tray_icons.cpp `setIconHidden`（Slot.hidden+NIF_STATE）、app_config.cpp `ShellIcons/Hidden` 持久化、web_ui `getShellIcons/setShellIconHidden`、UI 托管窗口页 Shell 图标列表 | ✅ |
 | Quick Minimize | §8 111/53 [推定=Ctrl+最小化快捷通道] | disableQuickMinimize 门控图标点击最小化 | ❓ 映射待核 |
 | XP 视觉样式 uxtheme | §8 130 | Win10/11 专属（用户确认），N/A | ✅ N/A |
 | 控制台特判 | §8 | 见 §1 | ❓ |
@@ -113,10 +113,10 @@
 
 **P0 已完成**：托盘右键菜单补全（Hide/Close/Place-in-tray 开关/Edit Profile）；组语义；最小化按钮右键（推定）。
 **P1 已完成**：Windows 活动列表+Finder Tool；Maximize/Minimize/Hidden 属性；GUID 按钮；控制台特判仍 ❓。
-**P2 大部分完成**：Predefined Profiles 导入、导出设置、Uninstall、About/Help、首运行欢迎；剩 Shell Icons（❓ 待 IDA 核实语义）。
+**P2 大部分完成**：Predefined Profiles 导入、导出设置、Uninstall、About/Help、首运行欢迎；Shell Icons 清理亦完成（语义已核实，见 §7）。
 
 **❓ 待回 IDA 核实**：complexity 过滤语义；disableQuickMinimize/Quick Minimize 映射；lockSettings/
 statusMonitorFallback/unhookableExtra 行为；ConsoleWindowClass 特判；单实例机制细节；/H 解析位置；
-RunMode/MouseHook 注册表值用途；对话框 141/151/153 归属；Shell Icons 清理语义。
+RunMode/MouseHook 注册表值用途；对话框 141/151 归属。
 （Options 19 位 legend 已由 trayit!.std 头部注释解决并落地：bit0 标题匹配…bit18 启动设透明度，
 见 profiles.cpp `_applyOptionsBits`。）

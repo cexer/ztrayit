@@ -61,6 +61,7 @@ TrayIconManager::Slot* TrayIconManager::_allocSlot(const ZString& iconKey)
     slot->key = iconKey;
     slot->icon = NULL;
     slot->hovering = false;
+    slot->hidden = false;
     m_slots.push_back(slot);
     return slot;
 }
@@ -81,6 +82,12 @@ bool TrayIconManager::_shellAdd(Slot* slot)
     nid.hIcon = slot->icon ? slot->icon : NULL;
     wcsncpy(nid.szTip, slot->tooltip.c_str(), 127);
     nid.szTip[127] = 0;
+    if (slot->hidden)
+    {
+        nid.uFlags |= NIF_STATE;
+        nid.dwStateMask = NIS_HIDDEN;
+        nid.dwState = NIS_HIDDEN;
+    }
 
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     ZTRACE(ZTEXT("tray NIM_ADD key=%s uID=%u ok=%d err=%u"),
@@ -99,6 +106,12 @@ bool TrayIconManager::_shellModify(Slot* slot)
     nid.hIcon = slot->icon ? slot->icon : NULL;
     wcsncpy(nid.szTip, slot->tooltip.c_str(), 127);
     nid.szTip[127] = 0;
+    if (slot->hidden)
+    {
+        nid.uFlags |= NIF_STATE;
+        nid.dwStateMask = NIS_HIDDEN;
+        nid.dwState = NIS_HIDDEN;
+    }
 
     BOOL ok = Shell_NotifyIconW(NIM_MODIFY, &nid);
     ZTRACE(ZTEXT("tray NIM_MODIFY key=%s uID=%u ok=%d"), slot->key.c_str(), slot->id, ok ? 1 : 0);
@@ -177,6 +190,30 @@ void TrayIconManager::updateIconImage(const ZString& iconKey, HICON icon)
         return;
     slot->icon = icon;
     _shellModify(slot);
+}
+
+void TrayIconManager::setIconHidden(const ZString& iconKey, bool hidden)
+{
+    Slot* slot = _findSlotByKey(iconKey);
+    if (!slot || slot->hidden == hidden)
+        return;
+    slot->hidden = hidden;
+    _shellModify(slot);
+    ZINFO(ZTEXT("tray icon hidden state: key=%s hidden=%d"), iconKey.c_str(), hidden ? 1 : 0);
+}
+
+bool TrayIconManager::getSlotInfo(size_t index, ZString* key, ZString* tooltip, bool* hidden) const
+{
+    if (index >= m_slots.size())
+        return false;
+    const Slot* slot = m_slots[index];
+    if (key)
+        *key = slot->key;
+    if (tooltip)
+        *tooltip = slot->tooltip;
+    if (hidden)
+        *hidden = slot->hidden;
+    return true;
 }
 
 void TrayIconManager::removeIcon(const ZString& iconKey)

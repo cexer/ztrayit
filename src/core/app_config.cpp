@@ -110,6 +110,17 @@ bool TrayConfig::load(const ZString& path)
     m_options.windowAttributesMenu = _readBoolAttr(optionsNode, ZTEXT("windowAttributesMenu"), m_options.windowAttributesMenu);
     m_options.statusMonitorFallback = _readBoolAttr(optionsNode, ZTEXT("statusMonitorFallback"), m_options.statusMonitorFallback);
     m_options.unhookableExtraProcessing = _readBoolAttr(optionsNode, ZTEXT("unhookableExtraProcessing"), m_options.unhookableExtraProcessing);
+    m_options.shellIconsRemoval = _readBoolAttr(optionsNode, ZTEXT("shellIconsRemoval"), m_options.shellIconsRemoval);
+
+    m_shellHiddenIcons.clear();
+    ZXmlNode shellNode = root.child(ZTEXT("ShellIcons"));
+    ZXmlNode hiddenNode = shellNode.child(ZTEXT("Hidden"));
+    for (ZXmlNode item = hiddenNode.first_child(); item; item = item.next_sibling())
+    {
+        ZXmlAttribute keyAttr = item.attribute(ZTEXT("key"));
+        if (keyAttr.as_string() && *keyAttr.as_string())
+            m_shellHiddenIcons.push_back(ZString(keyAttr.as_string()));
+    }
 
     ZXmlNode uiNode = root.child(ZTEXT("Ui"));
     ZXmlAttribute xAttr = uiNode.attribute(ZTEXT("mainWindowX"));
@@ -171,6 +182,7 @@ bool TrayConfig::save()
     optionsNode.append_attribute(ZTEXT("windowAttributesMenu")).set_value(o.windowAttributesMenu ? 1 : 0);
     optionsNode.append_attribute(ZTEXT("statusMonitorFallback")).set_value(o.statusMonitorFallback ? 1 : 0);
     optionsNode.append_attribute(ZTEXT("unhookableExtraProcessing")).set_value(o.unhookableExtraProcessing ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("shellIconsRemoval")).set_value(o.shellIconsRemoval ? 1 : 0);
 
     ZXmlNode uiNode = root.append_child(ZTEXT("Ui"));
     uiNode.append_attribute(ZTEXT("mainWindowX")).set_value(m_mainWindowX);
@@ -182,6 +194,15 @@ bool TrayConfig::save()
     ZXmlNode generalNode = root.append_child(ZTEXT("General"));
     generalNode.append_attribute(ZTEXT("language")).set_value(m_language.c_str());
     generalNode.append_attribute(ZTEXT("logLevel")).set_value(m_logLevel.c_str());
+
+    if (!m_shellHiddenIcons.empty())
+    {
+        ZXmlNode shellNode = root.append_child(ZTEXT("ShellIcons"));
+        ZXmlNode hiddenNode = shellNode.append_child(ZTEXT("Hidden"));
+        for (size_t i = 0; i < m_shellHiddenIcons.size(); ++i)
+            hiddenNode.append_child(ZTEXT("Item"))
+                .append_attribute(ZTEXT("key")).set_value(m_shellHiddenIcons[i].c_str());
+    }
 
     // 保证目录存在
     ZString dir = zbase_utils::pathGetParent(m_configPath);
@@ -223,6 +244,43 @@ void TrayConfig::setLogLevel(const ZString& logLevel)
         m_logLevel = logLevel;
         m_dirty = true;
     }
+}
+
+bool TrayConfig::isShellIconHidden(const ZString& iconKey) const
+{
+    for (size_t i = 0; i < m_shellHiddenIcons.size(); ++i)
+    {
+        if (m_shellHiddenIcons[i] == iconKey)
+            return true;
+    }
+    return false;
+}
+
+void TrayConfig::setShellIconHidden(const ZString& iconKey, bool hidden)
+{
+    if (iconKey.empty())
+        return;
+
+    bool present = isShellIconHidden(iconKey);
+    if (present == hidden)
+        return;
+
+    if (hidden)
+        m_shellHiddenIcons.push_back(iconKey);
+    else
+    {
+        for (size_t i = 0; i < m_shellHiddenIcons.size(); ++i)
+        {
+            if (m_shellHiddenIcons[i] == iconKey)
+            {
+                m_shellHiddenIcons.erase(m_shellHiddenIcons.begin() + i);
+                break;
+            }
+        }
+    }
+    m_dirty = true;
+    ZINFO(ZTEXT("shell icon hidden list: key=%s hidden=%d count=%u"),
+        iconKey.c_str(), hidden ? 1 : 0, (unsigned)m_shellHiddenIcons.size());
 }
 
 void TrayConfig::setMainWindowPosition(int x, int y)

@@ -64,5 +64,7 @@
 - [ ] 日志页自动刷新与级别切换联调
 - [ ] `showIconOnlyWhenMinimized`、`groupIcons` 开关切换后的图标重建实机验证
 - [ ] 复杂度过滤（complexity）语义为推定（子窗口数阈值），待与原版行为对照
-- [ ] Shell Icons 清理语义待回 IDA 核实
+- [x] Shell Icons 清理：语义已核（sub_40C96D→sub_40C1EA=NIM_MODIFY+NIF_STATE+NIS_HIDDEN；
+      Remove 列表=取消勾选的图标；选项门控 byte_418332/lang59）。已实现：tray_icons `setIconHidden`、
+      config `ShellIcons/Hidden` 持久化、WebUI 托管窗口页 Shell 图标列表复选框、选项页总开关。
 - [ ] 可选：打包 release 版 + 图标多尺寸资源核对

@@ -37,6 +37,8 @@ protected:
     bool _cmdSetOptions(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSetLanguage(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetManagedWindows(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdGetShellIcons(ZJsonHandle args, ZJsonOwned* result);
+    bool _cmdSetShellIconHidden(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdGetProfiles(ZJsonHandle args, ZJsonOwned* result);
     bool _cmdSaveProfile(ZJsonHandle args, ZJsonOwned* result);

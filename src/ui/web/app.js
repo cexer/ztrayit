@@ -6,6 +6,8 @@
     var BOOT = null;
     var WINDOWS = [];
     var PROFILES = [];
+    var SHELL_ICONS = [];
+    var SHELL_ENABLED = true;
     var SEL_PROFILE = null;
     var ACTIVE_TAB = "options";
     var LOG_TIMER = null;
@@ -14,7 +16,8 @@
         "singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized",
         "useProfileNameAsTooltip", "showWindowHandler", "shiftInsteadOfCtrl",
         "selfTrayIcon", "runAtStartup", "groupIcons", "disableQuickMinimize",
-        "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing"
+        "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing",
+        "shellIconsRemoval"
     ];
 
     var PROFILE_FLAG_KEYS = [
@@ -113,6 +116,49 @@
         var r = call("getManagedWindows");
         WINDOWS = (r && r.windows) || [];
         renderWindows();
+
+        var sr = call("getShellIcons");
+        SHELL_ICONS = (sr && sr.icons) || [];
+        SHELL_ENABLED = !!(sr && sr.enabled);
+        renderShellIcons();
+    }
+
+    function renderShellIcons() {
+        var tbody = $("shellRows");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        var box = $("shellBox");
+        if (box) box.style.display = SHELL_ENABLED ? "" : "none";
+        if (!SHELL_ICONS.length) {
+            $("shellEmpty").style.display = "block";
+            $("shellTable").style.display = "none";
+            return;
+        }
+        $("shellEmpty").style.display = "none";
+        $("shellTable").style.display = "table";
+        for (var i = 0; i < SHELL_ICONS.length; i++) {
+            (function (s) {
+                var tr = document.createElement("tr");
+                tr.appendChild(cell(s.tooltip || s.iconKey));
+                var td = document.createElement("td");
+                var cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.checked = !!s.hidden;
+                cb.addEventListener("change", function () {
+                    call("setShellIconHidden", { iconKey: s.iconKey, hidden: cb.checked });
+                    refreshShellOnly();
+                });
+                td.appendChild(cb);
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            })(SHELL_ICONS[i]);
+        }
+    }
+
+    function refreshShellOnly() {
+        var sr = call("getShellIcons");
+        SHELL_ICONS = (sr && sr.icons) || [];
+        renderShellIcons();
     }
 
     function renderWindows() {
@@ -480,6 +526,30 @@
         var tabs = [];
         var tabEls = document.querySelectorAll(".tab");
         for (var i = 0; i < tabEls.length; i++) tabs.push(tabEls[i].textContent);
+        var shellRoundTrip = "n/a";
+        try {
+            var lr = call("getShellIcons");
+            var ll = (lr && lr.icons) || [];
+            var self = null;
+            for (var a = 0; a < ll.length; a++) if (ll[a].iconKey === "self") self = ll[a];
+            if (!self) shellRoundTrip = "no-self";
+            else {
+                var target = !self.hidden;
+                var wr = call("setShellIconHidden", { iconKey: "self", hidden: target });
+                var ar = call("getShellIcons");
+                var al = (ar && ar.icons) || [];
+                var now = null;
+                for (var b = 0; b < al.length; b++) if (al[b].iconKey === "self") now = al[b];
+                call("setShellIconHidden", { iconKey: "self", hidden: self.hidden });
+                var fr = call("getShellIcons");
+                var fl = (fr && fr.icons) || [];
+                var fin = null;
+                for (var c = 0; c < fl.length; c++) if (fl[c].iconKey === "self") fin = fl[c];
+                shellRoundTrip = "setOk=" + (wr && wr.ok) +
+                    " applied=" + !!(now && now.hidden === target) +
+                    " restored=" + !!(fin && fin.hidden === self.hidden);
+            }
+        } catch (e) { shellRoundTrip = "err:" + e.message; }
         return {
             title: document.title,
             language: BOOT ? BOOT.language : null,
@@ -492,6 +562,7 @@
             windowRows: document.querySelectorAll("#winRows tr").length,
             activeWindowRows: document.querySelectorAll("#awRows tr").length,
             profileItems: document.querySelectorAll("#profileList li").length,
+            shellIcons: shellRoundTrip,
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };
     };

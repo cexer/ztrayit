@@ -452,9 +452,38 @@ void TrayItApp::applyOptionsChanged()
     for (size_t i = 0; i < entries.size(); ++i)
         _syncEntryIcon(entries[i]);
 
+    applyShellIconsOption();
+
     ZINFO(ZTEXT("options applied: groupIcons=%d showOnlyMinimized=%d selfTray=%d runAtStartup=%d"),
         opt.groupIcons ? 1 : 0, opt.showIconOnlyWhenMinimized ? 1 : 0,
         opt.selfTrayIcon ? 1 : 0, opt.runAtStartup ? 1 : 0);
+}
+
+void TrayItApp::applyShellIconsOption()
+{
+    TrayConfig* config = TrayConfig::instance();
+    const std::vector<ZString>& hidden = config->shellHiddenIcons();
+    const bool enabled = config->options().shellIconsRemoval;
+    for (size_t i = 0; i < hidden.size(); ++i)
+        m_trayIcons.setIconHidden(hidden[i], enabled);
+    ZINFO(ZTEXT("shell icons removal applied: enabled=%d hiddenKeys=%u"),
+        enabled ? 1 : 0, (unsigned)hidden.size());
+}
+
+void TrayItApp::setShellIconHiddenState(const ZString& iconKey, bool hidden)
+{
+    TrayConfig* config = TrayConfig::instance();
+    config->setShellIconHidden(iconKey, hidden);
+    config->save();
+    if (config->options().shellIconsRemoval)
+        m_trayIcons.setIconHidden(iconKey, hidden);
+}
+
+void TrayItApp::_applyShellHiddenToIcon(const ZString& iconKey)
+{
+    TrayConfig* config = TrayConfig::instance();
+    if (config->options().shellIconsRemoval && config->isShellIconHidden(iconKey))
+        m_trayIcons.setIconHidden(iconKey, true);
 }
 
 void TrayItApp::setFinderMode(bool on)
@@ -475,6 +504,7 @@ void TrayItApp::updateSelfTrayIcon()
     {
         HICON icon = LoadIconW(m_hInstance, MAKEINTRESOURCEW(IDI_TRAYIT_TRAY));
         m_trayIcons.addOrUpdateIcon(ZTEXT("self"), icon, ZT(ZTEXT("tooltip.self")));
+        _applyShellHiddenToIcon(ZTEXT("self"));
     }
     else if (m_trayIcons.hasIcon(ZTEXT("self")))
     {
@@ -824,6 +854,7 @@ void TrayItApp::_syncEntryIcon(ManagedWindowEntry* entry)
     }
 
     m_trayIcons.addOrUpdateIcon(iconKey, icon, _buildTooltip(entry));
+    _applyShellHiddenToIcon(iconKey);
 }
 
 void TrayItApp::_updateAllTooltips()

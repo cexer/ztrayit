@@ -190,6 +190,8 @@ bool WebUi::_onNativeCommand(const ZString& name, ZJsonHandle args, ZJsonOwned* 
     if (name == ZTEXT("setOptions"))         return _cmdSetOptions(args, result);
     if (name == ZTEXT("setLanguage"))        return _cmdSetLanguage(args, result);
     if (name == ZTEXT("getManagedWindows"))  return _cmdGetManagedWindows(args, result);
+    if (name == ZTEXT("getShellIcons"))      return _cmdGetShellIcons(args, result);
+    if (name == ZTEXT("setShellIconHidden")) return _cmdSetShellIconHidden(args, result);
     if (name == ZTEXT("restoreWindow"))      return _cmdRestoreWindow(args, result);
     if (name == ZTEXT("getProfiles"))        return _cmdGetProfiles(args, result);
     if (name == ZTEXT("saveProfile"))        return _cmdSaveProfile(args, result);
@@ -257,6 +259,7 @@ void WebUi::_fillOptionsJson(ZJsonOwned* out, const TrayOptions& o)
     out->setBool("windowAttributesMenu", o.windowAttributesMenu);
     out->setBool("statusMonitorFallback", o.statusMonitorFallback);
     out->setBool("unhookableExtraProcessing", o.unhookableExtraProcessing);
+    out->setBool("shellIconsRemoval", o.shellIconsRemoval);
 }
 
 bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
@@ -356,6 +359,7 @@ bool WebUi::_cmdSetOptions(ZJsonHandle args, ZJsonOwned* result)
         o.windowAttributesMenu      = in.boolValue("windowAttributesMenu", o.windowAttributesMenu);
         o.statusMonitorFallback     = in.boolValue("statusMonitorFallback", o.statusMonitorFallback);
         o.unhookableExtraProcessing = in.boolValue("unhookableExtraProcessing", o.unhookableExtraProcessing);
+        o.shellIconsRemoval         = in.boolValue("shellIconsRemoval", o.shellIconsRemoval);
     }
 
     int scanInterval = args.intValue("scanIntervalMs", config->scanIntervalMs());
@@ -428,6 +432,63 @@ bool WebUi::_cmdGetManagedWindows(ZJsonHandle args, ZJsonOwned* result)
     result->setField("windows", windows.detach());
     result->setInt("total", (int)entries.size());
     return true;
+}
+
+bool WebUi::_cmdGetShellIcons(ZJsonHandle args, ZJsonOwned* result)
+{
+    UNREFERENCED_PARAMETER(args);
+    if (!result)
+        return true;
+
+    result->createObjectIfNull();
+    result->setBool("ok", true);
+    result->setBool("enabled", TrayConfig::instance()->options().shellIconsRemoval);
+
+    ZJsonOwned icons;
+    icons.createArrayIfNull();
+
+    TrayIconManager* tray = m_app ? m_app->trayIcons() : NULL;
+    if (tray)
+    {
+        for (size_t i = 0; i < tray->iconCount(); ++i)
+        {
+            ZString key, tooltip;
+            bool hidden = false;
+            if (tray->getSlotInfo(i, &key, &tooltip, &hidden))
+            {
+                ZJsonOwned item;
+                item.createObjectIfNull();
+                item.setString("iconKey", key);
+                item.setString("tooltip", tooltip);
+                item.setBool("hidden", hidden);
+                icons.addField(item.detach());
+            }
+        }
+    }
+
+    result->setField("icons", icons.detach());
+    return true;
+}
+
+bool WebUi::_cmdSetShellIconHidden(ZJsonHandle args, ZJsonOwned* result)
+{
+    ZString iconKey = args.stringValue("iconKey");
+    bool hidden = args.boolValue("hidden", false);
+
+    bool ok = false;
+    if (!iconKey.empty() && m_app)
+    {
+        m_app->setShellIconHiddenState(iconKey, hidden);
+        ok = true;
+        pushWindowsChanged();
+    }
+
+    if (result)
+    {
+        result->createObjectIfNull();
+        result->setBool("ok", ok);
+    }
+    return ok;
 }
 
 bool WebUi::_cmdRestoreWindow(ZJsonHandle args, ZJsonOwned* result)

@@ -40,6 +40,8 @@ public:
     bool addOrUpdateIcon(const ZString& iconKey, HICON icon, const ZString& tooltip);
     void updateTooltip(const ZString& iconKey, const ZString& tooltip);
     void updateIconImage(const ZString& iconKey, HICON icon);
+    // Shell Icons 清理：NIS_HIDDEN 显示/隐藏单个图标（原版 sub_40C1EA 语义）
+    void setIconHidden(const ZString& iconKey, bool hidden);
     // 可靠删除（修复僵尸图标的核心：按 uID 直接 NIM_DELETE）
     void removeIcon(const ZString& iconKey);
     void removeAllIcons();
@@ -53,6 +55,8 @@ public:
     ZString iconKeyOfSlot(UINT slotId) const;
     UINT slotIdOfIconKey(const ZString& iconKey) const;
     size_t iconCount() const { return m_slots.size(); }
+    // 供 UI 枚举：第 index 个槽位的 key/tooltip/hidden
+    bool getSlotInfo(size_t index, ZString* key, ZString* tooltip, bool* hidden) const;
     HWND callbackWindow() const { return m_callbackWindow; }
 
 protected:
@@ -63,6 +67,7 @@ protected:
         HICON icon;       // 借用不持有
         ZString tooltip;
         bool hovering;
+        bool hidden;      // NIS_HIDDEN：Shell Icons 清理置位
     };
 
     Slot* _findSlotByKey(const ZString& iconKey);

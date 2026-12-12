@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <Lang name="en" displayName="English">
   <Strings>
     <S key="tooltip.self">trayit</S>
@@ -52,6 +52,12 @@
     <S key="btn.restore">Restore</S>
     <S key="btn.refresh">Refresh</S>
     <S key="msg.noWindows">No managed windows</S>
+    <S key="col.shellIcon">Icon</S>
+    <S key="col.shellHidden">Hidden</S>
+    <S key="opt.shellIconsRemoval">Enable extra shell icon removal</S>
+    <S key="lbl.shellIconsList">Shell Icons List</S>
+    <S key="msg.noShellIcons">No tray icons</S>
+    <S key="hint.shellIcons">Check "Hidden" to remove this tray icon from the notification area (NIS_HIDDEN).</S>
 
     <S key="lbl.profiles">Profiles</S>
     <S key="btn.newProfile">New</S>

@@ -45,6 +45,10 @@ public:
     void applyOptionsChanged();
     void updateSelfTrayIcon();
 
+    // ---- Shell Icons 清理（NIS_HIDDEN 列表应用/切换）----
+    void applyShellIconsOption();
+    void setShellIconHiddenState(const ZString& iconKey, bool hidden);
+
     // Finder Tool：开启后左键拾取他人窗口 → 推送页面高亮
     void setFinderMode(bool on);
 
@@ -88,6 +92,7 @@ protected:
     ZString _buildTooltip(const ManagedWindowEntry* entry) const;
     void _syncEntryIcon(ManagedWindowEntry* entry);
     void _updateAllTooltips();
+    void _applyShellHiddenToIcon(const ZString& iconKey);
 
     HINSTANCE m_hInstance;
     HWND m_hwndMessage;

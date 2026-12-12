@@ -88,6 +88,20 @@
             </thead>
             <tbody id="winRows"></tbody>
         </table>
+        <fieldset id="shellBox">
+            <legend data-i18n="lbl.shellIconsList">Shell 图标列表</legend>
+            <div id="shellEmpty" class="empty" data-i18n="msg.noShellIcons" style="display:none">没有托盘图标</div>
+            <table id="shellTable" style="display:none">
+                <thead>
+                    <tr>
+                        <th data-i18n="col.shellIcon">图标</th>
+                        <th data-i18n="col.shellHidden">隐藏</th>
+                    </tr>
+                </thead>
+                <tbody id="shellRows"></tbody>
+            </table>
+            <p class="hint" data-i18n="hint.shellIcons">勾选隐藏后，该托盘图标从通知区域移除（NIS_HIDDEN）。</p>
+        </fieldset>
     </section>
 
     <!-- Profile 页 -->

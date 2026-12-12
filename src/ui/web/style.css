@@ -101,6 +101,7 @@ button:hover { background: #eef1f5; }
 button:active { background: #dfe3e9; }
 
 .empty { color: #888; padding: 24px 6px; }
+.hint { color: #888; font-size: 12px; margin: 6px 2px; }
 
 table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td {

@@ -7,6 +7,8 @@
 #include "base_utils.h"
 #include "xml_utils.h"
 
+#include <vector>
+
 // 全局应用选项（对应原版 Options 对话框的复选框集合）
 struct TrayOptions
 {
@@ -23,6 +25,7 @@ struct TrayOptions
     bool windowAttributesMenu;       // 菜单中显示"窗口属性"项
     bool statusMonitorFallback;      // 消息钩子不可用时启用状态监控兜底
     bool unhookableExtraProcessing;  // 对无法挂钩的窗口做额外处理
+    bool shellIconsRemoval;          // 启用多余 Shell 图标移除（NIS_HIDDEN，原版 lang 59）
 
     TrayOptions()
     {
@@ -39,6 +42,7 @@ struct TrayOptions
         windowAttributesMenu = true;
         statusMonitorFallback = true;
         unhookableExtraProcessing = true;
+        shellIconsRemoval = true;
     }
 };
 
@@ -76,6 +80,11 @@ public:
     // 首次运行（配置文件不存在）标记：用于首启动自动弹出主窗口
     bool firstRun() const { return m_firstRun; }
 
+    // Shell Icons 清理：被勾选隐藏的托盘图标 key 列表（原版 Remove 子键语义）
+    const std::vector<ZString>& shellHiddenIcons() const { return m_shellHiddenIcons; }
+    bool isShellIconHidden(const ZString& iconKey) const;
+    void setShellIconHidden(const ZString& iconKey, bool hidden);
+
 protected:
     TrayConfig();
     ~TrayConfig();
@@ -92,4 +101,5 @@ protected:
     int m_scanIntervalMs;
     bool m_dirty;
     bool m_firstRun;
+    std::vector<ZString> m_shellHiddenIcons;
 };

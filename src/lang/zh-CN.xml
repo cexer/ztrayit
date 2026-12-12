@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <Lang name="zh-CN" displayName="简体中文">
   <Strings>
     <S key="tooltip.self">trayit</S>
@@ -52,6 +52,12 @@
     <S key="btn.restore">还原</S>
     <S key="btn.refresh">刷新</S>
     <S key="msg.noWindows">没有托管窗口</S>
+    <S key="col.shellIcon">图标</S>
+    <S key="col.shellHidden">隐藏</S>
+    <S key="opt.shellIconsRemoval">启用多余 Shell 图标移除</S>
+    <S key="lbl.shellIconsList">Shell 图标列表</S>
+    <S key="msg.noShellIcons">没有托盘图标</S>
+    <S key="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</S>
 
     <S key="lbl.profiles">Profile 列表</S>
     <S key="btn.newProfile">新建</S>
