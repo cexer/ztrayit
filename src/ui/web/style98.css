@@ -276,7 +276,7 @@ body[data-ui="classic"] .profile-list {
 body[data-ui="classic"] .fill-scroll {
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
-    padding: 2px;
+    padding: 1px;
     overflow-x: hidden;
 }
 body[data-ui="classic"] .log-text {
@@ -293,7 +293,9 @@ body[data-ui="classic"] th {
     color: #000;
     font-weight: normal;
     text-align: left;
-    padding: 2px 4px;
+    /* 表头左上留白三次投诉：压到 1px/3px + 紧行高 */
+    padding: 1px 3px;
+    line-height: 14px;
     box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
 }
 body[data-ui="classic"] td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }

@@ -451,3 +451,8 @@
 - 用户指出 4 列变 3 列且垂直 padding 无变化：探针 fixDbg 显示 C=3（P 下限 150 使 880 宽退化为 3 列）→ P 改 max(130, min(300, wAvg+40))，C=4 恢复。
 - 组内垂直间距：#profileEditor .opt-grid gap 行距 3→6px（肉眼可见）；4 列使行数减半抵消高度，探针 pfScroll=548/548 637 仍无滚动条。
 - 验证：fixDbg C=4；cap_p3 四列排布+行距可见；commit 见本轮。
+
+## 第 89 轮：表头左上留白第三次投诉压缩
+- 用户三次投诉表头左上留白：链条 = fill-scroll padding 2px + th padding 2px 4px + th 内嵌 1px + 松行高。
+- 修正：.fill-scroll padding 1px；th padding 1px 3px + line-height 14px；放大裁切确认标题文字距表头上/左仅 ~3px，与 demo 紧凑度一致。
+- 验证：z89_header 放大图；commit 见本轮。
