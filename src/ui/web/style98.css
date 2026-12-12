@@ -250,7 +250,7 @@ body[data-ui="classic"] .form-grid { column-gap: 6px; row-gap: 3px; }
 body[data-ui="classic"] .form-row { margin: 2px 0; gap: 6px; }
 /* 编辑器分组内垂直 padding 加回；637 最小高度由页眉/页签行压缩兜底 */
 body[data-ui="classic"] #profileEditor fieldset { padding: 6px 6px 6px; }
-body[data-ui="classic"] #profileEditor .opt-grid { gap: 3px 8px; }
+body[data-ui="classic"] #profileEditor .opt-grid { gap: 6px 8px; }
 body[data-ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 14px; }
 body[data-ui="classic"] .brand { padding: 2px 44px 2px 5px; }
 body[data-ui="classic"] nav { padding: 4px 0 0 0; }

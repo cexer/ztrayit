@@ -446,3 +446,8 @@
 - 内侧多一条灰线 = 面板 bevel 第二层 inset 2px 2px #dfdfdf（白分隔线下又一条灰线）→ main box-shadow 去掉该层，顶/左仅白 1px。
 - 分组内垂直 padding 加回：#profileEditor fieldset padding 6px、opt-grid gap 3px、legend line-height 14；637 最小高度由页眉/页签行压缩兜底（nav padding-top 4、main padding 4、tab min-height 22），探针 pfScroll=548/548 仍无滚动条。
 - 验证：z87_left 左缘单白线无内侧灰线；z87_group/z87_group2 分组内边距可见；commit 见本轮。
+
+## 第 88 轮：4 列恢复（P 下限回归）+ 组内垂直间距可见
+- 用户指出 4 列变 3 列且垂直 padding 无变化：探针 fixDbg 显示 C=3（P 下限 150 使 880 宽退化为 3 列）→ P 改 max(130, min(300, wAvg+40))，C=4 恢复。
+- 组内垂直间距：#profileEditor .opt-grid gap 行距 3→6px（肉眼可见）；4 列使行数减半抵消高度，探针 pfScroll=548/548 637 仍无滚动条。
+- 验证：fixDbg C=4；cap_p3 四列排布+行距可见；commit 见本轮。

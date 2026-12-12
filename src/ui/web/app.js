@@ -155,7 +155,8 @@
         }
         if (!nAll) return;
         wAvg /= nAll;
-        var P = Math.max(150, Math.min(300, wAvg + 50));
+        // P 下限 130/偏移 40：恢复 4 列（此前下限 150 使 880 宽退化为 3 列）
+        var P = Math.max(130, Math.min(300, wAvg + 40));
         var C = Math.floor((cw + G) / (P + G));
         if (C < 1) C = 1;
         var T = Math.floor((cw - (C - 1) * G) / C);
