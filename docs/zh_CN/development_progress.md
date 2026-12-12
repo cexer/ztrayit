@@ -341,3 +341,12 @@
 - 坑2：build.bat 的 xcopy "src\ui\web\*.*" 不拷子目录 → icon/、fonts/ 未进 bin/ui，勾选勾与像素字体 404 → 改 xcopy /E 递归。
 - style98.css 删除已被 98.css 接管的控件皮肤（按钮/输入框/分组框边框等），仅保留面色、页签、两栏布局、表格、日志、右键菜单等；body 字体栈加 "Pixelated MS Sans Serif"（98.css @font-face）置前，中文回退雅黑（与真 Win98 中文环境混排一致）。
 - 验证：经典模式复选框像素盒子+勾选勾、输入框凹陷/按钮立体/分组框蚀刻、像素字体生效；两栏紧凑布局与 fixOptSpans 等宽轨道不受影响；文档截图 docs/images/zh/shot_classic.png 更新。
+
+## 第 75 轮：经典主题改用 wieslawsoltes/Win98 视觉语言
+- 用户反馈 jdan/98.css 效果"不大行"，指定参考 wieslawsoltes/Win98（Win98 SE 浏览器复刻，MIT）。
+- vendored styles/classic.css → src/ui/web/w98-classic.css（28841B，单文件、无运行时依赖）+ w98-LICENSE.txt；删除 jdan 98.css/98-LICENSE/fonts/icon 全部 vendored 文件（含 bin/ui 残留）。
+- index.html 的 css98 链接改为 cssW98（href=w98-classic.css media=none）；applyUiStyle 按 uiClassic 切 media。
+- 复选框不再做 DOM 转换（convertChecks98/revertChecks98 删除）：w98 基础用原生 accent-color:#000 画勾，label 保持原生结构；fixOptSpans 的 input 暂存逻辑保留（无副作用）。
+- style98.css 全量重写为 w98 语言：标题栏 navy→#1084d0 渐变+白色粗体、win-btn 用 title-button bevel、页签用 property-tabs 配方（inset -1px 0 #000 / 选中 translateY(1px)）、按钮 win-button 4 层 inset bevel、输入框/下拉 inset 1px 1px #000/-1px -1px #dfdfdf、列表/日志 sunken 4 层、表头 inset bevel、选中行/菜单 hover #000080、确认框/右键菜单 .window/.popup-menu bevel、经典滚动条；保留两栏 47% 布局与 G=8 紧凑间隙。
+- w98 基础 html,body{overflow:hidden} 与本页滚动冲突：style98 用 html:has(body[data-ui="classic"]){overflow:auto} + body 高度还原解决。
+- 验证：探针 cssW98=all ui=classic accent=rgb(0,0,0)；经典截图标题栏/页签/控件均为 Win98 SE 观感；web 模式回归截图无泄漏；文档截图 docs/images/zh/shot_classic.png 更新。

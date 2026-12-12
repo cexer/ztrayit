@@ -65,55 +65,17 @@
     // 固定 200px 列网格 + JS 精确逐行排布：按文案宽度升序（短项前排），
     // 行内放不下（含跨列项）顺延下一行，行尾留空可接受、行中不留洞
     window.__reflow = function () {
-        if (document.body.getAttribute("data-ui") === "classic") convertChecks98(document);
         fixOptSpans($("optChecks"));
         fixOptSpans($("pfFlags"));
     };
 
-    // Win98 紧凑主题开关：body[data-ui=classic] 切换 style98.css 覆盖层
-    // 98.css 的复选框像素美术依赖 input + label 兄弟结构，classic 下做 DOM 转换
-    var CB98_SEQ = 0;
-    function convertChecks98(root) {
-        var labs = root.querySelectorAll("label.inline:not([data-x98])");
-        for (var i = 0; i < labs.length; i++) {
-            var lab = labs[i];
-            var input = lab.querySelector("input[type=checkbox]");
-            if (!input) continue;
-            var newLab = document.createElement("label");
-            newLab.className = lab.className + " x98";
-            newLab.setAttribute("data-x98", "1");
-            if (!input.id) input.id = "cb98_" + (++CB98_SEQ);
-            newLab.setAttribute("for", input.id);
-            while (lab.firstChild) newLab.appendChild(lab.firstChild);
-            var par = lab.parentNode;
-            par.insertBefore(input, lab);
-            par.insertBefore(newLab, lab);
-            par.removeChild(lab);
-        }
-    }
-    function revertChecks98(root) {
-        var labs = root.querySelectorAll("label.x98");
-        for (var i = 0; i < labs.length; i++) {
-            var newLab = labs[i];
-            var input = document.getElementById(newLab.getAttribute("for") || "");
-            if (!input) continue;
-            var lab2 = document.createElement("label");
-            lab2.className = "inline";
-            lab2.appendChild(input);
-            while (newLab.firstChild) lab2.appendChild(newLab.firstChild);
-            var par = newLab.parentNode;
-            par.insertBefore(lab2, newLab);
-            par.removeChild(newLab);
-        }
-    }
+    // Win98 紧凑主题开关：body[data-ui=classic] 同时挂载 w98-classic.css
+    // （wieslawsoltes/Win98 视觉基础）与 style98.css 覆盖层
     function applyUiStyle() {
         var cls = (BOOT && BOOT.options && BOOT.options.uiClassic) ? "classic" : "web";
-        var was = document.body.getAttribute("data-ui");
         document.body.setAttribute("data-ui", cls);
-        var css98 = document.getElementById("css98");
-        if (css98) css98.media = (cls === "classic") ? "all" : "none";
-        if (cls === "classic") convertChecks98(document);
-        else if (was === "classic") revertChecks98(document);
+        var cssW98 = document.getElementById("cssW98");
+        if (cssW98) cssW98.media = (cls === "classic") ? "all" : "none";
         __reflow();
     }
 
@@ -265,7 +227,6 @@
             })(OPT_GROUPS[g]);
         }
         if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
-        if (document.body.getAttribute("data-ui") === "classic") convertChecks98(box);
         fixOptSpans(box);
     }
 
@@ -1759,23 +1720,16 @@
         } catch (eO) { ovfDbg = "err:" + eO.message; }
         var cb98 = "n/a";
         try {
-            var n98 = document.querySelectorAll("label.x98").length;
-            var nPlain = document.querySelectorAll("label.inline:not([data-x98])").length;
-            var first98 = document.querySelector("label.x98");
+            var cssW98l = $("cssW98");
+            var cb0 = document.querySelector("label.inline input[type=checkbox]");
             var det = "-";
-            if (first98) {
-                var inp = document.getElementById(first98.getAttribute("for") || "");
-                var prev = first98.previousElementSibling;
-                var bcs = getComputedStyle(first98, "::before");
-                var lcs = getComputedStyle(first98);
-                var css98l = $("css98");
-                det = "inp=" + (inp ? "ok" : "null") +
-                    " bContent=" + bcs.content + " bW=" + bcs.width + " bBg=" + bcs.backgroundColor + " bPos=" + bcs.position +
-                    " lPos=" + lcs.position + " ml=" + lcs.marginLeft +
-                    " css98=" + (css98l ? css98l.media : "?") +
-                    " varCkW=" + getComputedStyle(document.documentElement).getPropertyValue("--checkbox-width");
+            if (cb0) {
+                var ccs = getComputedStyle(cb0);
+                var lcs0 = getComputedStyle(cb0.parentNode);
+                det = "accent=" + ccs.accentColor + " fontFamily=" + lcs0.fontFamily.substring(0, 40);
             }
-            cb98 = "x98=" + n98 + " plain=" + nPlain + " " + det;
+            cb98 = "cssW98=" + (cssW98l ? cssW98l.media : "?") + " ui=" +
+                document.body.getAttribute("data-ui") + " " + det;
         } catch (eC) { cb98 = "err:" + eC.message; }
         return {
             cb98: cb98,
