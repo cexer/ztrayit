@@ -57,7 +57,7 @@
     <S key="btn.showIcon">显示图标</S>
     <S key="btn.hideIcon">隐藏图标</S>
     <S key="btn.manageWin">放入托盘</S>
-    <S key="btn.configWin">配置窗口</S>
+    <S key="btn.configWin">托管窗口</S>
     <S key="msg.noActiveWindows">没有活动窗口</S>
     <S key="btn.editProfile">编辑窗口配置</S>
     <S key="msg.noWindows">没有托管窗口</S>
@@ -72,7 +72,7 @@
     <S key="btn.newProfile">新建</S>
     <S key="btn.saveProfile">保存</S>
     <S key="btn.deleteProfile">删除</S>
-    <S key="btn.enabled">启用</S>
+    <S key="btn.enabled">启用托管</S>
     <S key="btn.showInTray">放入托盘</S>
     <S key="btn.openLogFolder">打开日志目录</S>
     <S key="btn.importPredef">导入预定义窗口配置</S>
@@ -80,7 +80,13 @@
     <S key="btn.uninstall">卸载</S>
     <S key="btn.regenGuid">重新生成 GUID</S>
     <S key="lbl.search">搜索</S>
-    <S key="lbl.finder">Finder Tool（点选桌面窗口）</S>
+    <S key="lbl.finder">窗口拾取器</S>
+    <S key="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</S>
+    <S key="col.managed">托管</S>
+    <S key="col.icon">图标</S>
+    <S key="pfSection.basic">基本信息</S>
+    <S key="pfSection.flags">窗口配置开关</S>
+    <S key="pfSection.numeric">数值与其他</S>
     <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">名称</S>
@@ -132,7 +138,7 @@
     <S key="pf.titleMatch">标题匹配</S>
     <S key="pf.classMatch">类名匹配</S>
     <S key="pf.iconFromProfile">使用窗口配置图标</S>
-    <S key="pf.enabled">启用</S>
+    <S key="pf.enabled">启用托管</S>
     <S key="pf.showInTray">放入托盘</S>
     <S key="pfGroup.basic">基础</S>
     <S key="pfGroup.startup">启动行为</S>

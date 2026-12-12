@@ -82,12 +82,10 @@ bool TrayIconManager::_shellAdd(Slot* slot)
     nid.hIcon = slot->icon ? slot->icon : NULL;
     wcsncpy(nid.szTip, slot->tooltip.c_str(), 127);
     nid.szTip[127] = 0;
-    if (slot->hidden)
-    {
-        nid.uFlags |= NIF_STATE;
-        nid.dwStateMask = NIS_HIDDEN;
-        nid.dwState = NIS_HIDDEN;
-    }
+    // NIF_STATE 始终携带：NIM_MODIFY 不带 NIF_STATE 时 NIS_HIDDEN 不会清除
+    nid.uFlags |= NIF_STATE;
+    nid.dwStateMask = NIS_HIDDEN;
+    nid.dwState = slot->hidden ? NIS_HIDDEN : 0;
 
     BOOL ok = Shell_NotifyIconW(NIM_ADD, &nid);
     ZTRACE(ZTEXT("tray NIM_ADD key=%s uID=%u ok=%d err=%u"),
@@ -106,12 +104,9 @@ bool TrayIconManager::_shellModify(Slot* slot)
     nid.hIcon = slot->icon ? slot->icon : NULL;
     wcsncpy(nid.szTip, slot->tooltip.c_str(), 127);
     nid.szTip[127] = 0;
-    if (slot->hidden)
-    {
-        nid.uFlags |= NIF_STATE;
-        nid.dwStateMask = NIS_HIDDEN;
-        nid.dwState = NIS_HIDDEN;
-    }
+    nid.uFlags |= NIF_STATE;
+    nid.dwStateMask = NIS_HIDDEN;
+    nid.dwState = slot->hidden ? NIS_HIDDEN : 0;
 
     BOOL ok = Shell_NotifyIconW(NIM_MODIFY, &nid);
     ZTRACE(ZTEXT("tray NIM_MODIFY key=%s uID=%u ok=%d"), slot->key.c_str(), slot->id, ok ? 1 : 0);

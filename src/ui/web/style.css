@@ -44,7 +44,9 @@ nav { display: flex; gap: 6px; }
     font-size: 16px;
     line-height: 30px;
     border-radius: 4px;
+    user-select: none;
 }
+.win-btn:focus { outline: none; background: transparent; }
 .win-btn:hover { background: #3a4150; color: #fff; }
 .win-close:hover { background: #e81123; color: #fff; }
 
@@ -78,11 +80,11 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 6px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
 }
-.inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.inline { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 
 .form-row {
     display: flex;
@@ -191,15 +193,10 @@ tr.sel:hover { background: #dbe7fb; }
     overflow: auto;
     flex: 1 1 auto;
     min-height: 0;
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 8px 12px;
-    align-items: center;
 }
 .editor.hidden { display: none; }
-.editor .form-row { display: contents; }
-.editor .form-row label { flex: none; width: auto; margin: 0; }
-.editor #pfFlags, .editor .toolbar { grid-column: 1 / -1; }
+.editor-section { margin-bottom: 14px; }
+.editor-section-label { font-weight: 600; color: #444; margin-bottom: 6px; }
 .window-resize-handle { position: fixed; z-index: 90; }
 .window-resize-handle[data-edge="left"] { left: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
 .window-resize-handle[data-edge="right"] { right: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
@@ -228,6 +225,11 @@ tr.sel:hover { background: #dbe7fb; }
 .lg-info { color: #d5d9e0; }
 .lg-warn { color: #e8b34b; }
 .lg-err { color: #ff6b6b; }
+
+body, label, button, th, .toolbar-label, .legend { user-select: none; }
+input, select, textarea { user-select: text; }
+.chk-green { color: #1a7f37; font-weight: 700; }
+img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
 
 .ctx-menu {
     position: fixed;

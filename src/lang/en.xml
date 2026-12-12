@@ -57,7 +57,7 @@
     <S key="btn.showIcon">Show icon</S>
     <S key="btn.hideIcon">Hide icon</S>
     <S key="btn.manageWin">Place in tray</S>
-    <S key="btn.configWin">Configure window</S>
+    <S key="btn.configWin">Manage window</S>
     <S key="msg.noActiveWindows">No active windows</S>
     <S key="btn.editProfile">Edit Profile</S>
     <S key="msg.noWindows">No managed windows</S>
@@ -80,7 +80,13 @@
     <S key="btn.uninstall">Uninstall</S>
     <S key="btn.regenGuid">Regenerate GUID</S>
     <S key="lbl.search">Search</S>
-    <S key="lbl.finder">Finder Tool (click a desktop window)</S>
+    <S key="lbl.finder">Finder tool</S>
+    <S key="lbl.finderHint">Check it, then click any desktop window to locate and highlight it in the list; right-click a row for actions.</S>
+    <S key="col.managed">Managed</S>
+    <S key="col.icon">Icon</S>
+    <S key="pfSection.basic">Basic info</S>
+    <S key="pfSection.flags">Window config options</S>
+    <S key="pfSection.numeric">Numeric &amp; other</S>
     <S key="lbl.guid">GUID</S>
 
     <S key="pf.name">Name</S>

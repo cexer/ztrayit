@@ -11,6 +11,9 @@
 
 #include <shellapi.h>
 #include <commdlg.h>
+
+#include <string>
+#include <vector>
 #include <algorithm>
 
 static const char* kLogLevels[] = { "trace", "debug", "info", "warn", "error", "fatal" };
@@ -1096,6 +1099,164 @@ struct _ActiveWindowsContext
     int count;
 };
 
+static const char* _B64_ALPHABET =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+static ZString _base64Encode(const unsigned char* data, size_t len)
+{
+    ZString out;
+    out.reserve(((len + 2) / 3) * 4);
+    size_t i = 0;
+    while (i + 3 <= len)
+    {
+        unsigned v = ((unsigned)data[i] << 16) | ((unsigned)data[i + 1] << 8) | (unsigned)data[i + 2];
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 18) & 63]);
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 12) & 63]);
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 6) & 63]);
+        out.push_back((ZChar)_B64_ALPHABET[v & 63]);
+        i += 3;
+    }
+    if (i + 1 == len)
+    {
+        unsigned v = (unsigned)data[i] << 16;
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 18) & 63]);
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 12) & 63]);
+        out.push_back((ZChar)'=');
+        out.push_back((ZChar)'=');
+    }
+    else if (i + 2 == len)
+    {
+        unsigned v = ((unsigned)data[i] << 16) | ((unsigned)data[i + 1] << 8);
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 18) & 63]);
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 12) & 63]);
+        out.push_back((ZChar)_B64_ALPHABET[(v >> 6) & 63]);
+        out.push_back((ZChar)'=');
+    }
+    return out;
+}
+
+// 窗口小图标 → BMP(top-down,32bpp)+AND mask 合成透明 → base64 data URL
+static ZString _windowIconDataUrl(HWND hwnd)
+{
+    HICON icon = (HICON)SendMessageTimeoutW(hwnd, WM_GETICON, ICON_SMALL, 0, SMTO_ABORTIFHUNG, 100, NULL);
+    if (!icon)
+        icon = (HICON)GetClassLongPtrW(hwnd, GCLP_HICONSM);
+    if (!icon)
+        icon = (HICON)GetClassLongPtrW(hwnd, GCLP_HICON);
+    if (!icon)
+        return ZString();
+
+    ICONINFO info;
+    memset(&info, 0, sizeof(info));
+    if (!GetIconInfo(icon, &info))
+        return ZString();
+
+    BITMAP bmColor;
+    memset(&bmColor, 0, sizeof(bmColor));
+    int w = 0, h = 0;
+    if (info.hbmColor)
+    {
+        GetObjectW(info.hbmColor, sizeof(bmColor), &bmColor);
+        w = bmColor.bmWidth;
+        h = bmColor.bmHeight;
+    }
+    if (w <= 0 || h <= 0 || w > 256 || h > 256)
+    {
+        if (info.hbmColor) DeleteObject(info.hbmColor);
+        if (info.hbmMask) DeleteObject(info.hbmMask);
+        return ZString();
+    }
+
+    HDC screen = GetDC(NULL);
+    std::vector<unsigned char> pixels((size_t)w * h * 4, 0);
+    BITMAPINFO bmiColor;
+    memset(&bmiColor, 0, sizeof(bmiColor));
+    bmiColor.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmiColor.bmiHeader.biWidth = w;
+    bmiColor.bmiHeader.biHeight = -h;
+    bmiColor.bmiHeader.biPlanes = 1;
+    bmiColor.bmiHeader.biBitCount = 32;
+    GetDIBits(screen, info.hbmColor, 0, h, pixels.data(), &bmiColor, DIB_RGB_COLORS);
+
+    int mw = 0, mh = 0;
+    if (info.hbmMask)
+    {
+        BITMAP bmMask;
+        memset(&bmMask, 0, sizeof(bmMask));
+        GetObjectW(info.hbmMask, sizeof(bmMask), &bmMask);
+        mw = bmMask.bmWidth;
+        mh = bmMask.bmHeight / 2;
+    }
+    std::vector<unsigned char> mask;
+    int maskStride = 0;
+    if (info.hbmMask && mw > 0 && mh > 0)
+    {
+        maskStride = ((mw + 31) / 32) * 4;
+        mask.assign((size_t)maskStride * mh, 0);
+        BITMAPINFO bmiMask;
+        memset(&bmiMask, 0, sizeof(bmiMask));
+        bmiMask.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmiMask.bmiHeader.biWidth = mw;
+        bmiMask.bmiHeader.biHeight = -mh;
+        bmiMask.bmiHeader.biPlanes = 1;
+        bmiMask.bmiHeader.biBitCount = 1;
+        GetDIBits(screen, info.hbmMask, 0, mh, mask.data(), &bmiMask, DIB_RGB_COLORS);
+    }
+    ReleaseDC(NULL, screen);
+
+    // AND mask 置透明；无 alpha 信息时补 255
+    for (int y = 0; y < h; ++y)
+    {
+        for (int x = 0; x < w; ++x)
+        {
+            size_t p = ((size_t)y * w + x) * 4;
+            bool transparent = false;
+            if (maskStride > 0 && mw > 0)
+            {
+                const unsigned char* row = &mask[(size_t)y * maskStride];
+                transparent = (row[x >> 3] & (0x80 >> (x & 7))) != 0;
+            }
+            if (transparent)
+            {
+                pixels[p] = 0; pixels[p + 1] = 0; pixels[p + 2] = 0; pixels[p + 3] = 0;
+            }
+            else if (pixels[p + 3] == 0)
+            {
+                pixels[p + 3] = 255;
+            }
+        }
+    }
+
+    if (info.hbmColor) DeleteObject(info.hbmColor);
+    if (info.hbmMask) DeleteObject(info.hbmMask);
+
+    // BMP：file header + info header(top-down) + 像素
+    size_t pixelBytes = pixels.size();
+    size_t headerSize = 14 + 40;
+    std::vector<unsigned char> bmp(headerSize + pixelBytes, 0);
+    bmp[0] = 'B';
+    bmp[1] = 'M';
+    size_t offBits = headerSize;
+    size_t fileSize = headerSize + pixelBytes;
+    memcpy(&bmp[2], &fileSize, 4);
+    bmp[6] = 0; bmp[7] = 0;
+    bmp[8] = 0; bmp[9] = 0;
+    memcpy(&bmp[10], &offBits, 4);
+    size_t ih = 14;
+    unsigned long biSize = 40;
+    memcpy(&bmp[ih], &biSize, 4);
+    memcpy(&bmp[ih + 4], &w, 4);
+    memcpy(&bmp[ih + 8], &h, 4);
+    unsigned short planes = 1, bitCount = 32;
+    memcpy(&bmp[ih + 12], &planes, 2);
+    memcpy(&bmp[ih + 14], &bitCount, 2);
+    memcpy(&bmp[ih + 20], &pixelBytes, 4);
+    memcpy(&bmp[headerSize], pixels.data(), pixelBytes);
+
+    ZString b64 = _base64Encode(&bmp[0], bmp.size());
+    return ZTEXT("data:image/bmp;base64,") + b64;
+}
+
 static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
 {
     _ActiveWindowsContext* ctx = (_ActiveWindowsContext*)lParam;
@@ -1141,6 +1302,8 @@ static bool _collectActiveWindow(HWND hwnd, LPARAM lParam)
     item.setInt("w", rc.right - rc.left);
     item.setInt("h", rc.bottom - rc.top);
     item.setString("handler", zbase_utils::format1024(ZTEXT("(0x%p)"), hwnd));
+    item.setBool("managed", TrayManagedWindows::instance()->findByHwnd(hwnd) != NULL);
+    item.setString("icon", _windowIconDataUrl(hwnd));
     ctx->windows->addField(item.detach());
     ctx->count++;
     return true;

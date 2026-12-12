@@ -222,7 +222,11 @@
             items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "close" }); refreshActiveLater(); } });
             items.push({ sep: true });
             items.push({ label: T("btn.manageWin"), fn: function () { var r = call("manageWindow", { hwnd: hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } });
-            items.push({ label: T("btn.configWin"), fn: function () { call("newProfileFromWindow", { hwnd: hwnd, appName: wApp, className: wClass, title: wTitle }); } });
+            items.push({ label: T("btn.configWin"), fn: function () {
+                var r = call("manageWindow", { hwnd: hwnd });
+                if (r && r.ok && r.profileName) call("openProfile", { name: r.profileName });
+                refreshWindows();
+            } });
         } else if (tid === "winRows") {
             var wh = parseInt(tr.getAttribute("data-hwnd"), 10);
             var prof = tr.getAttribute("data-profile") || "";
@@ -430,6 +434,22 @@
                 tr.setAttribute("data-class", w.className || "");
                 tr.setAttribute("data-title", w.title || "");
                 bindRowSelect(tr, "awRows");
+                var mtd = document.createElement("td");
+                if (w.managed) {
+                    var ck = document.createElement("span");
+                    ck.className = "chk-green";
+                    ck.textContent = "✓";
+                    mtd.appendChild(ck);
+                }
+                tr.appendChild(mtd);
+                var itd = document.createElement("td");
+                if (w.icon) {
+                    var im = document.createElement("img");
+                    im.className = "icon16";
+                    im.src = w.icon;
+                    itd.appendChild(im);
+                }
+                tr.appendChild(itd);
                 tr.appendChild(cell(w.title || ""));
                 tr.appendChild(cell(w.className || ""));
                 tr.appendChild(cell(w.appName || ""));
@@ -444,7 +464,7 @@
         if (!shown) {
             var tr0 = document.createElement("tr");
             var td0 = document.createElement("td");
-            td0.colSpan = 5;
+            td0.colSpan = 7;
             td0.className = "empty-cell";
             td0.textContent = T("msg.noActiveWindows");
             tr0.appendChild(td0);
