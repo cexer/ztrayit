@@ -303,3 +303,7 @@
 ## 第 68 轮：托盘菜单示例图替换（用户提供干净英文图）
 - 用户反馈：readme 托盘菜单示例图还是中文旧图且带红框，提供替换图（英文 UI、无红框）。
 - 新图存 docs/images/tray_menu_example.jpg（语言中性路径）；README.md 去掉"Chinese UI"说明改引用新图；README.zh-CN.md 改引用新图；删除旧 docs/images/zh/tray_menu_example.jpg。
+
+## 第 69 轮：中文 readme 恢复中文菜单图（用户提供干净无红框版）
+- 用户反馈中文 readme 不应挂英文菜单图；提供干净中文菜单图（无红框）。
+- 新中文图存 docs/images/zh/tray_menu_example.jpg；README.zh-CN.md 改引用 zh 路径；en readme 保持引用 docs/images/tray_menu_example.jpg（英文图）。
