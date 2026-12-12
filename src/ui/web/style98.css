@@ -104,11 +104,14 @@ body[data-ui="classic"] .win-close::after {
 body[data-ui="classic"] .win-close::after { transform: rotate(-45deg); }
 body[data-ui="classic"] nav {
     display: flex;
-    /* 与内容面板等宽：首尾标签盖住面板上沿转角线 */
+    /* 与内容面板等宽：首尾标签与面板等宽遮转角线 */
     margin: 0 8px;
     padding: 8px 0 0 0;
     gap: 0;
     background: #c0c0c0;
+    /* TAB 标签与内容的分隔线属于 TAB 控件：画在 nav 底边，不超出控件范围 */
+    border-bottom: 1px solid #808080;
+    box-shadow: 0 1px 0 #fff;
 }
 body[data-ui="classic"] .tab {
     border: 0;
@@ -118,9 +121,9 @@ body[data-ui="classic"] .tab {
     min-height: 24px;
     padding: 4px 9px;
     font-size: 11px;
-    /* 凸起 4 层 bevel：恢复页签 3D 边框（仅顶角圆角，两侧不再透横线） */
-    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf,
-        inset -2px -2px #808080, inset 2px 2px #fff;
+    /* 凸起 bevel：顶/左白、右黑灰；底边不画线（demo 页签底边敞开接分隔线） */
+    box-shadow: inset 1px 1px #dfdfdf, inset 2px 2px #fff,
+        inset -1px 0 #000, inset -2px 0 #808080;
     position: relative;
 }
 body[data-ui="classic"] .tab.active {
@@ -136,10 +139,13 @@ body[data-ui="classic"] .tab.active {
 }
 /* 点击按下态取消：只保留选中/未选中两态 */
 body[data-ui="classic"] .tab:active:not(:disabled) {
-    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf,
-        inset -2px -2px #808080, inset 2px 2px #fff;
+    box-shadow: inset 1px 1px #dfdfdf, inset 2px 2px #fff,
+        inset -1px 0 #000, inset -2px 0 #808080;
     padding: 4px 9px;
 }
+/* 壳表列宽百分比化：任何容器宽度下表都满宽不溢出 */
+body[data-ui="classic"] #shellTable colgroup col:nth-child(1) { width: 70% !important; }
+body[data-ui="classic"] #shellTable colgroup col:nth-child(2) { width: 30% !important; }
 body[data-ui="classic"] .tab-ico { display: none; }
 
 /* 页签下的内容面板：w98 .property-panel 的 inset bevel，与选中页签相接 */
@@ -151,9 +157,8 @@ body[data-ui="classic"] main {
     margin: 0 8px 8px;
     padding: 8px;
     background: #c0c0c0;
-    /* tab 控件整体 3D 边框 = w98 property-panel 4 层 bevel（首尾标签与面板等宽遮转角） */
-    box-shadow: inset -1px -1px #000, inset 1px 1px #fff,
-        inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+    /* 面板只保留侧/底 bevel；顶边分隔线由 nav border-bottom 承担（TAB 控件一部分） */
+    box-shadow: inset -1px -1px #000, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
 /* 选项页两列网格：去掉外层"全局选项"组（display:contents 拆包），

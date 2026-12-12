@@ -419,3 +419,9 @@
 - 壳图标分组右缘刀切：#shellBox 显式蚀刻边框（border #808080 + 1px 白对）+ max-width/box-sizing 约束 + 表满宽固定布局；1174 宽复抓右缘完整。
 - 调试通道：WM_APP+34 debugSetBounds(w,h) 复现宽度相关布局。
 - 验证：p0 面板整圈 bevel 恢复且标签无缝相接；p3 五组间距齐整；p1 壳分组右缘完整；commit 见本轮。
+
+## 第 84 轮：分隔线归属 TAB 控件/页签底边去线/壳表满宽
+- 分隔线归属：TAB 标签与内容的分隔线改画在 nav（TAB 控件）border-bottom + 0 1px 白影，跨度=控件宽度不超出；main 面板 bevel 去掉顶边线只留侧/底。
+- 页签底边误加 3D 去除：.tab bevel 改顶/左白 + 右黑灰、底边不画线（demo 页签底边敞开接分隔线）；选中态仍塞入 nav 底边线。
+- 壳表右缘超出：#shellTable colgroup 列宽百分比化 70%/30% !important，任何容器宽度满宽不溢出；1174 复抓右缘完整。
+- 验证：p0 分隔线仅 TAB 控件范围、页签底边敞开；p1 壳分组/表右缘完整；commit 见本轮。
