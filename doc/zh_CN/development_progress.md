@@ -154,3 +154,7 @@
 - **26 三表列宽记忆**：winTable/shellTable 接入同一套列宽机制（配置新增 winColWidths/shellColWidths，Ui 节点属性 + bootstrap/setUiPrefs 扩展）。
 - **27 页签重构**：选项页签名改"全局"（tab.options 值改）；关于 fieldset 移入全局页（原日志 fieldset 位置，id=aboutSection）；日志独立成 TAB（page-logs，nav 末位带列表图标）；renderAbout 改挂 options 激活。
 - 调试设施：switchTab/__mdLog/__mmLog/__switchLog/hoverDbg 日志、clearDbgLogs（WM_APP+25）、WM_APP+24 切活动窗口页（含 flushPendingJs）。
+## 第 32 轮（2026-12-12）
+
+- **图标回透明背景**（用户再次确认要透明；白圆角底废弃）。
+- **拖拽自动测试方法入文档**：doc/zh_CN/drag_autotest.md（探针矩阵、判定标准、不变量、调试入口）。
