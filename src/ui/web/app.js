@@ -848,6 +848,8 @@
         S = BOOT.strings || {};
         applyStaticI18n();
         $("version").textContent = BOOT.version || "";
+        var bi = $("brandIcon");
+        if (bi && BOOT.appIcon) bi.src = BOOT.appIcon;
         renderOptions();
         renderRuntimeSelects();
         refreshWindows();

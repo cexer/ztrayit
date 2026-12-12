@@ -451,6 +451,9 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
     uiPrefs.setString("awColWidths", config->awColWidths());
     result->setField("uiPrefs", uiPrefs.detach());
 
+    result->setString("appIcon",
+        _iconToDataUrl((HICON)LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_TRAYIT_APP))));
+
     ZTRACE(ZTEXT("bootstrap: done"));
 
     return true;
