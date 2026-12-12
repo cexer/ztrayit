@@ -30,6 +30,7 @@ public:
     void bringToFront();                       // 主窗口提到前台（三重前台锁）
 
     void pushStrings();                        // 语言切换 → 页面刷新文案
+    void jsClearDbgLogs();                      // 调试：清空页面事件日志
     void pushWindowsChanged();                 // 托管窗口变化通知（页面自行拉取）
     void pushFinderPick(HWND hwnd);            // Finder Tool 拾取结果推送
     void openProfileEditor(const ZString& profileName);

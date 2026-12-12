@@ -78,6 +78,8 @@ bool TrayConfig::load(const ZString& path)
     m_mainWindowH = 680;
     m_splitWidth = 300;
     m_awColWidths.clear();
+    m_winColWidths.clear();
+    m_shellColWidths.clear();
     m_scanIntervalMs = 3000;
 
     if (!zbase_utils::pathExists(path))
@@ -161,6 +163,14 @@ bool TrayConfig::load(const ZString& path)
     if (awAttr.as_string() && *awAttr.as_string())
         m_awColWidths = ZString(awAttr.as_string());
 
+    ZXmlAttribute winAttr = uiNode.attribute(ZTEXT("winColWidths"));
+    if (winAttr.as_string() && *winAttr.as_string())
+        m_winColWidths = ZString(winAttr.as_string());
+
+    ZXmlAttribute shellAttr = uiNode.attribute(ZTEXT("shellColWidths"));
+    if (shellAttr.as_string() && *shellAttr.as_string())
+        m_shellColWidths = ZString(shellAttr.as_string());
+
     ZXmlNode scanNode = root.child(ZTEXT("Scan"));
     ZXmlAttribute intervalAttr = scanNode.attribute(ZTEXT("intervalMs"));
     if (intervalAttr.as_string() && *intervalAttr.as_string())
@@ -219,6 +229,10 @@ bool TrayConfig::save()
     uiNode.append_attribute(ZTEXT("splitWidth")).set_value(m_splitWidth);
     if (!m_awColWidths.empty())
         uiNode.append_attribute(ZTEXT("awColWidths")).set_value(m_awColWidths.c_str());
+    if (!m_winColWidths.empty())
+        uiNode.append_attribute(ZTEXT("winColWidths")).set_value(m_winColWidths.c_str());
+    if (!m_shellColWidths.empty())
+        uiNode.append_attribute(ZTEXT("shellColWidths")).set_value(m_shellColWidths.c_str());
     ZXmlNode mwNode = uiNode.append_child(ZTEXT("MainWindow"));
     mwNode.append_attribute(ZTEXT("x")).set_value(m_mainWindowX);
     mwNode.append_attribute(ZTEXT("y")).set_value(m_mainWindowY);
@@ -360,6 +374,24 @@ void TrayConfig::setAwColWidths(const ZString& widths)
     if (m_awColWidths != widths)
     {
         m_awColWidths = widths;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setWinColWidths(const ZString& widths)
+{
+    if (m_winColWidths != widths)
+    {
+        m_winColWidths = widths;
+        m_dirty = true;
+    }
+}
+
+void TrayConfig::setShellColWidths(const ZString& widths)
+{
+    if (m_shellColWidths != widths)
+    {
+        m_shellColWidths = widths;
         m_dirty = true;
     }
 }

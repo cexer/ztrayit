@@ -86,6 +86,12 @@ public:
     const ZString& awColWidths() const { return m_awColWidths; }
     void setAwColWidths(const ZString& widths);
 
+    // 托管列表/图标列表列宽（记忆）
+    const ZString& winColWidths() const { return m_winColWidths; }
+    void setWinColWidths(const ZString& widths);
+    const ZString& shellColWidths() const { return m_shellColWidths; }
+    void setShellColWidths(const ZString& widths);
+
     int scanIntervalMs() const { return m_scanIntervalMs; }
     void setScanIntervalMs(int ms);
 
@@ -114,6 +120,8 @@ protected:
     int m_mainWindowH;
     int m_splitWidth;
     ZString m_awColWidths;
+    ZString m_winColWidths;
+    ZString m_shellColWidths;
     int m_scanIntervalMs;
     bool m_dirty;
     bool m_firstRun;

@@ -349,6 +349,25 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 24)
+    {
+        // 调试：切换到活动窗口页（真实鼠标拖动自测用）
+        if (m_webUi)
+        {
+            m_webUi->showPage(ZTEXT("activewin"));
+            m_webUi->flushPendingJs();
+        }
+        return 0;
+    }
+
+    if (message == WM_APP + 25)
+    {
+        // 调试：清空页面事件日志（真实鼠标自测用）
+        if (m_webUi)
+            m_webUi->jsClearDbgLogs();
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("Taskbar recreated; rebuilding tray icons"));

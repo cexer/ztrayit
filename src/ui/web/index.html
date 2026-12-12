@@ -14,7 +14,7 @@
         <button class="tab" data-tab="windows"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg><span data-i18n="tab.windows">托管窗口</span></button>
         <button class="tab" data-tab="activewin"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h8v2H2z"/></svg><span data-i18n="tab.activeWindows">活动窗口</span></button>
         <button class="tab" data-tab="profiles"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v3H2zM2 7h3v7H2zM7 7h7v2H7zM7 11h7v2H7z"/></svg><span data-i18n="tab.profiles">Profile</span></button>
-        <button class="tab" data-tab="about"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-1 6h2v6H7zm0-3h2v2H7z"/></svg><span data-i18n="tab.about">关于</span></button>
+        <button class="tab" data-tab="logs"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h2v2H2zM6 2h8v2H6zM2 7h2v2H2zM6 7h8v2H6zM2 12h2v2H2zM6 12h8v2H6z"/></svg><span data-i18n="tab.logs">日志</span></button>
     </nav>
     <span class="win-controls">
         <button id="windowMinimize" class="win-btn" title="-"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7.5h10v1.6H3z"/></svg></button>
@@ -46,15 +46,13 @@
                 <button id="btnUninstall"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span data-i18n="btn.uninstall">卸载</span></button>
             </div>
         </fieldset>
-        <fieldset id="logSection">
-            <legend data-i18n="logs.recent">最近日志</legend>
-            <div class="toolbar">
-                <label class="inline"><input type="checkbox" id="autoRefreshChk"> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
-                <button id="btnRefreshLogs"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span data-i18n="btn.refresh">刷新</span></button>
-                <button id="btnOpenLogFolder"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4.5l1.2 1.8H14V13H2z"/></svg><span data-i18n="btn.openLogFolder">打开日志目录</span></button>
-            </div>
-            <div id="logMeta" class="log-meta"></div>
-            <pre id="logText" class="log-text"></pre>
+        <fieldset id="aboutSection">
+            <legend data-i18n="tab.about">关于</legend>
+            <div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>
+            <div class="form-row"><label data-i18n="about.authorLabel">作者</label><span data-i18n="about.author">Igor Nys（原版）/ 黄药丸</span></div>
+            <div class="form-row"><label data-i18n="about.homeLabel">主页</label><span class="mono">www.trayit.com</span></div>
+            <div class="form-row"><label data-i18n="about.reLabel">逆向参考</label><span data-i18n="about.re">TrayIt! 4.6.5.5 逆向与资源复用</span></div>
+            <pre id="aboutHelp" class="log-text" style="height:220px" data-i18n="about.helpText">帮助文本</pre>
         </fieldset>
     </section>
 
@@ -74,11 +72,11 @@
             </colgroup>
             <thead>
                 <tr>
-                    <th data-i18n="col.title">标题</th>
-                    <th data-i18n="col.class">类名</th>
-                    <th data-i18n="col.app">应用</th>
-                    <th data-i18n="col.position">位置</th>
-                    <th data-i18n="col.handler">句柄</th>
+                    <th><span data-i18n="col.title">标题</span></th>
+                    <th><span data-i18n="col.class">类名</span></th>
+                    <th><span data-i18n="col.app">应用</span></th>
+                    <th><span data-i18n="col.position">位置</span></th>
+                    <th><span data-i18n="col.handler">句柄</span></th>
                 </tr>
             </thead>
             <tbody id="awRows"></tbody>
@@ -99,11 +97,11 @@
             </colgroup>
             <thead>
                 <tr>
-                    <th data-i18n="col.title">标题</th>
-                    <th data-i18n="col.app">应用</th>
-                    <th data-i18n="col.profile">Profile</th>
-                    <th data-i18n="col.state">状态</th>
-                    <th data-i18n="col.actions">操作</th>
+                    <th><span data-i18n="col.title">标题</span></th>
+                    <th><span data-i18n="col.app">应用</span></th>
+                    <th><span data-i18n="col.profile">Profile</span></th>
+                    <th><span data-i18n="col.state">状态</span></th>
+                    <th><span data-i18n="col.actions">操作</span></th>
                 </tr>
             </thead>
             <tbody id="winRows"></tbody>
@@ -114,10 +112,13 @@
             <div class="fill-scroll">
             <div id="shellEmpty" class="empty" data-i18n="msg.noShellIcons" style="display:none">没有托盘图标</div>
             <table id="shellTable" style="display:none">
-                <thead>
+            <colgroup>
+                <col style="width:70%"><col style="width:30%">
+            </colgroup>
+            <thead>
                     <tr>
-                        <th data-i18n="col.shellIcon">图标</th>
-                        <th data-i18n="col.shellHidden">隐藏</th>
+                        <th><span data-i18n="col.shellIcon">图标</span></th>
+                        <th><span data-i18n="col.shellHidden">隐藏</span></th>
                     </tr>
                 </thead>
                 <tbody id="shellRows"></tbody>
@@ -186,15 +187,17 @@
 
     <!-- 日志页（已并入选项页底部） -->
 
-    <!-- 关于页 -->
-    <section id="page-about" class="page">
-        <fieldset>
-            <legend data-i18n="tab.about">关于</legend>
-            <div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>
-            <div class="form-row"><label data-i18n="about.authorLabel">作者</label><span data-i18n="about.author">Igor Nys（原版）/ 重实现</span></div>
-            <div class="form-row"><label data-i18n="about.homeLabel">主页</label><span class="mono">www.trayit.com</span></div>
-            <div class="form-row"><label data-i18n="about.reLabel">逆向依据</label><span data-i18n="about.re">TrayIt! 4.6.5.5 反编译与资源解析</span></div>
-            <pre id="aboutHelp" class="log-text" style="height:220px" data-i18n="about.helpText">帮助文本</pre>
+    <!-- 日志页（独立 TAB） -->
+    <section id="page-logs" class="page">
+        <fieldset id="logSection">
+            <legend data-i18n="logs.recent">最近日志</legend>
+            <div class="toolbar">
+                <label class="inline"><input type="checkbox" id="autoRefreshChk"> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
+                <button id="btnRefreshLogs"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span data-i18n="btn.refresh">刷新</span></button>
+                <button id="btnOpenLogFolder"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4.5l1.2 1.8H14V13H2z"/></svg><span data-i18n="btn.openLogFolder">打开日志目录</span></button>
+            </div>
+            <div id="logMeta" class="log-meta"></div>
+            <pre id="logText" class="log-text"></pre>
         </fieldset>
     </section>
 </main>

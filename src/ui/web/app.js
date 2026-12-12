@@ -339,27 +339,111 @@
         syncWindowGlyph();
     }
 
-    var AW_COLS = null;
-    var UI_AW_WIDTHS = "";
-    var UI_AW_CUSTOM = false;
-
     function splitWidthNow() {
         var left = document.querySelector(".split-left");
         return left ? Math.round(left.getBoundingClientRect().width) : 0;
     }
 
-    function awColWidthsValue() {
-        if (UI_AW_CUSTOM && AW_COLS) {
-            var arr = [];
-            for (var i = 0; i < AW_COLS.length; i++)
-                arr.push(AW_COLS[i].style.width ? parseInt(AW_COLS[i].style.width, 10) : 0);
-            return arr.join(",");
+    function tableWidths(table) {
+        if (!table || !table.getAttribute("data-col-custom")) return "";
+        var cols = table.querySelectorAll("colgroup col");
+        var parts = [];
+        for (var i = 0; i < cols.length; i++) {
+            var w = parseInt(cols[i].style.width, 10);
+            if (!(w >= 40)) return "";
+            parts.push(w);
         }
-        return UI_AW_WIDTHS;
+        return parts.join(",");
     }
 
+    function awColWidthsValue() { return tableWidths($("awTable")); }
+
+    document.addEventListener("mousedown", function (e) {
+        if (!window.__mdLog) window.__mdLog = [];
+        var tn = e.target ? (e.target.className && e.target.className.baseVal !== undefined ? "svg" : String(e.target.className || e.target.tagName)) : "?";
+        window.__mdLog.push(tn);
+        if (window.__mdLog.length > 6) window.__mdLog.shift();
+    }, true);
+
+    document.addEventListener("mousemove", function (e) {
+        if (!window.__mmLog) window.__mmLog = [];
+        window.__mmLog.push(Math.round(e.clientX) + "," + Math.round(e.clientY));
+        if (window.__mmLog.length > 8) window.__mmLog.shift();
+    }, true);
+
     function saveUiPrefs() {
-        call("setUiPrefs", { splitWidth: splitWidthNow(), awColWidths: awColWidthsValue() });
+        call("setUiPrefs", {
+            splitWidth: splitWidthNow(),
+            awColWidths: tableWidths($("awTable")),
+            winColWidths: tableWidths($("winTable")),
+            shellColWidths: tableWidths($("shellTable"))
+        });
+    }
+
+    function restoreColWidths(table, widthsStr) {
+        if (!table || !widthsStr) return;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        var arr = String(widthsStr).split(",");
+        if (arr.length !== cols.length || arr.length !== ths.length) return;
+        for (var i = 0; i < arr.length; i++)
+            if (!(parseInt(arr[i], 10) >= 40)) return;
+        for (var j = 0; j < arr.length; j++) cols[j].style.width = parseInt(arr[j], 10) + "px";
+        table.style.tableLayout = "fixed";
+        table.setAttribute("data-col-custom", "1");
+    }
+
+    function bindColResize(table) {
+        if (!table) return;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        if (!cols.length || !ths.length) return;
+        for (var k = 0; k < ths.length; k++) {
+            if (!ths[k].querySelector(".th-resize")) {
+                var hd = document.createElement("span");
+                hd.className = "th-resize";
+                hd.setAttribute("data-idx", String(k));
+                ths[k].appendChild(hd);
+            }
+        }
+        if (table.getAttribute("data-drag-init")) return;
+        table.setAttribute("data-drag-init", "1");
+        table.addEventListener("mousedown", function (e) {
+            if (e.which !== 1) return;
+            var h = e.target && e.target.closest ? e.target.closest(".th-resize") : null;
+            if (!h) return;
+            e.preventDefault();
+            var idx = parseInt(h.getAttribute("data-idx"), 10);
+            // 每次拖动开始都把渲染宽度快照进 col 并同步表宽，保证存储=渲染
+            var sum = 0;
+            for (var m = 0; m < ths.length; m++) {
+                var w0 = Math.round(ths[m].getBoundingClientRect().width);
+                cols[m].style.width = w0 + "px";
+                sum += w0;
+            }
+            table.style.tableLayout = "fixed";
+            table.style.width = sum + "px";
+            table.setAttribute("data-col-custom", "1");
+            var startX = e.clientX;
+            var startW = ths[idx].getBoundingClientRect().width;
+            function onMove(ev) {
+                var w = startW + (ev.clientX - startX);
+                if (w < 60) w = 60;
+                cols[idx].style.width = w + "px";
+                // 表宽跟随列宽和，避免 fixed 布局整行等比缩放
+                var sum = 0;
+                for (var s = 0; s < cols.length; s++)
+                    sum += parseInt(cols[s].style.width, 10) || 0;
+                table.style.width = sum + "px";
+            }
+            function onUp() {
+                document.removeEventListener("mousemove", onMove);
+                document.removeEventListener("mouseup", onUp);
+                saveUiPrefs();
+            }
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+        });
     }
 
     function applyUiPrefs() {
@@ -367,72 +451,12 @@
         var left = document.querySelector(".split-left");
         if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600)
             left.style.flex = "0 0 " + prefs.splitWidth + "px";
-
-        var table = $("awTable");
-        if (!table) return;
-        AW_COLS = table.querySelectorAll("colgroup col");
-        var ths = table.querySelectorAll("thead th");
-        if (!AW_COLS || !AW_COLS.length) return;
-
-        UI_AW_WIDTHS = String(prefs.awColWidths || "");
-        if (UI_AW_WIDTHS && AW_COLS.length === ths.length) {
-            var arr = UI_AW_WIDTHS.split(",");
-            var ok = arr.length === AW_COLS.length;
-            for (var i = 0; ok && i < arr.length; i++) ok = parseInt(arr[i], 10) >= 40;
-            if (ok) {
-                for (var j = 0; j < arr.length; j++) AW_COLS[j].style.width = parseInt(arr[j], 10) + "px";
-                table.style.tableLayout = "fixed";
-                UI_AW_CUSTOM = true;
-            } else {
-                UI_AW_WIDTHS = "";
-            }
-        }
-
-        for (var k = 0; k < ths.length; k++) {
-            var hd = document.createElement("span");
-            hd.className = "th-resize";
-            hd.setAttribute("data-idx", String(k));
-            ths[k].appendChild(hd);
-        }
-        if (!table.getAttribute("data-drag-init")) {
-            table.setAttribute("data-drag-init", "1");
-            table.addEventListener("mousedown", function (e) {
-                if (e.which !== 1) return;
-                var h = e.target && e.target.closest ? e.target.closest(".th-resize") : null;
-                if (!h) return;
-                e.preventDefault();
-                var idx = parseInt(h.getAttribute("data-idx"), 10);
-                // 每次拖动开始都把渲染宽度快照进 col 并同步表宽，保证存储=渲染
-                var sum = 0;
-                for (var m = 0; m < ths.length; m++) {
-                    var w0 = Math.round(ths[m].getBoundingClientRect().width);
-                    AW_COLS[m].style.width = w0 + "px";
-                    sum += w0;
-                }
-                table.style.tableLayout = "fixed";
-                table.style.width = sum + "px";
-                UI_AW_CUSTOM = true;
-                var startX = e.clientX;
-                var startW = ths[idx].getBoundingClientRect().width;
-                function onMove(ev) {
-                    var w = startW + (ev.clientX - startX);
-                    if (w < 60) w = 60;
-                    AW_COLS[idx].style.width = w + "px";
-                    // 表宽跟随列宽和，避免 fixed 布局整行等比缩放
-                    var sum = 0;
-                    for (var s = 0; s < AW_COLS.length; s++)
-                        sum += parseInt(AW_COLS[s].style.width, 10) || 0;
-                    table.style.width = sum + "px";
-                }
-                function onUp() {
-                    document.removeEventListener("mousemove", onMove);
-                    document.removeEventListener("mouseup", onUp);
-                    saveUiPrefs();
-                }
-                document.addEventListener("mousemove", onMove);
-                document.addEventListener("mouseup", onUp);
-            });
-        }
+        restoreColWidths($("awTable"), prefs.awColWidths);
+        restoreColWidths($("winTable"), prefs.winColWidths);
+        restoreColWidths($("shellTable"), prefs.shellColWidths);
+        bindColResize($("awTable"));
+        bindColResize($("winTable"));
+        bindColResize($("shellTable"));
     }
 
     function bindSplitDivider() {
@@ -842,8 +866,17 @@
     }
 
     // ---------- Tab 切换 ----------
+    function clearDbgLogs() {
+        window.__mdLog = [];
+        window.__switchLog = [];
+        window.__mmLog = [];
+    }
+
     function switchTab(name) {
         ACTIVE_TAB = name;
+        if (!window.__switchLog) window.__switchLog = [];
+        window.__switchLog.push(name);
+        if (window.__switchLog.length > 6) window.__switchLog.shift();
         var tabs = document.querySelectorAll(".tab");
         for (var i = 0; i < tabs.length; i++) {
             tabs[i].className = (tabs[i].getAttribute("data-tab") === name) ? "tab active" : "tab";
@@ -856,7 +889,7 @@
         if (name === "profiles") refreshProfiles(true);
         if (name === "options") refreshLogs();
         if (name === "activewin") refreshActiveWindows();
-        if (name === "about") renderAbout();
+        if (name === "options") renderAbout();
     }
 
     // ---------- 启动 ----------
@@ -961,6 +994,8 @@
     // ---------- 调试探针（原生 WM_APP+13 触发，验证页面真实渲染状态） ----------
     window.__probe = function () {
         var _prevTab = ACTIVE_TAB;
+        window.__mdLog = [];
+        window.__switchLog = [];
         if (_prevTab !== "windows") switchTab("windows");
         var tabs = [];
         var tabEls = document.querySelectorAll(".tab");
@@ -1003,17 +1038,76 @@
         } catch (e6) { logSelect = "err:" + e6.message; }
         try {
             var prevTabL = ACTIVE_TAB;
-            if (prevTabL !== "options") switchTab("options");
+            if (prevTabL !== "logs") switchTab("logs");
             var lt2 = document.getElementById("logText");
             var ls2 = document.getElementById("logSection");
-            var pg2 = document.getElementById("page-options");
+            var pg2 = document.getElementById("page-logs");
             var mn2 = document.querySelector("main");
             function rr2(el) { var b = el.getBoundingClientRect(); return Math.round(b.left) + ".." + Math.round(b.right) + "h" + Math.round(b.height); }
             logLayout = "pre=" + rr2(lt2) + " sc=" + lt2.scrollWidth + "/" + lt2.clientWidth + " ov=" + getComputedStyle(lt2).overflow +
                 " sec=" + rr2(ls2) + " page=" + rr2(pg2) + " main=" + rr2(mn2) +
                 " inner=" + window.innerWidth + " docSW=" + document.documentElement.scrollWidth;
-            if (prevTabL !== "options") switchTab(prevTabL);
+            if (prevTabL !== "logs") switchTab(prevTabL);
         } catch (e8) { logLayout = "err:" + e8.message; }
+        var resizeAll = "n/a";
+        var handleXY = "n/a";
+        var handleAudit = "n/a";
+        var actHandleXY = "n/a";
+        var actColW0 = 0;
+        var actName = "n/a";
+        var activeTabDbg = "n/a";
+        try {
+            handleAudit = "resizes=" + document.querySelectorAll(".th-resize").length +
+                " awInit=" + ($("awTable") ? $("awTable").getAttribute("data-drag-init") : "noel") +
+                " winInit=" + ($("winTable") ? $("winTable").getAttribute("data-drag-init") : "noel") +
+                " shellInit=" + ($("shellTable") ? $("shellTable").getAttribute("data-drag-init") : "noel");
+            var actTbl = $("awTable");
+            actName = "aw";
+            if (ACTIVE_TAB === "windows") { actTbl = $("winTable"); actName = "win"; }
+            else if (ACTIVE_TAB === "options") { actTbl = $("shellTable"); actName = "shell"; }
+            var actTh0 = actTbl ? actTbl.querySelectorAll("thead th")[0] : null;
+            var actHd = actTh0 ? actTh0.querySelector(".th-resize") : null;
+            activeTabDbg = String(ACTIVE_TAB);
+            if (actHd) {
+                var ar = actHd.getBoundingClientRect();
+                actHandleXY = Math.round(ar.left + ar.width / 2) + "," + Math.round(ar.top + ar.height / 2);
+                actColW0 = Math.round(actTh0.getBoundingClientRect().width);
+            }
+        } catch (e10) { handleAudit = "err:" + e10.message; }
+        try {
+            function mk2(type, x, y) {
+                return new MouseEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    view: window,
+                    clientX: x,
+                    clientY: y,
+                    button: 0
+                });
+            }
+            function dragTable(tid, dx) {
+                var tbl = $(tid);
+                if (!tbl) return tid + ":noel";
+                var th0 = tbl.querySelectorAll("thead th")[0];
+                var hd = th0 ? th0.querySelector(".th-resize") : null;
+                if (!hd) return tid + ":nohd";
+                var rr = th0.getBoundingClientRect();
+                var hx = Math.round(rr.right);
+                var hy = Math.round(rr.top + rr.height / 2);
+                var before = Math.round(rr.width);
+                hd.dispatchEvent(mk2("mousedown", hx, hy));
+                document.dispatchEvent(mk2("mousemove", hx + dx, hy));
+                document.dispatchEvent(mk2("mouseup", hx + dx, hy));
+                var after = Math.round(tbl.querySelectorAll("thead th")[0].getBoundingClientRect().width);
+                return tid + ":" + (after - before);
+            }
+            var prevT3 = ACTIVE_TAB;
+            switchTab("windows");
+            var r1 = dragTable("winTable", 40);
+            var r2 = dragTable("shellTable", -30);
+            if (prevT3 !== ACTIVE_TAB) switchTab(prevT3);
+            resizeAll = r1 + " " + r2;
+        } catch (e9) { resizeAll = "err:" + e9.message; }
         try {
             var awr = call("getActiveWindows");
             var awl = (awr && awr.windows) || [];
@@ -1025,8 +1119,10 @@
             // setUiPrefs 双写验证新配置格式落盘
             var sw0 = (uiPrefsEcho && uiPrefsEcho.splitWidth) || 300;
             var aw0 = awColWidthsValue();
-            call("setUiPrefs", { splitWidth: sw0 <= 599 ? sw0 + 1 : sw0 - 1, awColWidths: aw0 });
-            call("setUiPrefs", { splitWidth: sw0, awColWidths: aw0 });
+            var win0 = tableWidths($("winTable"));
+            var shell0 = tableWidths($("shellTable"));
+            call("setUiPrefs", { splitWidth: sw0 <= 599 ? sw0 + 1 : sw0 - 1, awColWidths: aw0, winColWidths: win0, shellColWidths: shell0 });
+            call("setUiPrefs", { splitWidth: sw0, awColWidths: aw0, winColWidths: win0, shellColWidths: shell0 });
         } catch (e3) { iconStats = "err:" + e3.message; }
         try {
             var bi = $("brandIcon");
@@ -1062,6 +1158,7 @@
                     });
                 }
                 function dragAt(y, dx) {
+                    if (!hd) return 0;
                     var rr = ths[0].getBoundingClientRect();
                     var hx = Math.round(rr.right);
                     var before = Math.round(rr.width);
@@ -1078,6 +1175,7 @@
                     dragTest = "hd=" + Math.round(rh.width) + "x" + Math.round(rh.height) +
                         " cur=" + getComputedStyle(hd0).cursor +
                         " efp=" + (efp ? (efp.tagName + "." + (efp.className || "")) : "null");
+                    handleXY = Math.round(rh.left + rh.width / 2) + "," + Math.round(rh.top + rh.height / 2);
                 } else dragTest = "no-handle";
                 var dTop = dragAt(Math.round(r0.top) + 3, 50);
                 var dBot = dragAt(Math.round(r0.bottom) - 3, 50);
@@ -1107,6 +1205,25 @@
             dragTest: dragTest,
             logSelect: logSelect,
             logLayout: logLayout,
+            resizeAll: resizeAll,
+            handleXY: handleXY,
+            handleAudit: handleAudit,
+            actHandleXY: actHandleXY,
+            actColW0: actColW0,
+            actName: actName,
+            activeTabDbg: activeTabDbg,
+            switchLog: window.__switchLog ? window.__switchLog.join(",") : "none",
+            mdLog: window.__mdLog ? window.__mdLog.join(",") : "none",
+            mmLog: window.__mmLog ? window.__mmLog.join(",") : "none",
+            hoverDbg: (function () {
+                try {
+                    var hs = document.querySelectorAll(":hover");
+                    var arr = [];
+                    for (var i = 0; i < hs.length && i < 4; i++)
+                        arr.push(String(hs[i].className || hs[i].tagName));
+                    return arr.join("|");
+                } catch (eh) { return "err"; }
+            })(),
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };
     };

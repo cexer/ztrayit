@@ -11,7 +11,7 @@
     <S key="menu.placeInTray">Place in System Tray</S>
     <S key="menu.editProfile">Managed config(E)...</S>
 
-    <S key="tab.options">Options</S>
+    <S key="tab.options">Global</S>
     <S key="tab.windows">Managed Windows</S>
     <S key="tab.activeWindows">Active Windows</S>
     <S key="tab.profiles">Profiles</S>

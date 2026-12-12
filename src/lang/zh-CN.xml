@@ -11,7 +11,7 @@
     <S key="menu.placeInTray">放入系统托盘</S>
     <S key="menu.editProfile">托管配置(E)...</S>
 
-    <S key="tab.options">选项</S>
+    <S key="tab.options">全局</S>
     <S key="tab.windows">托管窗口</S>
     <S key="tab.activeWindows">活动窗口</S>
     <S key="tab.profiles">窗口配置</S>

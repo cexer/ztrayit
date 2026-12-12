@@ -230,6 +230,12 @@ void WebUi::openProfileEditor(const ZString& profileName)
     _pushToJs("onOpenProfile", &payload);
 }
 
+void WebUi::jsClearDbgLogs()
+{
+    if (m_window)
+        m_window->callJs("clearDbgLogs", NULL, NULL);
+}
+
 void WebUi::showPage(const ZString& page)
 {
     if (!m_window)
@@ -476,6 +482,8 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
     uiPrefs.createObjectIfNull();
     uiPrefs.setInt("splitWidth", config->splitWidth());
     uiPrefs.setString("awColWidths", config->awColWidths());
+    uiPrefs.setString("winColWidths", config->winColWidths());
+    uiPrefs.setString("shellColWidths", config->shellColWidths());
     result->setField("uiPrefs", uiPrefs.detach());
 
     result->setString("appIcon",
@@ -491,10 +499,14 @@ bool WebUi::_cmdSetUiPrefs(ZJsonHandle args, ZJsonOwned* result)
     TrayConfig* config = TrayConfig::instance();
 
     ZString awColWidths = args.stringValue("awColWidths");
+    ZString winColWidths = args.stringValue("winColWidths");
+    ZString shellColWidths = args.stringValue("shellColWidths");
     int splitWidth = args.intValue("splitWidth", config->splitWidth());
     if (splitWidth >= 180 && splitWidth <= 600)
         config->setSplitWidth(splitWidth);
     config->setAwColWidths(awColWidths);
+    config->setWinColWidths(winColWidths);
+    config->setShellColWidths(shellColWidths);
     config->saveIfDirty();
 
     if (result)

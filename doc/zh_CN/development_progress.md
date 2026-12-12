@@ -148,3 +148,9 @@
 
 - **列头拖动光标/手感**：恢复整表头 col-resize 光标提示；拖拽改为每列全高 span.th-resize 手柄（right:-4px、9px 宽、z-index 6）+ 表级委托监听；探针命中测试 efp=SPAN.th-resize、顶/底/中三位置 +50/+50/-30 一致。
 - **图标定稿（用户选 A）**：回退 trayit.ico 为原拼贴图（de1580d 版本），保留白底 chip；自测 EXE 图标采样 corner a=0 / center 白 / mid 灰 与旧版一致，header 品牌图标同采样。
+## 第 26/27 轮（2026-12-12）
+
+- **26 列头拖动根因修复**：i18n 应用对带 data-i18n 的 <th> 直接设 textContent，把 th 内的 .th-resize 手柄子元素抹掉（show 触发 pushStrings 后手柄消失 → 有光标无手柄 → 拖不动）。12 个 th 改为内嵌 span 承载 data-i18n。探针 handleAudit resizes=12（show 前后一致）、efp=SPAN.th-resize、三表合成拖动 win:40/shell:-30/aw:±50 全过。
+- **26 三表列宽记忆**：winTable/shellTable 接入同一套列宽机制（配置新增 winColWidths/shellColWidths，Ui 节点属性 + bootstrap/setUiPrefs 扩展）。
+- **27 页签重构**：选项页签名改"全局"（tab.options 值改）；关于 fieldset 移入全局页（原日志 fieldset 位置，id=aboutSection）；日志独立成 TAB（page-logs，nav 末位带列表图标）；renderAbout 改挂 options 激活。
+- 调试设施：switchTab/__mdLog/__mmLog/__switchLog/hoverDbg 日志、clearDbgLogs（WM_APP+25）、WM_APP+24 切活动窗口页（含 flushPendingJs）。
