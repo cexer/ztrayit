@@ -324,3 +324,10 @@
 - 排查：活实例日志仅一个 self 图标；重复图标为被 Stop-Process 强杀测试实例留在 shell 的僵尸通知图标（回调窗已死→点击无响应）；NotifyIconSettings 注册表为空不可用于清理。
 - 清理：对日志全部历史 msgWnd 值逐个 (hwnd, uID 1-4) NIM_DELETE 清僵尸（命中 1）；活实例 WM_APP+32 干净退出后重启。
 - 代码：single_instance activateExisting 不再对消息窗 ShowWindow/置前（0 尺寸顶层窗会露脸），投 WM_APP+12 即返回；新增 watchdog 线程每 3s 检查消息窗存活，缺失时经 web 窗投 WM_APP+33 由主线程 _rebuildMessageWindow（重建消息窗+setCallbackWindow+rebuildAllIcons+重启扫描定时器）；exitApp join watchdog；TrayIconManager 增 setCallbackWindow。
+
+## 第 73 轮：Win98 紧凑界面风格（可切换主题）
+- 用户反馈现有 UI 偏 web 风不紧凑，要一版 Win98 紧凑风格、允许自由重排。
+- 新增 style98.css 覆盖层（body[data-ui="classic"] 生效）：灰底 #c0c0c0、MS Sans Serif 11px、蚀刻分组框（2px groove）、立体按钮/页签/输入框（outset/inset）、白底列表+3D 表头、经典状态栏/右键菜单/确认框配色；选项页重排为两栏 inline-block（47%）+关于通栏；隐藏页签/按钮图标进一步紧凑。
+- 开关：新全局选项 uiClassic（默认关）+ opt.uiClassic/tip.uiClassic 文案；applyUiStyle() 在 applyBootstrap 与 onOptionChanged 成功后切换 body data-ui 并 __reflow；fixOptSpans 间隙 G 按主题取 8/20。
+- 配置链：TrayOptions.uiClassic + settings.xml 读写 + getBootstrap/setOptions JSON + 导出设置属性。
+- 验证：勾选后整页切换经典风格、两栏紧凑排布正常；文档截图 docs/images/zh/shot_classic.png；双 README 补功能说明。

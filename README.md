@@ -12,6 +12,7 @@ ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.
 - **Window profiles**: process name + class/title wildcard matching (substring semantics), per-profile icon file, transparency, topmost/layered/64-bit compatibility attributes; renaming a profile overwrites the original entry in place; only profile-matched windows are managed.
 - **Global options (grouped)**: core features (single-click activate, minimize-when-foreground, show icon only when minimized, Shift quick-minimize, disable quick minimize, own tray icon, run at startup, merge same-app icons); window & others (show handle, window-attributes menu, status monitor fallback, unhookable extra processing, profile-name tooltip, shell icon removal, park in tray on close instead of exiting).
 - **Column-width memory**: managed-windows / active-windows / shell-icon lists persist column widths (settings.xml); shrinking the container never shrinks columns; widths change only on manual drag or last-column whitespace fill.
+- **Win98 compact style**: the "Win98 compact interface style" global option switches the UI to a dialog-like compact theme (gray face, etched group boxes, 3D buttons/tabs, two-column compact layout); see [screenshot](docs/images/zh/shot_classic.png).
 - **Logs page**: log level, recent logs, one-click clear, open log folder.
 - **Shell icon cleanup**: hide surplus shell tray icons with NIS_HIDDEN (configurable).
 

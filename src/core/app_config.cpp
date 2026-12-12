@@ -120,6 +120,7 @@ bool TrayConfig::load(const ZString& path)
     m_options.statusMonitorFallback = _readBoolAttr(optionsNode, ZTEXT("statusMonitorFallback"), m_options.statusMonitorFallback);
     m_options.unhookableExtraProcessing = _readBoolAttr(optionsNode, ZTEXT("unhookableExtraProcessing"), m_options.unhookableExtraProcessing);
     m_options.closeToTray = _readBoolAttr(optionsNode, ZTEXT("closeToTray"), m_options.closeToTray);
+    m_options.uiClassic = _readBoolAttr(optionsNode, ZTEXT("uiClassic"), m_options.uiClassic);
     m_options.shellIconsRemoval = _readBoolAttr(optionsNode, ZTEXT("shellIconsRemoval"), m_options.shellIconsRemoval);
 
     m_shellHiddenIcons.clear();
@@ -225,6 +226,7 @@ bool TrayConfig::save()
     optionsNode.append_attribute(ZTEXT("statusMonitorFallback")).set_value(o.statusMonitorFallback ? 1 : 0);
     optionsNode.append_attribute(ZTEXT("unhookableExtraProcessing")).set_value(o.unhookableExtraProcessing ? 1 : 0);
     optionsNode.append_attribute(ZTEXT("closeToTray")).set_value(o.closeToTray ? 1 : 0);
+    optionsNode.append_attribute(ZTEXT("uiClassic")).set_value(o.uiClassic ? 1 : 0);
     optionsNode.append_attribute(ZTEXT("shellIconsRemoval")).set_value(o.shellIconsRemoval ? 1 : 0);
 
     ZXmlNode uiNode = root.append_child(ZTEXT("Ui"));

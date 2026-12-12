@@ -17,12 +17,12 @@
         "useProfileNameAsTooltip", "showWindowHandler", "shiftInsteadOfCtrl",
         "selfTrayIcon", "runAtStartup", "groupIcons", "disableQuickMinimize",
         "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing",
-        "shellIconsRemoval", "closeToTray"
+        "shellIconsRemoval", "closeToTray", "uiClassic"
     ];
 
     var OPT_GROUPS = [
         { label: "pfGroup.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
-        { label: "optGroup.winOther", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray"] }
+        { label: "optGroup.winOther", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray", "uiClassic"] }
     ];
 
     var PROFILE_FLAG_KEYS = [
@@ -69,10 +69,17 @@
         fixOptSpans($("pfFlags"));
     };
 
+    // Win98 紧凑主题开关：body[data-ui=classic] 切换 style98.css 覆盖层
+    function applyUiStyle() {
+        var cls = (BOOT && BOOT.options && BOOT.options.uiClassic) ? "classic" : "web";
+        document.body.setAttribute("data-ui", cls);
+        __reflow();
+    }
+
     function fixOptSpans(root) {
         if (!root) return;
         var grids = root.querySelectorAll(".opt-grid");
-        var G = 20;
+        var G = document.body.getAttribute("data-ui") === "classic" ? 8 : 20;
         // 全页统一列模板：同 root 下所有分组共用同一组轨道宽，跨组列位置对齐
         var cw = 0;
         for (var g = 0; g < grids.length; g++) {
@@ -224,6 +231,7 @@
         var r = call("setOptions", args);
         if (r && r.ok) {
             setStatus(T("msg.saved"));
+            applyUiStyle();
             if (BOOT) {
                 for (var k in o) { if (BOOT.options) BOOT.options[k] = o[k]; }
                 if (!isNaN(si)) BOOT.scanIntervalMs = si;
@@ -1156,6 +1164,7 @@
         $("version").textContent = BOOT.version || "";
         var bi = $("brandIcon");
         if (bi && BOOT.appIcon) bi.src = BOOT.appIcon;
+        applyUiStyle();
         renderOptions();
         renderRuntimeSelects();
         refreshWindows();

@@ -27,6 +27,7 @@ struct TrayOptions
     bool unhookableExtraProcessing;  // 对无法挂钩的窗口做额外处理
     bool shellIconsRemoval;          // 启用多余 Shell 图标移除（NIS_HIDDEN，原版 lang 59）
     bool closeToTray;                // 主窗口关闭时只放入托盘不退出应用
+    bool uiClassic;                  // Win98 紧凑界面风格
 
     TrayOptions()
     {
@@ -45,6 +46,7 @@ struct TrayOptions
         unhookableExtraProcessing = true;
         shellIconsRemoval = true;
         closeToTray = false;
+        uiClassic = false;
     }
 };
 
