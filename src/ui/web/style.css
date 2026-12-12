@@ -115,12 +115,12 @@ button:disabled:hover { background: #fff; }
 .guid-cell { display: flex; gap: 10px; align-items: center; }
 
 .opt-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, 240px);
-    grid-auto-flow: row dense;
-    gap: 8px 10px;
+    display: table;
+    border-spacing: 6px 10px;
 }
-.opt-grid label.inline { align-self: start; }
+.opt-row { display: table-row; }
+.opt-grid label.inline { display: table-cell; vertical-align: top; white-space: nowrap; }
+.opt-grid label.inline input[type="checkbox"] { margin: 0 5px 0 0; }
 .inline { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
 .inline input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
 .opt-text { white-space: nowrap; }

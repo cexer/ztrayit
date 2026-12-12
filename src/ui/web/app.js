@@ -74,7 +74,9 @@
         var grids = root.querySelectorAll(".opt-grid");
         for (var g = 0; g < grids.length; g++) {
             var grid = grids[g];
-            var cw = grid.clientWidth;
+            var cw = 0;
+            if (grid.parentNode) cw = grid.parentNode.clientWidth - 24;
+            if (!cw) cw = grid.clientWidth;
             if (!cw) continue;
             var C = Math.max(1, Math.floor((cw + 10) / 250));
             var labels = grid.querySelectorAll("label.inline");
@@ -237,6 +239,32 @@
                 if (!movedCp) break;
             }
             fixHeads();
+            // 存在长项时：长项只放末列（列宽=最宽长项），短项每行至多 C-1 个，避免中长项撑宽中段列
+            var hasLong = false;
+            for (var rL = 0; rL < rows.length; rL++)
+                for (var qL = 0; qL < rows[rL].length; qL++)
+                    if (rows[rL][qL].k > 1) hasLong = true;
+            if (hasLong) {
+                var shortsL = [], longsL = [];
+                for (var rL2 = 0; rL2 < rows.length; rL2++)
+                    for (var qL2 = 0; qL2 < rows[rL2].length; qL2++)
+                        (rows[rL2][qL2].k > 1 ? longsL : shortsL).push(rows[rL2][qL2]);
+                shortsL.sort(function (a, b) { return a.w - b.w; });
+                longsL.sort(function (a, b) { return b.w - a.w; });
+                rows = [];
+                var siL = 0;
+                for (var liL = 0; liL < longsL.length; liL++) {
+                    var rwL = [];
+                    while (siL < shortsL.length && rwL.length < C - 1) rwL.push(shortsL[siL++]);
+                    rwL.push(longsL[liL]);
+                    rows.push(rwL);
+                }
+                while (siL < shortsL.length) {
+                    var rw2L = [];
+                    while (siL < shortsL.length && rw2L.length < C - 1) rw2L.push(shortsL[siL++]);
+                    rows.push(rw2L);
+                }
+            }
             var pats = [];
             for (var rp = 0; rp < rows.length; rp++) {
                 var kp = [];
@@ -244,15 +272,19 @@
                 pats.push(kp.join(""));
             }
             window.__fixDbg = (window.__fixDbg || "") + " [" + pats.join(",") + "] up=" + upCount;
-            // 行内升序 + 逐行分配列坐标
+            // 行内升序；DOM 重建为 table 行（列宽按内容自适应：跨行对齐+横距紧凑）
             for (var r4 = 0; r4 < rows.length; r4++) {
-                var list = rows[r4];
-                list.sort(function (a, b) { return a.w - b.w; });
-                var c2 = 1;
-                for (var q4 = 0; q4 < list.length; q4++) {
-                    list[q4].el.style.gridRow = String(r4 + 1);
-                    list[q4].el.style.gridColumn = c2 + " / span " + list[q4].k;
-                    c2 += list[q4].k;
+                rows[r4].sort(function (a, b) { return a.w - b.w; });
+            }
+            grid.innerHTML = "";
+            for (var r9 = 0; r9 < rows.length; r9++) {
+                var rowDiv = document.createElement("div");
+                rowDiv.className = "opt-row";
+                grid.appendChild(rowDiv);
+                for (var q9 = 0; q9 < rows[r9].length; q9++) {
+                    rows[r9][q9].el.style.gridRow = "";
+                    rows[r9][q9].el.style.gridColumn = "";
+                    rowDiv.appendChild(rows[r9][q9].el);
                 }
             }
         }
@@ -1708,6 +1740,12 @@
             var partsG = [];
             for (var giG = 0; giG < grpsG.length && giG < 2; giG++) {
                 var contG = grpsG[giG].querySelector(".opt-grid");
+                var rowDivs = contG.querySelectorAll(".opt-row");
+                var rowInfo = "rows=" + rowDivs.length + " disp=" + getComputedStyle(contG).display;
+                if (rowDivs.length) rowInfo += " first=" + rowDivs[0].children.length + " fd=" + getComputedStyle(rowDivs[0]).display;
+                if (rowDivs.length && rowDivs[0].children.length)
+                    rowInfo += " cellDisp=" + getComputedStyle(rowDivs[0].children[0]).display;
+                partsG.push(rowInfo);
                 var clG = contG.getBoundingClientRect().left;
                 var labsG = contG.querySelectorAll("label.inline");
                 var ppG = [];
