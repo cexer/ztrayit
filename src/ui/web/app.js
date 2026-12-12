@@ -286,10 +286,13 @@
     }
 
     // ---------- 无边框窗口 chrome：标题栏拖动 / 最小化最大化关闭 / 边缘 resize ----------
+    var GLYPH_MAX = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5h9v9h-9zM5 5v6h6V5z"/></svg>';
+    var GLYPH_RESTORE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5h8v8h-1.6V4.1H5.5zM2.5 5.5h8v8h-8zM4.1 7.1v4.8h4.8V7.1z"/></svg>';
+
     function syncWindowGlyph() {
         var st = call("getWindowState", {});
         var b = $("windowToggleMaximize");
-        if (b) b.textContent = (st && st.maximized) ? "❐" : "□";
+        if (b) b.innerHTML = (st && st.maximized) ? GLYPH_RESTORE : GLYPH_MAX;
     }
 
     function bindWindowChrome() {
@@ -386,26 +389,27 @@
             (function (idx) {
                 ths[idx].addEventListener("mousedown", function (e) {
                     if (e.which !== 1) return;
+                    var rect = ths[idx].getBoundingClientRect();
+                    if (e.clientX < rect.right - 6) return;   // 仅列头分隔线上可拖
                     e.preventDefault();
                     if (!UI_AW_CUSTOM) {
-                        for (var m = 0; m < ths.length; m++)
-                            AW_COLS[m].style.width = Math.round(ths[m].getBoundingClientRect().width) + "px";
+                        var sum = 0;
+                        for (var m = 0; m < ths.length; m++) {
+                            var w0 = Math.round(ths[m].getBoundingClientRect().width);
+                            AW_COLS[m].style.width = w0 + "px";
+                            sum += w0;
+                        }
                         table.style.tableLayout = "fixed";
+                        table.style.width = sum + "px";
                         UI_AW_CUSTOM = true;
                     }
                     var startX = e.clientX;
-                    var startW = ths[idx].getBoundingClientRect().width;
-                    var startNextW = (idx + 1 < ths.length) ? ths[idx + 1].getBoundingClientRect().width : 0;
+                    var startW = rect.width;
                     function onMove(ev) {
                         var w = startW + (ev.clientX - startX);
                         if (w < 60) w = 60;
+                        // 只改本列宽度：右侧列整体平移、宽度不变
                         AW_COLS[idx].style.width = w + "px";
-                        // 相邻列反向补偿：边界 1:1 跟随鼠标，避免整行等比缩放的反向手感
-                        if (idx + 1 < AW_COLS.length) {
-                            var nw = startNextW - (w - startW);
-                            if (nw < 60) nw = 60;
-                            AW_COLS[idx + 1].style.width = nw + "px";
-                        }
                     }
                     function onUp() {
                         document.removeEventListener("mousemove", onMove);

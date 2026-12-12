@@ -114,5 +114,6 @@ protected:
     bool m_mainWindowVisible;
     bool m_exiting;
     UINT_PTR m_scanTimerId;
+    HWND m_pendingFgHwnd;         // 托盘激活后 300ms 再确认前台（恢复动画竞态）
     std::vector<HWND> m_menuWindowHwnds;
 };

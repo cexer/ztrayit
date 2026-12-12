@@ -35,6 +35,7 @@ TrayItApp::TrayItApp()
     m_mainWindowVisible = false;
     m_exiting = false;
     m_scanTimerId = 0;
+    m_pendingFgHwnd = NULL;
 }
 
 TrayItApp::~TrayItApp()
@@ -319,9 +320,23 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_TIMER && wParam == 1)
+    {
+        KillTimer(m_hwndMessage, 1);
+        HWND h = m_pendingFgHwnd;
+        m_pendingFgHwnd = NULL;
+        if (h && IsWindow(h))
+        {
+            SetForegroundWindow(h);
+            BringWindowToTop(h);
+        }
+        return 0;
+    }
+
     if (message == WM_DESTROY)
     {
         _stopScanTimer();
+        KillTimer(m_hwndMessage, 1);
         return 0;
     }
 
@@ -426,12 +441,13 @@ void TrayItApp::restoreManagedWindow(HWND hwnd)
     if (!entry)
         return;
 
-    // 托盘点击激活：恢复 + 真正提到前台（AttachThreadInput 绕过前台锁）
+    // 托盘点击激活：恢复 + 真正提到前台（前台锁三重：key 解锁 + AttachThreadInput + 300ms 再确认）
     if (IsIconic(hwnd))
         ShowWindow(hwnd, SW_RESTORE);
     else
         ShowWindow(hwnd, SW_SHOW);
 
+    keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0);
     HWND fg = GetForegroundWindow();
     DWORD fgThread = fg ? GetWindowThreadProcessId(fg, NULL) : 0;
     DWORD curThread = GetCurrentThreadId();
@@ -442,6 +458,10 @@ void TrayItApp::restoreManagedWindow(HWND hwnd)
     BringWindowToTop(hwnd);
     if (fgThread && fgThread != curThread)
         AttachThreadInput(curThread, fgThread, FALSE);
+
+    m_pendingFgHwnd = hwnd;
+    SetTimer(m_hwndMessage, 1, 300, NULL);
+    ZINFO(ZTEXT("tray activate window: hwnd=0x%p iconic=%d"), hwnd, IsIconic(hwnd) ? 1 : 0);
 
     entry->hidden = false;
 

@@ -45,9 +45,13 @@ nav { display: flex; gap: 6px; }
     line-height: 30px;
     border-radius: 4px;
     user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 .win-btn:focus { outline: none; background: transparent; }
 .win-btn:hover { background: #3a4150; color: #fff; }
+.win-btn svg { width: 16px; height: 16px; fill: currentColor; display: block; }
 .win-close:hover { background: #e81123; color: #fff; }
 
 main { flex: 1 1 auto; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }

@@ -1370,11 +1370,11 @@ static ZString _iconToDataUrl(HICON icon)
     ReleaseDC(NULL, screen);
 
     // AND mask 置透明；无 alpha 信息时补 255
+    // 含非零 alpha 即视为带 alpha 通道（含硬透明 0/255 图标），保留原 alpha
     bool hasAlpha = false;
     for (size_t i = 3; i < pixels.size(); i += 4)
     {
-        unsigned char a = pixels[i];
-        if (a != 0 && a != 255)
+        if (pixels[i] != 0)
         {
             hasAlpha = true;
             break;
