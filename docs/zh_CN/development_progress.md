@@ -229,3 +229,9 @@
 - 改 .opt-grid 为 flex-wrap 紧凑流：label.inline flex:0 0 auto 按内容宽、.opt-text nowrap 不折行；去掉 grid 列/dense/wide 规则（fixWideWraps/wideDbg 保留作探针，nowrap 后恒 wide=0 wrap=0）。
 - 验证：en/zh 选项页与配置编辑器均左起紧凑单行排布、无空档无交错；文档 shot_options.png（en/zh）同步更新。
 - 排障记录：一度误判"启动语言"——UQ34 验证轮启动时 settings 为 en（上一轮尾态），首张"中文"截图实为英文页；以日志 Lang service initialized/Config loaded 的 language 字段为准核对。
+
+## 第 56 轮：复选框组恢复列对齐（固定列 + 实测 span）
+- 用户反馈 flex 紧凑流"完全没对齐"：要求列对齐。
+- 方案：.opt-grid 回到 grid，固定列 repeat(auto-fill, 200px) + dense；fixOptSpans（原 fixWideWraps 改名）按 .opt-text 实测宽度（nowrap 下 offsetWidth 即文本宽）计算 k=ceil((tw+24+10)/210) 设 grid-column: span k——列起点跨行对齐、长文案跨列不折行、空档只剩取整余量。
+- 挂载：renderOptions/fillProfileForm 末尾、switchTab("options")、showEditor(true)、window resize（150ms 防抖）；隐藏态 offsetWidth=0 跳过。
+- 探针 wideDbg 改报 span 计数：en opt[wide=6 wrap=0]、pf[wide=2 wrap=0]；en/zh 选项页与配置编辑器截图核对：列对齐、全单行；文档 shot_options.png 同步。
