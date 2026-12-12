@@ -307,3 +307,9 @@
 ## 第 69 轮：中文 readme 恢复中文菜单图（用户提供干净无红框版）
 - 用户反馈中文 readme 不应挂英文菜单图；提供干净中文菜单图（无红框）。
 - 新中文图存 docs/images/zh/tray_menu_example.jpg；README.zh-CN.md 改引用 zh 路径；en readme 保持引用 docs/images/tray_menu_example.jpg（英文图）。
+
+## 第 70 轮：新全局选项 closeToTray（关闭时只放入托盘不退出应用）
+- TrayOptions 增 closeToTray（默认关）；settings.xml Options 节点读写、setOptions/getOptions JSON、导出设置同步；UI 加入"窗口与其他"组（zh/en lang 增 opt./tip. 文案）。
+- 行为：主窗口 WM_CLOSE 隐藏后若开启该选项 → TrayItApp::onMainWindowHiddenToTray 置 m_selfPark 并 updateSelfTrayIcon（selfTrayIcon 关时也补自身托盘图标）；主窗口再显示时释放 park 图标；托盘菜单 Exit 仍为真退出。
+- 验证：selfTrayIcon=1 关窗→隐藏+park 日志、再显示→release 日志；selfTrayIcon=0 关窗→"Tray icon added: key=self"+park 日志；选项页新复选框上 UI（zh/en 文档图更新）。
+- README en/zh 功能列表补该选项说明。

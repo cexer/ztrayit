@@ -82,6 +82,12 @@ bool WebUi::initialize(TrayItApp* app)
             TrayConfig::instance()->setMainWindowSize(bounds.right - bounds.left, bounds.bottom - bounds.top);
             m_visible = false;
             rawWindow->show(false);
+            if (TrayConfig::instance()->options().closeToTray)
+            {
+                TrayItApp* app = TrayItApp::instance();
+                if (app)
+                    app->onMainWindowHiddenToTray();
+            }
         }
     });
 
@@ -495,6 +501,7 @@ void WebUi::_fillOptionsJson(ZJsonOwned* out, const TrayOptions& o)
     out->setBool("statusMonitorFallback", o.statusMonitorFallback);
     out->setBool("unhookableExtraProcessing", o.unhookableExtraProcessing);
     out->setBool("shellIconsRemoval", o.shellIconsRemoval);
+    out->setBool("closeToTray", o.closeToTray);
 }
 
 bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
@@ -700,6 +707,7 @@ bool WebUi::_cmdSetOptions(ZJsonHandle args, ZJsonOwned* result)
         o.statusMonitorFallback     = in.boolValue("statusMonitorFallback", o.statusMonitorFallback);
         o.unhookableExtraProcessing = in.boolValue("unhookableExtraProcessing", o.unhookableExtraProcessing);
         o.shellIconsRemoval         = in.boolValue("shellIconsRemoval", o.shellIconsRemoval);
+        o.closeToTray               = in.boolValue("closeToTray", o.closeToTray);
     }
 
     int scanInterval = args.intValue("scanIntervalMs", config->scanIntervalMs());
@@ -1837,6 +1845,7 @@ bool WebUi::_cmdExportSettings(ZJsonHandle args, ZJsonOwned* result)
         configNode.append_attribute(ZTEXT("windowAttributesMenu")).set_value(opt.windowAttributesMenu ? 1 : 0);
         configNode.append_attribute(ZTEXT("statusMonitorFallback")).set_value(opt.statusMonitorFallback ? 1 : 0);
         configNode.append_attribute(ZTEXT("unhookableExtraProcessing")).set_value(opt.unhookableExtraProcessing ? 1 : 0);
+        configNode.append_attribute(ZTEXT("closeToTray")).set_value(opt.closeToTray ? 1 : 0);
 
         ZXmlNode profilesNode = root.append_child(ZTEXT("Profiles"));
         const std::vector<TrayProfile>& all = store->profiles();

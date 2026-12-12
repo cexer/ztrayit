@@ -33,6 +33,7 @@ TrayItApp::TrayItApp()
     m_taskbarCreatedMessage = 0;
     m_webUi = NULL;
     m_mainWindowVisible = false;
+    m_selfPark = false;
     m_exiting = false;
     m_scanTimerId = 0;
     m_pendingFgHwnd = NULL;
@@ -491,6 +492,12 @@ void TrayItApp::showMainWindow(bool show)
     }
     m_webUi->show(show);
     m_mainWindowVisible = show;
+    if (show && m_selfPark)
+    {
+        m_selfPark = false;
+        updateSelfTrayIcon();
+        ZINFO(ZTEXT("Self park icon released: main window shown"));
+    }
     if (show)
     {
         // 主窗口自身也要真正到前台（前台锁三重 + 300ms 再确认）
@@ -512,6 +519,16 @@ void TrayItApp::toggleMainWindow()
 bool TrayItApp::mainWindowVisible() const
 {
     return m_webUi ? m_webUi->isVisible() : false;
+}
+
+void TrayItApp::onMainWindowHiddenToTray()
+{
+    const TrayOptions& opt = TrayConfig::instance()->options();
+    if (!opt.closeToTray || m_selfPark)
+        return;
+    m_selfPark = true;
+    updateSelfTrayIcon();
+    ZINFO(ZTEXT("closeToTray: main window hidden, self tray icon parked"));
 }
 
 // ==================== 托管窗口操作 ====================
@@ -756,7 +773,7 @@ void TrayItApp::_onFinderPick(HWND hwnd)
 void TrayItApp::updateSelfTrayIcon()
 {
     const TrayOptions& opt = TrayConfig::instance()->options();
-    if (opt.selfTrayIcon)
+    if (opt.selfTrayIcon || m_selfPark)
     {
         HICON icon = LoadIconW(m_hInstance, MAKEINTRESOURCEW(IDI_TRAYIT_TRAY));
         m_trayIcons.addOrUpdateIcon(ZTEXT("self"), icon, ZT(ZTEXT("tooltip.self")));

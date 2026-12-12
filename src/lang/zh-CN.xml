@@ -31,6 +31,7 @@
     <S key="opt.windowAttributesMenu">菜单显示窗口属性</S>
     <S key="opt.statusMonitorFallback">状态监控兜底</S>
     <S key="opt.unhookableExtraProcessing">不可挂钩窗口额外处理</S>
+    <S key="opt.closeToTray">关闭时只放入托盘不退出应用</S>
 
     <S key="lbl.optionsSection">全局选项</S>
     <S key="lbl.language">界面语言</S>
@@ -170,6 +171,7 @@
     <S key="tip.disableQuickMinimize">禁用 Ctrl/Shift 点击快捷最小化操作</S>
     <S key="tip.windowAttributesMenu">托盘菜单显示窗口属性子菜单</S>
     <S key="tip.statusMonitorFallback">不可挂钩的窗口回退到状态监控轮询</S>
+    <S key="tip.closeToTray">点主窗口关闭按钮时隐藏到托盘（显示自身托盘图标），应用不退出</S>
     <S key="tip.unhookableExtraProcessing">对不可挂钩窗口执行额外处理</S>
     <S key="tip.shellIconsRemoval">启用多余 Shell 托盘图标移除（NIS_HIDDEN）</S>
     <S key="tip.enabled">启用该窗口配置的托管</S>

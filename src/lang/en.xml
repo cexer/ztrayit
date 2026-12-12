@@ -31,6 +31,7 @@
     <S key="opt.windowAttributesMenu">Show window attributes in menu</S>
     <S key="opt.statusMonitorFallback">Status monitor fallback</S>
     <S key="opt.unhookableExtraProcessing">Extra processing for unhookable windows</S>
+    <S key="opt.closeToTray">Park in tray on close instead of exiting</S>
 
     <S key="lbl.optionsSection">Global Options</S>
     <S key="lbl.language">UI Language</S>
@@ -170,6 +171,7 @@
     <S key="tip.disableQuickMinimize">Disable Ctrl/Shift+click quick minimize</S>
     <S key="tip.windowAttributesMenu">Show window attributes submenu in tray menu</S>
     <S key="tip.statusMonitorFallback">Fall back to status monitor polling for unhookable windows</S>
+    <S key="tip.closeToTray">Closing the main window hides it and parks ZTrayIt in the tray (own tray icon) without exiting</S>
     <S key="tip.unhookableExtraProcessing">Apply extra processing to unhookable windows</S>
     <S key="tip.shellIconsRemoval">Enable extra Shell icon removal (NIS_HIDDEN)</S>
     <S key="tip.enabled">Enable management for this profile</S>

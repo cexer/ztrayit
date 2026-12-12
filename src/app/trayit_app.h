@@ -37,6 +37,8 @@ public:
     void showMainWindow(bool show);
     void toggleMainWindow();
     bool mainWindowVisible() const;
+    // closeToTray 开启时主窗口隐藏后自身托盘图标常驻（放入托盘）
+    void onMainWindowHiddenToTray();
 
     // ---- 托管窗口操作 ----
     void restoreManagedWindow(HWND hwnd);
@@ -112,6 +114,7 @@ protected:
     GlobalHooks m_hooks;
     WebUi* m_webUi;
     bool m_mainWindowVisible;
+    bool m_selfPark;                 // closeToTray park：自身托盘图标常驻
     bool m_exiting;
     UINT_PTR m_scanTimerId;
     HWND m_pendingFgHwnd;         // 托盘激活后 300ms 再确认前台（恢复动画竞态）

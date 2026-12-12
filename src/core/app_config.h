@@ -26,6 +26,7 @@ struct TrayOptions
     bool statusMonitorFallback;      // 消息钩子不可用时启用状态监控兜底
     bool unhookableExtraProcessing;  // 对无法挂钩的窗口做额外处理
     bool shellIconsRemoval;          // 启用多余 Shell 图标移除（NIS_HIDDEN，原版 lang 59）
+    bool closeToTray;                // 主窗口关闭时只放入托盘不退出应用
 
     TrayOptions()
     {
@@ -43,6 +44,7 @@ struct TrayOptions
         statusMonitorFallback = true;
         unhookableExtraProcessing = true;
         shellIconsRemoval = true;
+        closeToTray = false;
     }
 };
 
