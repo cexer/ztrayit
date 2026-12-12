@@ -57,7 +57,11 @@ protected:
         IDM_WIN_BASE = 100,       // +i：还原第 i 个托管窗口
         IDM_OPTIONS = 200,
         IDM_EXIT = 201,
-        IDM_WINDOW_ATTRIBUTES = 202
+        IDM_WINDOW_ATTRIBUTES = 202,
+        IDM_HIDE = 203,           // 隐藏全部受影响窗口
+        IDM_CLOSE = 204,          // 关闭全部受影响窗口
+        IDM_TOGGLE_TRAY = 205,    // Place in System Tray 开关（首窗口 Profile）
+        IDM_EDIT_PROFILE = 206    // 编辑 Profile
     };
 
     static LRESULT CALLBACK _messageWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);

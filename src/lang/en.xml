@@ -6,6 +6,10 @@
     <S key="menu.exit">Exit(X)</S>
     <S key="menu.restore">Restore Window</S>
     <S key="menu.windowAttributes">Window Attributes(W)...</S>
+    <S key="menu.hide">Hide</S>
+    <S key="menu.close">Close</S>
+    <S key="menu.placeInTray">Place in System Tray</S>
+    <S key="menu.editProfile">Edit Profile(E)...</S>
 
     <S key="tab.options">Options</S>
     <S key="tab.windows">Managed Windows</S>

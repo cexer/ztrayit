@@ -6,6 +6,10 @@
     <S key="menu.exit">退出(X)</S>
     <S key="menu.restore">还原窗口</S>
     <S key="menu.windowAttributes">窗口属性(W)...</S>
+    <S key="menu.hide">隐藏</S>
+    <S key="menu.close">关闭</S>
+    <S key="menu.placeInTray">放入系统托盘</S>
+    <S key="menu.editProfile">编辑 Profile(E)...</S>
 
     <S key="tab.options">选项</S>
     <S key="tab.windows">托管窗口</S>

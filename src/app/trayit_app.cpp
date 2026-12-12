@@ -254,6 +254,37 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 16 || message == WM_APP + 17 || message == WM_APP + 18)
+    {
+        // 调试入口：对全部托管窗口执行菜单命令（16=隐藏 17=关闭 18=Place in Tray 开关）
+        m_menuWindowHwnds.clear();
+        std::vector<ManagedWindowEntry*> entries = TrayManagedWindows::instance()->allEntries();
+        for (size_t i = 0; i < entries.size(); ++i)
+            m_menuWindowHwnds.push_back(entries[i]->hwnd);
+        int cmd = (message == WM_APP + 16) ? IDM_HIDE
+                : (message == WM_APP + 17) ? IDM_CLOSE
+                : IDM_TOGGLE_TRAY;
+        ZINFO(ZTEXT("debug menu command %d on %d windows"), cmd, (int)m_menuWindowHwnds.size());
+        _onTrayMenuCommand(cmd);
+        return 0;
+    }
+
+    if (message == WM_APP + 19)
+    {
+        // 调试入口：切换库中第一个 Profile 的 showInTray（无托管窗口时也可用）
+        std::vector<TrayProfile>& all = TrayProfileStore::instance()->profiles();
+        if (!all.empty())
+        {
+            all[0].showInTray = !all[0].showInTray;
+            TrayProfileStore::instance()->markDirty();
+            TrayProfileStore::instance()->save();
+            ZINFO(ZTEXT("debug toggle place-in-tray: profile=%s showInTray=%d"),
+                all[0].name.c_str(), all[0].showInTray ? 1 : 0);
+            applyOptionsChanged();
+        }
+        return 0;
+    }
+
     if (m_taskbarCreatedMessage && message == m_taskbarCreatedMessage)
     {
         ZINFO(ZTEXT("taskbar recreated; rebuilding tray icons"));
@@ -534,6 +565,22 @@ void TrayItApp::_showTrayMenu(const ZString& iconKey)
     if (!m_menuWindowHwnds.empty())
     {
         AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+
+        // 组语义：Hide/Close/开关 作用于全部受影响窗口（对应原版组操作）
+        AppendMenuW(menu, MF_STRING, IDM_HIDE, ZT(ZTEXT("menu.hide")));
+        AppendMenuW(menu, MF_STRING, IDM_CLOSE, ZT(ZTEXT("menu.close")));
+
+        ManagedWindowEntry* firstEntry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[0]);
+        TrayProfile* firstProfile = firstEntry
+            ? TrayProfileStore::instance()->findByName(firstEntry->profileName)
+            : NULL;
+        UINT toggleFlags = MF_STRING;
+        if (firstProfile && firstProfile->showInTray)
+            toggleFlags |= MF_CHECKED;
+        AppendMenuW(menu, toggleFlags, IDM_TOGGLE_TRAY, ZT(ZTEXT("menu.placeInTray")));
+
+        AppendMenuW(menu, MF_STRING, IDM_EDIT_PROFILE, ZT(ZTEXT("menu.editProfile")));
+
         const TrayOptions& opt = TrayConfig::instance()->options();
         if (opt.windowAttributesMenu)
             AppendMenuW(menu, MF_STRING, IDM_WINDOW_ATTRIBUTES, ZT(ZTEXT("menu.windowAttributes")));
@@ -564,6 +611,61 @@ void TrayItApp::_onTrayMenuCommand(int commandId)
         return;
 
     case IDM_WINDOW_ATTRIBUTES:
+        if (!m_menuWindowHwnds.empty())
+        {
+            ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[0]);
+            showMainWindow(true);
+            if (m_webUi && entry)
+                m_webUi->openProfileEditor(entry->profileName);
+        }
+        return;
+
+    case IDM_HIDE:
+        for (size_t i = 0; i < m_menuWindowHwnds.size(); ++i)
+        {
+            ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[i]);
+            if (entry && IsWindow(entry->hwnd) && !entry->hidden)
+            {
+                ShowWindow(entry->hwnd, SW_HIDE);
+                entry->hidden = true;
+                ZINFO(ZTEXT("menu hide: hwnd=0x%p"), entry->hwnd);
+            }
+        }
+        if (TrayManagedWindows::instance()->sink())
+            TrayManagedWindows::instance()->sink()->onManagedWindowsChanged();
+        return;
+
+    case IDM_CLOSE:
+        for (size_t i = 0; i < m_menuWindowHwnds.size(); ++i)
+        {
+            if (IsWindow(m_menuWindowHwnds[i]))
+            {
+                ZINFO(ZTEXT("menu close: hwnd=0x%p"), m_menuWindowHwnds[i]);
+                PostMessageW(m_menuWindowHwnds[i], WM_CLOSE, 0, 0);
+            }
+        }
+        return;
+
+    case IDM_TOGGLE_TRAY:
+        if (!m_menuWindowHwnds.empty())
+        {
+            ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[0]);
+            TrayProfile* profile = entry
+                ? TrayProfileStore::instance()->findByName(entry->profileName)
+                : NULL;
+            if (profile)
+            {
+                profile->showInTray = !profile->showInTray;
+                TrayProfileStore::instance()->markDirty();
+                TrayProfileStore::instance()->save();
+                ZINFO(ZTEXT("menu toggle place-in-tray: profile=%s showInTray=%d"),
+                    profile->name.c_str(), profile->showInTray ? 1 : 0);
+                applyOptionsChanged();
+            }
+        }
+        return;
+
+    case IDM_EDIT_PROFILE:
         if (!m_menuWindowHwnds.empty())
         {
             ManagedWindowEntry* entry = TrayManagedWindows::instance()->findByHwnd(m_menuWindowHwnds[0]);

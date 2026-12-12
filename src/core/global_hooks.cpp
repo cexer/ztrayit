@@ -68,15 +68,18 @@ void GlobalHooks::shutdown()
     }
 }
 
-HWND GlobalHooks::_hitTestMinimizeButton(POINT screenPt)
+HWND GlobalHooks::_hitTestMinimizeButton(POINT screenPt, bool requireModifier)
 {
     // 修饰键判定：选项 shiftInsteadOfCtrl 决定用 Shift 还是 Ctrl
-    bool shiftMode = TrayConfig::instance()->options().shiftInsteadOfCtrl;
-    BOOL modifierDown = shiftMode
-        ? (GetAsyncKeyState(VK_SHIFT) & 0x8000)
-        : (GetAsyncKeyState(VK_CONTROL) & 0x8000);
-    if (!modifierDown)
-        return NULL;
+    if (requireModifier)
+    {
+        bool shiftMode = TrayConfig::instance()->options().shiftInsteadOfCtrl;
+        BOOL modifierDown = shiftMode
+            ? (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+            : (GetAsyncKeyState(VK_CONTROL) & 0x8000);
+        if (!modifierDown)
+            return NULL;
+    }
 
     HWND hwnd = WindowFromPoint(screenPt);
     if (!hwnd || !IsWindow(hwnd))
@@ -103,26 +106,40 @@ HWND GlobalHooks::_hitTestMinimizeButton(POINT screenPt)
 
 LRESULT CALLBACK GlobalHooks::_mouseProc(int code, WPARAM wParam, LPARAM lParam)
 {
-    if (code >= 0 && (wParam == WM_NCLBUTTONDOWN || wParam == WM_NCLBUTTONDBLCLK))
+    if (code >= 0)
     {
         CWPSTRUCT* cwp = (CWPSTRUCT*)lParam;
         if (cwp && cwp->hwnd && cwp->wParam == HTMINBUTTON)
         {
-            // 系统已完成命中测试（wParam==HTMINBUTTON 即最小化按钮），只需查修饰键
-            bool shiftMode = TrayConfig::instance()->options().shiftInsteadOfCtrl;
-            BOOL modifierDown = shiftMode
-                ? (GetAsyncKeyState(VK_SHIFT) & 0x8000)
-                : (GetAsyncKeyState(VK_CONTROL) & 0x8000);
-            if (modifierDown)
+            if (wParam == WM_NCLBUTTONDOWN || wParam == WM_NCLBUTTONDBLCLK)
             {
-                HWND target = cwp->hwnd;
-                DWORD pid = 0;
-                GetWindowThreadProcessId(target, &pid);
-                // 仅处理他人进程的顶层窗口
-                if (pid != GetCurrentProcessId() && GetAncestor(target, GA_ROOT) == target)
+                // 系统已完成命中测试（wParam==HTMINBUTTON 即最小化按钮），只需查修饰键
+                bool shiftMode = TrayConfig::instance()->options().shiftInsteadOfCtrl;
+                BOOL modifierDown = shiftMode
+                    ? (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+                    : (GetAsyncKeyState(VK_CONTROL) & 0x8000);
+                if (modifierDown)
                 {
-                    ZTRACE(ZTEXT("minimize with modifier: hwnd=0x%p"), target);
-                    TrayWindowScanner::instance()->requestTemporaryTray(target);
+                    HWND target = cwp->hwnd;
+                    DWORD pid = 0;
+                    GetWindowThreadProcessId(target, &pid);
+                    // 仅处理他人进程的顶层窗口
+                    if (pid != GetCurrentProcessId() && GetAncestor(target, GA_ROOT) == target)
+                    {
+                        ZTRACE(ZTEXT("minimize with modifier: hwnd=0x%p"), target);
+                        TrayWindowScanner::instance()->requestTemporaryTray(target);
+                    }
+                }
+            }
+            else if (wParam == WM_NCRBUTTONUP || wParam == WM_NCRBUTTONDOWN)
+            {
+                // 最小化按钮右键 → 临时进托盘（无修饰键）［推定：Welcome"右键最小化按钮"用法］
+                DWORD pid = 0;
+                GetWindowThreadProcessId(cwp->hwnd, &pid);
+                if (pid != GetCurrentProcessId() && GetAncestor(cwp->hwnd, GA_ROOT) == cwp->hwnd)
+                {
+                    ZTRACE(ZTEXT("minimize button right-click: hwnd=0x%p"), cwp->hwnd);
+                    TrayWindowScanner::instance()->requestTemporaryTray(cwp->hwnd);
                 }
             }
         }
@@ -137,10 +154,24 @@ LRESULT CALLBACK GlobalHooks::_mouseLLProc(int code, WPARAM wParam, LPARAM lPara
         MSLLHOOKSTRUCT* ms = (MSLLHOOKSTRUCT*)lParam;
         if (ms)
         {
-            HWND target = _hitTestMinimizeButton(ms->pt);
+            HWND target = _hitTestMinimizeButton(ms->pt, true);
             if (target)
             {
                 ZTRACE(ZTEXT("minimize with modifier (LL): hwnd=0x%p"), target);
+                TrayWindowScanner::instance()->requestTemporaryTray(target);
+            }
+        }
+    }
+    else if (code >= 0 && wParam == WM_RBUTTONUP)
+    {
+        MSLLHOOKSTRUCT* ms = (MSLLHOOKSTRUCT*)lParam;
+        if (ms)
+        {
+            // 最小化按钮右键 → 临时进托盘（无修饰键）
+            HWND target = _hitTestMinimizeButton(ms->pt, false);
+            if (target)
+            {
+                ZTRACE(ZTEXT("minimize button right-click (LL): hwnd=0x%p"), target);
                 TrayWindowScanner::instance()->requestTemporaryTray(target);
             }
         }

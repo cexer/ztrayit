@@ -25,7 +25,8 @@ protected:
         LONG idObject, LONG idChild, DWORD idEventThread, DWORD dwmsEventTime);
 
     // Ctrl/Shift+最小化按钮判定（两个钩子共用）；返回要投递请求的顶层窗口
-    static HWND _hitTestMinimizeButton(POINT screenPt);
+    // requireModifier=false 用于"最小化按钮右键"路径（无修饰键）
+    static HWND _hitTestMinimizeButton(POINT screenPt, bool requireModifier);
 
     HHOOK m_mouseHook;
     HHOOK m_mouseLLHook;
