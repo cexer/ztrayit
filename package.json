@@ -11,7 +11,8 @@
                     "test:window":  "node tests/window-instance.cjs",
                     "test:options":  "node tests/option-paths.cjs",
                     "test:domain":  "node tests/domain-api.cjs && node tests/domain-vm.cjs",
-                    "test:all":  "node tests/kit-coverage.cjs \u0026\u0026 node tests/lifecycle.cjs \u0026\u0026 node tests/app-structure.cjs \u0026\u0026 node tests/window-instance.cjs \u0026\u0026 node tests/option-paths.cjs \u0026\u0026 node tests/domain-api.cjs \u0026\u0026 node tests/fixture-baseline.cjs \u0026\u0026 node tests/fixture-screenshot.cjs"
+                    "test:label":  "node tests/label-click.cjs",
+                    "test:all":  "node tests/kit-coverage.cjs \u0026\u0026 node tests/lifecycle.cjs \u0026\u0026 node tests/app-structure.cjs \u0026\u0026 node tests/window-instance.cjs \u0026\u0026 node tests/option-paths.cjs \u0026\u0026 node tests/domain-api.cjs \u0026\u0026 node tests/label-click.cjs \u0026\u0026 node tests/fixture-baseline.cjs \u0026\u0026 node tests/fixture-screenshot.cjs"
                 },
     "devDependencies":  {
                             "playwright-core":  "^1.40.0"

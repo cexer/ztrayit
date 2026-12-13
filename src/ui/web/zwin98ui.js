@@ -525,17 +525,24 @@
     defineSelfCE("zwin98-formgrid", "zwin98-formgrid");
     defineSelfCE("zwin98-formrow", "zwin98-formrow");
     /* 复选行：包一层真实 <label> 关联复选框，文案点击/空格/禁用与原生一致，
-       且只触发一次 change。 */
+       且只触发一次 change。Riot 挂载可能晚于 upgrade：用同步+观察器把后到子节点
+       归入 label，保持嵌套关联（label 内首个可标记控件即关联控件）。 */
     UPGRADERS["zwin98-checkrow"] = function (host) {
         host.classList.add("zwin98-checkrow");
         if (host.__label) return;
         var label = document.createElement("label");
         label.className = "zwin98-checkrow-label";
-        var kids = [];
-        while (host.firstChild) { kids.push(host.firstChild); host.removeChild(host.firstChild); }
-        for (var i = 0; i < kids.length; i++) label.appendChild(kids[i]);
         host.appendChild(label);
         host.__label = label;
+        var sync = function () {
+            if (label.parentNode !== host) host.appendChild(label);
+            var kids = [];
+            for (var n = host.firstChild; n; n = n.nextSibling) if (n !== label) kids.push(n);
+            for (var i = 0; i < kids.length; i++) label.appendChild(kids[i]);
+        };
+        sync();
+        new MutationObserver(sync).observe(host, { childList: true });
+        host.__syncLabel = sync;
     };
     registerCE("zwin98-checkrow");
     defineSelfCE("zwin98-optgrid", "zwin98-optgrid");
