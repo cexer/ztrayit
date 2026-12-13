@@ -40,7 +40,7 @@ const KIT = path.resolve(__dirname, "../src/ui/web/zwin98ui.js");
         const input = document.createElement("zwin98-input");
         input.setAttribute("value", "initial"); a.appendChild(input);
         input.value = "user-edited";
-        const btn = document.createElement("zwin98-btn"); btn.textContent = "Save"; a.appendChild(btn);
+        const btn = document.createElement("zwin98-button"); btn.textContent = "Save"; a.appendChild(btn);
         await tick();
         b.appendChild(input); b.appendChild(btn);
         await tick();

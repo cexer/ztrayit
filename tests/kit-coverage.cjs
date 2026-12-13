@@ -186,7 +186,7 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
 
         /* 声明/工厂 variant 一致性 + 属性更新（组件内部维护 modifier class）。 */
         const variant = await page.evaluate(() => new Promise(res => {
-            const d = document.createElement('zwin98-btn');
+            const d = document.createElement('zwin98-button');
             d.setAttribute('variant', 'icon'); d.textContent = '×';
             document.body.appendChild(d);
             setTimeout(() => {
@@ -200,21 +200,21 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
             }, 40);
         }));
         push('variant-declaration-factory-consistency',
-            variant.declCls === variant.facCls && /(^| )zwin98-btn--icon( |$)/.test(variant.declCls)
-            && /(^| )zwin98-btn--primary( |$)/.test(variant.declCls2)
-            && !/zwin98-btn--icon/.test(variant.declCls2), variant);
+            variant.declCls === variant.facCls && /(^| )zwin98-button--icon( |$)/.test(variant.declCls)
+            && /(^| )zwin98-button--primary( |$)/.test(variant.declCls2)
+            && !/zwin98-button--icon/.test(variant.declCls2), variant);
 
         /* 套件图标注入（插入后补写 icon，模拟 Riot 时序）：每按钮恰一个正确图标。 */
         const icons = await page.evaluate(() => new Promise(res => {
             const want = { import: "M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z", export: "M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z", uninstall: "M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z" };
             const out = {};
             Object.keys(want).forEach(k => {
-                const h = document.createElement('zwin98-btn'); h.textContent = k; document.body.appendChild(h);
+                const h = document.createElement('zwin98-button'); h.textContent = k; document.body.appendChild(h);
                 h.setAttribute('icon', k);
             });
             setTimeout(() => {
                 Object.keys(want).forEach((k, i) => {
-                    const h = document.body.querySelectorAll('zwin98-btn')[document.body.querySelectorAll('zwin98-btn').length - 3 + i];
+                    const h = document.body.querySelectorAll('zwin98-button')[document.body.querySelectorAll('zwin98-button').length - 3 + i];
                     const svgs = h && h.__inner ? h.__inner.querySelectorAll('svg[data-kit-icon]') : [];
                     out[k] = { count: svgs.length, d: svgs[0] && svgs[0].querySelector('path') ? svgs[0].querySelector('path').getAttribute('d') : null };
                     out[k].ok = out[k].count === 1 && out[k].d === want[k];

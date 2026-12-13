@@ -33,25 +33,14 @@
         <zwin98-toolbar>
             <zwin98-input type="text" id="awSearch" placeholder="lbl.search" style="width:220px"></zwin98-input>
             <zwin98-checkrow><zwin98-check id="awFinder"></zwin98-check> <span title="lbl.finder">Finder Tool</span></zwin98-checkrow>
-            <zwin98-btn id="buttonRefreshActive" icon="refresh"><span title="btn.refresh">刷新</span></zwin98-btn>
+            <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
         </zwin98-toolbar>
         <zwin98-hint title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-hint>
         <zwin98-listbox id="awScroll">
         <zwin98-empty id="awEmpty" title="msg.noWindows">没有活动窗口</zwin98-empty>
-        <zwin98-grid selectable resizable empty="#awEmpty" layout="fixed">
+        <zwin98-grid selectable resizable empty="#awEmpty" layout="fixed" columns="col.title@36|col.class@22|col.app@18|col.position@14|col.handler@10">
         <table id="awTable" visible="false">
-            <colgroup>
-                <col style="width:36%"><col style="width:22%"><col style="width:18%"><col style="width:14%"><col style="width:10%">
-            </colgroup>
-            <thead>
-                <tr>
-                    <th><span title="col.title">标题</span></th>
-                    <th><span title="col.class">类名</span></th>
-                    <th><span title="col.app">应用</span></th>
-                    <th><span title="col.position">位置</span></th>
-                    <th><span title="col.handler">句柄</span></th>
-                </tr>
-            </thead>
+            
             <tbody id="awRows"></tbody>
         </table>
         </zwin98-grid>
@@ -61,24 +50,13 @@
     <!-- 托管窗口页 -->
     <zwin98-tabpage id="page-windows" data-page="windows">
         <zwin98-toolbar>
-            <zwin98-btn id="buttonRefreshWindows" icon="refresh"><span title="btn.refresh">刷新</span></zwin98-btn>
+            <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
         </zwin98-toolbar>
         <zwin98-listbox id="winScroll">
         <zwin98-empty id="winEmpty" title="msg.noWindows">没有托管窗口</zwin98-empty>
-        <zwin98-grid selectable resizable empty="#winEmpty" layout="fixed">
+        <zwin98-grid selectable resizable empty="#winEmpty" layout="fixed" columns="col.title@32|col.app@16|col.profile@18|col.state@14|col.actions@20">
         <table id="winTable" visible="false">
-            <colgroup>
-                <col style="width:32%"><col style="width:16%"><col style="width:18%"><col style="width:14%"><col style="width:20%">
-            </colgroup>
-            <thead>
-                <tr>
-                    <th><span title="col.title">标题</span></th>
-                    <th><span title="col.app">应用</span></th>
-                    <th><span title="col.profile">Profile</span></th>
-                    <th><span title="col.state">状态</span></th>
-                    <th><span title="col.actions">操作</span></th>
-                </tr>
-            </thead>
+            
             <tbody id="winRows"></tbody>
         </table>
         </zwin98-grid>
@@ -86,17 +64,9 @@
         <zwin98-group id="shellBox" label="lbl.shellIconsList">
             <zwin98-listbox>
             <zwin98-empty id="shellEmpty" title="msg.noShellIcons" visible="false">没有托盘图标</zwin98-empty>
-            <zwin98-grid selectable resizable empty="#shellEmpty">
+            <zwin98-grid selectable resizable empty="#shellEmpty" columns="col.shellIcon@70|col.shellHidden@30">
             <table id="shellTable" visible="false">
-            <colgroup>
-                <col style="width:70%"><col style="width:30%">
-            </colgroup>
-            <thead>
-                    <tr>
-                        <th><span title="col.shellIcon">图标</span></th>
-                        <th><span title="col.shellHidden">隐藏</span></th>
-                    </tr>
-                </thead>
+            
                 <tbody id="shellRows"></tbody>
             </table>
             </zwin98-grid>
@@ -135,7 +105,7 @@
                         <zwin98-iconcell>
                             <zwin98-input type="text" id="pfIconPath" placeholder="pf.iconPathHint"></zwin98-input>
                             <input type="hidden" id="pfIconIndex" value="0">
-                            <zwin98-btn id="buttonBrowseIcon" icon="browse"><span title="btn.browseIcon">选择</span></zwin98-btn>
+                            <zwin98-button id="buttonBrowseIcon" icon="browse" title="btn.browseIcon"></zwin98-button>
                         </zwin98-iconcell>
                     </zwin98-formfield>
                     </zwin98-formgrid>
@@ -154,9 +124,9 @@
                     </zwin98-formgrid>
                     </zwin98-group>
                     <zwin98-toolbar>
-                        <zwin98-btn id="buttonSaveProfile" icon="save"><span title="btn.saveProfile">保存</span></zwin98-btn>
-                        <zwin98-btn id="buttonRevertProfile" icon="revert" disabled><span title="btn.revertProfile">取消修改</span></zwin98-btn>
-                        <zwin98-btn id="buttonDeleteProfile" icon="delete"><span title="btn.deleteProfile">删除</span></zwin98-btn>
+                        <zwin98-button id="buttonSaveProfile" icon="save" title="btn.saveProfile"></zwin98-button>
+                        <zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
+                        <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile"></zwin98-button>
                     </zwin98-toolbar>
                 </zwin98-editor>
                 <zwin98-empty id="profileEmpty" title="msg.selectProfile">请选择窗口配置</zwin98-empty>
@@ -169,8 +139,8 @@
         <zwin98-group id="logSection" label="logs.recent">
             <zwin98-toolbar>
                 <zwin98-checkrow><zwin98-check id="autoRefreshChk"></zwin98-check> <span title="logs.autoRefresh">自动刷新</span></zwin98-checkrow>
-                <zwin98-btn id="buttonRefreshLogs" icon="refresh"><span title="btn.refresh">刷新</span></zwin98-btn>
-                <zwin98-btn id="buttonOpenLogFolder" icon="folder"><span title="btn.openLogFolder">打开日志目录</span></zwin98-btn>
+                <zwin98-button id="buttonRefreshLogs" icon="refresh" title="btn.refresh"></zwin98-button>
+                <zwin98-button id="buttonOpenLogFolder" icon="folder" title="btn.openLogFolder"></zwin98-button>
             </zwin98-toolbar>
             <zwin98-logmeta id="logMeta"></zwin98-logmeta>
             <zwin98-textbox id="logText"></zwin98-textbox>

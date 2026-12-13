@@ -24,7 +24,7 @@
 | 组件 | 声明属性（接口） | 发出事件 | 子节点约定 | 销毁/卸载 |
 | --- | --- | --- | --- | --- |
 | zwin98-input/select/slider/check | value/checked/disabled/placeholder/title | 原生 change/input | 无（materialize 内部控件） | 随宿主移除 |
-| zwin98-btn | icon（KIT_ICONS 名）/title/disabled | 原生 click | 文本子节点为标签 | 随宿主移除 |
+| zwin98-button | icon（KIT_ICONS 名）/title/disabled | 原生 click | 文本子节点为标签 | 随宿主移除 |
 | zwin98-tab | data-tab/active/icon | `zwin98-tabselect`(detail.name) | 文本子节点为标签 | 随宿主移除 |
 | zwin98-tabpage | data-page/active/label | — | 页面内容 | 随宿主移除 |
 | zwin98-tabstrip | — | 透传 tabselect | zwin98-tab 子元素 | 随宿主移除 |
@@ -87,7 +87,7 @@
 - P2-06 样式归属：部分完成（round129 按剩余实情下调）。通用表格基线、th/td、th+th、.mono、img.icon16、
   user-select、td.empty-cell、classic 标题栏文字/图标特例与系统按钮组定位已收回 zwin98ui.css；
   round129 进一步把 .profile-del 控件形态（padding/font-size/line-height/border-radius/flex/经典 bevel）
-  收回套件变体 .zwin98-btn--icon（业务只留删除领域 hover 态），#awTable/#winTable 的 table-layout:fixed/
+  收回套件变体 .zwin98-button--icon（业务只留删除领域 hover 态），#awTable/#winTable 的 table-layout:fixed/
   td 截断/列分隔收回套件变体 .zwin98-grid--fixed（宿主 zwin98-grid 变体类声明，套件 upgrader 传播到内层
   table）。剩余：.profile-main 行内容截断/flex 仍在业务（行布局与领域内容混合），零散控件形态微调待继续。
   证据：fixture 结构快照 totalDiffs=0（变体复现同计算样式）、截图对照 pass、app-structure 两主题 8/8。

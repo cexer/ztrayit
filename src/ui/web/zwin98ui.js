@@ -1,7 +1,7 @@
 /* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
    样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
    app.js 只调 ZW98UI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
-   自定义元素（<zwin98-btn> 等）：业务标记只写 tag；materialize 型宿主把原生控件
+   自定义元素（<zwin98-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件
    与组件类收进内部元素并转发属性（含 MutationObserver 后置转发）；自类型宿主
    （listbox/menu）自身即盒。JS 工厂路径产出带组件类的原生元素，两路径类名一致。 */
 (function (global) {
@@ -16,7 +16,7 @@
         group: "zwin98-group",
         sunken: "zwin98-sunken",
         grid: "zwin98-grid",
-        btn: "zwin98-btn",
+        btn: "zwin98-button",
         field: "zwin98-field",
         check: "zwin98-check",
         slider: "zwin98-slider",
@@ -52,7 +52,7 @@
     function button(label, opts) {
         var b = el("button", CLS.btn, label);
         /* 工厂路径：业务传公共 variant（如 icon），组件维护 modifier class。 */
-        if (opts && opts.variant) b.classList.add("zwin98-btn--" + opts.variant);
+        if (opts && opts.variant) b.classList.add("zwin98-button--" + opts.variant);
         return b;
     }
     function tag(text) { return el("span", CLS.tag, text); }
@@ -373,7 +373,18 @@
         registerCE(tagName);
     }
 
-    defineCE("zwin98-btn", "button", "zwin98-btn", null, function (host, inner) { injectIcon(inner, host.getAttribute("icon")); });
+    defineCE("zwin98-button", "button", "zwin98-button", null, function (host, inner) {
+        injectIcon(inner, host.getAttribute("icon"));
+        /* 宿主 title=i18n 键 → 组件生成标签 span（ZI18N.apply 换文案）；
+           业务仍自带内部文本/子节点时沿用，不重复生成。 */
+        var key = host.getAttribute("title");
+        if (key && !inner.querySelector("span") && !inner.textContent.trim()) {
+            var sp = document.createElement("span");
+            sp.setAttribute("title", key);
+            sp.textContent = key;
+            inner.appendChild(sp);
+        }
+    });
     defineCE("zwin98-check", "input", "zwin98-check", "checkbox");
     defineCE("zwin98-input", "input", "zwin98-field", null);
     defineCE("zwin98-select", "select", "zwin98-field", null);
@@ -440,6 +451,31 @@
         if (lay) table.classList.add("zwin98-grid--" + lay);
         var varr = host.getAttribute("variant");
         if (varr) table.classList.add("zwin98-grid--" + varr);
+        /* 声明式表头：columns="key@width%|..." 由组件生成 colgroup+thead
+           （th>span 的 title 为 i18n 键，ZI18N.apply 换文案）；业务仍提供 thead 时沿用。
+           拖动 resize 手柄由 bindColumnResize 注入，行为同属组件内部。 */
+        var colSpec = host.getAttribute("columns");
+        if (colSpec && !table.querySelector("thead")) {
+            var parts = colSpec.split("|");
+            var cg = document.createElement("colgroup");
+            var head = document.createElement("thead");
+            var htr = document.createElement("tr");
+            for (var ci = 0; ci < parts.length; ci++) {
+                var kv = parts[ci].split("@");
+                var col = document.createElement("col");
+                col.style.width = (kv[1] || "10") + "%";
+                cg.appendChild(col);
+                var th = document.createElement("th");
+                var thSpan = document.createElement("span");
+                thSpan.setAttribute("title", kv[0]);
+                thSpan.textContent = kv[0];
+                th.appendChild(thSpan);
+                htr.appendChild(th);
+            }
+            head.appendChild(htr);
+            table.insertBefore(cg, table.firstChild);
+            table.insertBefore(head, cg.nextSibling);
+        }
         if (host.__grid) return;
         var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
         host.__grid = ctrl;

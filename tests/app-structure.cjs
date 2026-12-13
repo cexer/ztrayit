@@ -108,6 +108,46 @@ function mockInit(classic) {
             await page.locator(".zwin98-titlebtn--close button").click();
             const closeN = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "windowCommand" && q.args && q.args.command === "close").length);
 
+            /* 声明式表头：columns 属性由组件生成 colgroup+thead；resize 手柄组件注入；业务标记无 raw thead */
+            const gridHdr = await page.evaluate(() => {
+                const out = {};
+                [["aw", "#awTable"], ["win", "#winTable"], ["shell", "#shellTable"]].forEach(pair => {
+                    const k = pair[0], table = document.querySelector(pair[1]);
+                    if (!table) { out[k] = null; return; }
+                    const gridHost = table.closest("zwin98-grid");
+                    const spec = (gridHost.getAttribute("columns") || "").split("|").filter(Boolean);
+                    const ths = [...table.querySelectorAll("thead th")];
+                    const firstSpan = ths[0] ? ths[0].querySelector("span") : null;
+                    out[k] = {
+                        specCount: spec.length,
+                        thCount: ths.length,
+                        handles: table.querySelectorAll(".th-resize").length,
+                        firstTitle: firstSpan ? firstSpan.getAttribute("title") : null,
+                        firstText: firstSpan ? firstSpan.textContent : null,
+                        expectText: window.ZI18N ? window.ZI18N.t(spec[0].split("@")[0]) : null,
+                    };
+                });
+                return out;
+            });
+            const wcOp = await page.evaluate(() => {
+                const e = document.querySelector(".win-controls");
+                return e ? getComputedStyle(e).opacity : null;
+            });
+            const idxSrc = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
+            const noRawThead = !/<thead>/.test(idxSrc);
+            const noRawBtnTag = !/<zwin98-btn[ >]/.test(idxSrc);
+            const noRawButtonSpan = !/<zwin98-button[^>]*><span/.test(idxSrc);
+            const btnLabels = await page.evaluate(() => {
+                const out = {};
+                ["buttonRefreshActive", "buttonBrowseIcon", "buttonSaveProfile", "buttonRevertProfile", "buttonDeleteProfile", "buttonOpenLogFolder"].forEach(id => {
+                    const host = document.getElementById(id);
+                    const inner = host ? host.querySelector("button") : null;
+                    const span = inner ? inner.querySelector("span") : null;
+                    out[id] = span ? { title: span.__ziKey || span.getAttribute("title"), text: span.textContent, want: window.ZI18N.t(span.__ziKey || span.getAttribute("title")) } : null;
+                });
+                return out;
+            });
+
             const checks = {
                 tabStripPresent: tabStrip.present && tabStrip.visible,
                 tabStripHasFiveTabs: tabStrip.tabs.length >= 5,
@@ -127,6 +167,14 @@ function mockInit(classic) {
                 titlebarDragHit: dragN >= 1,
                 tabSelectWorks: tabActive,
                 sysBtnCloseWorks: closeN >= 1,
+                /* 表头控件化：三表格 thead 由 columns 声明生成、列数一致、i18n 文案、resize 手柄齐备 */
+                gridHeaderGenerated: ["aw", "win", "shell"].every(k => gridHdr[k] && gridHdr[k].specCount > 0 && gridHdr[k].thCount === gridHdr[k].specCount),
+                gridHeaderI18n: ["aw", "win", "shell"].every(k => gridHdr[k] && gridHdr[k].firstText === gridHdr[k].expectText && !!gridHdr[k].firstTitle),
+                gridHeaderResizeHandles: ["aw", "win", "shell"].every(k => gridHdr[k] && gridHdr[k].handles === gridHdr[k].thCount),
+                gridNoRawTheadMarkup: noRawThead,
+                buttonTagRenamed: noRawBtnTag,
+                buttonLabelsFromHostTitle: noRawButtonSpan && Object.values(btnLabels).every(v => v && v.text === v.want && /^btn\./.test(v.title)),
+                sysBtnsNotTinted: theme !== "classic" || wcOp === "1",
                 noPageerror: errs.length === 0,
             };
             results.push({ theme, checks, tabResults, errs: errs.slice(0, 5), pass: Object.values(checks).every(Boolean) });

@@ -2,7 +2,7 @@
     三段：① 基座（字体/变量/元素默认/工具条）
          ② 组件 .zwin98-*（自包含控件）+ 自定义元素宿主（zwin98-* tag）
          ③ 窗口级（外框/失焦态/滚动条/选区）
-    业务标记只写自定义元素 tag（<zwin98-btn> 等），组件类与原生控件全在套件内；
+    业务标记只写自定义元素 tag（<zwin98-button> 等），组件类与原生控件全在套件内；
     JS 生成路径由 ZW98UI 工厂产出带组件类的原生元素，两条路径类名一致。
     全部经典规则以 body[data-ui="classic"] 门控；宿主 display 规则主题无关。
     视觉语言：wieslawsoltes/Win98 styles/classic.css（MIT）4 层 inset bevel。 */
@@ -165,6 +165,8 @@ body[data-ui="classic"] .zwin98-titlebtn:active {
     box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
 }
 body[data-ui="classic"] .zwin98-titlebtn svg { display: none; }
+/* 系统按钮容器不继承标题栏文本的 0.7 透明（否则被蓝色渐变染底） */
+body[data-ui="classic"] .win-controls { opacity: 1; }
 body[data-ui="classic"] .zwin98-titlebtn--min button::before {
     content: "";
     position: absolute;
@@ -209,7 +211,7 @@ body[data-ui="classic"] .zwin98-tabstrip {
     overflow: visible;
 }
 /* 页签：顶部 bevel 走 box-shadow，侧边伪元素在标签底收口（首标签左白线与面板边连续） */
-body[data-ui="classic"] .zwin98-btn {
+body[data-ui="classic"] .zwin98-button {
     border: 0;
     border-radius: 0;
     background: #c0c0c0;
@@ -219,13 +221,13 @@ body[data-ui="classic"] .zwin98-btn {
     padding: 3px 12px;
     box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-body[data-ui="classic"] .zwin98-btn:active:not(:disabled) {
+body[data-ui="classic"] .zwin98-button:active:not(:disabled) {
     box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
     padding: 3px 12px;
 }
-body[data-ui="classic"] .zwin98-btn:disabled { color: #808080; text-shadow: 1px 1px #fff; }
-body[data-ui="classic"] .zwin98-btn:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
-body[data-ui="classic"] .zwin98-btn svg { display: none; }
+body[data-ui="classic"] .zwin98-button:disabled { color: #808080; text-shadow: 1px 1px #fff; }
+body[data-ui="classic"] .zwin98-button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+body[data-ui="classic"] .zwin98-button svg { display: none; }
 body[data-ui="classic"] .zwin98-tab {
     border: 0;
     border-radius: 3px 3px 0 0;
@@ -328,7 +330,7 @@ body[data-ui="classic"] .zwin98-grid th:last-child,
 body[data-ui="classic"] .zwin98-grid td:last-child { border-right: 0; }
 body[data-ui="classic"] .zwin98-grid td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }
 body[data-ui="classic"] .zwin98-grid tr:hover { background: #ececec; }
-body[data-ui="classic"] .zwin98-listbox .zwin98-btn--icon {
+body[data-ui="classic"] .zwin98-listbox .zwin98-button--icon {
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 
@@ -529,7 +531,7 @@ body[data-ui="web"] header .win-controls, body[data-ui="web"] .win-controls { z-
 .zwin98-tab svg { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
 
 /* 按钮图标 */
-.zwin98-btn svg { width: 14px; height: 14px; fill: currentColor; margin-right: 5px; vertical-align: -2px; }
+.zwin98-button svg { width: 14px; height: 14px; fill: currentColor; margin-right: 5px; vertical-align: -2px; }
 
 /* 窗口控制按钮组（套件拥有）：基线 + 主题特例定位（作用域化到主题，业务 CSS 只留页面布局）。 */
 .win-controls { margin-left: auto; display: flex; gap: 4px; }
@@ -632,7 +634,7 @@ header {
 .zwin98-listbox li > [data-slot="main"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .zwin98-listbox li > [data-slot="action"] { flex: 0 0 auto; }
 /* 套件变体：列表行内小型图标按钮（如删除 ×）。控件形态归套件，业务只留领域态。 */
-.zwin98-btn--icon { flex: 0 0 auto; padding: 1px 8px 3px; font-size: 14px; line-height: 1; color: #888; border-radius: 4px; }
+.zwin98-button--icon { flex: 0 0 auto; padding: 1px 8px 3px; font-size: 14px; line-height: 1; color: #888; border-radius: 4px; }
 
 /* 编辑器 / 日志（web） */
 .zwin98-editor { border: 1px solid #d8dbe2; border-radius: 8px; background: #fff; padding: 12px 14px; overflow: auto; flex: 1 1 auto; min-height: 0; }
@@ -710,7 +712,7 @@ input, select, textarea { user-select: text; }
 
 /* ---------- 自定义元素宿主：materialize 型宿主不产生盒（display:contents），
    自类型宿主自身即盒 ---------- */
-zwin98-btn, zwin98-check, zwin98-input, zwin98-select, zwin98-slider,
+zwin98-button, zwin98-check, zwin98-input, zwin98-select, zwin98-slider,
 zwin98-group, zwin98-tab, zwin98-titlebtn, zwin98-tabstrip, zwin98-titlebar,
 zwin98-panel, zwin98-grid, zwin98-sunken, zwin98-statusbar,
 zwin98-menuitem, zwin98-menusep { display: contents; }
