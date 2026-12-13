@@ -8,6 +8,12 @@
     var SHELL_ICONS = [];
     var SHELL_ENABLED = true;
     var SEL_PROFILE = null;
+    /* 右键菜单走套件实例（外部点击/失焦关闭按实例管理）。 */
+    var MENU = null;
+    function menu() {
+        if (!MENU) MENU = ZW98UI.menuController($("contextMenu"));
+        return MENU;
+    }
     var ACTIVE_TAB = "options";
     var LOG_TIMER = null;
 
@@ -260,7 +266,7 @@
                 });
             }
         }
-        ZW98UI.showContextMenu(e.clientX, e.clientY, items);
+        menu().show(e.clientX, e.clientY, items);
     });
 
     function refreshActiveLater() {
@@ -786,7 +792,7 @@
         BOOT = call("getBootstrap");
         applyBootstrap();
         bindWindowChrome();
-        ZW98UI.initContextMenuAutoHide();
+        menu().autoHide();
         var splitCtrl = ZW98UI.splitterController($("splitDivider"));
         if (splitCtrl) splitCtrl.onResize = function () { saveUiPrefs(); };
         applyUiPrefs();
@@ -1522,18 +1528,18 @@
             })(),
             contextMenuProbe: (function () {
                 try {
-                    ZW98UI.showContextMenu(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
+                    menu().show(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
                     var cm = document.getElementById("contextMenu");
                     var cs = getComputedStyle(cm);
                     var cr = cm.getBoundingClientRect();
                     var r = "pos=" + cs.position + " disp=" + cs.display + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height);
-                    ZW98UI.hideContextMenu();
+                    menu().hide();
                     return r;
                 } catch (eh) { return "err"; }
             })(),
             confirmProbe: (function () {
                 try {
-                    ZW98UI.showConfirm("probe-msg", function () { });
+                    showConfirm("probe-msg", function () { });
                     var cd = document.getElementById("confirmDialog");
                     var cs = getComputedStyle(cd);
                     var cr = cd.getBoundingClientRect();
@@ -1545,7 +1551,7 @@
                         + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height)
                         + " msg=" + (msg ? msg.textContent : "-")
                         + " btns=" + btns.length + "[" + labels.join(",") + "]";
-                    ZW98UI.hideConfirm();
+                    hideConfirm();
                     return r;
                 } catch (eh) { return "err:" + eh.message; }
             })(),

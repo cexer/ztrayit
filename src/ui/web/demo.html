@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ZTrayIt kit demo</title>
+<link rel="stylesheet" href="zwin98ui.css">
+</head>
+<body data-ui="web">
+<button id="themeBtn" style="position:fixed;top:2px;right:2px;z-index:999">theme</button>
+<header>
+    <zwin98-titlebar buttons="min|max|close"><img id="brandIcon" alt="">KitDemo <span id="version">0.0</span></zwin98-titlebar>
+</header>
+<zwin98-panel>
+    <zwin98-tabstrip>
+        <zwin98-tab data-tab="grid" active icon="windows">Grid</zwin98-tab>
+        <zwin98-tab data-tab="form" icon="options">Form</zwin98-tab>
+    </zwin98-tabstrip>
+    <zwin98-tabpage id="page-grid" active data-page="grid">
+        <zwin98-toolbar>
+            <zwin98-btn id="toggleEmpty" icon="refresh"><span>toggle empty</span></zwin98-btn>
+            <zwin98-checkrow><zwin98-check id="chk1"></zwin98-check><zwin98-opttext>click me</zwin98-opttext></zwin98-checkrow>
+            <zwin98-formfield label="Demo field">
+                <zwin98-input type="text" id="demoInput"></zwin98-input>
+            </zwin98-formfield>
+            <zwin98-formfield label="Demo slider">
+                <zwin98-slider id="demoSlider" data-output="demoOut" min="0" max="9" step="1"></zwin98-slider>
+                <zwin98-rangeval id="demoOut">0</zwin98-rangeval>
+            </zwin98-formfield>
+        </zwin98-toolbar>
+        <zwin98-listbox id="demoList">
+            <zwin98-empty id="demoEmpty">no rows</zwin98-empty>
+            <zwin98-grid>
+            <table id="demoTable" visible="false">
+                <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
+                <thead><tr><th>A</th><th>B</th></tr></thead>
+                <tbody id="demoRows"></tbody>
+            </table>
+            </zwin98-grid>
+        </zwin98-listbox>
+    </zwin98-tabpage>
+    <zwin98-tabpage id="page-form" data-page="form">
+        <div id="tabsB">
+            <zwin98-tabstrip>
+                <zwin98-tab data-tab="b1" active>B1</zwin98-tab>
+                <zwin98-tab data-tab="b2">B2</zwin98-tab>
+            </zwin98-tabstrip>
+            <zwin98-tabpage data-page="b1" active>B1 page</zwin98-tabpage>
+            <zwin98-tabpage data-page="b2">B2 page</zwin98-tabpage>
+        </div>
+    </zwin98-tabpage>
+</zwin98-panel>
+<zwin98-menu id="ctxMenu" visible="false"></zwin98-menu>
+<zwin98-confirm id="declConfirm" visible="false" title="Declared title" buttons="yes|no">Declared body</zwin98-confirm>
+<script src="zwin98ui.js"></script>
+<script>
+    document.getElementById("themeBtn").addEventListener("click", function () {
+        ZW98UI.applyTheme(document.body.getAttribute("data-ui") !== "classic");
+    });
+    var rows = document.getElementById("demoRows");
+    function fillRows() {
+        rows.innerHTML = "";
+        var names = ["alpha", "beta"];
+        for (var i = 0; i < names.length; i++) {
+            var tr = document.createElement("tr");
+            if (i === 0) tr.className = "managed";
+            tr.appendChild(document.createElement("td")).textContent = names[i];
+            tr.appendChild(document.createElement("td")).textContent = "x";
+            rows.appendChild(tr);
+            ZW98UI.bindRowSelect(tr, "demoRows");
+        }
+        ZW98UI.fillLastColumn(document.getElementById("demoTable"), null);
+        ZW98UI.bindColumnResize(document.getElementById("demoTable"), function () {
+            window.__resizeCb = (window.__resizeCb || 0) + 1;
+        });
+    }
+    var emptyMode = false;
+    document.getElementById("toggleEmpty").addEventListener("click", function () {
+        emptyMode = !emptyMode;
+        ZW98UI.setGridVisible(document.getElementById("demoTable"), !emptyMode, document.getElementById("demoEmpty"));
+        if (!emptyMode && !rows.children.length) fillRows();
+    });
+    document.getElementById("demoTable").style.display = "";
+    ZW98UI.setGridVisible(document.getElementById("demoTable"), false, document.getElementById("demoEmpty"));
+    var menu = ZW98UI.menuController(document.getElementById("ctxMenu"));
+    menu.autoHide();
+    document.getElementById("demoList").addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+        menu.show(e.clientX, e.clientY, [{ label: "one", fn: function () { window.__menuOne = 1; } }, { sep: true }]);
+    });
+    window.__demo = {
+        setSlider: function (v) { ZW98UI.setSlider(document.getElementById("demoSlider"), v); },
+        confirm: function () { var c = ZW98UI.confirmController(document.getElementById("declConfirm")); c.show(); return { title: c.titleEl.textContent, msg: c.msgEl.textContent, hostText: c.host.textContent }; },
+        selectB: function (n) { ZW98UI.showPageIn(document.getElementById("tabsB"), n); },
+        selectA: function (n) { ZW98UI.selectTabIn(document.querySelector("zwin98-tabstrip"), n); },
+        menuClickSep: function () { var m = document.getElementById("ctxMenu"); m.children[1].click(); return true; }
+    };
+</script>
+</body>
+</html>

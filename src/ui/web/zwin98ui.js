@@ -396,6 +396,10 @@
     }
     UPGRADERS["zwin98-confirm"] = function (host) {
         host.classList.add("confirm-mask");
+        /* 消费声明式 title/正文：升级为内部 title/msg 节点，不遗留第二份正文。 */
+        var declTitle = host.getAttribute("title") || "";
+        var declBody = (host.textContent || "").replace(/^\s+|\s+$/g, "");
+        while (host.firstChild) host.removeChild(host.firstChild);
         var box = document.createElement("div");
         box.className = "confirm-box zwin98-confirm";
         var title = document.createElement("div");
@@ -411,6 +415,7 @@
         var ctrl = {
             host: host, titleEl: title, msgEl: msg, btnRow: btnRow,
             labels: {}, btnEls: {}, onResult: null,
+            declTitle: declTitle, declBody: declBody,
             setLabels: function (map) {
                 ctrl.labels = map || {};
                 for (var k in ctrl.btnEls)
@@ -418,10 +423,13 @@
                         ctrl.btnEls[k].textContent = ctrl.labels[k] || k;
             },
             setButtons: function (spec) { buildConfirmButtons(ctrl, spec); },
+            /* 不传参时保留声明值。 */
             show: function (message, titleText) {
-                ctrl.msgEl.textContent = message || "";
-                if (titleText) {
-                    ctrl.titleEl.textContent = titleText;
+                var m = (message === undefined || message === null) ? ctrl.declBody : message;
+                var t = (titleText === undefined || titleText === null) ? ctrl.declTitle : titleText;
+                ctrl.msgEl.textContent = m || "";
+                if (t) {
+                    ctrl.titleEl.textContent = t;
                     ctrl.titleEl.style.display = "";
                 } else ctrl.titleEl.style.display = "none";
                 host.removeAttribute("visible");
@@ -449,12 +457,7 @@
         var c = confirmController(el);
         if (c) c.hide();
     }
-    function showConfirm(message, onOk) {
-        showConfirmOn(document.getElementById("confirmDialog"), message, {
-            onResult: function (nm) { if (nm === "ok" && onOk) onOk(); }
-        });
-    }
-    function hideConfirm() { hideConfirmOn(document.getElementById("confirmDialog")); }
+
     try {
         var ConfirmC = function () { };
         ConfirmC.prototype = Object.create(HTMLElement.prototype);
@@ -481,7 +484,6 @@
         TabpageC.prototype.connectedCallback = function () { upgradeHost(this); };
         customElements.define("zwin98-tabpage", TabpageC);
     } catch (e) { }
-    scanRoot(document);
 
     /* 窗口八边缩放柄：业务无关，由套件生成（业务标记不再手写 8 个 div） */
     (function () {
@@ -711,15 +713,30 @@
         m.style.left = Math.max(4, Math.min(x, window.innerWidth - menuWidth - 4)) + "px";
         m.style.top = Math.max(4, Math.min(y, window.innerHeight - menuHeight - 4)) + "px";
     }
+    /* 实例化菜单：外部点击/失焦关闭按实例管理，可 dispose。 */
     function menuController(el) {
-        var m = el || document.getElementById("contextMenu");
+        var m = el;
         if (!m) return null;
         if (!m.__done) upgradeHost(m);
-        return {
+        var listeners = [];
+        function on(target, type, fn) { target.addEventListener(type, fn); listeners.push([target, type, fn]); }
+        var ctrl = {
             host: m,
             show: function (x, y, items) { showMenuAt(m, x, y, items); },
-            hide: function () { m.setAttribute("visible", "false"); }
+            hide: function () { m.setAttribute("visible", "false"); },
+            autoHide: function () {
+                on(document, "mousedown", function (e) {
+                    if (m.getAttribute("visible") !== "false" && !m.contains(e.target)) ctrl.hide();
+                });
+                on(window, "blur", function () { ctrl.hide(); });
+            },
+            dispose: function () {
+                for (var i = 0; i < listeners.length; i++)
+                    listeners[i][0].removeEventListener(listeners[i][1], listeners[i][2]);
+                listeners = [];
+            }
         };
+        return ctrl;
     }
 
     function bindColumnResize(table, onEnd) {
@@ -904,12 +921,23 @@
         setVisible(emptyEl, !show);
     }
     /* 字段组合：label 与控件真实关联（for/id），标签点击聚焦控件。 */
+    var ffSeq = 0;
+    /* 字段组合：保留宿主 id；给真实控件唯一内部 id，label.for 指向真实
+       input/select/textarea（而非自定义元素宿主），标签点击可聚焦控件。 */
     UPGRADERS["zwin98-formfield"] = function (host) {
         host.classList.add("zwin98-formfield");
         if (host.__field) return;
-        var ctl = host.querySelectorAll("input, select, textarea, zwin98-input, zwin98-select, zwin98-slider")[0];
+        var cand = host.querySelectorAll("input, select, textarea, zwin98-input, zwin98-select, zwin98-slider");
+        var ctl = null;
+        for (var i = 0; i < cand.length; i++) {
+            var real = cand[i].__inner || cand[i];
+            var t = (real.tagName || "").toUpperCase();
+            if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") { ctl = real; break; }
+        }
         if (!ctl) return;
-        if (!ctl.id) ctl.id = "ff" + Math.abs(hashStr(host.id || ctl.id || ""));
+        var want = (host.id || "ff") + "-ctl";
+        if (ctl.id !== want && !document.getElementById(want)) ctl.id = want;
+        else if (!ctl.id) ctl.id = "ff" + (++ffSeq);
         var key = host.getAttribute("label") || "";
         var label = document.createElement("label");
         label.setAttribute("for", ctl.id);
@@ -935,10 +963,40 @@
         document.body.setAttribute("data-ui", uiClassic ? "classic" : "web");
     }
 
+    function setAttr(el, n, on) {
+        if (!el || !el.setAttribute) return;
+        if (on) el.setAttribute(n, "");
+        else el.removeAttribute(n);
+    }
     function showPage(name) { showPageIn(document, name); }
-    /* 页切换作用域化：只激活 data-page/id 匹配者，且只回收同一父容器内其它页的
-       active，不覆盖容器外页面的既有 class（多套 tabs 互不影响）。 */
+    /* 页切换：active 属性为唯一状态源（内部 class 由组件 observer 同步）；
+       按最近 tabstrip 容器作用域，嵌套/同名多实例互不影响。 */
+    function selectTabIn(stripEl, name) {
+        var tabs = stripEl.querySelectorAll("zwin98-tab");
+        for (var i = 0; i < tabs.length; i++) {
+            var on = tabs[i].getAttribute("data-tab") === name;
+            setAttr(tabs[i], "active", on);
+            /* 同步内部 class（属性为唯一状态源，class 即时跟随）。 */
+            var inner = tabs[i].__inner;
+            if (inner) setPageActive(inner, on);
+        }
+        var panel = stripEl.parentNode;
+        var body = panel ? (panel.querySelector(".zwin98-panel-body") || panel) : null;
+        if (!body) return;
+        var pages = body.querySelectorAll(":scope > .page");
+        for (var j = 0; j < pages.length; j++) {
+            var pon = pages[j].getAttribute("data-page") === name;
+            setAttr(pages[j], "active", pon);
+            setPageActive(pages[j], pon);
+        }
+    }
     function showPageIn(root, name) {
+        var strips = root.querySelectorAll("zwin98-tabstrip");
+        if (strips.length) {
+            for (var s = 0; s < strips.length; s++) selectTabIn(strips[s], name);
+            return;
+        }
+        /* 兼容无 tabstrip 的容器/桩环境：沿用 class 级切换。 */
         setTabActive(root.querySelectorAll(".tab"), name);
         var pages = root.querySelectorAll(".page");
         var target = null, j;
@@ -1065,6 +1123,9 @@
         }
     }
 
+    /* 初次扫描放在全部 upgrader 注册之后，覆盖静态与动态两条路径。 */
+    scanRoot(document);
+
     global.ZW98UI = {
         CLS: CLS,
         el: el,
@@ -1090,14 +1151,13 @@
         applyTheme: applyTheme,
         showPage: showPage,
         fixOptSpans: fixOptSpans,
-        showConfirm: showConfirm,
-        hideConfirm: hideConfirm,
         confirmController: confirmController,
         showConfirmOn: showConfirmOn,
         hideConfirmOn: hideConfirmOn,
         menuController: menuController,
         splitterController: splitterController,
         showPageIn: showPageIn,
+        selectTabIn: selectTabIn,
         riotUnmount: riotUnmount,
         upgrade: upgradeHost,
         setVisible: setVisible,
