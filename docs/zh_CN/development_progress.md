@@ -490,3 +490,8 @@
 - 通用样式下沉：style.css 只留页面级排版与业务专用类（日志行色、profile 行内容、表格列、#logSection/#aboutSection/#shellBox 尺寸等）；组件结构+web 外观（标题栏内部/页签/按钮图标/窗口按钮/分组/工具条/表单/选项网格/图标与滑杆单元格/提示空态/分栏/列表框/编辑器/日志/菜单/确认框/标签/按钮基线/网格行态/拖拽手柄/页显隐）全部移入 zwin98ui.css（主题无关基线），经典主题以 body[data-ui="classic"] 覆盖；经典段选择器同步改套件类名。
 - 连带修复：经典主题注入 svg 无类名，.button-icon/.tab-ico 隐藏规则改 .zwin98-btn svg/.zwin98-tab svg；经典 .zwin98-textbox 补白底内陷（沿用旧 sunken 观感）；补 .zwin98-listbox li.selected；页签 2-5 补 icon 属性。
 - 验证：probe upErr=none、riot 挂载 ok（zwin98-optchecks/checkrow/opttext）、contextMenuProbe/confirmProbe 通过；web 像素 p1/p3=134、p0=3449（按钮图标由不显到显 + AA）、p2/p4 动态；classic p0 帮助框恢复白底内陷、整体与上一版一致。
+
+## 第154轮：uiClassic 默认开（用户要求默认 Win98 样式）
+- 用户反馈"已经完全不是 win98 的样式"：排查确认当前构建双轨渲染正常（Chrome mock 与真实 WebView2 CapturePreview 均为 classic），差异来源为配置：uiClassic 默认关（全新配置/新目录落到 web 现代主题）。
+- 用户拍板默认就要 Win98：TrayOptions 构造默认 uiClassic = true（src/core/app_config.h）；已存配置（settings.xml uiClassic 属性）仍按保存值读写，旧配置显式 0 不被覆盖。
+- 验证：空配置目录启动 CapturePreview p0 为 classic；带 uiClassic="1" 配置不变；JS 门槛不受影响（mock 显式传 uiClassic）。

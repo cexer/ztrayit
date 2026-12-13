@@ -46,7 +46,7 @@ struct TrayOptions
         unhookableExtraProcessing = true;
         shellIconsRemoval = true;
         closeToTray = false;
-        uiClassic = false;
+        uiClassic = true;
     }
 };
 
