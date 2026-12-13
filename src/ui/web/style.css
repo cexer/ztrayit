@@ -36,7 +36,8 @@ footer {
 /* 固定布局/截断/列分隔已收回套件 zwin98ui.css 变体 .zwin98-grid--fixed（宿主变体声明）；
    删除按钮控件形态已收回套件变体 .zwin98-btn--icon；此处只留领域映射与页面布局。 */
 
-.profile-main { cursor: pointer; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 行内容布局（填充/截断/指针）已收回套件 .zwin98-listbox li > :first-child；
+   .profile-main 仅作领域身份类，不再持控件形态。 */
 .profile-del:hover { background: #fdecea; color: #c0392b; border-color: #e6b0aa; }
 
 #logSection, #logSection > fieldset {

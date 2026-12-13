@@ -184,6 +184,26 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
         push('confirm-declarative', confirm.title === 'Declared title' && confirm.msg === 'Declared body'
             && (confirm.hostText.split('Declared body').length - 1) === 1, confirm);
 
+        /* 声明/工厂 variant 一致性 + 属性更新（组件内部维护 modifier class）。 */
+        const variant = await page.evaluate(() => new Promise(res => {
+            const d = document.createElement('zwin98-btn');
+            d.setAttribute('variant', 'icon'); d.textContent = '×';
+            document.body.appendChild(d);
+            setTimeout(() => {
+                const declCls = d.__inner ? d.__inner.className : null;
+                d.setAttribute('variant', 'primary');
+                setTimeout(() => {
+                    const declCls2 = d.__inner ? d.__inner.className : null;
+                    const facCls = ZW98UI.button('×', { variant: 'icon' }).className;
+                    res({ declCls, declCls2, facCls });
+                }, 40);
+            }, 40);
+        }));
+        push('variant-declaration-factory-consistency',
+            variant.declCls === variant.facCls && /(^| )zwin98-btn--icon( |$)/.test(variant.declCls)
+            && /(^| )zwin98-btn--primary( |$)/.test(variant.declCls2)
+            && !/zwin98-btn--icon/.test(variant.declCls2), variant);
+
         push('no-pageerror-or-console-error', errors.length === 0, { count: errors.length, sample: errors.slice(0, 4) });
 
         console.log(JSON.stringify(out, null, 2));

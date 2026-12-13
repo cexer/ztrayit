@@ -17,6 +17,11 @@
     };
 
     /* ---------- 布局度量/列宽持久化（DOM 测量归本层；app.js 只编排） ---------- */
+    window.applyBrand = function () {
+        var b = Z().brand() || {};
+        var v = $("version"); if (v) v.textContent = b.version || "";
+        var bi = $("brandIcon"); if (bi && b.appIcon) bi.src = b.appIcon;
+    };
     window.splitWidthNow = function () {
         var left = document.querySelector("zwin98-splitleft");
         return left ? Math.round(left.getBoundingClientRect().width) : 0;

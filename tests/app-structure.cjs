@@ -85,6 +85,16 @@ function mockInit(classic) {
                 return { groups, fields, scroll: el ? { sh: el.scrollHeight, ch: el.clientHeight } : null };
             });
 
+            const geom = await page.evaluate(() => {
+                const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+                const hd = r("header"); const ts = r(".zwin98-tabstrip"); const wc = r(".win-controls");
+                return {
+                    headerBottom: hd ? hd.bottom : null, headerRight: hd ? hd.right : null,
+                    tabstripTop: ts ? ts.top : null, winControlsRight: wc ? wc.right : null,
+                    bodyBorderTop: getComputedStyle(document.body).borderTopWidth,
+                };
+            });
+
             const checks = {
                 tabStripPresent: tabStrip.present && tabStrip.visible,
                 tabStripHasFiveTabs: tabStrip.tabs.length >= 5,
@@ -93,6 +103,10 @@ function mockInit(classic) {
                 allGroupsContentInside: struct.groups.every(g => g.contentInside),
                 allFieldsBound: struct.fields.length >= 3 && struct.fields.every(f => f.bound && f.hasLabelEl),
                 scrollNotBroken: struct.scroll && struct.scroll.sh <= 900 && struct.scroll.sh >= 400,
+                /* 具体几何断言：小边框/页签接缝（非大区域百分比）。 */
+                seamHeaderTabstrip: geom.headerBottom !== null && geom.tabstripTop !== null && Math.abs(geom.tabstripTop - geom.headerBottom) <= 1,
+                bodyBorderOnePx: geom.bodyBorderTop === "1px",
+                winControlsWithinHeader: geom.winControlsRight !== null && geom.headerRight !== null && geom.winControlsRight <= geom.headerRight + 1,
                 noPageerror: errs.length === 0,
             };
             results.push({ theme, checks, tabResults, errs: errs.slice(0, 5), pass: Object.values(checks).every(Boolean) });

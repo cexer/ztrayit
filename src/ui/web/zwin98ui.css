@@ -586,6 +586,8 @@ header {
 .zwin98-listbox ul { list-style: none; margin: 0; padding: 0; }
 .zwin98-listbox li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #eef0f3; list-style: none; }
 .zwin98-listbox li.selected { background: #e3edff; }
+/* 列表行内容布局（首子元素填充+截断+指针）归套件；业务只留领域身份类。 */
+.zwin98-listbox li > :first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 /* 套件变体：列表行内小型图标按钮（如删除 ×）。控件形态归套件，业务只留领域态。 */
 .zwin98-btn--icon { flex: 0 0 auto; padding: 1px 8px 3px; font-size: 14px; line-height: 1; color: #888; border-radius: 4px; }
 

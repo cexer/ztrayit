@@ -285,6 +285,16 @@
                 host.__release = null; host.__rewire = null;
             };
             if (post) post(host, inner);
+            /* 公共 variant 属性 → 组件内部维护 modifier class（声明路径与工厂 ZW98UI.button({variant}) 一致）。 */
+            var varPrefix = kitCls + "--";
+            var applyVariant = function (target, variant) {
+                var keep = [];
+                var cs = (target.className || "").split(/\s+/);
+                for (var q = 0; q < cs.length; q++) if (cs[q] && cs[q].indexOf(varPrefix) !== 0) keep.push(cs[q]);
+                if (variant) keep.push(varPrefix + variant);
+                target.className = keep.join(" ");
+            };
+            applyVariant(inner, host.getAttribute("variant"));
             var filter = FORWARD.slice();
             if (filter.indexOf("data-opt") < 0) filter.push("data-opt", "data-tab");
             var attrObs = new MutationObserver(function (recs) {
@@ -305,12 +315,16 @@
                         else inner.classList.remove("active");
                         continue;
                     }
+                    if (n === "variant") {
+                        applyVariant(inner, t.getAttribute("variant"));
+                        continue;
+                    }
                     if (t.hasAttribute(n)) inner.setAttribute(n, t.getAttribute(n));
                     else inner.removeAttribute(n);
                 }
             });
             host.__attrObs = attrObs;
-            var attrOpts = { attributes: true, attributeFilter: filter.concat(["class", "label", "active"]) };
+            var attrOpts = { attributes: true, attributeFilter: filter.concat(["class", "label", "active", "variant"]) };
             attrObs.observe(host, attrOpts);
             /* 确认脱离时回收属性 observer（内容保留）；重挂时重连。 */
             host.__release = function () {

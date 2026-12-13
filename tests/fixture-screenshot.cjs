@@ -49,7 +49,7 @@ const DIFF_CORE = (da, db, w, h, tol, bands, chromeTop, shiftRange) => {
     const rb = new Array(bands).fill(0), rt = new Array(bands).fill(0); let rd = 0, rtt = 0;
     for (let y = 0; y < h; y++) { const bi = bandIdx(y); for (let x = 0; x < w; x++) { rt[bi]++; rtt++; const d = diffXY(x, y, y); if (d) { rb[bi]++; rd++; } } }
     /* chrome 带 raw（精算） */
-    let cd = 0, ct = 0; for (let y = 0; y < chromeTop && y < h; y++) { ct++; for (let x = 0; x < w; x++) if (diffXY(x, y, y)) cd++; }
+    let cd = 0, ct = 0; for (let y = 0; y < chromeTop && y < h; y++) { ct += w; for (let x = 0; x < w; x++) if (diffXY(x, y, y)) cd++; }
     /* 配准：搜索最佳 shift（子采样），再于最佳 shift 精算内容逐带 */
     let bestS = 0, bestPct = 1e9;
     for (let s = -shiftRange; s <= shiftRange; s++) {
@@ -252,6 +252,15 @@ async function selftest(browser) {
         const provOk = provIssues.length === 0;
 
         const curRep = await captureAligned(browser, CUR_WEB, XML_CUR, CUR_DIR, curCommit, "current");
+        /* 同版重复采样噪声：第二次采集同版本，raw 逐带差异即噪声底；最终容差由噪声确定。 */
+        const CUR_DIR2 = path.join(ROOT, "tmp", "shots-current-2");
+        await captureAligned(browser, CUR_WEB, XML_CUR, CUR_DIR2, curCommit, "current-repeat");
+        let noiseMax = 0;
+        for (const th of THEMES) for (const p of PAGES) {
+            const n = await analyze(browser, path.join(CUR_DIR2, th.name + "-" + p + ".png"), path.join(CUR_DIR, th.name + "-" + p + ".png"), th.name + "-" + p + "-noise");
+            if (!n.sizeMismatch) for (const b of n.rawBandDiffPct) if (b > noiseMax) noiseMax = b;
+        }
+        const bandTolEff = Math.max(BAND_TOL, Math.ceil(noiseMax * 2));
         if (curRep.fontFingerprint !== manifest.fontFingerprint) provIssues.push("fontFingerprint");
         const failures = []; const items = []; const todo = [];
         for (const th of THEMES) for (const p of PAGES) {
@@ -270,16 +279,16 @@ async function selftest(browser) {
             }
             const a = await analyze(browser, path.join(CUR_DIR, file + ".png"), path.join(HIST_DIR, file + ".png"), file);
             if (a.sizeMismatch) { failures.push({ page: key, fail: "size-mismatch", cur: a.sizeMismatch.cur, hist: a.sizeMismatch.hist }); items.push({ page: key, sizeMismatch: true }); continue; }
-            const overRaw = a.rawBandDiffPct.map((b, i) => ({ band: i + 1, diffPct: b })).filter(x => x.diffPct > BAND_TOL);
+            const overRaw = a.rawBandDiffPct.map((b, i) => ({ band: i + 1, diffPct: b })).filter(x => x.diffPct > bandTolEff);
             items.push({ page: key, size: a.w + "x" + a.h, rawBandDiffPct: a.rawBandDiffPct, rawOverallPct: a.rawOverallPct, chromeRawPct: a.chromeRawPct, overRawBands: overRaw, aux: { bestShift: a.bestShift, regOverallPct: a.regOverallPct, regBandDiffPct: a.regBandDiffPct } });
-            if (overRaw.length) { failures.push({ page: key, fail: "raw-band-over-tolerance", bandTolPct: BAND_TOL, overRawBands: overRaw }); todo.push({ page: key, issue: "原始同坐标逐带超界（外观未保持，待修）", bands: overRaw }); }
+            if (overRaw.length) { failures.push({ page: key, fail: "raw-band-over-tolerance", bandTolPct: bandTolEff, overRawBands: overRaw }); todo.push({ page: key, issue: "原始同坐标逐带超界（外观未保持，待修）", bands: overRaw }); }
             fs.copyFileSync(path.join(HIST_DIR, file + ".png"), path.join(REVIEW_DIR, file + "-before.png"));
             fs.copyFileSync(path.join(CUR_DIR, file + ".png"), path.join(REVIEW_DIR, file + "-after.png"));
             if (p === "profiles") {
                 /* 未选中空态：单独门槛（raw 同坐标）。 */
                 const ini = await analyze(browser, path.join(CUR_DIR, file + "-initial.png"), path.join(HIST_DIR, file + "-initial.png"), file + "-initial");
                 if (!ini.sizeMismatch) {
-                    const overIni = ini.rawBandDiffPct.map((b, i) => ({ band: i + 1, diffPct: b })).filter(x => x.diffPct > BAND_TOL);
+                    const overIni = ini.rawBandDiffPct.map((b, i) => ({ band: i + 1, diffPct: b })).filter(x => x.diffPct > bandTolEff);
                     items.push({ page: key + " (initial/unselected)", rawBandDiffPct: ini.rawBandDiffPct, rawOverallPct: ini.rawOverallPct, overRawBands: overIni, gated: true });
                     if (overIni.length) failures.push({ page: key + " (initial)", fail: "raw-band-over-tolerance", overRawBands: overIni });
                 }
@@ -289,7 +298,8 @@ async function selftest(browser) {
         console.log(JSON.stringify({
             kind: "historical-screenshot-comparison", baseline: BASELINE_COMMIT,
             diffCoreSelftest: st.allOk,
-            provenance: { provOk, provIssues, baselineCommit: manifest.baselineCommit, baselineBrowser: manifest.browser, currentCommit: curCommit, fontFingerprint: { manifest: manifest.fontFingerprint, current: curRep.fontFingerprint }, viewport: VIEW, bandTolPct: BAND_TOL },
+            provenance: { provOk, provIssues, baselineCommit: manifest.baselineCommit, baselineBrowser: manifest.browser, currentCommit: curCommit, fontFingerprint: { manifest: manifest.fontFingerprint, current: curRep.fontFingerprint }, viewport: VIEW, bandTolPct: bandTolEff },
+            noiseCalibration: { sameVersionRepeatNoiseMaxPct: noiseMax, bandTolPct: bandTolEff, note: "容差由同版重复采样噪声确定（max(下限, 2×噪声)）" },
             acceptance: "raw same-coordinate per-band (primary); registration auxiliary",
             reviewImages: REVIEW_DIR, items, failures, todo,
             pass,

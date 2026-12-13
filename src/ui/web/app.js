@@ -397,9 +397,7 @@
     function applyBootstrap() {
         ZI18N.init(BOOT.strings || {});
         ZI18N.apply();
-        $("version").textContent = BOOT.version || "";
-        var bi = $("brandIcon");
-        if (bi && BOOT.appIcon) bi.src = BOOT.appIcon;
+        window.applyBrand();   /* version/brandIcon DOM 归 ui */
         applyUiStyle();
         renderOptions();
         renderRuntimeSelects();
@@ -438,6 +436,7 @@
         call: call,
         /* ui 层视图渲染所需的领域数据/操作表面（ui 经语义组件值/事件 + 此领域 API 桥接）。 */
         shellIcons: function () { return SHELL_ICONS; },
+        brand: function () { return { version: BOOT.version || "", appIcon: BOOT.appIcon || "" }; },
         shellEnabled: function () { return SHELL_ENABLED; },
         refreshShellOnly: refreshShellOnly,
         windows: function () { return WINDOWS; },
