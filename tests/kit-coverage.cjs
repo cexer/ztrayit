@@ -1,4 +1,4 @@
-/* ZTrayIt kit browser coverage. Reproducible: relative paths, configurable
+﻿/* ZTrayIt kit browser coverage. Reproducible: relative paths, configurable
    browser (ZTRAYIT_CHROME), playwright resolved from project node_modules or
    ZTRAYIT_PLAYWRIGHT. try/finally always closes the browser. */
 const path = require('path');
@@ -56,16 +56,16 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
 
         const nested = await page.evaluate(() => {
             const host = document.createElement('div');
-            host.innerHTML = '<zwin98-tabstrip><zwin98-tab data-tab="a" active>A</zwin98-tab><zwin98-tab data-tab="b">B</zwin98-tab></zwin98-tabstrip>'
-                + '<zwin98-tabpage data-page="a" active>OA</zwin98-tabpage>'
-                + '<zwin98-tabpage data-page="b">OB<div id="innerN"><zwin98-tabstrip><zwin98-tab data-tab="a" active>NA</zwin98-tab><zwin98-tab data-tab="b">NB</zwin98-tab></zwin98-tabstrip>'
-                + '<zwin98-tabpage data-page="a" active>NA</zwin98-tabpage><zwin98-tabpage data-page="b">NB</zwin98-tabpage></div></zwin98-tabpage>';
+            host.innerHTML = '<zwin98-tabstrip><zwin98-tab bind="a" active>A</zwin98-tab><zwin98-tab bind="b">B</zwin98-tab></zwin98-tabstrip>'
+                + '<zwin98-tabpage bind="a" active>OA</zwin98-tabpage>'
+                + '<zwin98-tabpage bind="b">OB<div id="innerN"><zwin98-tabstrip><zwin98-tab bind="a" active>NA</zwin98-tab><zwin98-tab bind="b">NB</zwin98-tab></zwin98-tabstrip>'
+                + '<zwin98-tabpage bind="a" active>NA</zwin98-tabpage><zwin98-tabpage bind="b">NB</zwin98-tabpage></div></zwin98-tabpage>';
             document.body.appendChild(host);
             const ups = host.querySelectorAll('zwin98-tabstrip, zwin98-tab, zwin98-tabpage');
             for (let u = 0; u < ups.length; u++) ZW98UI.upgrade(ups[u]);
             ZW98UI.showPageIn(host, 'b');
-            const outer = [...host.querySelectorAll(':scope > .page')].map(p => p.getAttribute('data-page') + (p.hasAttribute('active') ? '+a' : '-a') + (p.classList.contains('active') ? '+c' : '-c'));
-            const inner = [...host.querySelectorAll('#innerN .page')].map(p => p.getAttribute('data-page') + (p.hasAttribute('active') ? '+a' : '-a'));
+            const outer = [...host.querySelectorAll(':scope > .page')].map(p => p.getAttribute('bind') + (p.hasAttribute('active') ? '+a' : '-a') + (p.classList.contains('active') ? '+c' : '-c'));
+            const inner = [...host.querySelectorAll('#innerN .page')].map(p => p.getAttribute('bind') + (p.hasAttribute('active') ? '+a' : '-a'));
             host.remove();
             return { outer, inner };
         });
@@ -174,7 +174,7 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
             const tb = document.querySelector('.zwin98-titlebar');
             const web = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
             document.getElementById('themeBtn').click();
-            const cls = document.body.getAttribute('data-ui');
+            const cls = document.body.getAttribute('ui');
             const classic = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
             return { cls, changed: web !== classic };
         });

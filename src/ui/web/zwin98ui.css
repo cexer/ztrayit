@@ -1,23 +1,23 @@
-/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
+﻿/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
     三段：① 基座（字体/变量/元素默认/工具条）
          ② 组件 .zwin98-*（自包含控件）+ 自定义元素宿主（zwin98-* tag）
          ③ 窗口级（外框/失焦态/滚动条/选区）
     业务标记只写自定义元素 tag（<zwin98-button> 等），组件类与原生控件全在套件内；
     JS 生成路径由 ZW98UI 工厂产出带组件类的原生元素，两条路径类名一致。
-    全部经典规则以 body[data-ui="classic"] 门控；宿主 display 规则主题无关。
+    全部经典规则以 body[ui="classic"] 门控；宿主 display 规则主题无关。
     视觉语言：wieslawsoltes/Win98 styles/classic.css（MIT）4 层 inset bevel。 */
 /* ---------- ① 基座 ---------- */
 @font-face{font-family:'MS Sans Serif';src:url('../assets/ms_sans_serif.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'MS Sans Serif';src:url('../assets/ms_sans_serif_bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 :root{--surface:#c0c0c0;--desktop:#008080;--text:#000;--highlight:#fff;--light:#dfdfdf;--shadow:#808080;--dark:#000;--navy:#000080;--title-end:#1084d0;--selection:#000080;--font:'MS Sans Serif',Tahoma,Arial,sans-serif;--ui-font-size:11px;--taskbar-height:28px}
-html:has(body[data-ui="classic"]) {
+html:has(body[ui="classic"]) {
     margin: 0;
     width: 100%;
     height: 100%;
     overflow: hidden;
     background: #008080;
 }
-body[data-ui="classic"] {
+body[ui="classic"] {
     box-sizing: border-box;
     margin: 0;
     width: 100%;
@@ -33,18 +33,18 @@ body[data-ui="classic"] {
     -webkit-font-smoothing: none;
     user-select: none;
 }
-body[data-ui="classic"] * { box-sizing: border-box; }
-body[data-ui="classic"] button,
-body[data-ui="classic"] input,
-body[data-ui="classic"] select,
-body[data-ui="classic"] textarea { font: inherit; color: inherit; border-radius: 0; }
-body[data-ui="classic"] button { cursor: default; background: var(--surface); }
-body[data-ui="classic"] button:disabled { color: var(--shadow); text-shadow: 1px 1px #fff; }
-body[data-ui="classic"] button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
-body[data-ui="classic"] button img { pointer-events: none; }
-body[data-ui="classic"] [hidden] { display: none !important; }
-body[data-ui="classic"] a { color: #00f; }
-body[data-ui="classic"] .system-icon {
+body[ui="classic"] * { box-sizing: border-box; }
+body[ui="classic"] button,
+body[ui="classic"] input,
+body[ui="classic"] select,
+body[ui="classic"] textarea { font: inherit; color: inherit; border-radius: 0; }
+body[ui="classic"] button { cursor: default; background: var(--surface); }
+body[ui="classic"] button:disabled { color: var(--shadow); text-shadow: 1px 1px #fff; }
+body[ui="classic"] button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+body[ui="classic"] button img { pointer-events: none; }
+body[ui="classic"] [hidden] { display: none !important; }
+body[ui="classic"] a { color: #00f; }
+body[ui="classic"] .system-icon {
     display: inline-block;
     vertical-align: middle;
     image-rendering: pixelated;
@@ -52,58 +52,58 @@ body[data-ui="classic"] .system-icon {
     flex-shrink: 0;
     object-fit: contain;
 }
-body[data-ui="classic"] input,
-body[data-ui="classic"] textarea { user-select: text; background: white; }
-body[data-ui="classic"] input[type=text],
-body[data-ui="classic"] input:not([type]),
-body[data-ui="classic"] input[type=number],
-body[data-ui="classic"] input[type=search],
-body[data-ui="classic"] input[type=password],
-body[data-ui="classic"] select { min-height: 22px; padding: 2px 4px; }
+body[ui="classic"] input,
+body[ui="classic"] textarea { user-select: text; background: white; }
+body[ui="classic"] input[type=text],
+body[ui="classic"] input:not([type]),
+body[ui="classic"] input[type=number],
+body[ui="classic"] input[type=search],
+body[ui="classic"] input[type=password],
+body[ui="classic"] select { min-height: 22px; padding: 2px 4px; }
 /* classic 输入/下拉文字 11px（历史 style98 覆盖）；套件 formfield 13px 需被压过 */
-body[data-ui="classic"] .zwin98-formfield zwin98-input > input,
-body[data-ui="classic"] .zwin98-formfield zwin98-select > select,
-body[data-ui="classic"] .zwin98-formgrid zwin98-input > input,
-body[data-ui="classic"] .zwin98-formgrid zwin98-select > select,
-body[data-ui="classic"] .zwin98-formfield > input,
-body[data-ui="classic"] .zwin98-formfield > select,
-body[data-ui="classic"] .zwin98-iconcell zwin98-input > input {
+body[ui="classic"] .zwin98-formfield zwin98-input > input,
+body[ui="classic"] .zwin98-formfield zwin98-select > select,
+body[ui="classic"] .zwin98-formgrid zwin98-input > input,
+body[ui="classic"] .zwin98-formgrid zwin98-select > select,
+body[ui="classic"] .zwin98-formfield > input,
+body[ui="classic"] .zwin98-formfield > select,
+body[ui="classic"] .zwin98-iconcell zwin98-input > input {
     font-size: 11px;
 }
-body[data-ui="classic"] input[type=text],
-body[data-ui="classic"] input:not([type]),
-body[data-ui="classic"] input[type=number],
-body[data-ui="classic"] input[type=search],
-body[data-ui="classic"] input[type=password] {
+body[ui="classic"] input[type=text],
+body[ui="classic"] input:not([type]),
+body[ui="classic"] input[type=number],
+body[ui="classic"] input[type=search],
+body[ui="classic"] input[type=password] {
     border: 1px solid var(--shadow);
     box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--light);
 }
-body[data-ui="classic"] input[type=checkbox],
-body[data-ui="classic"] input[type=radio] { accent-color: #000; vertical-align: middle; margin: 0 5px 0 0; }
-body[data-ui="classic"] input[type=range] { accent-color: var(--surface); padding: 0; }
-body[data-ui="classic"] select {
+body[ui="classic"] input[type=checkbox],
+body[ui="classic"] input[type=radio] { accent-color: #000; vertical-align: middle; margin: 0 5px 0 0; }
+body[ui="classic"] input[type=range] { accent-color: var(--surface); padding: 0; }
+body[ui="classic"] select {
     border: 1px solid var(--shadow);
     box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--light);
     background: #fff;
     padding: 2px 3px;
 }
-body[data-ui="classic"] textarea { resize: none; }
-body[data-ui="classic"] label { cursor: default; }
-body[data-ui="classic"] fieldset {
+body[ui="classic"] textarea { resize: none; }
+body[ui="classic"] label { cursor: default; }
+body[ui="classic"] fieldset {
     border: 1px solid var(--shadow);
     box-shadow: 1px 1px var(--highlight), inset 1px 1px var(--highlight);
     padding: 12px;
     margin: 5px 0 10px;
 }
-body[data-ui="classic"] legend { padding: 0 4px; }
-body[data-ui="classic"] hr {
+body[ui="classic"] legend { padding: 0 4px; }
+body[ui="classic"] hr {
     border: 0;
     border-top: 1px solid var(--shadow);
     border-bottom: 1px solid var(--highlight);
     margin: 5px 0;
 }
 /* 工具条（原 zwin98-classic .toolbar 与 style98 覆盖的合并终态） */
-body[data-ui="classic"] .toolbar {
+body[ui="classic"] .toolbar {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -114,12 +114,12 @@ body[data-ui="classic"] .toolbar {
     background: transparent;
     padding: 0;
 }
-body[data-ui="classic"] .toolbar label.inline {
+body[ui="classic"] .toolbar label.inline {
     display: inline-flex;
     align-items: center;
     height: 22px;
 }
-body[data-ui="classic"] .toolbar button {
+body[ui="classic"] .toolbar button {
     border: 0;
     min-width: 24px;
     min-height: 23px;
@@ -128,8 +128,8 @@ body[data-ui="classic"] .toolbar button {
     align-items: center;
     justify-content: center;
 }
-body[data-ui="classic"] .toolbar button:hover { box-shadow: inset -1px -1px #808080, inset 1px 1px #fff; }
-body[data-ui="classic"] .toolbar button:active { box-shadow: inset -1px -1px #fff, inset 1px 1px #808080; }
+body[ui="classic"] .toolbar button:hover { box-shadow: inset -1px -1px #808080, inset 1px 1px #fff; }
+body[ui="classic"] .toolbar button:active { box-shadow: inset -1px -1px #fff, inset 1px 1px #808080; }
 @media (prefers-reduced-motion: reduce) {
     * { animation-duration: .01ms !important; transition: none !important; }
 }
@@ -137,7 +137,7 @@ body[data-ui="classic"] .toolbar button:active { box-shadow: inset -1px -1px #ff
 /* ---------- ② 组件 ---------- */
 
 /* 标题栏（navy 渐变条） */
-body[data-ui="classic"] .zwin98-titlebar {
+body[ui="classic"] .zwin98-titlebar {
     display: block;
     background: linear-gradient(90deg, #000080, #1084d0);
     color: #fff;
@@ -146,7 +146,7 @@ body[data-ui="classic"] .zwin98-titlebar {
     padding: 2px 44px 2px 5px;
 }
 /* 标题栏按钮（16x14 四层的 bevel + 像素字形修饰类） */
-body[data-ui="classic"] .zwin98-titlebtn {
+body[ui="classic"] .zwin98-titlebtn {
     width: 16px;
     height: 14px;
     min-height: 14px;
@@ -161,13 +161,13 @@ body[data-ui="classic"] .zwin98-titlebtn {
     position: relative;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-body[data-ui="classic"] .zwin98-titlebtn:active {
+body[ui="classic"] .zwin98-titlebtn:active {
     box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
 }
-body[data-ui="classic"] .zwin98-titlebtn svg { display: none; }
+body[ui="classic"] .zwin98-titlebtn svg { display: none; }
 /* 系统按钮容器不继承标题栏文本的 0.7 透明（否则被蓝色渐变染底） */
-body[data-ui="classic"] .win-controls { opacity: 1; }
-body[data-ui="classic"] .zwin98-titlebtn--min button::before {
+body[ui="classic"] .win-controls { opacity: 1; }
+body[ui="classic"] .zwin98-titlebtn--min button::before {
     content: "";
     position: absolute;
     left: 4px;
@@ -176,7 +176,7 @@ body[data-ui="classic"] .zwin98-titlebtn--min button::before {
     height: 2px;
     background: #000;
 }
-body[data-ui="classic"] .zwin98-titlebtn--max button::before {
+body[ui="classic"] .zwin98-titlebtn--max button::before {
     content: "";
     position: static;
     width: 8px;
@@ -184,8 +184,8 @@ body[data-ui="classic"] .zwin98-titlebtn--max button::before {
     border: 1px solid #000;
     border-top-width: 2px;
 }
-body[data-ui="classic"] .zwin98-titlebtn--close button::before,
-body[data-ui="classic"] .zwin98-titlebtn--close button::after {
+body[ui="classic"] .zwin98-titlebtn--close button::before,
+body[ui="classic"] .zwin98-titlebtn--close button::after {
     content: "";
     position: absolute;
     width: 9px;
@@ -195,10 +195,10 @@ body[data-ui="classic"] .zwin98-titlebtn--close button::after {
     background: #000;
     transform: rotate(45deg);
 }
-body[data-ui="classic"] .zwin98-titlebtn--close button::after { transform: rotate(-45deg); }
+body[ui="classic"] .zwin98-titlebtn--close button::after { transform: rotate(-45deg); }
 
 /* 页签条容器：固定高度防选中态推动分隔线 */
-body[data-ui="classic"] .zwin98-tabstrip {
+body[ui="classic"] .zwin98-tabstrip {
     display: flex;
     margin: 0;
     padding: 4px 0 0 0;
@@ -211,7 +211,7 @@ body[data-ui="classic"] .zwin98-tabstrip {
     overflow: visible;
 }
 /* 页签：顶部 bevel 走 box-shadow，侧边伪元素在标签底收口（首标签左白线与面板边连续） */
-body[data-ui="classic"] .zwin98-button {
+body[ui="classic"] .zwin98-button {
     border: 0;
     border-radius: 0;
     background: #c0c0c0;
@@ -225,14 +225,14 @@ body[data-ui="classic"] .zwin98-button {
     justify-content: center;
     box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-body[data-ui="classic"] .zwin98-button:active:not(:disabled) {
+body[ui="classic"] .zwin98-button:active:not(:disabled) {
     box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
     padding: 3px 12px;
 }
-body[data-ui="classic"] .zwin98-button:disabled { color: #808080; text-shadow: 1px 1px #fff; }
-body[data-ui="classic"] .zwin98-button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
-body[data-ui="classic"] .zwin98-button svg { display: none; }
-body[data-ui="classic"] .zwin98-tab {
+body[ui="classic"] .zwin98-button:disabled { color: #808080; text-shadow: 1px 1px #fff; }
+body[ui="classic"] .zwin98-button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+body[ui="classic"] .zwin98-button svg { display: none; }
+body[ui="classic"] .zwin98-tab {
     border: 0;
     border-radius: 3px 3px 0 0;
     background: #c0c0c0;
@@ -249,7 +249,7 @@ body[data-ui="classic"] .zwin98-tab {
     margin-bottom: 0;
     position: relative;
 }
-body[data-ui="classic"] .zwin98-tab::before {
+body[ui="classic"] .zwin98-tab::before {
     content: "";
     position: absolute;
     top: 0;
@@ -261,7 +261,7 @@ body[data-ui="classic"] .zwin98-tab::before {
     box-shadow: inset 1px 0 #fff,
         inset -1px 0 #000, inset -2px 0 #808080;
 }
-body[data-ui="classic"] .zwin98-tab.active {
+body[ui="classic"] .zwin98-tab.active {
     z-index: 2;
     /* 历史 active 外盒：高 27 + 负 margin 压住分隔线行；文字随 flex 居中 */
     min-height: 27px;
@@ -271,40 +271,40 @@ body[data-ui="classic"] .zwin98-tab.active {
     font-weight: normal;
     box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
 }
-body[data-ui="classic"] .zwin98-tab:active:not(:disabled) {
+body[ui="classic"] .zwin98-tab:active:not(:disabled) {
     /* 按下仅斜角反馈，不动几何：TAB 只有选中/未选中两态 */
     box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
 }
-body[data-ui="classic"] .zwin98-tab svg { display: none; }
+body[ui="classic"] .zwin98-tab svg { display: none; }
 
 /* 内容面板（TAB 控件整圈 3D，与选中页签相接） */
-body[data-ui="classic"] .zwin98-panel-body {
+body[ui="classic"] .zwin98-panel-body {
     background: #c0c0c0;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080;
 }
 /* 分组框（蚀刻 fieldset + legend） */
-body[data-ui="classic"] .zwin98-group {
+body[ui="classic"] .zwin98-group {
     margin: 0;
     padding: 6px 8px 8px;
     background: transparent;
     border: 1px solid #808080;
     box-shadow: 1px 1px #fff, inset 1px 1px #fff;
 }
-body[data-ui="classic"] .zwin98-group > legend {
+body[ui="classic"] .zwin98-group > legend {
     color: #000;
     font-weight: normal;
     padding: 0 4px;
     background: #c0c0c0;
 }
 /* 下沉容器（通用 3D 内陷框：bevel+白面，只读容器/预格式化文本用） */
-body[data-ui="classic"] .zwin98-sunken {
+body[ui="classic"] .zwin98-sunken {
     background: #fff;
     border-radius: 0;
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
 }
 /* 可编辑下沉面：与 sunken 同 bevel+白面，另加文本可选/光标（编辑语义单独成组件） */
-body[data-ui="classic"] .zwin98-editbox {
+body[ui="classic"] .zwin98-editbox {
     background: #fff;
     border-radius: 0;
     border: 1px solid #808080;
@@ -314,22 +314,22 @@ body[data-ui="classic"] .zwin98-editbox {
     padding: 2px 4px;
 }
 /* 列表框：沉框 + 行选中态（表格行与配置列表行共用） */
-body[data-ui="classic"] .zwin98-listbox {
+body[ui="classic"] .zwin98-listbox {
     background: #fff;
     border-radius: 0;
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
 }
-body[data-ui="classic"] .zwin98-listbox tr.sel,
-body[data-ui="classic"] .zwin98-listbox tr.sel:hover,
-body[data-ui="classic"] .zwin98-listbox li.selected { background: #000080; color: #fff; }
+body[ui="classic"] .zwin98-listbox tr.sel,
+body[ui="classic"] .zwin98-listbox tr.sel:hover,
+body[ui="classic"] .zwin98-listbox li.selected { background: #000080; color: #fff; }
 /* grid 宿主 classic 外观（原 listbox 经典配方：内陷边框 + 1px 内边距） */
-body[data-ui="classic"] zwin98-grid { padding: 1px; overflow-x: hidden; border-radius: 0; border: 1px solid #808080; box-shadow: inset 1px 1px #000; }
-body[data-ui="classic"] zwin98-grid tr.sel,
-body[data-ui="classic"] zwin98-grid tr.sel:hover { background: #000080; color: #fff; }
+body[ui="classic"] zwin98-grid { padding: 1px; overflow-x: hidden; border-radius: 0; border: 1px solid #808080; box-shadow: inset 1px 1px #000; }
+body[ui="classic"] zwin98-grid tr.sel,
+body[ui="classic"] zwin98-grid tr.sel:hover { background: #000080; color: #fff; }
 /* 列表网格表（表头 bevel、行 hover/选中/托管/拾取态） */
-body[data-ui="classic"] .zwin98-grid { background: #fff; border-collapse: collapse; }
-body[data-ui="classic"] .zwin98-grid th {
+body[ui="classic"] .zwin98-grid { background: #fff; border-collapse: collapse; }
+body[ui="classic"] .zwin98-grid th {
     background: #c0c0c0;
     color: #000;
     font-weight: normal;
@@ -338,16 +338,16 @@ body[data-ui="classic"] .zwin98-grid th {
     line-height: 14px;
     box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
 }
-body[data-ui="classic"] .zwin98-grid th:last-child,
-body[data-ui="classic"] .zwin98-grid td:last-child { border-right: 0; }
-body[data-ui="classic"] .zwin98-grid td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }
-body[data-ui="classic"] .zwin98-grid tr:hover { background: #ececec; }
-body[data-ui="classic"] .zwin98-listbox .zwin98-button--icon {
+body[ui="classic"] .zwin98-grid th:last-child,
+body[ui="classic"] .zwin98-grid td:last-child { border-right: 0; }
+body[ui="classic"] .zwin98-grid td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }
+body[ui="classic"] .zwin98-grid tr:hover { background: #ececec; }
+body[ui="classic"] .zwin98-listbox .zwin98-button--icon {
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 
 /* 立体小标签 */
-body[data-ui="classic"] .zwin98-tag {
+body[ui="classic"] .zwin98-tag {
     background: #c0c0c0;
     color: #000;
     border: 0;
@@ -357,7 +357,7 @@ body[data-ui="classic"] .zwin98-tag {
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 /* 输入框/下拉（沉框白底） */
-body[data-ui="classic"] .zwin98-field {
+body[ui="classic"] .zwin98-field {
     border: 1px solid #808080;
     border-radius: 0;
     box-shadow: inset 1px 1px #000, inset -1px -1px #dfdfdf;
@@ -368,20 +368,20 @@ body[data-ui="classic"] .zwin98-field {
     padding: 2px 4px;
 }
 /* 复选/单选 */
-body[data-ui="classic"] .zwin98-check { accent-color: #000; }
+body[ui="classic"] .zwin98-check { accent-color: #000; }
 /* 滑杆：下沉槽 + 立体滑块 */
-body[data-ui="classic"] .zwin98-slider {
+body[ui="classic"] .zwin98-slider {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
     height: 18px;
 }
-body[data-ui="classic"] .zwin98-slider::-webkit-slider-runnable-track {
+body[ui="classic"] .zwin98-slider::-webkit-slider-runnable-track {
     height: 4px;
     background: #c0c0c0;
     box-shadow: inset 1px 1px #808080, inset -1px -1px #fff;
 }
-body[data-ui="classic"] .zwin98-slider::-webkit-slider-thumb {
+body[ui="classic"] .zwin98-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 10px;
     height: 16px;
@@ -392,16 +392,16 @@ body[data-ui="classic"] .zwin98-slider::-webkit-slider-thumb {
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 /* 弹出菜单 + 菜单项 + 双线分隔 */
-body[data-ui="classic"] .zwin98-menu {
+body[ui="classic"] .zwin98-menu {
     background: #c0c0c0;
     border: 0;
     border-radius: 0;
     padding: 3px;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-body[data-ui="classic"] .zwin98-menu button { padding: 2px 10px 2px 28px; font-size: 11px; min-height: 22px; box-shadow: none; }
-body[data-ui="classic"] .zwin98-menu button:hover { background: #000080; color: #fff; }
-body[data-ui="classic"] .zwin98-sep {
+body[ui="classic"] .zwin98-menu button { padding: 2px 10px 2px 28px; font-size: 11px; min-height: 22px; box-shadow: none; }
+body[ui="classic"] .zwin98-menu button:hover { background: #000080; color: #fff; }
+body[ui="classic"] .zwin98-sep {
     height: 2px;
     margin: 3px 2px;
     background: transparent;
@@ -409,7 +409,7 @@ body[data-ui="classic"] .zwin98-sep {
     border-bottom: 1px solid #fff;
 }
 /* 确认对话框体 */
-body[data-ui="classic"] .zwin98-confirm {
+body[ui="classic"] .zwin98-confirm {
     background: #c0c0c0;
     border: 0;
     border-radius: 0;
@@ -417,7 +417,7 @@ body[data-ui="classic"] .zwin98-confirm {
     box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
 /* 状态栏（蚀刻上边线） */
-body[data-ui="classic"] .zwin98-statusbar {
+body[ui="classic"] .zwin98-statusbar {
     flex-shrink: 0;
     background: #c0c0c0;
     color: #000;
@@ -427,7 +427,7 @@ body[data-ui="classic"] .zwin98-statusbar {
     box-shadow: inset 0 1px #808080;
 }
 
-body[data-ui="classic"] header {
+body[ui="classic"] header {
     position: relative;
     display: block;
     padding: 0;
@@ -435,23 +435,23 @@ body[data-ui="classic"] header {
     border-bottom: 0;
     flex-shrink: 0;
 }
-body[data-ui="classic"] .zwin98-formfield { margin: 2px 0; gap: 6px; }
-body[data-ui="classic"] .zwin98-formfield > label { flex: 0 0 110px; color: #000; }
-body[data-ui="classic"] .zwin98-formgrid > .zwin98-formfield > label,
-body[data-ui="classic"] .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
-    body[data-ui="classic"] .zwin98-checkrow-label { gap: 0; line-height: 13px; min-height: 15px; }
-body[data-ui="classic"] .confirm-title { color: #000; }
+body[ui="classic"] .zwin98-formfield { margin: 2px 0; gap: 6px; }
+body[ui="classic"] .zwin98-formfield > label { flex: 0 0 110px; color: #000; }
+body[ui="classic"] .zwin98-formgrid > .zwin98-formfield > label,
+body[ui="classic"] .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
+    body[ui="classic"] .zwin98-checkrow-label { gap: 0; line-height: 13px; min-height: 15px; }
+body[ui="classic"] .confirm-title { color: #000; }
 /* 经典主题组件外观（归属套件，业务 CSS 不再重复） */
-body[data-ui="classic"] .zwin98-formrow label { flex: 0 0 110px; color: #000; }
-body[data-ui="classic"] .zwin98-formgrid label { color: #000; }
-body[data-ui="classic"] .zwin98-formgrid { column-gap: 6px; row-gap: 3px; }
-body[data-ui="classic"] .zwin98-formrow { margin: 2px 0; gap: 6px; }
-body[data-ui="classic"] .zwin98-optgrid { gap: 2px 8px; }
-body[data-ui="classic"] .zwin98-checkrow { gap: 0; }
-    body[data-ui="classic"] .zwin98-checkrow input[type="checkbox"] { margin: 0 5px 0 0; }
-body[data-ui="classic"] .zwin98-listbox { padding: 1px; overflow-x: hidden; }
-body[data-ui="classic"] .zwin98-listbox li { padding: 2px 6px; border-bottom: 0; }
-body[data-ui="classic"] .zwin98-textbox {
+body[ui="classic"] .zwin98-formrow label { flex: 0 0 110px; color: #000; }
+body[ui="classic"] .zwin98-formgrid label { color: #000; }
+body[ui="classic"] .zwin98-formgrid { column-gap: 6px; row-gap: 3px; }
+body[ui="classic"] .zwin98-formrow { margin: 2px 0; gap: 6px; }
+body[ui="classic"] .zwin98-optgrid { gap: 2px 8px; }
+body[ui="classic"] .zwin98-checkrow { gap: 0; }
+    body[ui="classic"] .zwin98-checkrow input[type="checkbox"] { margin: 0 5px 0 0; }
+body[ui="classic"] .zwin98-listbox { padding: 1px; overflow-x: hidden; }
+body[ui="classic"] .zwin98-listbox li { padding: 2px 6px; border-bottom: 0; }
+body[ui="classic"] .zwin98-textbox {
     font-size: 11px;
     padding: 4px 6px;
     background: #fff;
@@ -459,15 +459,15 @@ body[data-ui="classic"] .zwin98-textbox {
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
 }
-body[data-ui="classic"] .zwin98-editor { border: 0; border-radius: 0; background: #c0c0c0; padding: 4px; }
-body[data-ui="classic"] .zwin98-splitter:hover { background: #a0a0a0; }
-body[data-ui="classic"] .confirm-msg { color: #000; padding: 8px 8px 4px; }
-body[data-ui="classic"] .confirm-btns { padding: 4px 8px 8px; }
-body[data-ui="classic"] .zwin98-empty { color: #808080; padding: 12px 4px; }
+body[ui="classic"] .zwin98-editor { border: 0; border-radius: 0; background: #c0c0c0; padding: 4px; }
+body[ui="classic"] .zwin98-splitter:hover { background: #a0a0a0; }
+body[ui="classic"] .confirm-msg { color: #000; padding: 8px 8px 4px; }
+body[ui="classic"] .confirm-btns { padding: 4px 8px 8px; }
+body[ui="classic"] .zwin98-empty { color: #808080; padding: 12px 4px; }
 
 /* ---------- ③ 窗口级组件：外框 / 焦点失焦态 / 滚动条 / 选区 ---------- */
 /* 窗口外框固定层：上/左 1px #dfdfdf + 内 1px 白，下/右 1px 黑 + 内 1px 灰 */
-body[data-ui="classic"].zwin98-windowframe::before {
+body[ui="classic"].zwin98-windowframe::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -480,23 +480,23 @@ body[data-ui="classic"].zwin98-windowframe::before {
     box-shadow: inset 1px 1px #fff, inset -1px -1px #808080;
 }
 /* 失焦态：标题栏灰渐变（w98 .titlebar 非 active 配方） */
-body[data-ui="classic"].zwin98-windowframe.inactive .zwin98-titlebar {
+body[ui="classic"].zwin98-windowframe.inactive .zwin98-titlebar {
     background: linear-gradient(90deg, #808080, #b5b5b5);
     color: #c0c0c0;
 }
-body[data-ui="classic"].zwin98-windowframe.inactive .version { color: #c0c0c0; }
-body[data-ui="classic"].zwin98-windowframe ::selection { background: #000080; color: #fff; }
+body[ui="classic"].zwin98-windowframe.inactive .version { color: #c0c0c0; }
+body[ui="classic"].zwin98-windowframe ::selection { background: #000080; color: #fff; }
 /* 经典滚动条 */
-body[data-ui="classic"].zwin98-windowframe ::-webkit-scrollbar { width: 16px; height: 16px; }
-body[data-ui="classic"].zwin98-windowframe ::-webkit-scrollbar-track { background: #dfdfdf; box-shadow: inset 1px 1px #808080; }
-body[data-ui="classic"].zwin98-windowframe ::-webkit-scrollbar-thumb {
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar { width: 16px; height: 16px; }
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-track { background: #dfdfdf; box-shadow: inset 1px 1px #808080; }
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-thumb {
     background: #c0c0c0;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-body[data-ui="classic"].zwin98-windowframe ::-webkit-scrollbar-button { display: none; }
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-button { display: none; }
 /* ---------- 通用组件基线：结构布局（主题无关）+ web 默认外观 ----------
    业务无关：定义各 zwin98-* 组件的几何与 web 主题外观。经典主题以
-   body[data-ui="classic"] 覆盖（②段 + style.css 经典段，特异性更高）。 */
+   body[ui="classic"] 覆盖（②段 + style.css 经典段，特异性更高）。 */
 
 /* 自类型宿主 display（自身即盒） */
 zwin98-textbox, zwin98-toolbarlabel, zwin98-label, zwin98-empty,
@@ -510,7 +510,7 @@ zwin98-optgrid { display: grid; }
 zwin98-opttext { display: inline; }
 zwin98-iconcell { display: flex; }
 zwin98-rangecell { display: flex; }
-zwin98-rangeval { display: inline-block; }
+
 zwin98-split { display: flex; }
 zwin98-splitleft { display: flex; flex-direction: column; }
 zwin98-splitright { display: flex; flex-direction: column; }
@@ -521,8 +521,8 @@ zwin98-optchecks { display: contents; }
 .zwin98-titlebar span { font-weight: 400; font-size: 11px; opacity: 0.7; }
 .zwin98-titlebar img { width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 3px; }
 /* 经典主题标题栏文字/图标特例（套件拥有，作用域化到主题）。 */
-body[data-ui="classic"] .zwin98-titlebar span { font-size: 10px; color: #fff; }
-body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertical-align: -2px; border-radius: 0; }
+body[ui="classic"] .zwin98-titlebar span { font-size: 10px; color: #fff; }
+body[ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertical-align: -2px; border-radius: 0; }
 
 /* 页签条容器 + 页签（web） */
 .zwin98-tabstrip { display: flex; gap: 6px; }
@@ -534,12 +534,12 @@ body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertic
 /* web＝页签行并入标题栏行（单行，沿用历史外观）：chrome 行高 46px，页签（29px）在该行内垂直居中，
    面板上移使页签覆盖标题栏区、面板内容起点回到 chrome 行底（y47）。页签仍属 panel（组件层级不变），
    单行 chrome 呈现由面板内部布局负责，非业务直属页签、非逐控件补偿。 */
-body[data-ui="web"] header { height: 46px; box-sizing: border-box; }
-body[data-ui="web"] .zwin98-panel { margin-top: -37.5px; }
+body[ui="web"] header { height: 46px; box-sizing: border-box; }
+body[ui="web"] .zwin98-panel { margin-top: -37.5px; }
 /* 覆盖层命中契约：页签行盒仅占页签区（margin-left 起、宽随内容），品牌/标题/空白标题栏区
    仍命中标题栏（可拖动）；页签与系统按钮按自身行为响应。 */
-body[data-ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: flex-start; margin-left: 130px; width: fit-content; padding: 0 0 8.5px 0; }
-body[data-ui="web"] header .win-controls, body[data-ui="web"] .win-controls { z-index: 3; }
+body[ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: flex-start; margin-left: 130px; width: fit-content; padding: 0 0 8.5px 0; }
+body[ui="web"] header .win-controls, body[ui="web"] .win-controls { z-index: 3; }
 .zwin98-tab svg { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
 
 /* 按钮图标 */
@@ -547,8 +547,8 @@ body[data-ui="web"] header .win-controls, body[data-ui="web"] .win-controls { z-
 
 /* 窗口控制按钮组（套件拥有）：基线 + 主题特例定位（作用域化到主题，业务 CSS 只留页面布局）。 */
 .win-controls { margin-left: auto; display: flex; gap: 4px; }
-body[data-ui="web"] .win-controls { position: absolute; top: 8px; right: 14px; }
-body[data-ui="classic"] .win-controls { position: absolute; top: 3px; right: 3px; gap: 2px; }
+body[ui="web"] .win-controls { position: absolute; top: 8px; right: 14px; }
+body[ui="classic"] .win-controls { position: absolute; top: 3px; right: 3px; gap: 2px; }
 .win-btn { border: 0; background: transparent; color: #cfd3da; width: 46px; height: 30px; padding: 0; font-size: 16px; line-height: 30px; border-radius: 4px; user-select: none; display: flex; align-items: center; justify-content: center; }
 .win-btn:focus { outline: none; background: transparent; }
 .win-btn:hover { background: #3a4150; color: #fff; }
@@ -561,7 +561,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 
 /* 工具条（web） */
 .zwin98-toolbar { align-items: center; gap: 10px; margin-bottom: 10px; flex: 0 0 auto; }
-body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
+body[ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
 .zwin98-toolbarlabel { font-weight: 600; color: #444; margin-right: 4px; }
 .zwin98-formgrid + .zwin98-toolbar { margin-top: 10px; }
 
@@ -575,13 +575,14 @@ body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
 .zwin98-formfield > label { flex: 0 0 150px; color: #444; text-align: left; cursor: pointer; }
 .zwin98-formfield > input, .zwin98-formfield > select, .zwin98-formfield > zwin98-input,
 .zwin98-formfield > zwin98-select, .zwin98-formfield > zwin98-iconcell,
-.zwin98-formfield > zwin98-slider, .zwin98-formfield > zwin98-rangeval { flex: 1 1 auto; min-width: 0; }
+.zwin98-formfield > zwin98-slider { flex: 1 1 auto; min-width: 0; }
 .zwin98-formfield select, .zwin98-formfield input[type="text"], .zwin98-formfield input[type="number"] { flex: 1 1 auto; min-width: 0; }
-/* 统一 field 样式（套件契约）：formfield 内真实控件恢复原输入/选择基线（padding 5/8、font 13、边框）。 */
+/* 统一 field 样式（套件契约）：formfield 内真实控件恢复原输入/选择基线（padding 5/8、font 13、边框）。
+   r163 用户裁定：输入类控件一律方角（win98 沉框）。 */
 .zwin98-formfield zwin98-select > select, .zwin98-formfield zwin98-input > input,
 .zwin98-formfield zwin98-select > input, .zwin98-formfield zwin98-input > select,
 .zwin98-formfield > select, .zwin98-formfield > input[type="text"], .zwin98-formfield > input[type="number"] {
-    padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 5px; font-size: 13px; background: #fff; box-sizing: border-box;
+    padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 0; font-size: 13px; background: #fff; box-sizing: border-box;
 }
 /* 自适应共享标签列（套件契约）：formgrid 内 formfield/formrow 以 display:contents 参与共享网格，
    标签列宽按组内最宽标签自适应共用，替代固定 150px；业务不逐字段写像素补丁。 */
@@ -610,7 +611,7 @@ header {
     flex: 0 0 auto;
 }
 .zwin98-formgrid input[type="text"], .zwin98-formgrid input[type="number"], .zwin98-formgrid select,
-.zwin98-formrow input[type="text"], .zwin98-formrow input[type="number"], .zwin98-formrow select { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 5px; font-size: 13px; background: #fff; }
+.zwin98-formrow input[type="text"], .zwin98-formrow input[type="number"], .zwin98-formrow select { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 0; font-size: 13px; background: #fff; }
 
 /* 选项网格 / 复选行（web） */
 .zwin98-optgrid { display: grid; gap: 10px 20px; }
@@ -623,11 +624,12 @@ header {
 
 /* 图标 / 滑杆单元格（web） */
 .zwin98-iconcell { gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }
-.zwin98-iconcell input[type="text"] { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 5px; font-size: 13px; background: #fff; }
+.zwin98-iconcell input[type="text"] { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 0; font-size: 13px; background: #fff; }
 .zwin98-iconcell button { flex: 0 0 auto; white-space: nowrap; }
 .zwin98-rangecell { gap: 10px; flex: 1 1 auto; align-items: center; min-width: 0; }
 .zwin98-rangecell input[type="range"] { flex: 1 1 auto; min-width: 0; }
-.zwin98-rangeval { flex: 0 0 24px; text-align: center; color: #444; }
+/* 数值显示槽几何归 rangecell 契约；颜色经 zwin98-label color 属性（r164：rangeval 退役） */
+.zwin98-rangecell > zwin98-label { flex: 0 0 24px; text-align: center; }
 
 /* 空态（web）；通用文本标签 zwin98-label 外观经属性内联（见 zwin98ui.js） */
 .zwin98-empty { color: #888; padding: 24px 6px; }
@@ -646,8 +648,8 @@ header {
 .zwin98-listbox li.selected { background: #e3edff; }
 /* 列表行语义内容槽契约（非位置性 :first-child）：data-slot="main"＝文本内容槽（填充+截断+指针），
    data-slot="action"＝动作槽（不伸缩）。避免 Profile 布局假设扩散为通用默认。 */
-.zwin98-listbox li > [data-slot="main"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.zwin98-listbox li > [data-slot="action"] { flex: 0 0 auto; }
+.zwin98-listbox li > [slot="main"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.zwin98-listbox li > [slot="action"] { flex: 0 0 auto; }
 /* 套件变体：列表行内小型图标按钮（如删除 ×）。控件形态归套件，业务只留领域态。 */
 .zwin98-button--icon { flex: 0 0 auto; padding: 1px 8px 3px; font-size: 14px; line-height: 1; color: #888; border-radius: 4px; }
 

@@ -1,4 +1,4 @@
-/* 选项/表单操作链路验收：真实完整应用，操作 → 原生请求 payload/次数 → 状态断言。
+﻿/* 选项/表单操作链路验收：真实完整应用，操作 → 原生请求 payload/次数 → 状态断言。
    覆盖语言、日志级别、复选框、扫描间隔、保存配置；首次挂载与 riot 重挂后都测；
    确保每次操作恰一次请求、参数为普通值（非 Event/undefined）。 */
 "use strict";
@@ -60,16 +60,16 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
             push(tag + "-loglevel-once-string", lvl.length === 1 && lvl[0].args.level === "DEBUG", lvl);
 
             /* 复选框：恰一次 setOptions，payload 含所选键 true */
-            await page.evaluate(() => { window.__calls = []; const c = document.querySelector("#optChecks input[data-opt]"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
+            await page.evaluate(() => { window.__calls = []; const c = document.querySelector("#optChecks input[opt]"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
             await page.waitForTimeout(120);
             let opt = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "setOptions"));
-            const firstKey = await page.evaluate(() => (document.querySelector("#optChecks input[data-opt]") || {}).getAttribute && document.querySelector("#optChecks input[data-opt]").getAttribute("data-opt"));
+            const firstKey = await page.evaluate(() => (document.querySelector("#optChecks input[opt]") || {}).getAttribute && document.querySelector("#optChecks input[opt]").getAttribute("opt"));
             push(tag + "-checkbox-once-value", opt.length === 1 && opt[0].args.options && opt[0].args.options[firstKey] === true, { count: opt.length, key: firstKey, args: opt[0] && opt[0].args });
 
             /* riot 选项路径：勾选 DOM 复选框（触发 onRiotOption）→ setOptions 含所选值 */
             await page.evaluate(() => {
                 window.__calls = [];
-                const c = document.querySelector('#optChecks input[data-opt="singleClickActivate"]');
+                const c = document.querySelector('#optChecks input[opt="singleClickActivate"]');
                 if (c) { c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }
                 else window.onRiotOption("singleClickActivate", true);
             });
@@ -91,8 +91,8 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
 
             /* 单主题 win98：无 uiClassic 复选框，body 恒为 classic（用户裁定）。 */
             const t0 = await page.evaluate(() => ({
-                checked: (document.querySelector('#optChecks input[data-opt="uiClassic"]') || {}).checked ?? null,
-                theme: document.body.getAttribute("data-ui"),
+                checked: (document.querySelector('#optChecks input[opt="uiClassic"]') || {}).checked ?? null,
+                theme: document.body.getAttribute("ui"),
             }));
             push(tag + "-win98-single-theme", t0.checked === null && t0.theme === "classic", { t0 });
 

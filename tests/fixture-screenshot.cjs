@@ -1,4 +1,4 @@
-/* P2-08 历史整窗截图对照（重构前后外观一致性验收，round130 修正算法与验收方式）。
+﻿/* P2-08 历史整窗截图对照（重构前后外观一致性验收，round130 修正算法与验收方式）。
    主验收＝原始同坐标逐带比较（s=0，精算，每带均须满足有界容差）；垂直配准仅作辅助定位报告，
    不把漂移抹掉后判相同。差异算法固定坐标定义、越界计为差异；合成图自校验（相同/平移/缺失边框/
    底部裁切）在每次对照前自动运行。变体以公共属性声明（layout/variant），组件维护 modifier class。
@@ -107,14 +107,14 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
         for (const tab of PAGES) {
             const key = th.name + "/" + tab; const file = key.replace("/", "-");
             const clicked = await page.evaluate(t => {
-                const btn = document.querySelector('[data-tab="' + t + '"]');
+                const btn = document.querySelector('[bind="' + t + '"]');
                 if (!btn) return { err: "tab-not-found" };
                 (btn.__inner || btn).click(); return { ok: true };
             }, tab);
             if (clicked.err) { report.pages[key] = Object.assign({ fail: clicked.err }, clicked); continue; }
             await page.waitForTimeout(240);
             const active = await page.evaluate(t => {
-                const tabBtn = document.querySelector('.tab.active[data-tab="' + t + '"]');
+                const tabBtn = document.querySelector('.tab.active[bind="' + t + '"]');
                 const pg = document.getElementById("page-" + t);
                 const pageActive = pg ? (pg.classList.contains("active") || getComputedStyle(pg).display !== "none") : false;
                 return { tabActive: !!tabBtn, pageActive: !!pageActive, pageId: pg ? pg.id : null };

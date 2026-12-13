@@ -546,3 +546,15 @@
 - 用户报：tab 和按钮文字没有垂直居中。实测（Chrome+mock，经典主题）：tab 行盒上 4/下 7 空隙（历史 padding 3/6 顶置配方，文字偏上约 3px）；按钮 6/5（r157 已 flex 居中，0.5px 取整）。
 - 修复：classic .zwin98-tab 改 inline-flex + align/justify center、padding 0 9px（min-height 23 与水平 padding 不变）；active 页签 min-height 27 + 原负 margin 不变。实测 topGap==botGap（静态 5.5/5.5、active 7.5/7.5），外盒几何不变。
 - 验证：test:all exit=0（failures []，band 容差内）；8x 放大截图（center-tabs/center-btns）确认居中。
+
+## 第163轮：输入类控件方角化
+- 用户裁定：input 不要圆角。实测经典主题下 .zwin98-field 控件计算半径仍 5px：基础层 .zwin98-formrow/.zwin98-formfield/.zwin98-iconcell 输入规则与 classic 覆盖同特异性且后置，把圆角压回。
+- 修复：三条基础输入规则（formfield 统一 field、formrow、iconcell）border-radius 5px→0；classic .zwin98-field 沉框配方本就 0，现全链路方角。
+- 验证：计算半径全量扫描 []（无残留圆角）；test:all exit=0（failures []）；8x 放大截图确认沉框方角。
+
+## 第164轮：rangeval 退役 + 契约面裸名化（去 data- 前缀）
+- 用户：rangeval 不通用、label 可覆盖；data-output 为何带 data- 前缀。
+- zwin98-rangeval 退役：数值显示改 zwin98-label（color 属性承载原 #444）；rangecell 归组判定改为 sibling zwin98-label；槽几何归 .zwin98-rangecell > zwin98-label 契约（颜色经属性）。
+- 契约面去 data- 前缀：data-output→output（slider 关联数值显示 id）；data-slot→slot（listbox 行内容槽）；data-opt→opt（复选框键）；data-tab/data-page 镜像退役、bind= 唯一语义名（kit 以裸名 bind 镜像内层按钮供选择）；data-ui→ui（body 主题属性，CSS/js/门禁/probe 同步）。
+- data-* 仅留行内部载荷槽（hwnd/idx/min/max 等）；ensureBindMirror 删除。
+- 验证：test:all exit=0（failures []）。

@@ -1,4 +1,4 @@
-/* 复选行原生 label 所有权门槛：完整应用两主题、首挂 + Riot 重挂后，
+﻿/* 复选行原生 label 所有权门槛：完整应用两主题、首挂 + Riot 重挂后，
    文案真实坐标点击恰一次切换/保存；disabled 不变；空格单次 change。 */
 const fs = require("fs");
 const path = require("path");
@@ -38,7 +38,7 @@ const INIT = ({ classic, xml }) => {
 function attachChange(page) {
     return page.evaluate(() => {
         window.__changes = 0;
-        const c = document.querySelector('#optChecks input[data-opt="singleClickActivate"]');
+        const c = document.querySelector('#optChecks input[opt="singleClickActivate"]');
         if (!c) return false;
         c.addEventListener("change", () => { window.__changes++; });
         return true;
@@ -47,7 +47,7 @@ function attachChange(page) {
 
 function probe(page) {
     return page.evaluate(() => {
-        const c = document.querySelector('#optChecks input[data-opt="singleClickActivate"]');
+        const c = document.querySelector('#optChecks input[opt="singleClickActivate"]');
         const label = c.closest("label") || (c.closest("zwin98-check") || c).querySelector("label");
         const row = (label && label.parentElement) || c;
         const text = label ? label.querySelector("span") : row.querySelector("zwin98-opttext");
@@ -63,7 +63,7 @@ function probe(page) {
 
 function after(page) {
     return page.evaluate(() => ({
-        checked: document.querySelector('#optChecks input[data-opt="singleClickActivate"]').checked,
+        checked: document.querySelector('#optChecks input[opt="singleClickActivate"]').checked,
         changes: window.__changes,
         requests: window.__calls.filter(q => q.name === "setOptions").length,
     }));
@@ -98,7 +98,7 @@ async function runTheme(browser, classic, name) {
     ok(af.requests === 2, name + ": second text click setOptions=" + af.requests);
 
     /* disabled：文案点击不切换、不 change */
-    await page.evaluate(() => { document.querySelector('#optChecks input[data-opt="singleClickActivate"]').disabled = true; });
+    await page.evaluate(() => { document.querySelector('#optChecks input[opt="singleClickActivate"]').disabled = true; });
     st = await probe(page);
     const chBefore = af.changes, rqBefore = af.requests;
     await page.mouse.click(st.x, st.y);
@@ -107,10 +107,10 @@ async function runTheme(browser, classic, name) {
     ok(af.checked === false, name + ": disabled text click toggled");
     ok(af.changes === chBefore, name + ": disabled text click change fired");
     ok(af.requests === rqBefore, name + ": disabled text click setOptions fired");
-    await page.evaluate(() => { document.querySelector('#optChecks input[data-opt="singleClickActivate"]').disabled = false; });
+    await page.evaluate(() => { document.querySelector('#optChecks input[opt="singleClickActivate"]').disabled = false; });
 
     /* 空格：单次 change */
-    await page.evaluate(() => document.querySelector('#optChecks input[data-opt="singleClickActivate"]').focus());
+    await page.evaluate(() => document.querySelector('#optChecks input[opt="singleClickActivate"]').focus());
     await page.keyboard.press("Space");
     await page.waitForTimeout(120);
     af = await after(page);
@@ -132,7 +132,7 @@ async function runTheme(browser, classic, name) {
     ok(af.requests === rqSpace + 1, name + ": post-remount text click setOptions delta=" + (af.requests - rqSpace));
 
     /* 静态 markup 复选行（logs 页）关联保持 */
-    await page.evaluate(() => { const t = document.querySelector('.zwin98-tab[data-tab="logs"]'); (t.__inner || t).click(); });
+    await page.evaluate(() => { const t = document.querySelector('.zwin98-tab[bind="logs"]'); (t.__inner || t).click(); });
     await page.waitForTimeout(300);
     const staticOk = await page.evaluate(() => {
         const h = document.getElementById("autoRefreshChk");

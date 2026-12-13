@@ -89,7 +89,7 @@
     /* 页签选中态切换（保留组件类） */
     function setTabActive(tabs, name) {
         for (var i = 0; i < tabs.length; i++)
-            tabs[i].className = ((tabs[i].getAttribute("bind") || tabs[i].getAttribute("data-tab")) === name) ? CLS.tabActive : CLS.tab;
+            tabs[i].className = (tabs[i].getAttribute("bind") === name) ? CLS.tabActive : CLS.tab;
     }
 
     /* 窗口焦点失焦态（.zwin98-windowframe.inactive） */
@@ -297,7 +297,7 @@
             };
             applyVariant(inner, host.getAttribute("variant"));
             var filter = FORWARD.slice();
-            if (filter.indexOf("data-opt") < 0) filter.push("data-opt", "data-tab");
+            if (filter.indexOf("opt") < 0) filter.push("opt");
             var attrObs = new MutationObserver(function (recs) {
                 for (var k = 0; k < recs.length; k++) {
                     var t = recs[k].target, n = recs[k].attributeName;
@@ -373,11 +373,8 @@
         registerCE(tagName);
     }
 
-    /* 命名约定：bind=xxx 为语义绑定名（tab↔page 等）；data-* 为旧选择器兼容，组件镜像保留 */
-    function ensureBindMirror(host, from, to) {
-        var b = host.getAttribute(from);
-        if (b && !host.hasAttribute(to)) host.setAttribute(to, b);
-    }
+    /* 命名约定（r164 用户裁定）：契约面属性一律裸名（bind/output/opt/slot/ui）；
+       data-* 仅留作行内部载荷槽（hwnd/idx 等数据集风格属性）。 */
     /* 宿主 title=i18n 键 → 组件生成标签 span（ZI18N.apply 换文案）；业务自带文本/子节点时沿用 */
     function ensureLabelSpan(host, inner) {
         var key = host.getAttribute("title");
@@ -428,12 +425,12 @@
     });
     defineCE("zwin98-input", "input", "zwin98-field", null);
     defineCE("zwin98-select", "select", "zwin98-field", null);
-    /* 滑杆：可选 data-output 关联数值显示，程序设值与用户 input 都同步该显示。 */
+    /* 滑杆：可选 output 关联数值显示（id），程序设值与用户 input 都同步该显示。 */
     defineCE("zwin98-slider", "input", "zwin98-slider", "range", function (host, inner) {
         inner.addEventListener("input", function () { syncSliderOutput(host, inner); });
     });
     function syncSliderOutput(host, inner) {
-        var out = host.getAttribute ? host.getAttribute("data-output") : null;
+        var out = host.getAttribute ? host.getAttribute("output") : null;
         var o = out ? document.getElementById(out) : null;
         if (o) o.textContent = inner.value;
     }
@@ -446,13 +443,12 @@
     defineCE("zwin98-group", "fieldset", "zwin98-group", null);
     defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) {
         injectIcon(inner, host.getAttribute("icon"));
-        ensureBindMirror(host, "bind", "data-tab");
-        if (host.__inner && !host.__inner.hasAttribute("data-tab"))
-            host.__inner.setAttribute("data-tab", host.getAttribute("data-tab") || "");
+        /* bind 镜像到内层按钮（裸名）：套件/门禁按 bind 选择内层控件 */
+        if (!inner.hasAttribute("bind")) inner.setAttribute("bind", host.getAttribute("bind") || "");
         ensureLabelSpan(host, inner);
-        /* 声明式页签：组件自响应点击（同步 active + 发事件），业务只接领域动作 */
+        /* 声明式页签：组件自响应点击（同步 active + 发事件），业务只接领域动作。 */
         inner.addEventListener("click", function () {
-            var name = host.getAttribute("bind") || host.getAttribute("data-tab");
+            var name = host.getAttribute("bind");
             var strip = host.closest ? host.closest("zwin98-tabstrip") : null;
             if (strip) selectTabIn(strip, name);
             host.dispatchEvent(new CustomEvent("zwin98-tabselect", { bubbles: true, detail: { name: name } }));
@@ -655,7 +651,7 @@
     defineSelfCE("zwin98-opttext", "zwin98-opttext");
     defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
     defineSelfCE("zwin98-rangecell", "zwin98-rangecell");
-    defineSelfCE("zwin98-rangeval", "zwin98-rangeval");
+
     /* 通用文本标签：字号/颜色/字体/字重/外边距经属性设置（单主题 win98，
        纯数字 size 自动补 px）；wrap="break"/nowrap 为换行修饰。 */
     function applyLabelStyle(host) {
@@ -807,7 +803,6 @@
     registerCE("zwin98-confirm");
     /* 页：active 用宿主属性声明，套件同步自身 class（组件自管状态与范围）。 */
     UPGRADERS["zwin98-tabpage"] = function (host) {
-        ensureBindMirror(host, "bind", "data-page");
         host.classList.add("page");
         if (host.__activeSynced) return;
         host.__activeSynced = true;
@@ -1357,13 +1352,13 @@
         label.setAttribute("title", key);
         label.textContent = host.getAttribute("text") || key;
         host.insertBefore(label, host.firstChild);
-        /* slider+rangeval 归入单一 rangecell（同历史 range-cell）：formfield 在
+        /* slider+label（数值显示）归入单一 rangecell（同历史 range-cell）：formfield 在
            formgrid 内 display:contents 时子项共享网格列，slider 与数值分占
            两格会把数值挤到下一行；包进 rangecell 后同格同行。 */
         var sl = host.querySelector("zwin98-slider");
         if (sl && !host.querySelector("zwin98-rangecell")) {
             var rv = sl.nextElementSibling;
-            if (rv && rv.tagName === "ZWIN98-RANGEVAL") {
+            if (rv && rv.tagName === "ZWIN98-LABEL") {
                 var cell = document.createElement("zwin98-rangecell");
                 host.insertBefore(cell, sl);
                 cell.appendChild(sl);
@@ -1391,7 +1386,7 @@
 
     /* 单主题：win98 即唯一主题（用户裁定 2026-12-13：整套 UI 不需要 web） */
     function applyTheme() {
-        document.body.setAttribute("data-ui", "classic");
+        document.body.setAttribute("ui", "classic");
     }
 
     function setAttr(el, n, on) {
@@ -1405,7 +1400,7 @@
     function selectTabIn(stripEl, name) {
         var tabs = stripEl.querySelectorAll("zwin98-tab");
         for (var i = 0; i < tabs.length; i++) {
-            var on = (tabs[i].getAttribute("bind") || tabs[i].getAttribute("data-tab")) === name;
+            var on = (tabs[i].getAttribute("bind") === name);
             setAttr(tabs[i], "active", on);
             /* 同步内部 class（属性为唯一状态源，class 即时跟随）。 */
             var inner = tabs[i].__inner;
@@ -1416,7 +1411,7 @@
         if (!body) return;
         var pages = body.querySelectorAll(":scope > .page");
         for (var j = 0; j < pages.length; j++) {
-            var pon = (pages[j].getAttribute("bind") || pages[j].getAttribute("data-page")) === name;
+            var pon = (pages[j].getAttribute("bind") === name);
             setAttr(pages[j], "active", pon);
             setPageActive(pages[j], pon);
         }
@@ -1437,7 +1432,7 @@
         var pages = root.querySelectorAll(".page");
         var target = null, j;
         for (j = 0; j < pages.length; j++) {
-            var dp = pages[j].getAttribute ? (pages[j].getAttribute("bind") || pages[j].getAttribute("data-page")) : null;
+            var dp = pages[j].getAttribute ? pages[j].getAttribute("bind") : null;
             if (dp === name || pages[j].id === "page-" + name) { target = pages[j]; break; }
         }
         for (j = 0; j < pages.length; j++) {

@@ -1,4 +1,4 @@
-/* 完整应用首次挂载 + 真实用户流程 + 视觉结构断言。
+﻿/* 完整应用首次挂载 + 真实用户流程 + 视觉结构断言。
    显式注入 window.native mock（固定 fixture），不依赖运行中的用户程序。
    验证：顶部页签存在且五页可切换；五 group 内容归入 fieldset 内部；三运行时
    formfield 生成标签；选项页 scrollHeight 接近历史基线；零 pageerror。
@@ -56,7 +56,7 @@ function mockInit(classic) {
             /* 顶部页签条存在且可见（宿主 display:contents，可见层为内部 nav）。 */
             const tabStrip = await page.evaluate(() => {
                 const strip = document.querySelector("zwin98-tabstrip");
-                const tabs = strip ? [...strip.querySelectorAll("zwin98-tab")].map(t => t.getAttribute("data-tab")) : [];
+                const tabs = strip ? [...strip.querySelectorAll("zwin98-tab")].map(t => t.getAttribute("bind")) : [];
                 const nav = strip ? (strip.__inner || strip) : null;
                 const r = nav ? nav.getBoundingClientRect() : null;
                 const visible = !!(nav && r && r.height > 0 && getComputedStyle(nav).display !== "none");
@@ -66,13 +66,13 @@ function mockInit(classic) {
             /* 真实点击每个页签，断言激活页对应。 */
             const tabResults = {};
             for (const tab of ["options", "windows", "activewin", "profiles", "logs"]) {
-                await page.evaluate(t => { const e = document.querySelector('[data-tab="' + t + '"]'); if (e) (e.__inner || e).click(); }, tab);
+                await page.evaluate(t => { const e = document.querySelector('[bind="' + t + '"]'); if (e) (e.__inner || e).click(); }, tab);
                 await page.waitForTimeout(150);
                 tabResults[tab] = await page.evaluate(() => (document.querySelector(".page.active") || {}).id || null);
             }
 
             /* 回到 options 做结构断言。 */
-            await page.evaluate(() => { const e = document.querySelector('[data-tab="options"]'); if (e) (e.__inner || e).click(); });
+            await page.evaluate(() => { const e = document.querySelector('[bind="options"]'); if (e) (e.__inner || e).click(); });
             await page.waitForTimeout(200);
             const struct = await page.evaluate(() => {
                 const groups = [...document.querySelectorAll("#page-options zwin98-group")].map(h => ({
@@ -101,7 +101,7 @@ function mockInit(classic) {
             const hr = await page.evaluate(() => { const r = document.querySelector("header").getBoundingClientRect(); return { x: 50, y: r.y + r.height / 2 }; });
             await page.mouse.move(hr.x, hr.y); await page.mouse.down(); await page.mouse.up();
             const dragN = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "windowCommand" && q.args && q.args.command === "dragMove").length);
-            await page.evaluate(() => { const t = document.querySelector('[data-tab="windows"]'); (t.__inner || t).click(); });
+            await page.evaluate(() => { const t = document.querySelector('[bind="windows"]'); (t.__inner || t).click(); });
             await page.waitForTimeout(150);
             const tabActive = await page.evaluate(() => { const p = document.getElementById("page-windows"); return !!p && (p.classList.contains("active") || getComputedStyle(p).display !== "none"); });
             await page.evaluate(() => { window.__calls = []; });
@@ -136,8 +136,8 @@ function mockInit(classic) {
             const declState = await page.evaluate(() => ({
                 columnsLeft: document.querySelectorAll("zwin98-column").length,
                 listboxInGridPages: document.querySelectorAll("#page-windows zwin98-listbox, #page-activewin zwin98-listbox").length,
-                tabMirror: [...document.querySelectorAll("zwin98-tab")].every(t => t.getAttribute("bind") === t.getAttribute("data-tab")),
-                pageMirror: [...document.querySelectorAll("zwin98-tabpage")].every(t => t.getAttribute("bind") === t.getAttribute("data-page")),
+                tabMirror: [...document.querySelectorAll("zwin98-tab")].every(t => !!t.getAttribute("bind")),
+                pageMirror: [...document.querySelectorAll("zwin98-tabpage")].every(t => !!t.getAttribute("bind")),
             }));
             const idxSrc = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
             const noRawThead = !/<thead>/.test(idxSrc);

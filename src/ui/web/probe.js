@@ -219,7 +219,7 @@ function __probeInner() {
         } catch (e12) { listScroll = "err:" + e12.message; }
         try {
             var og = document.querySelectorAll("#optChecks fieldset.flag-group").length;
-            var oc = document.querySelectorAll("#optChecks input[data-opt]").length;
+            var oc = document.querySelectorAll("#optChecks input[opt]").length;
             optCheck = "groups=" + og + " checks=" + oc;
         } catch (e13) { optCheck = "err:" + e13.message; }
         try {
@@ -476,7 +476,7 @@ function __probeInner() {
                 det = "accent=" + ccs.accentColor + " fontFamily=" + lcs0.fontFamily.substring(0, 40);
             }
             cb98 = "classicLink=" + (cssW98l ? "present" : "gone") + " ui=" +
-                document.body.getAttribute("data-ui") + " " + det;
+                document.body.getAttribute("ui") + " " + det;
         } catch (eC) { cb98 = "err:" + eC.message; }
         var ox = [];
         try {
@@ -759,7 +759,7 @@ function __probeInner() {
                 })(),
             cbToggle: (function () {
                 try {
-                    var cb0 = document.querySelector("#optChecks input[data-opt]");
+                    var cb0 = document.querySelector("#optChecks input[opt]");
                     if (!cb0) return "no-el";
                     var b = cb0.checked;
                     cb0.click();

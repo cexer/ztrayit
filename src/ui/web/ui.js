@@ -265,13 +265,13 @@
                 var li = ZW98UI.listItem(p.name === sel);
             var main = document.createElement("div");
             main.className = "profile-main";
-            main.setAttribute("data-slot", "main");   /* 语义内容槽（文本内容），非位置性假设 */
+            main.setAttribute("slot", "main");   /* 语义内容槽（文本内容），非位置性假设 */
                 main.textContent = p.name + "  (" + p.windowCount + ")";
                 main.addEventListener("click", function () { z.selectProfile(p.name); });
                 li.appendChild(main);
             var del = ZW98UI.button("×", { variant: "icon" });
             del.className += " profile-del";
-            del.setAttribute("data-slot", "action");   /* 语义动作槽 */
+            del.setAttribute("slot", "action");   /* 语义动作槽 */
                 del.title = z.T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
                     ev.stopPropagation();
@@ -434,8 +434,8 @@
        app 只供领域编排（ZAPP.saveProfile 等）与原生调用（Z().call）。 ---------- */
     /* 领域入口收普通数据：ui 读 DOM 后传值，app 不依赖 Event/Element/this。 */
     function collectOptionData() {
-        var o = {}; var cbs = document.querySelectorAll("#optChecks input[data-opt]");
-        for (var i = 0; i < cbs.length; i++) o[cbs[i].getAttribute("data-opt")] = cbs[i].checked;
+        var o = {}; var cbs = document.querySelectorAll("#optChecks input[opt]");
+        for (var i = 0; i < cbs.length; i++) o[cbs[i].getAttribute("opt")] = cbs[i].checked;
         var siEl = $("scanInterval"); var si = siEl ? parseInt(siEl.value, 10) : NaN;
         return { o: o, si: isNaN(si) ? null : si };
     }
@@ -667,7 +667,7 @@
                     (function (key) {
                         var cb = document.createElement("zwin98-check");
                         cb.checked = !!o[key];
-                        cb.setAttribute("data-opt", key);
+                        cb.setAttribute("opt", key);
                         cb.setAttribute("title", "opt." + key);
                         cb.setAttribute("tip", z.T("tip." + key));
                         cb.addEventListener("change", fireOptionChanged);
@@ -698,14 +698,14 @@
                 + '  }, 0);'
                 + '},'
                 + 'onCheck(e) {'
-                + '  if (window.onRiotOption) window.onRiotOption(e.target.getAttribute("data-opt"), e.target.checked);'
+                + '  if (window.onRiotOption) window.onRiotOption(e.target.getAttribute("opt"), e.target.checked);'
                 + '}'
                 + '}</script>'
                 + '<zwin98-group label="lbl.optionsSection">'
                 + '<zwin98-optchecks id="optChecks">'
                 + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
                 + '<zwin98-optgrid>'
-                + '<zwin98-check data-opt={k} checked={state.opts[k]} onchange={onCheck} title={"opt." + k} tip={state.L("tip." + k)} each={k in g.keys} />'
+                + '<zwin98-check opt={k} checked={state.opts[k]} onchange={onCheck} title={"opt." + k} tip={state.L("tip." + k)} each={k in g.keys} />'
                 + '</zwin98-optgrid>'
                 + '</zwin98-group>'
                 + '</zwin98-optchecks>'

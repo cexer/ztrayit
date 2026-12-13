@@ -1,4 +1,4 @@
-/* Profile 空态派生 + TAB 按下几何 + 删除入口/确认 + 右键菜单门槛：
+﻿/* Profile 空态派生 + TAB 按下几何 + 删除入口/确认 + 右键菜单门槛：
    1) 空态呈现 = 「当前主题 + 编辑模式」派生：双向切主题后与同主题全新启动一致；
       选中/草稿切换主题保持编辑器可见且表单内容/脏态原样（不重置）。
    2) classic TAB 只有选中/未选中两态：按下不改变几何。
@@ -56,7 +56,7 @@ async function boot(browser, classic) {
 }
 
 const clickTab = async (page, name) => {
-    await page.evaluate(n => document.querySelector('button.zwin98-tab[data-tab="' + n + '"]').click(), name);
+    await page.evaluate(n => document.querySelector('button.zwin98-tab[bind="' + n + '"]').click(), name);
     await page.waitForTimeout(80);
 };
 
@@ -65,7 +65,7 @@ const editorState = (page) => page.evaluate(() => {
     const emp = document.getElementById("profileEmpty");
     const sv = document.getElementById("buttonSaveProfile");
     return {
-        theme: document.body.getAttribute("data-ui"),
+        theme: document.body.getAttribute("ui"),
         mode: window.__profilesMode,
         selected: ZAPP.selProfile(),
         profiles: (ZAPP.profiles() || []).map(x => x.name),
@@ -198,18 +198,18 @@ function check(name, cond, detail) {
 
         const unact = "button.zwin98-tab:not(.active)";
         const upUn = await rect(unact);
-        const unName = await page.evaluate(() => document.querySelector("button.zwin98-tab:not(.active)").getAttribute("data-tab"));
+        const unName = await page.evaluate(() => document.querySelector("button.zwin98-tab:not(.active)").getAttribute("bind"));
         const box2 = await page.locator(unact).first().boundingBox();
         await page.mouse.move(box2.x + box2.width / 2, box2.y + box2.height / 2);
         await page.mouse.down();
         const downUn = await page.evaluate(n => {
-            const t = document.querySelector('button.zwin98-tab[data-tab="' + n + '"]');
+            const t = document.querySelector('button.zwin98-tab[bind="' + n + '"]');
             const r = t.getBoundingClientRect();
             return [Math.round(r.y * 100) / 100, Math.round(r.height * 100) / 100];
         }, unName);
         await page.mouse.up();
         await page.waitForTimeout(80);
-        const becameActive = await page.evaluate(n => document.querySelector('zwin98-tab[data-tab="' + n + '"]').hasAttribute("active"), unName);
+        const becameActive = await page.evaluate(n => document.querySelector('zwin98-tab[bind="' + n + '"]').hasAttribute("active"), unName);
         check("classic unselected tab press adds no jump", upUn[1] === downUn[1], { upUn, downUn });
         check("classic unselected tab selects after mouseup", becameActive === true);
         await page.close();

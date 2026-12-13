@@ -1,4 +1,4 @@
-/* P2-08 当前结构快照防回归（非历史像素对照；历史整窗截图对照见 fixture-screenshot.cjs）。
+﻿/* P2-08 当前结构快照防回归（非历史像素对照；历史整窗截图对照见 fixture-screenshot.cjs）。
    显式 window.native mock 固定 fixture。采样修正：活动页真实渲染盒（非 display:contents
    宿主）、内部真实控件盒、活动页作用域 th/table、profiles 选中配置并展开编辑器、
    page.mouse 真实按下/释放产生 :active、窗口实例 setActive 焦点失焦状态、独立 errorCount=0。
@@ -43,7 +43,7 @@ const INIT_FN = ({ xml, classic, profile }) => {
 
 /* 活动页真实渲染盒采样（跳过 display:contents 宿主，取内部真实控件）。 */
 async function capturePage(page, tab) {
-    await page.evaluate(t => { const e = document.querySelector('[data-tab="' + t + '"]'); if (e) (e.__inner || e).click(); }, tab);
+    await page.evaluate(t => { const e = document.querySelector('[bind="' + t + '"]'); if (e) (e.__inner || e).click(); }, tab);
     await page.waitForTimeout(170);
     if (tab === "profiles") {
         /* 选中首个配置并展开编辑器（不止切页）。 */
@@ -106,7 +106,7 @@ async function capturePage(page, tab) {
             await page.waitForTimeout(160);
 
             /* 真实 page.mouse 按下/释放产生 :active（非 dispatchEvent）。 */
-            await page.evaluate(() => { const e = document.querySelector('[data-tab="windows"]'); if (e) (e.__inner || e).click(); });
+            await page.evaluate(() => { const e = document.querySelector('[bind="windows"]'); if (e) (e.__inner || e).click(); });
             await page.waitForTimeout(160);
             const btnPt = await page.evaluate(() => {
                 const b = document.querySelector("#buttonRefreshWindows");

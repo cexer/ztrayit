@@ -23,11 +23,11 @@
 
 | 组件 | 声明属性（接口） | 发出事件 | 子节点约定 | 销毁/卸载 |
 | --- | --- | --- | --- | --- |
-| zwin98-input/select/slider | value/checked/disabled/placeholder/title | 原生 change/input | 无（materialize 内部控件） | 随宿主移除 |
+| zwin98-input/select/slider | value/checked/disabled/placeholder/title；slider 另带 output（关联数值显示元素 id，input/程序设值同步其 textContent） | 原生 change/input | 无（materialize 内部控件） | 随宿主移除 |
 | zwin98-check | value/checked/disabled/title（i18n 键）/tip（行悬浮文案） | 原生 change | 有 title 且不在 checkrow 内：组件自包 label+标签 span（等价 checkrow，点文案/空格/禁用同原生）；无 title：裸复选框 | 随宿主移除 |
 | zwin98-button | icon（KIT_ICONS 名）/title（i18n 键）/disabled | 原生 click | 标签：宿主 title=i18n 键由组件生成标签 span（ZI18N.apply 换文案）；或业务自带文本子节点 | 随宿主移除 |
-| zwin98-tab | bind/active/icon/title（i18n 键） | `zwin98-tabselect`(detail.name) | 标签：宿主 title 生成 span；bind 镜像 data-tab（旧选择器兼容） | 随宿主移除 |
-| zwin98-tabpage | bind/active/label | — | 页面内容；bind 镜像 data-page | 随宿主移除 |
+| zwin98-tab | bind/active/icon/title（i18n 键） | `zwin98-tabselect`(detail.name) | 标签：宿主 title 生成 span；bind 以裸名镜像内层按钮（供套件/门禁选择） | 随宿主移除 |
+| zwin98-tabpage | bind/active/label | — | 页面内容；bind 唯一语义名 | 随宿主移除 |
 | zwin98-tabstrip | — | 透传 tabselect | zwin98-tab 子元素 | 随宿主移除 |
 | zwin98-menu | visible | 透传 item click | zwin98-menuitem/menusep | menuController().dispose() |
 | zwin98-menuitem | title/label（可见文本回落 title/label） | click→hide+fn | 文本 | 随宿主移除 |
@@ -35,7 +35,7 @@
 | zwin98-formfield | label（i18n 键）/text（覆盖文本） | 原生 input/change | 首个控件子元素 | 随宿主移除 |
 | zwin98-grid | selectable/resizable/empty（选择器）/columns（`key@width%` 以 `\|` 分隔）或 zwin98-column 子节点（width/title，消费后移除）/table-id/rows-id | gridController().onResize/onRowSelect | 宿主自身即滚动盒（与 listbox 合并）；未写 table 时组件自生成 table+tbody（id 经 table-id/rows-id）；列声明生成 colgroup+thead（th>span title=i18n 键），拖动 resize 手柄由组件注入 | 随宿主移除 |
 | zwin98-splitter | data-min/data-max | onResize(width)（经控制器） | 前一兄弟为左栏 | 随宿主移除 |
-| zwin98-listbox / empty / label / textbox / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / rangeval / editor / optchecks / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
+| zwin98-listbox / empty / label / textbox / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / editor / optchecks / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
 | zwin98-label | 通用文本标签：size/color/font/weight/margin 属性设置外观（纯数字 size 自动补 px；单主题 win98，无主题限定值）；wrap="break"＝break-all 换行；nowrap＝不换行 | — | 文本内容；i18n title | 取代 zwin98-hint（含原 zwin98-meta 语义） |
 
 控制器（实例化，多实例互不干扰）：`confirmController(el)`、`menuController(el)`（show/hide/autoHide/dispose）、
@@ -255,7 +255,7 @@ fixture totalDiffs=0）；应用内 probe upErr=none、riotLife err=none、tbar=
 - zwin98-statusbar：插槽=状态文本/进度子元素；无属性；事件=无；卸载=__dispose。
 - zwin98-optgrid/opttext/optchecks/checkrow：选项页专用；optchecks 由 ZW98UI.fixOptSpans 处理跨度；
   checkrow 状态 class 由套件同步；卸载=__dispose。
-- zwin98-tabpage：属性 data-page/active/label；事件=无（由 tabstrip/selectTabIn 驱动）；卸载=__dispose。
+- zwin98-tabpage：属性 bind/active/label；事件=无（由 tabstrip/selectTabIn 驱动）；卸载=__dispose。
 - zwin98-titlebtn：属性变体 class（win-close/win-max/win-min/win-help）；插槽=图标字形；事件=click 透传
   窗口实例；卸载=__dispose。
 
