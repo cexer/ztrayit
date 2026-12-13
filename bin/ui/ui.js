@@ -531,7 +531,8 @@
        渲染/主题/i18n-apply/确认/排版/窗口 chrome 均在 ui。无需"订阅前丢事件再补首屏"。 */
     window.onAllReady(function () {
         var z = Z();
-        z.subscribe("i18n", function () { ZI18N.apply(); });
+        z.subscribe("i18n", function () { ZI18N.apply(); if (window.ZW98UI && ZW98UI.applyEmptyTexts) ZW98UI.applyEmptyTexts(); });
+        if (window.ZW98UI && ZW98UI.applyEmptyTexts) ZW98UI.applyEmptyTexts();
         z.subscribe("theme", function () { window.applyUiStyle(); window.reconcileProfilesEmpty(); });
         z.subscribe("options", window.renderOptions);
         z.subscribe("logs", window.refreshLogs);

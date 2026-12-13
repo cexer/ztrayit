@@ -717,3 +717,9 @@
 - 用户活改并入：外层 hlayout 230/14→190/5、optChecks 70%→65%（门禁百分比期望改读声明）；用户 0:03 活改曾删 #profileEditor scrollbar 声明，按"内区 own scroll"裁定补回并在回复中说明。
 - 门禁：layout-declarative 新增 formrow/editor 退役、scrollbar 方向性（合成宿主 v=纵/h=横 可滚＋hide 裁剪）、默认 hide、profileEditor 声明断言；app-structure 绑定断言只计声明 for 的标签（关于区纯文本行无 for）；kit-coverage 检查改名 hlayout-row-label-binding。
 - 验证：十门全绿＋layout-declarative 全过；fixture-baseline 更新；build 绿；真机截图 r200 核对选项页（关于区 h/v 行）与配置页。
+## 第202轮（分支 declarative-layout）：zwin98-empty 组件退役，空占位归内部定义
+- 用户裁定：空占位不成其为一个组件；需要它的组件在内部定义。
+- grid：empty= 属性改声明占位文案 i18n 键（原为选择器）；占位元素改套件内部生成持有（div.zwin98-grid-empty，随 tbody 行数同步显隐与文案）；zwin98-empty CE 与 CSS 规则退役（样式迁至 .zwin98-grid-empty）；新增 ZW98UI.applyEmptyTexts 供 i18n 换表刷新（ui.js 启动与 i18n 订阅挂钩）。
+- markup：awScroll/winScroll/shellTable 三 grid 的 <zwin98-empty> 兄弟节点删除、empty= 改键；#profileEmpty 空态提示改 zwin98-label 实例（color #808080、margin 12px 4px，visible 协调不变）；demo.html 同步。
+- 用户活改（0:09 再删 #profileEditor scrollbar 声明）保留：门禁改验"声明与计算一致"（声明 auto→纵滚／未声明→默认 hide）而非强制取值；实测 637 窗高下表单声明总量与盒高恰好相合、页脚可见；更低窗高将裁剪（hide 默认所致），如需滚动加回声明即可。
+- 验证：十门全绿＋layout-declarative 全过；fixture-baseline 更新；build 绿；真机截图 r202 核对配置页页脚可见。

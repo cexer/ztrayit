@@ -647,10 +647,19 @@
                 host.__ro.observe(carry);
             }
         }
-        var emptySel = host.getAttribute("empty");
-        if (emptySel && tbody) {
-            var emptyEl = host.querySelector(emptySel) || document.querySelector(emptySel);
+        /* r202：empty= 声明占位文案 i18n 键；占位元素由 grid 内部生成持有
+           （zwin98-empty 组件退役），显隐随行数同步 */
+        var emptyKey = host.getAttribute("empty");
+        if (emptyKey && tbody) {
+            var emptyEl = host.__emptyEl;
+            if (!emptyEl) {
+                emptyEl = document.createElement("div");
+                emptyEl.className = "zwin98-grid-empty";
+                host.appendChild(emptyEl);
+                host.__emptyEl = emptyEl;
+            }
             var sync = function () {
+                emptyEl.textContent = window.T ? window.T(emptyKey) : emptyKey;
                 var has = tbody.children.length > 0;
                 setVisible(table, has);
                 setVisible(emptyEl, !has);
@@ -1140,7 +1149,6 @@
         apply(isNaN(sel) ? 0 : sel);
     };
     registerCE("zwin98-tablayout");
-    defineSelfCE("zwin98-empty", "zwin98-empty");
     defineSelfCE("zwin98-split", "zwin98-split");
     defineSelfCE("zwin98-splitleft", "zwin98-splitleft");
     defineSelfCE("zwin98-splitright", "zwin98-splitright");
@@ -1819,6 +1827,14 @@
         else el.setAttribute("visible", "false");
     }
     /* 表格组件的空态/显隐协调：表格与空态提示一起切换。 */
+    /* r202：i18n 换表后刷新各 grid 内部占位文案 */
+    function applyEmptyTexts() {
+        var gs = document.querySelectorAll("zwin98-grid[empty]");
+        for (var i = 0; i < gs.length; i++) {
+            var h = gs[i], k = h.getAttribute("empty");
+            if (h.__emptyEl) h.__emptyEl.textContent = window.T ? window.T(k) : k;
+        }
+    }
     function setGridVisible(tableHost, show, emptyEl) {
         setVisible(tableHost, show);
         setVisible(emptyEl, !show);
@@ -1947,6 +1963,7 @@
         upgrade: upgradeHost,
         setVisible: setVisible,
         setGridVisible: setGridVisible,
+    applyEmptyTexts: applyEmptyTexts,
         setSlider: setSlider,
         gridController: gridController,
         refloatGrids: refloatGrids
