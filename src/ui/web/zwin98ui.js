@@ -933,8 +933,10 @@
                 sizes[claimIdx[i]] = Math.max(0, fp - mt[claimIdx[i]] - mb[claimIdx[i]]);
             }
         }
-        var cursor = vertical ? pad[0] : pad[3];
-        var trailing = vertical ? pad[2] : pad[1];
+        /* 交叉轴尺寸扣除该轴两 padding（r189：padding 声明对两轴均生效） */
+        var crossW = host.clientWidth - pad[1] - pad[3];
+        var crossH = host.clientHeight - pad[0] - pad[2];
+        var cursor = vertical ? pad[0] : pad[1];
         host.__layTrace = host.__layTrace || [];
         var tr = { n: host.__layTrace.length, sz: sizes.map(function (x) { return x === null ? "null" : x; }), hid: kids.map(function (k) { return !!k.__layoutHidden; }) };
         host.__layTrace.push(tr);
@@ -951,15 +953,15 @@
                落位即光标，避免 margin 与 spacing 双计造成重叠或跳距 */
             if (vertical) {
                 box.style.position = "absolute";
-                box.style.left = "0px";
+                box.style.left = pad[1] + "px";
                 box.style.top = cursor + "px";
-                box.style.width = "100%";
+                box.style.width = crossW + "px";
                 box.style.height = s + "px";
             } else {
                 box.style.position = "absolute";
-                box.style.top = "0px";
+                box.style.top = pad[0] + "px";
                 box.style.left = cursor + "px";
-                box.style.height = "100%";
+                box.style.height = crossH + "px";
                 box.style.width = s + "px";
             }
             cursor += s + mb[i] + spacing;

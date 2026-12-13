@@ -239,6 +239,29 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             return { before, after, back };
         });
         push("padding attribute shared across components", padt.after === "7px/9px" && padt.back === padt.before, padt);
+
+        /* r189 布局宿主 padding 两轴生效＋裸数字按 px：optLayout 加 "10 20"
+           后子盒左移 20、宽减 20；移除即还原 */
+        const padEff = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const ol = document.getElementById("optLayout");
+            const kid = ol.children[0];
+            const olR0 = ol.getBoundingClientRect();
+            const kidR0 = kid.getBoundingClientRect();
+            const before = [Math.round(kidR0.x - olR0.x), Math.round(kidR0.width)];
+            ol.setAttribute("padding", "10 20");
+            await wait(150);
+            const cs = getComputedStyle(ol);
+            const olR1 = ol.getBoundingClientRect();
+            const kidR1 = kid.getBoundingClientRect();
+            const after = { pl: cs.paddingLeft, pt: cs.paddingTop, kx: Math.round(kidR1.x - olR1.x), kw: Math.round(kidR1.width) };
+            ol.removeAttribute("padding");
+            await wait(150);
+            const kidR2 = kid.getBoundingClientRect();
+            return { before, after, backW: Math.round(kidR2.width) };
+        });
+        push("layout host padding effective both axes, bare numbers = px",
+            padEff.after.pl === "20px" && padEff.after.pt === "10px" && padEff.after.kx === 20 && padEff.after.kw === padEff.before[1] - 40 && padEff.backW === padEff.before[1], padEff);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

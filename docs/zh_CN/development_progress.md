@@ -665,3 +665,8 @@
 - r187 用户报左右底部未对齐（左栏底部空带）：optChecks 两复选组改 size="fill"（均分栏高），左栏充满至 hlayout 底边与右栏同底；门禁断言末组底＝栏底＝右栏底；真机截图核对底对齐（r187）。
 - r188 用户问 class="flag-group" 为何仍需类声明：该规则（zwin98ui.css .zwin98-group.flag-group margin）作用于 contents 宿主本即死规则；类退役——五处 group 去 class，死 CSS 规则删除，probe 选择器改 zwin98-group；门禁新增"业务 markup 无 class"断言（排版/语义全走属性声明，class 仅套件内部）。
 - 验证：layout-declarative 全过（含新断言）；test:all 全过；build 绿；真机截图核对（r187）。
+
+## 第189轮（分支 declarative-layout）：布局宿主 padding 两轴生效＋裸数字按 px
+- 用户报 optLayout 加 padding（如右 20px）无变化：源为引擎摆位子盒时交叉轴写死 left/top 0 与 100%——绝对定位子盒的包含块是宿主 padding box，水平 padding 被 100% 宽吞掉（右 padding 不可见）。修：relayoutBox 摆位改 crossW/crossH＝client 尺寸减两轴 padding，left/top 起于对应 padding（hlayout 光标起点自 pad[3] 误值改 pad[1]）。
+- 裸数字按 px：applyPaddingAttr 与 layoutPadding 已支持纯数字补 px（r186 起），门禁断言 padding="10 20" → 计算样式 10px/20px 且子盒左移 20、宽减 40、移除还原。
+- 验证：layout-declarative 全过（含新断言）；test:all 全过；build 绿；真机选项页无回归（r189，默认无 padding 几何不变）。
