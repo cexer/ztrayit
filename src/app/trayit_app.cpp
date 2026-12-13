@@ -711,10 +711,25 @@ void TrayItApp::applyProfileChange(const ZString& profileName)
         if (want)
         {
             _syncEntryIcon(entry);
+            if (!entry->hidden && IsWindow(entry->hwnd))
+            {
+                ShowWindow(entry->hwnd, SW_HIDE);
+                entry->hidden = true;
+                ZTRACE(ZTEXT("Profile change: placed in tray now: hwnd=0x%p"), entry->hwnd);
+            }
             ++synced;
         }
-        else if (managed->unregisterWindow(entry->hwnd, false))
-            ++unmanaged;
+        else
+        {
+            if (entry->hidden && IsWindow(entry->hwnd))
+            {
+                ShowWindow(entry->hwnd, IsIconic(entry->hwnd) ? SW_RESTORE : SW_SHOW);
+                entry->hidden = false;
+                ZTRACE(ZTEXT("Profile change: restored to taskbar: hwnd=0x%p"), entry->hwnd);
+            }
+            if (managed->unregisterWindow(entry->hwnd, false))
+                ++unmanaged;
+        }
     }
 
     // 重新启用后立刻全量重扫登记，不必等下一个扫描周期
@@ -837,6 +852,13 @@ ZString TrayItApp::manageWindowNow(HWND hwnd)
     {
         ZWARN(ZTEXT("Manage window failed: hwnd=0x%p"), hwnd);
         return ZString();
+    }
+
+    if (!entry->hidden && IsWindow(entry->hwnd))
+    {
+        ShowWindow(entry->hwnd, SW_HIDE);
+        entry->hidden = true;
+        ZTRACE(ZTEXT("Manage window now: placed in tray: hwnd=0x%p"), entry->hwnd);
     }
 
     ZINFO(ZTEXT("Manage window now: hwnd=0x%p profile=%s"), hwnd, entry->profileName.c_str());

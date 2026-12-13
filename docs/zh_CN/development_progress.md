@@ -775,3 +775,11 @@
 - 业务 confirm 改 JS 传回调：markup 子按钮 onclick= 退役；ui.js 组合期 ZW98UI.confirmHandlers 注册 onConfirmDeleteOk/onConfirmUninstallOk。
 - 门槛：profiles-state 新增外部点击关任意菜单、第二次弹出标签非空、confirm 调用时回调优先三断言。
 - 验证：七门全绿；probe 复现用户场景全修复（aw/win 第二次弹出文本完整、跨列表外点全关）；baseline 更新；build 绿；截图 r210。
+## 第211轮（分支 declarative-layout）：活动窗口菜单语义/即时生效 + 勾前置 + 托管高亮 + 选中可见
+- 标签映射澄清：btn.manageWin=放入托盘（cmd manageWindow）、btn.configWin=托管窗口（cmd configWindow）；活动窗口菜单的"放入托盘"即 manageWindow。
+- manageWindowNow：已托管且未隐藏时立即 SW_HIDE + hidden=true（放入托盘即时生效，不再等最小化）。
+- applyProfileChange：want=true 立即隐藏可见窗口；want=false 先恢复隐藏窗口到任务栏（IsIconic→SW_RESTORE 否则 SW_SHOW）再注销——取消放入托盘后窗口回到任务栏（用户裁定3）。
+- 跳转链路验证：openProfile→onOpenProfile→navigate→profiles 页+选中，probe 实测生效；"未跳转"对应点击的是放入托盘（manageWindow，设计上不跳转）。
+- 勾前置：菜单 check 命中改 "✓ 文本"（原 "文本 ✓"）。
+- 托管高亮：style.css tr.managed 加 :not(.sel)，classic 由 #fff 改 #eef7f0（与 modern 同绿）；选中行 sel 规则不再被 managed 白底覆盖（修白字白底不可见）。
+- 门槛：profiles-state 勾前置断言更新；七门全绿；probe 核实 managed 绿底/managed+sel  navy；native build 绿；截图 r211（活动窗口页托管行绿底可见）。

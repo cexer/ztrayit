@@ -274,11 +274,11 @@ function check(name, cond, detail) {
             return { labels: Array.prototype.map.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent) };
         });
         check("tray item marked with check suffix",
-            winMenu.labels.some(l => l.indexOf("放入托盘") === 0 && l.indexOf("✓") >= 0), winMenu);
+            winMenu.labels.some(l => l.indexOf("✓") === 0 && l.indexOf("放入托盘") >= 0), winMenu);
         await p3.evaluate(() => { window.__args = []; });
         await p3.evaluate(() => {
             const m = document.querySelector('zwin98-menu:not([visible="false"])');
-            const it = Array.prototype.filter.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent.indexOf("放入托盘") === 0)[0];
+            const it = Array.prototype.filter.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent.indexOf("✓ 放入托盘") === 0)[0];
             it.click();
         });
         await p3.waitForTimeout(120);

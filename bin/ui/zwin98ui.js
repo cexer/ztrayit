@@ -263,7 +263,7 @@
             var title = k.getAttribute("title") || "";
             var label = window.T ? window.T(title) : title;
             var chk = k.getAttribute("check");
-            if (chk && evalWhen(chk, row)) label += " ✓";
+            if (chk && evalWhen(chk, row)) label = "✓ " + label;
             var item = {
                 table: row ? row.table : "", action: k.getAttribute("cmd") || k.getAttribute("data-cmd") || "",
                 hwnd: row ? row.hwnd : undefined, profile: row ? row.profile : undefined,

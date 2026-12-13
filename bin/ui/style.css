@@ -19,8 +19,8 @@ body { border: 1px solid #3a4150; }
 .chk-green { color: #1a7f37; font-weight: 700; }
 /* 业务行状态（受管理/审计拾取）：映射归业务层，套件只持组件态（sel/hover） */
 .zwin98-grid tr.picked { background: #fff3c2; }
-.zwin98-grid tr.managed { background: #eef7f0; }
-.zwin98-grid tr.managed:hover { background: #e2f1e7; }
+.zwin98-grid tr.managed:not(.sel) { background: #eef7f0; }
+.zwin98-grid tr.managed:not(.sel):hover { background: #e2f1e7; }
 
 #aboutRepoLink { color: #2f6fd6; text-decoration: none; }
 #aboutRepoLink:hover { text-decoration: underline; }
@@ -30,7 +30,7 @@ body[ui="classic"] .lg-info { color: #000; }
 body[ui="classic"] .lg-warn { color: #cc6600; }
 body[ui="classic"] .lg-err { color: #cc0000; }
 body[ui="classic"] #status { border: 1px inset #c0c0c0; }
-body[ui="classic"] .zwin98-grid tr.managed { background: #fff; }
+body[ui="classic"] .zwin98-grid tr.managed:not(.sel) { background: #eef7f0; }
 body[ui="classic"] .zwin98-grid tr.picked { background: #ffffcc; }
 body[ui="classic"] .zwin98-toolbarlabel { color: #000; }
 body[ui="classic"] #aboutRepoLink { color: #00f; }
