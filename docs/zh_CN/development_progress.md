@@ -564,3 +564,8 @@
 - 八边缩放柄：业务标记 8 个 div 删除，改由 zwin98ui.js 套件加载时生成（class window-resize-handle + data-edge），initWindowChrome 仍按类查询。
 - 页签页容器：<section class="page"> 改 <zwin98-tabpage> 自类型组件（kitCls="page"），switchTab 的 .page 查询与 className 切换不变；CSS .page/.page.active 类规则继续生效。
 - 验证：p0 残差与第114轮持平（11112：标题栏 1px 带 + about 底边 5 行）；p1 21 像素/p3 行带为跨启动状态噪声（Profiles 页目视全对：legend 译文、编辑器填充、按钮态）；p4=0；p2 噪声；探针 switchLog 五页签切换正常、optCheck 2/16、footer/main 几何正常。
+
+## 第116轮：窗口系统按钮组入套件
+- 用户指认：index.html 的 span.win-controls + 三个带字形 svg 的 zwin98-titlebtn（min/max/close）仍属业务标记，应入通用套件。
+- 处理：zwin98ui.js 加载时生成 win-controls 容器与三个 zwin98-titlebtn（id 沿用 windowMinimize/windowToggleMaximize/windowClose，修饰类、title、像素字形 svg path 全部内置，创建后直接 upgradeHost）；index.html 删除该 span 块；initWindowChrome 按 id 绑定不变。
+- 验证：p0 残差 11112→1407（仅标题栏 y4-18 与状态栏 y613-629 稀疏 AA；状态栏差异为探针 cbToggle 写入"已保存" vs 基线空）；handleAudit resizes=12、dragTest 正常、upErr=none。

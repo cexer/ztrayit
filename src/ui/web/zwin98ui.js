@@ -242,6 +242,34 @@
         }
     })();
 
+    /* 窗口系统按钮组（最小化/最大化/关闭，含像素字形 svg）：业务无关，套件生成；
+       id 沿用 windowMinimize/windowToggleMaximize/windowClose，app.js 按 id 绑定 */
+    (function () {
+        var head = document.querySelector("header");
+        if (!head) return;
+        var wrap = document.createElement("span");
+        wrap.className = "win-controls";
+        var defs = [
+            { id: "windowMinimize", cls: "zwin98-titlebtn--min", title: "-",
+              path: "M3 7.5h10v1.6H3z" },
+            { id: "windowToggleMaximize", cls: "zwin98-titlebtn--max", title: "□",
+              path: "M3.5 3.5h9v9h-9zM5 5v6h6V5z" },
+            { id: "windowClose", cls: "win-close zwin98-titlebtn--close", title: "×",
+              path: "M4.5 4.5l1.4-1.4L8 5.2l2.1-2.1 1.4 1.4L9.4 6.6l2.1 2.1-1.4 1.4L8 8l-2.1 2.1-1.4-1.4 2.1-2.1-1.4-1.4 2.1-2.1z" }
+        ];
+        for (var i = 0; i < defs.length; i++) {
+            var h = document.createElement("zwin98-titlebtn");
+            h.setAttribute("id", defs[i].id);
+            h.setAttribute("class", defs[i].cls);
+            h.setAttribute("title", defs[i].title);
+            h.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' +
+                defs[i].path + '"/></svg>';
+            wrap.appendChild(h);
+            upgradeHost(h);
+        }
+        head.appendChild(wrap);
+    })();
+
     if (document.body) document.body.classList.add(CLS.windowframe);
 
     /* ---------- 窗口级 chrome 能力：标题栏拖动/双击最大化、系统按钮、八边缩放、焦点失焦 ---------- */
