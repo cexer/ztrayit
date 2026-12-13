@@ -222,11 +222,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             const pe = document.getElementById("profileEditor");
             return pe ? { oy: getComputedStyle(pe).overflowY, attr: pe.getAttribute("scrollbar") } : null;
         });
-        push("scrollbar declaration directional per axis", scr.svOy === "auto" && scr.svCanY === true && scr.svhOy === "hidden" && scr.shOx === "auto" && scr.shCanX === true, scr);
-        push("scrollbar default hide (undeclared h/v clip main axis)", scr.defV === "hidden" && scr.defH === "hidden", scr);
+        push("scrollbar declaration directional per axis", scr.svOy === "auto" && scr.svCanY === true && scr.svhOy === "clip" && scr.shOx === "auto" && scr.shCanX === true, scr);
+        push("scrollbar default hide (undeclared h/v clip main axis)", scr.defV === "clip" && scr.defH === "clip", scr);
         /* r202：用户活改曾两度移除 #profileEditor 的 scrollbar 声明——门禁只验
            "声明与计算一致"（声明 auto→纵滚；未声明→默认 hide 裁剪），不强制取值 */
-        push("scrollbar declaration consistent with computed", !!scr2 && ((scr2.attr === "auto" && scr2.oy === "auto") || (scr2.attr === null && scr2.oy === "hidden")), scr2);
+        push("scrollbar declaration consistent with computed", !!scr2 && ((scr2.attr === "auto" && scr2.oy === "auto") || (scr2.attr === null && scr2.oy === "clip")), scr2);
         /* r197 裁定：formgrid/formfield 组件退役，表单行以 h/v layout 组合表达 */
         const retiredHits = ["index.html", "demo.html"].reduce((n, f) =>
             n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zwin98-form(grid|field)/g) || []).length, 0);

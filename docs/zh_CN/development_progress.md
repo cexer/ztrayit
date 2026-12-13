@@ -723,3 +723,14 @@
 - markup：awScroll/winScroll/shellTable 三 grid 的 <zwin98-empty> 兄弟节点删除、empty= 改键；#profileEmpty 空态提示改 zwin98-label 实例（color #808080、margin 12px 4px，visible 协调不变）；demo.html 同步。
 - 用户活改（0:09 再删 #profileEditor scrollbar 声明）保留：门禁改验"声明与计算一致"（声明 auto→纵滚／未声明→默认 hide）而非强制取值；实测 637 窗高下表单声明总量与盒高恰好相合、页脚可见；更低窗高将裁剪（hide 默认所致），如需滚动加回声明即可。
 - 验证：十门全绿＋layout-declarative 全过；fixture-baseline 更新；build 绿；真机截图 r202 核对配置页页脚可见。
+## 第203轮（分支 declarative-layout）：空态裁定 A＋空占位 markup 再 merge
+- 用户裁定 A：未选中时编辑器隐藏、占位整栏展示；选中切回表单。reconcileProfilesEmpty 空态分支改 pe visible=false／pemp 去 visible；profiles-state 四处断言对齐（editorVisible false）。
+- 用户 0:12 活改（缓冲同步）回滚了 r202 空占位 markup 并新增 aboutSection padding="0 ? ? ?" 与关于区 vlayout spacing 6：用户值保留，空占位迁移再 merge（empty= 改 i18n 键、zwin98-empty 兄弟节点删除、profileEmpty 改 zwin98-label 实例）。
+- 用户报"有数据时空占位也显示"根因：kit 改键解释后，被回滚的 zwin98-empty 兄弟节点无人切换（惰性可见）；再 merge 后 grid 内部占位随行数同步，消除。
+- 验证：十门全绿；fixture-baseline 更新；build 绿。
+
+## 第204轮（分支 declarative-layout）：group 底边 3D bevel 不再被列裁掉
+- 用户报：列末两个 group（窗口与其他／运行时）底边无 3D bevel，其它 group 有。
+- 根因：scrollbar hide 默认契约使 h/v 宿主 overflow:hidden；group 为列末子时底边贴宿主底边，bevel 外高光（box-shadow 1px 1px #fff）被裁，只剩深边框＝观感平边。
+- 修：h/v 宿主改 overflow:clip＋overflow-clip-margin:2px（裁内容、留 2px 外阴影），hide 声明规则同步；门禁默认 hide 断言对齐 clip 计算。
+- 验证：放大裁切前后对比（r200 vs r204）确认底边高光恢复；十门全绿；baseline 更新；build 绿；真机截图 r204。

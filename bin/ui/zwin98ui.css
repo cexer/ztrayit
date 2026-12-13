@@ -648,13 +648,14 @@ header {
 /* 编辑器 / 日志（web） */
 /* r200 裁定：scrollbar="visible|auto|hide" 滚动条出现策略声明（h/v 各自主轴方向），h/v 宿主各作用于
    自身主轴方向（vlayout 纵向／hlayout 横向） */
-zwin98-vlayout { overflow: hidden; }
-zwin98-hlayout { overflow: hidden; }
+/* r203：clip＋2px clip-margin：裁剪内容但保留宿主 bevel 外阴影（组底边 3D 效果不被列裁掉） */
+zwin98-vlayout { overflow: clip; overflow-clip-margin: 2px; }
+zwin98-hlayout { overflow: clip; overflow-clip-margin: 2px; }
 zwin98-vlayout[scrollbar="auto"] { overflow-y: auto; overflow-x: hidden; }
-zwin98-vlayout[scrollbar="hide"] { overflow: hidden; }
+zwin98-vlayout[scrollbar="hide"] { overflow: clip; overflow-clip-margin: 2px; }
 zwin98-vlayout[scrollbar="visible"] { overflow: visible; }
 zwin98-hlayout[scrollbar="auto"] { overflow-x: auto; overflow-y: hidden; }
-zwin98-hlayout[scrollbar="hide"] { overflow: hidden; }
+zwin98-hlayout[scrollbar="hide"] { overflow: clip; overflow-clip-margin: 2px; }
 zwin98-hlayout[scrollbar="visible"] { overflow: visible; }
 /* 原 .zwin98-meta / .zwin98-hint 语义并入通用 zwin98-label（属性设置外观） */
 .zwin98-textbox { background: #1e222a; color: #d5d9e0; border-radius: 8px; padding: 10px 12px; flex: 1 1 auto; min-height: 0; overflow: auto; font-family: Consolas, "Courier New", monospace; font-size: 12px; white-space: pre; margin: 0; user-select: text; }

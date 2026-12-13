@@ -90,8 +90,8 @@
                         </zwin98-vlayout>
                     </zwin98-hlayout>
                     <!-- 关于区：版本/作者/主页/逆向依据与帮助文本 -->
-                    <zwin98-group id="aboutSection" label="tab.about">
-	                    <zwin98-vlayout spacing="4">
+                    <zwin98-group id="aboutSection" label="tab.about" padding="0 ? ? ?">
+	                    <zwin98-vlayout spacing="6">
 	                        <zwin98-vlayout spacing="4" size="72">
 	                            <zwin98-hlayout spacing="6" size="15">
 	                                <label size="110">ZTrayIt</label>
@@ -126,8 +126,7 @@
                         <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
                     </zwin98-toolbar>
                     <zwin98-label size="11" color="#808080" margin="0 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
-                    <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="#awEmpty" layout="fixed">
-                        <zwin98-empty id="awEmpty" title="msg.noWindows">没有活动窗口</zwin98-empty>
+                    <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="msg.noWindows" layout="fixed">
                         <zwin98-column width="36" title="col.title"></zwin98-column>
                         <zwin98-column width="22" title="col.class"></zwin98-column>
                         <zwin98-column width="18" title="col.app"></zwin98-column>
@@ -144,8 +143,7 @@
                     <zwin98-toolbar size="23">
                         <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
                     </zwin98-toolbar>
-                    <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="#winEmpty" layout="fixed">
-                        <zwin98-empty id="winEmpty" title="msg.noWindows">没有托管窗口</zwin98-empty>
+                    <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="msg.noWindows" layout="fixed">
                         <zwin98-column width="32" title="col.title"></zwin98-column>
                         <zwin98-column width="16" title="col.app"></zwin98-column>
                         <zwin98-column width="18" title="col.profile"></zwin98-column>
@@ -154,8 +152,7 @@
                     </zwin98-grid>
             <!-- 壳表组：托盘图标壳列表（图标/隐藏列） -->
             <zwin98-group id="shellBox" label="lbl.shellIconsList" size="88">
-                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="#shellEmpty">
-                            <zwin98-empty id="shellEmpty" title="msg.noShellIcons" visible="false">没有托盘图标</zwin98-empty>
+                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="msg.noShellIcons">
                             <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
                             <zwin98-column width="30" title="col.shellHidden"></zwin98-column>
                        </zwin98-grid>
@@ -275,7 +272,7 @@
                                 <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile"></zwin98-button>
                             </zwin98-toolbar>
                         </zwin98-vlayout>
-                        <zwin98-empty id="profileEmpty" title="msg.selectProfile">请选择窗口配置</zwin98-empty>
+                        <zwin98-label id="profileEmpty" color="#808080" margin="12px 4px" title="msg.selectProfile">请选择窗口配置</zwin98-label>
                     </zwin98-vlayout>
                 </zwin98-hlayout>
             </zwin98-tabpage>

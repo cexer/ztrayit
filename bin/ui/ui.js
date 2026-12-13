@@ -389,9 +389,9 @@
         var pemp = $("profileEmpty"); if (pemp) pemp.setAttribute("visible", show ? "false" : "true");
 
     };
-    /* 空态呈现 = 「当前主题 + 当前编辑模式」派生状态：首挂、选中/草稿/删除、切主题均重新协调。
-       编辑模式（已选中或草稿）保持编辑器可见且表单内容/脏态原样；空态 classic 显示空编辑器、
-       web 隐藏仅留提示；不重置表单。 */
+    /* 空态呈现 = 「当前编辑模式」派生状态：首挂、选中/草稿/删除、切主题均重新协调。
+        编辑模式（已选中或草稿）编辑器可见、占位隐藏，表单内容/脏态原样；
+        空态（r203 用户裁定 A）编辑器隐藏、占位整栏展示；不重置表单。 */
     window.reconcileProfilesEmpty = function () {
         var z = Z();
         var pe = $("profileEditor"), pemp = $("profileEmpty");
@@ -402,8 +402,8 @@
             if (pe.hasAttribute("visible")) pe.removeAttribute("visible");
             return;
         }
-        pemp.setAttribute("visible", "true");
-        pe.removeAttribute("visible");
+        pemp.removeAttribute("visible");
+        pe.setAttribute("visible", "false");
     };
     window.updateEditorButtons = function () {
         var dirty = JSON.stringify(window.readProfileForm()) !== Z().formSnapshot();

@@ -108,7 +108,8 @@ function check(name, cond, detail) {
             const page = await boot(browser, classic);
             await clickTab(page, "profiles");
             const fresh = await editorState(page);
-            check(tag + ": fresh empty state", fresh.editorVisible === classic && fresh.emptyVisible === true && fresh.pfName === "", fresh);
+            /* r203 裁定 A：空态编辑器隐藏、占位整栏 */
+            check(tag + ": fresh empty state", fresh.editorVisible === false && fresh.emptyVisible === true && fresh.pfName === "", fresh);
 
             await page.locator("#profileList .profile-main").first().click();
             await page.waitForTimeout(80);
@@ -153,7 +154,7 @@ function check(name, cond, detail) {
             await clickConfirm(page, true);
             const del = await editorState(page);
             check(tag + ": deleting current cleans form/dirty", del.selected === null && del.profiles.length === 0 && del.pfName === "" && del.pfAppName === "" && del.saveDisabled === true, del);
-            check(tag + ": deleted-current empty state equals fresh", del.editorVisible === classic && del.emptyVisible === true && del.mode === "empty", del);
+            check(tag + ": deleted-current empty state equals fresh", del.editorVisible === false && del.emptyVisible === true && del.mode === "empty", del);
 
             /* 首挂未选中的空态直接列表删除（有剩余行 / 删最后一行）：仍 empty、提示可见 */
             await page.evaluate(() => {
@@ -169,13 +170,13 @@ function check(name, cond, detail) {
             const delEmpty = await editorState(page);
             check(tag + ": empty-mode list delete keeps empty (rows remain)",
                 delEmpty.mode === "empty" && delEmpty.selected === null && delEmpty.profiles.length === 1 &&
-                delEmpty.emptyVisible === true && delEmpty.editorVisible === classic && delEmpty.pfName === "", delEmpty);
+                delEmpty.emptyVisible === true && delEmpty.editorVisible === false && delEmpty.pfName === "", delEmpty);
             await page.locator("#profileList li .profile-del").first().click();
             await clickConfirm(page, true);
             const delLast = await editorState(page);
             check(tag + ": empty-mode delete last row keeps empty + hint",
                 delLast.mode === "empty" && delLast.selected === null && delLast.profiles.length === 0 &&
-                delLast.emptyVisible === true && delLast.editorVisible === classic && delLast.pfName === "", delLast);
+                delLast.emptyVisible === true && delLast.editorVisible === false && delLast.pfName === "", delLast);
             await page.close();
         }
 
