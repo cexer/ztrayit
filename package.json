@@ -6,7 +6,8 @@
     "test": "node tests/kit-coverage.cjs",
     "test:lifecycle": "node tests/lifecycle.cjs",
     "test:structure": "node tests/app-structure.cjs",
-    "test:all": "node tests/kit-coverage.cjs && node tests/lifecycle.cjs && node tests/app-structure.cjs"
+    "test:fixture": "node tests/fixture-baseline.cjs",
+    "test:all": "node tests/kit-coverage.cjs && node tests/lifecycle.cjs && node tests/app-structure.cjs && node tests/fixture-baseline.cjs"
   },
   "devDependencies": {
     "playwright-core": "^1.40.0"

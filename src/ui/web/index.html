@@ -21,36 +21,11 @@
         <zwin98-tab data-tab="logs" icon="logs"><span title="tab.logs">日志</span></zwin98-tab>
     </zwin98-tabstrip>
 
-    <!-- 选项页 -->
+    <!-- 选项页：结构单一来源为 ui.js 的 riot 声明式模板（ztrayit-options）。
+         此处仅留空宿主；riotMount 会清空 #page-options 并按模板重建，
+         避免静态标记与 riot 模板并存重复。 -->
     <zwin98-tabpage id="page-options" active data-page="options">
-        <ztrayit-options>
-            <zwin98-group label="lbl.optionsSection">
-                <zwin98-optchecks id="optChecks"></zwin98-optchecks>
-            </zwin98-group>
-            <zwin98-group label="lbl.runtimeSection">
-                <zwin98-formfield label="lbl.language">
-                    <zwin98-select id="languageSelect"></zwin98-select>
-                </zwin98-formfield>
-                <zwin98-formfield label="lbl.logLevel">
-                    <zwin98-select id="logLevelSelect"></zwin98-select>
-                </zwin98-formfield>
-                <zwin98-formfield label="lbl.scanInterval">
-                    <zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>
-                </zwin98-formfield>
-                <zwin98-toolbar>
-                    <zwin98-btn id="buttonImportPredef" icon="import"><span title="btn.importPredef">导入预定义窗口配置</span></zwin98-btn>
-                    <zwin98-btn id="buttonExportSettings" icon="export"><span title="btn.exportSettings">导出设置</span></zwin98-btn>
-                    <zwin98-btn id="buttonUninstall" icon="uninstall"><span title="btn.uninstall">卸载</span></zwin98-btn>
-                </zwin98-toolbar>
-            </zwin98-group>
-            <zwin98-group id="aboutSection" label="tab.about">
-                <zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>
-                <zwin98-formrow><label title="about.authorLabel">作者</label><span title="about.author">cexer@qq.com（重实现）；原版 TrayIt! 作者 Igor Nys</span></zwin98-formrow>
-                <zwin98-formrow><label title="about.homeLabel">主页</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></zwin98-formrow>
-                <zwin98-formrow><label title="about.reLabel">逆向依据</label><span title="about.re">TrayIt! 4.6.5.5 反编译 + 资源解析（见 docs/zh_CN/feature_traceability.md）</span></zwin98-formrow>
-                <zwin98-textbox id="aboutHelp" title="about.helpText">帮助文本</zwin98-textbox>
-            </zwin98-group>
-        </ztrayit-options>
+        <ztrayit-options></ztrayit-options>
     </zwin98-tabpage>
 
     <!-- 活动窗口页 -->
@@ -210,6 +185,7 @@
 <script src="zi18n.js"></script>
 <script src="zwin98ui.js"></script>
 <script src="ui.js"></script>
+<script src="probe.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

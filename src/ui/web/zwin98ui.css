@@ -614,6 +614,22 @@ button:disabled:hover { background: #fff; }
 .zwin98-grid tr.sel { background: #e3edff; }
 .zwin98-grid tr.sel:hover { background: #dbe7fb; }
 
+/* 通用表格基线与工具类（web，套件拥有；业务 style.css 只留页面布局与领域映射） */
+table.zwin98-grid { width: 100%; border-collapse: collapse; background: #fff; }
+.zwin98-grid th, .zwin98-grid td {
+    border-bottom: 1px solid #e3e6eb;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: middle;
+}
+.zwin98-grid th { background: #eef0f4; color: #444; font-weight: 600; }
+.zwin98-grid th + th { border-left: 1px solid #c9cdd6; }
+.zwin98-grid td.empty-cell { color: #888; padding: 24px 6px; text-align: center; }
+.mono { font-family: Consolas, "Courier New", monospace; }
+img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
+body, label, button, th, .zwin98-toolbarlabel, .legend { user-select: none; }
+input, select, textarea { user-select: text; }
+
 /* 列宽 / 窗口边缘拖拽手柄（web，生成元素） */
 .th-resize { position: absolute; top: 0; bottom: 0; right: 0; width: 9px; cursor: col-resize; z-index: 6; }
 .window-resize-handle { position: fixed; z-index: 90; }

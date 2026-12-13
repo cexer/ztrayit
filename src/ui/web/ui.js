@@ -58,6 +58,50 @@
         window.switchTab(e.detail && e.detail.name);
     });
 
+    /* ---------- 窗口 chrome：由 ui 层创建窗口实例并注入原生适配（call/protocol）。
+       业务（app.js）只经 bindWindowChrome 触发，不内嵌 SVG/全局固定 ID/body 副作用。 ---------- */
+    window.initWindowChrome = function () {
+        var z = Z();
+        if (window.__winInst && window.__winInst.destroy) window.__winInst.destroy();
+        window.__winInst = ZW98UI.createWindow({
+            root: document.body,
+            call: z.call,
+            minSize: { w: 880, h: 637 }
+        });
+        return window.__winInst;
+    };
+
+    /* ---------- 运行时下拉渲染（视图职责）：从领域数据 Z().boot() 构建选项，
+       app.js 只提供数据，DOM 构建归 ui 层。 ---------- */
+    window.renderRuntimeSelects = function () {
+        var b = Z().boot();
+        if (!b) return;
+        var langSel = $("languageSelect");
+        if (langSel) {
+            langSel.innerHTML = "";
+            var langs = b.languages || [];
+            for (var i = 0; i < langs.length; i++) {
+                var op = document.createElement("option");
+                op.value = langs[i].name;
+                op.textContent = langs[i].displayName || langs[i].name;
+                if (langs[i].name === b.language) op.selected = true;
+                langSel.appendChild(op);
+            }
+        }
+        var levelSel = $("logLevelSelect");
+        if (levelSel) {
+            levelSel.innerHTML = "";
+            var levels = b.logLevels || [];
+            for (var j = 0; j < levels.length; j++) {
+                var op2 = document.createElement("option");
+                op2.value = levels[j];
+                op2.textContent = levels[j];
+                if (levels[j] === b.logLevel) op2.selected = true;
+                levelSel.appendChild(op2);
+            }
+        }
+    };
+
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */
     window.switchTab = function (name) {
         Z().setActiveTab(name);
@@ -122,7 +166,7 @@
     window.__onRiotOptionsMount = function () {
         var z = Z();
         ZI18N.apply();
-        z.renderRuntimeSelects();
+        window.renderRuntimeSelects();
         if (z.boot()) $("scanInterval").value = z.boot().scanIntervalMs || 3000;
         ZW98UI.fixOptSpans($("optChecks"));
         z.renderAbout();

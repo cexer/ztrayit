@@ -47,9 +47,10 @@
 
 | 层 | 职责 | 已迁移内容 | 剩余 |
 | --- | --- | --- | --- |
-| zwin98ui（套件） | 结构/双主题外观/状态/交互/生命周期；SVG 字形；空态/截断/列宽/行选/菜单/分栏/窗口手柄 | 构造器与生命周期统一；value/checked/disabled/focus 公共接口；ID 唯一（FORWARD 去 id）；声明式 tab 点击与 tabselect 事件；menuitem 文本回落；grid 声明接线；表单字段 label 关联；i18n 原键保存 | 窗口实例化（P2-05）、style.css 残留作用域化（P2-06）部分 |
-| ui.js（桥接/模板） | 业务界面模板、页面布局、控件事件→业务动作 | zwin98-tabselect 监听→switchTab；fillLastVisible→refloatGrids；列宽持久化经 gridController | renderWindows/renderActiveWindows/renderShellIcons/renderProfileList/fillProfileForm/renderRuntimeSelects/refreshLogs 的视图职责尚未全部迁入（P1-02） |
-| app.js（数据/领域） | 数据模型、查询/保存/领域操作、持久化 | tab 点击绑定移除；empty-cell 假行移除；逐表 fillLastColumn/bindColumnResize/bindRowSelect 移除 | 仍含渲染 DOM 与 __probe 测试侵入（P1-02/P3-09） |
+| zwin98ui（套件） | 结构/双主题外观/状态/交互/生命周期；SVG 字形；空态/截断/列宽/行选/菜单/分栏/窗口手柄 | 构造器与生命周期统一；value/checked/disabled/focus 公共接口；ID 唯一（FORWARD 去 id）；声明式 tab 点击与 tabselect 事件；menuitem 文本回落；grid 声明接线；表单字段 label 关联；i18n 原键保存；窗口实例 createWindow（边框/焦点/拖动/缩放/系统按钮/最大化恢复字形，按类查找、root 作用域、destroy 回收）；通用表格基线/工具类收回并作用域化 | style.css 残留 classic 主题特例进一步归套件（P2-06 收尾） |
+| ui.js（桥接/模板） | 业务界面模板、页面布局、控件事件→业务动作、窗口 chrome 原生适配注入 | zwin98-tabselect 监听→switchTab；fillLastVisible→refloatGrids；列宽持久化经 gridController；窗口实例 window.initWindowChrome（经 Z().call 注入原生适配）；renderRuntimeSelects（运行时下拉 DOM 构建，从 Z().boot() 取数据）；riot 选项页声明式模板为结构单一来源 | renderWindows/renderActiveWindows/renderShellIcons/renderProfileList/renderAbout/fillProfileForm/readProfileForm/refreshLogs 的视图职责尚未全部迁入（P1-02） |
+| app.js（数据/领域） | 数据模型、查询/保存/领域操作、持久化 | tab 点击绑定移除；empty-cell 假行移除；逐表 fillLastColumn/bindColumnResize/bindRowSelect 移除；GLYPH_MAX/RESTORE+syncWindowGlyph 移入套件；renderRuntimeSelects 改委托；__probe/__probeInner/__jsErr（约 756 行）移出至 probe.js | 仍含 render* 视图 DOM 构建与 $() 解包 __inner（P1-02/P1-03） |
+| probe.js（调试探针，非产品业务层） | 原生 WM_APP+13 触发的渲染状态探针 + 测试日志机制 | 从 app.js 移出；经公共 API window.ZAPP 驱动真实应用，不触达组件内部 DOM/类 | — |
 | zi18n | 通用翻译机制 | apply 保存原始键（__ziKey/__ziPh），换表再 apply 仍按原键翻译 | — |
 | znative_bridge | 通信 | 不变 | — |
 
@@ -58,23 +59,38 @@
 - P1-01 构造器根基：已完成。registerCE 用 ES6 class（super() 先行）+ 统一 connectedCallback；
   证据：工作树 contract 复核 errorCount=0（基线 a78d51f 为 8）；coverage no-pageerror-or-console-error pass。
 - P1-02 三层边界：部分完成。已删 app.js 的 tab 绑定、empty-cell 假行、逐表 bind*/fillLastColumn；
-  ui.js 接管 tabselect/refloatGrids/列宽持久化。剩余：render* 视图职责整体迁入 ui.js、app.js 纯化为
-  数据/领域输入输出（不访问 document/__inner/CSS 类）。
+  ui.js 接管 tabselect/refloatGrids/列宽持久化；round127 起 renderRuntimeSelects（运行时下拉 DOM 构建）
+  迁 ui.js（app 只留委托入口，从 Z().boot() 取数据），establishing render→ui 迁移范式。剩余：
+  renderWindows/renderActiveWindows/renderProfileList/renderShellIcons/renderAbout/fillProfileForm/
+  readProfileForm/refreshLogs 的视图职责整体迁入 ui.js、app.js 纯化为数据/领域输入输出。
 - P1-03 公共契约：部分完成。值/状态接口（value/checked/disabled/focus，含连接前缓存回放）与 ID 唯一
   已在套件实现并经 contract 复核（host.value 读写代理内部控件、duplicateId=false、menuText="Delete"）；
-  但业务侧仍大量直接解包 __inner / 操作内部 DOM，尚未全面改用公共接口，故记部分完成。剩余：业务渲染/
-  读取改走公共接口。
+  但业务侧 $() 仍解包 __inner / 操作内部 DOM，尚未全面改用宿主公共接口，故记部分完成。剩余：业务渲染/
+  读取改走宿主公共接口（value/checked/disabled/focus），消除 __inner 解包。
 - P2-04 声明式行为：部分完成。tab 点击组件自响应并发 tabselect（activePage 切到 "two"）；menuitem
   title/label 即文本。剩余：菜单项动作/选项/列表行仍部分在 app.js 命令式拼装。
-- P2-05 窗口实例：剩余。initWindowChrome 仍全局查 header/固定三按钮 id；GLYPH_MAX/RESTORE 仍在 app.js。
-  目标：窗口外框/焦点/拖动/按钮/缩放归明确窗口实例，原生适配由 ui 注入。
-- P2-06 样式归属：部分完成。表头 position:relative、组件外观已归套件；剩余 style.css 通用 table/th/td、
-  button、body 全局规则作用域化，win-controls/titlebar span/img/toolbarlabel/icon16/mono 归套件。
+- P2-05 窗口实例：已完成（套件层）。ZW98UI.createWindow(opts) 返回窗口实例，作用域限定 opts.root：
+  按类在 root 内查找标题栏/系统按钮/缩放柄（去全局固定 ID），外框类与八边缩放柄由实例生成（去 kit-load
+  隐式 body 副作用），最大化/恢复字形（BTN_DEFS.max.path/restorePath）由实例按状态切换（业务不再内嵌
+  SVG），焦点失焦/拖动/缩放/系统按钮齐备，destroy() 成对回收全部监听。原生适配由 ui.js
+  window.initWindowChrome 经 Z().call 注入；app.js bindWindowChrome 只触发。证据：headless 窗口实例
+  hasInst/8 柄/frame/glyph/windowCommand 均验证，应用内 probe tbar=done、三 titlebtn svgRect=16x16。
+- P2-06 样式归属：基本完成。通用表格基线（table.zwin98-grid）、th/td、th+th、.mono、img.icon16、
+  user-select、td.empty-cell 已收回 zwin98ui.css 并作用域化到 .zwin98-grid；style.css 只留页面布局
+  （main/panel-body/logSection/aboutSection/profileEditor/classic grid 布局）与领域映射（tr.picked/
+  managed、.lg-* 日志色、.chk-green、#winTable/#awTable 特定）。证据：fixture 基线 compare totalDiffs=0。
+  剩余：classic 主题 win-controls/titlebar span/img 等少量主题特例可进一步归套件。
 - P2-07 i18n 原键：已完成。证据：contract 复核 k 先"中文"再换{English}后 localized="English"。
-- P2-08 整页验收门槛：部分完成。coverage 增加 pageerror/console.error 门槛与整窗 demo；剩余：固定
-  fixture 五页×两主题图像回归与历史基线逐项差异说明（不读取真实窗口标题等私人数据）。
-- P3-09 清理重复/测试侵入：部分完成。选项页静态模板与 Riot 模板并存待统一；app.js __probe（约 750 行）
-  待移出产品业务层到独立测试/开发入口。
+- P2-08 整页验收门槛：已完成（Chrome/mock 证据）。tests/fixture-baseline.cjs：显式 window.native mock
+  固定 fixture，五页×两主题采集结构性指标（activePage/几何/scroll/页签条/grid·fieldset 计数/按钮·表头·
+  输入·表格关键计算样式），覆盖首次加载、缩放后、焦点与按下状态；与 tests/baseline/<theme>.json 逐项
+  比较并输出差异清单（--update 重生成基线），有差异则 exitCode=1。已纳入 npm run test:all。真实
+  WebView2 验收另由应用内 probe（0x800D）报告，二者分开。证据：基线确定性 compare totalDiffs=0。
+- P3-09 清理重复/测试侵入：已完成。__probe/__probeInner/__jsErr/error 监听（约 756 行）移出 app.js 至
+  独立 src/ui/web/probe.js，经公共 API window.ZAPP 驱动真实应用（app.js 末仅 window.__installProbe()
+  触发）；选项页结构单一来源为 ui.js riot 声明式模板，index.html #page-options 仅留空宿主
+  （riotMount 清空重建），消除静态标记与 riot 模板并存。证据：probe headless 60 字段无 probeErr、
+  应用内 probe 正常、app-structure 两主题 8/8。
 
 ## 四、验证入口
 
@@ -82,12 +98,17 @@
   slider 双路径、grid 空态/行委托/容器填充/变宽、resizer 几何+真实鼠标拖动、双主题、confirm 声明式、
   no-pageerror）。fill 探针改为轮询布局稳定，消除主题切换 reflow 抖动。
 - `npm run test:lifecycle` → tests/lifecycle.cjs：连接前设值回放、连接前后 focus 不递归、Riot 后补
-  填充归入内部、重复挂载/卸载（__dispose）。
-- `npm run test:structure` → tests/app-structure.cjs：完整应用首次挂载 + 视觉结构断言（五 group 内容
-  归入 fieldset 内部、三运行时 formfield 生成标签、选项页 scrollHeight 接近基线、零 pageerror）。
-- `npm run test:all`：上述三套依次执行。
+  填充归入内部、真实 remove/reappend 保值·文案·子节点·回调（grid 重挂单次触发）、真脱离 __release、
+  重挂 __rewire（16 项）。
+- `npm run test:structure` → tests/app-structure.cjs：完整应用首次挂载 + 显式 window.native mock +
+  真实点击页签流程；断言页签条可见、五页可切换、五 group 内容归入 fieldset、三运行时 formfield 生成
+  标签、选项页 scroll 不散架、零 pageerror（两主题各 8 项）。
+- `npm run test:fixture` → tests/fixture-baseline.cjs：固定 fixture 五页×两主题结构性指标对
+  tests/baseline/<theme>.json 逐项比较（首次加载/缩放后/焦点与按下状态），输出差异清单，有差异
+  exitCode=1；`--update` 重生成基线。Chrome/mock 证据；真实 WebView2 验收另由应用内 probe 报告。
+- `npm run test:all`：上述四套依次执行（kit-coverage、lifecycle、app-structure、fixture-baseline）。
 - src/ui/web/demo.html：独立套件双主题 demo（不载 app.js/style.css）。
-- 应用内 probe（0x800D）：upErr/riotLife/domDbg/contextMenu/confirm。
+- 应用内 probe（0x800D，probe.js）：upErr/riotLife/domDbg/contextMenu/confirm/chkDbg（真实 WebView2 证据）。
 
 ## 五、round125 生命周期回归修复（P1）
 
@@ -136,21 +157,58 @@ tests/app-structure.cjs 两主题 8/8（页签条可见、五页可切换、grou
 不散架、零 pageerror）；tests/kit-coverage.cjs 12/12；应用内 probe upErr=none、riotLife err=none。
 复现脚本 %TEMP%\blue-ztrayit-round125-remount.cjs 四项全部转为通过。
 
+## 五之二、round127 五大项集中交付（P1-02/P1-03、P2-05、P2-06、P2-08、P3-09）
+
+承接 round126 生命周期验收关闭后，按原清单集中推进五项，证据如下（Chrome/mock 与应用内 WebView2
+probe 分开报告）：
+
+- P3-09（完成）：__probe/__probeInner/__jsErr/error 监听（约 756 行）从 app.js 移出至独立
+  src/ui/web/probe.js，经公共 API window.ZAPP 驱动真实应用（ZAPP 增补 $/call/menu/tableWidths/
+  awColWidthsValue/fillProfileForm/saveProfile/showConfirm/hideConfirm/deleteProfile 最小表面）；
+  app.js 末仅 window.__installProbe() 触发，index.html 在 app.js 前加载 probe.js。选项页结构单一
+  来源为 ui.js riot 声明式模板，index.html #page-options 仅留空宿主（riotMount 清空重建）。
+  证据：probe headless 60 字段无 probeErr、应用内 probe 正常、app-structure 两主题 8/8。
+- P2-05（完成，套件层）：ZW98UI.createWindow(opts) 窗口实例——root 作用域、按类查找标题栏/系统按钮/
+  缩放柄（去全局固定 ID）、外框类与八边缩放柄由实例生成（去 kit-load 隐式 body 副作用）、最大化/
+  恢复字形由实例按状态切换（BTN_DEFS.max.path/restorePath，业务不再内嵌 SVG）、焦点失焦/拖动/缩放/
+  系统按钮齐备、destroy() 成对回收监听；原生适配由 ui.js window.initWindowChrome 经 Z().call 注入。
+  证据：headless hasInst/8 柄/frame/glyph/windowCommand 验证；应用内 probe tbar=done、三 titlebtn
+  svgRect=16x16。
+- P2-06（基本完成）：通用表格基线（table.zwin98-grid）、th/td、th+th、.mono、img.icon16、user-select、
+  td.empty-cell 收回 zwin98ui.css 并作用域化到 .zwin98-grid；style.css 只留页面布局与领域映射。
+  证据：fixture 基线 compare totalDiffs=0（外观保持）。剩余 classic 主题少量特例。
+- P2-08（完成，Chrome/mock 证据）：tests/fixture-baseline.cjs 固定 fixture 五页×两主题结构性指标对
+  稳定基线逐项比较（首次加载/缩放后/焦点与按下状态），输出差异清单、有差异 exitCode=1，纳入
+  test:all；真实 WebView2 验收另由应用内 probe 报告。证据：基线确定性 compare totalDiffs=0。
+- P1-02/P1-03（部分完成）：renderRuntimeSelects（运行时下拉 DOM 构建）迁 ui.js（app 留委托入口，
+  从 Z().boot() 取数据），确立 render→ui 迁移范式；证据 headless 运行时下拉正确填充
+  （zh-CN/en、DEBUG/INFO/WARN、scanInterval=3000）。剩余 renderWindows/renderActiveWindows/
+  renderProfileList/renderShellIcons/renderAbout/fillProfileForm/readProfileForm/refreshLogs 视图职责
+  迁入 ui.js，业务 $() 解包 __inner 改走宿主公共接口。
+
+回归：npm run test:all 四套全过（kit-coverage 12/12、lifecycle 16/16、app-structure 两主题 8/8、
+fixture totalDiffs=0）；应用内 probe upErr=none、riotLife err=none、tbar=done、domDbg grid hostKids=1。
+
 ## 六、R1–R6 逐条状态
 
 - R1 套件拥有结构/双主题/状态/交互/生命周期：套件层已完成。结构/双主题/状态/交互归套件；生命周期
   经 round126 修正为区分同文档 reparent（保留内容/状态）、确认脱离（__release 回收 observer/监听、
   内容保留）、显式 destroy()（__dispose 完整拆除）；grid/menu/confirm/splitter 控制器成对释放，重挂
   不重复接线、旧闭包不残留。剩余：业务侧仍持有部分实例引用，应改经控制器并在卸载时置空。
-- R2 声明式 Riot UI 无 npm 构建：部分完成。Riot 后补填充经 __resync 正确归位；选项页静态模板与 Riot
-  模板并存待统一（P3-09）。
-- R3 分层 zwin98ui/ui.js/app.js/znative_bridge/zi18n：部分完成。tabselect/refloatGrids/列宽持久化已迁
-  ui.js；render* 视图职责仍在 app.js（P1-02）。
-- R4 组件自有内部（SVG/焦点/拖拽/菜单/表头/空态/截断）：已完成于套件层（字形、焦点回落、拖拽、菜单
-  控制器、表头、空态、截断均在 zwin98ui.js）；业务侧 __inner 解包待清理。
-- R5 固定 fixture 五页×两主题对历史基线逐项差异：部分完成。已有独立双主题 demo 与 app-structure 结构
-  断言；固定 fixture 图像回归与逐项差异说明待补（P2-08）。
-- R6 每项验收覆盖：已完成于套件（三套测试 + 应用内 probe）；业务整体首次挂载断言已纳入 test:structure。
+- R2 声明式 Riot UI 无 npm 构建：基本完成。Riot 后补填充经 __resync 正确归位；选项页结构单一来源为
+  ui.js riot 声明式模板，index.html 仅留空宿主（round127 P3-09 消除静态/Riot 并存）。
+- R3 分层 zwin98ui/ui.js/app.js/znative_bridge/zi18n/probe.js：部分完成。tabselect/refloatGrids/列宽
+  持久化/窗口 chrome 原生适配/renderRuntimeSelects 已迁 ui.js；__probe 移出至 probe.js；renderWindows/
+  renderActiveWindows/renderProfileList/renderShellIcons/renderAbout/fillProfileForm/readProfileForm/
+  refreshLogs 视图职责仍在 app.js（P1-02 剩余）。
+- R4 组件自有内部（SVG/焦点/拖拽/菜单/表头/空态/截断/窗口字形）：已完成于套件层（字形含最大化/恢复、
+  焦点回落、拖拽、菜单控制器、表头、空态、截断、窗口实例字形均在 zwin98ui.js）；业务侧 $() 解包
+  __inner 待清理（P1-03）。
+- R5 固定 fixture 五页×两主题对历史基线逐项差异：已完成（Chrome/mock 证据）。tests/fixture-baseline.cjs
+  对稳定基线逐项比较并输出差异清单（首次加载/缩放后/焦点与按下状态），纳入 test:all；真实 WebView2
+  验收另由应用内 probe 报告（P2-08）。
+- R6 每项验收覆盖：已完成于套件（四套测试 test:all + 应用内 probe）；业务整体首次挂载与五页切换断言
+  纳入 test:structure，fixture 基线纳入 test:fixture。
 
 ## 七、复合控件契约补充（属性/默认值/事件/插槽/卸载）
 

@@ -1,0 +1,249 @@
+{
+  "firstLoad": {
+    "options": {
+      "activePage": "page-options",
+      "pageRect": [
+        850,
+        507
+      ],
+      "pageScroll": [
+        733,
+        507
+      ],
+      "tabstripRect": [
+        0,
+        0
+      ],
+      "gridCount": 0,
+      "fieldsetCount": 5,
+      "btn": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "0px"
+      },
+      "th": {
+        "backgroundColor": "rgb(238, 240, 244)",
+        "fontWeight": "600",
+        "position": "relative"
+      },
+      "input": {
+        "borderTopWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "100%"
+      }
+    },
+    "windows": {
+      "activePage": "page-windows",
+      "pageRect": [
+        850,
+        507
+      ],
+      "pageScroll": [
+        507,
+        507
+      ],
+      "tabstripRect": [
+        0,
+        0
+      ],
+      "gridCount": 2,
+      "fieldsetCount": 1,
+      "btn": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "0px"
+      },
+      "th": {
+        "backgroundColor": "rgb(238, 240, 244)",
+        "fontWeight": "600",
+        "position": "relative"
+      },
+      "input": {
+        "borderTopWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "100%"
+      }
+    },
+    "activewin": {
+      "activePage": "page-activewin",
+      "pageRect": [
+        850,
+        507
+      ],
+      "pageScroll": [
+        507,
+        507
+      ],
+      "tabstripRect": [
+        0,
+        0
+      ],
+      "gridCount": 1,
+      "fieldsetCount": 0,
+      "btn": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "0px"
+      },
+      "th": {
+        "backgroundColor": "rgb(238, 240, 244)",
+        "fontWeight": "600",
+        "position": "relative"
+      },
+      "input": {
+        "borderTopWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "850px"
+      }
+    },
+    "profiles": {
+      "activePage": "page-profiles",
+      "pageRect": [
+        850,
+        507
+      ],
+      "pageScroll": [
+        507,
+        507
+      ],
+      "tabstripRect": [
+        0,
+        0
+      ],
+      "gridCount": 0,
+      "fieldsetCount": 2,
+      "btn": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "0px"
+      },
+      "th": {
+        "backgroundColor": "rgb(238, 240, 244)",
+        "fontWeight": "600",
+        "position": "relative"
+      },
+      "input": {
+        "borderTopWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "850px"
+      }
+    },
+    "logs": {
+      "activePage": "page-logs",
+      "pageRect": [
+        850,
+        507
+      ],
+      "pageScroll": [
+        507,
+        507
+      ],
+      "tabstripRect": [
+        0,
+        0
+      ],
+      "gridCount": 0,
+      "fieldsetCount": 1,
+      "btn": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "0px"
+      },
+      "th": {
+        "backgroundColor": "rgb(238, 240, 244)",
+        "fontWeight": "600",
+        "position": "relative"
+      },
+      "input": {
+        "borderTopWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "850px"
+      }
+    }
+  },
+  "errorCount": 0,
+  "afterResize": {
+    "options": {
+      "activePage": "page-options",
+      "pageRect": [
+        970,
+        570
+      ],
+      "pageScroll": [
+        733,
+        570
+      ],
+      "tabstripRect": [
+        0,
+        0
+      ],
+      "gridCount": 0,
+      "fieldsetCount": 5,
+      "btn": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "0px"
+      },
+      "th": {
+        "backgroundColor": "rgb(238, 240, 244)",
+        "fontWeight": "600",
+        "position": "relative"
+      },
+      "input": {
+        "borderTopWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "850px"
+      }
+    },
+    "windows": {
+      "activePage": "page-windows",
+      "pageRect": [
+        970,
+        570
+      ],
+      "pageScroll": [
+        570,
+        570
+      ],
+      "tabstripRect": [
+        0,
+        0
+      ],
+      "gridCount": 2,
+      "fieldsetCount": 1,
+      "btn": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "0px"
+      },
+      "th": {
+        "backgroundColor": "rgb(238, 240, 244)",
+        "fontWeight": "600",
+        "position": "relative"
+      },
+      "input": {
+        "borderTopWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "850px"
+      }
+    }
+  },
+  "focusPressed": {
+    "focused": true,
+    "pressedBg": "rgb(255, 255, 255)"
+  }
+}
