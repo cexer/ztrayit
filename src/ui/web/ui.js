@@ -486,7 +486,7 @@
             else if (t.closest("#aboutRepoLink")) { e.preventDefault(); z.onRepoLinkClick(t.closest("#aboutRepoLink").getAttribute("href")); }
             else if (t.closest("#buttonImportPredef")) z.onImportPredef();
             else if (t.closest("#buttonExportSettings")) z.onExportSettings();
-            else if (t.closest("#buttonUninstall")) z.onUninstall();
+            else if (t.closest("#buttonUninstall")) { window.showConfirmMsg(z.T("msg.confirmUninstall"), function () { z.onUninstall(); }); }
             else if (t.closest("#buttonBrowseIcon")) {
                 var cur = $("pfIconPath");
                 var r = z.call("chooseIconFile", { current: cur ? cur.value : "" });
@@ -516,6 +516,35 @@
         if (c) c.onResize = function () { window.saveUiPrefs(); };
         return c;
     };
+    /* 启动视图编排归 ui：订阅领域事件（普通数据）→ 视图渲染；app 只发事件不反向调 window.render*。 */
+    window.startupOrchestrate = function () {
+        var z = Z();
+        z.subscribe("status", window.setStatus);
+        z.subscribe("editor", window.showEditor);
+        z.subscribe("profile", window.fillProfileForm);
+        z.subscribe("runtime", window.renderRuntimeSelects);
+        z.subscribe("shell", window.renderShellIcons);
+        z.subscribe("windows", window.renderWindows);
+        z.subscribe("activewin", window.renderActiveWindows);
+        z.subscribe("about", window.renderAbout);
+        z.subscribe("profiles", window.renderProfileList);
+        z.subscribe("form", function () { window.syncFormSnapshot(); window.updateEditorButtons(); });
+        z.subscribe("newProfile", function (d) { window.fillProfileFormFromWindow(d); window.focusProfileAppName(); });
+        z.subscribe("finderPick", function (d) { window.highlightFinderRow(d); });
+        window.applyBrand();
+        window.setupSplitter();
+        window.__reflow();
+        window.addEventListener("resize", function () {
+            setTimeout(function () {
+                window.__reflow();
+                if (z.activeTab && z.activeTab() === "profiles") z.refreshProfiles(true);
+            }, 150);
+        });
+        /* 首屏渲染（订阅后补一次，覆盖 applyBootstrap 早于订阅的初始事件）。 */
+        window.renderRuntimeSelects(); window.renderShellIcons(); window.renderWindows();
+        window.renderActiveWindows(); window.renderProfileList(); window.renderAbout();
+    };
+
     window.bindAppEvents = function () { installDelegation(); };
 
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */

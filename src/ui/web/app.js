@@ -45,18 +45,14 @@
 
     /* app 不再持 $/__inner：DOM 读取归 ui（window.__uiGet 仅供探针注入表面）。 */
     function call(name, args) { return window.callNative(name, args || {}); }
+    /* 领域事件：app 发布普通数据变化；ui 订阅后做视图编排（app 不反向调 window.render*）。 */
+    var DOMSUB = {};
+    function emitD(evt, data) { var l = DOMSUB[evt] || []; for (var i = 0; i < l.length; i++) { try { l[i](data); } catch (e) { } } }
+    function subscribeD(evt, cb) { (DOMSUB[evt] = DOMSUB[evt] || []).push(cb); }
     /* 状态栏视图已迁 ui 层；app 只提供委托入口。 */
-    function setStatus(msg) {
-        if (window.setStatus) window.setStatus(msg);
-    }
+    function setStatus(msg) { emitD("status", msg); }
 
-    // 窗口尺寸变化后重排网格/列宽/编辑器，保证滚动条状态即时正确
-    window.addEventListener("resize", function () {
-        __reflow();
-        try {
-            if (typeof ACTIVE_TAB !== "undefined" && ACTIVE_TAB === "profiles") refreshProfiles(true);
-        } catch (eR) { }
-    });
+    /* 窗口尺寸变化重排归 ui（startupOrchestrate 订阅 resize）。 */
 
     // 失焦态/窗口 chrome 能力已入 zwin98ui.js（ZW98UI.initWindowChrome）
 
@@ -91,11 +87,10 @@
         setStatus((r && r.ok) ? T("msg.exported") : T("msg.loadFailed"));
     }
 
+    /* 卸载确认交互归 ui（按钮→ui 确认→回调领域卸载）；app 为纯领域操作。 */
     function onUninstall() {
-        showConfirm(T("msg.confirmUninstall"), function () {
-            var r = call("uninstall", {});
-            setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
-        });
+        var r = call("uninstall", {});
+        setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
     }
 
     /* riot 重挂后对新节点补绑与填充（元素每次挂载都是新的，不会重复绑定） */
@@ -116,7 +111,7 @@
 
     /* 运行时下拉的 DOM 构建已迁 ui 层（视图职责）；app 只保留委托入口。 */
     function renderRuntimeSelects() {
-        if (window.renderRuntimeSelects) window.renderRuntimeSelects();
+        emitD("runtime");
     }
 
     // ---------- 托管窗口页 ----------
@@ -133,7 +128,7 @@
 
     /* 托盘图标列表的 DOM 构建已迁 ui 层（视图职责）；app 只提供领域数据与委托入口。 */
     function renderShellIcons() {
-        if (window.renderShellIcons) window.renderShellIcons();
+        emitD("shell");
     }
 
     function refreshShellOnly() {
@@ -203,7 +198,7 @@
     /* 托管窗口列表的 DOM 构建已迁 ui 层（视图职责）；app 只提供领域数据与委托入口。
        通用单元格（td.clip / img.icon16）归套件 ZW98UI.gridCell/iconCell。 */
     function renderWindows() {
-        if (window.renderWindows) window.renderWindows();
+        emitD("windows");
     }
 
     // ---------- 活动窗口页 ----------
@@ -217,13 +212,13 @@
 
     /* 活动窗口列表的 DOM 构建已迁 ui 层；app 只提供领域数据与委托入口。 */
     function renderActiveWindows() {
-        if (window.renderActiveWindows) window.renderActiveWindows();
+        emitD("activewin");
     }
 
     // ---------- 关于页 ----------
     /* 关于页版本号的 DOM 写入已迁 ui 层；app 只提供领域数据与委托入口。 */
     function renderAbout() {
-        if (window.renderAbout) window.renderAbout();
+        emitD("about");
     }
 
     // ---------- Profile 页 ----------
@@ -236,7 +231,7 @@
 
     /* Profile 列表的 DOM 构建已迁 ui 层；app 只提供领域数据与委托入口。 */
     function renderProfileList() {
-        if (window.renderProfileList) window.renderProfileList();
+        emitD("profiles");
     }
 
     function findProfile(name) {
@@ -256,19 +251,11 @@
         if (!keepForm) snapshotForm();
     }
 
-    /* 编辑器可见性视图已迁 ui 层；app 只提供委托入口。 */
-    function showEditor(show) {
-        if (window.showEditor) window.showEditor(show);
-    }
+    function showEditor(show) { emitD("editor", show); }
 
     /* Profile 表单读写已迁 ui 层（经组件值接口）；app 只提供领域数据与委托入口。 */
     function fillProfileForm(p) {
-        if (window.fillProfileForm) window.fillProfileForm(p);
-    }
-
-    function readProfileForm() {
-        if (window.readProfileForm) return window.readProfileForm();
-        return { name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0 };
+        emitD("profile", p);
     }
 
     function saveProfile(profileData) {
@@ -281,7 +268,7 @@
             setStatus(T("msg.saved"));
             SEL_PROFILE = p.name;
             refreshProfiles(true);
-            if (window.syncFormSnapshot) window.syncFormSnapshot();
+            emitD("form");
         } else {
             setStatus((r && r.error) || T("msg.loadFailed"));
         }
@@ -289,40 +276,26 @@
 
     var FORM_SNAPSHOT = "";
     function setFormSnapshot(json) { FORM_SNAPSHOT = json; }
-    function snapshotForm() {
-        if (window.syncFormSnapshot) window.syncFormSnapshot();
-        updateEditorButtons();
-    }
+    function snapshotForm() { emitD("form"); }
 
-    /* 按钮脏态视图已迁 ui 层；app 只提供委托入口与 FORM_SNAPSHOT 领域状态。 */
-    function updateEditorButtons() {
-        if (window.updateEditorButtons) window.updateEditorButtons();
-    }
+    /* 表单脏态/快照视图归 ui：app 发 "form" 事件，ui 订阅后更新按钮与快照。 */
+    function updateEditorButtons() { emitD("form"); }
 
     function revertProfile() {
         if (SEL_PROFILE) selectProfile(SEL_PROFILE, false);
-        else fillProfileForm({ name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0 });
+        else emitD("profile", { name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0 });
         snapshotForm();
     }
 
-    /* 确认对话框 DOM 归 ui 层；app 只编排（消息+回调为普通数据）。 */
-    function showConfirm(msg, cb) {
-        window.showConfirmMsg(msg, cb);
-    }
-    function hideConfirm() {
-        window.hideConfirmMsg();
-    }
-
-    function deleteProfile() {
-        if (!SEL_PROFILE) return;
-        var name = SEL_PROFILE;
-        showConfirm(T("msg.confirmDelete"), function () {
-            call("deleteProfile", { name: name });
-            if (SEL_PROFILE === name) { SEL_PROFILE = null; }
-            showEditor(false);
-            refreshProfiles(false);
-            refreshWindows();
-        });
+    /* 确认对话框交互归 ui（删除按钮→ui 确认→回调领域删除）；app.deleteProfile 为纯领域操作。 */
+    function deleteProfile(name) {
+        var nm = name || SEL_PROFILE;
+        if (!nm) return;
+        call("deleteProfile", { name: nm });
+        if (SEL_PROFILE === nm) SEL_PROFILE = null;
+        emitD("editor", false);
+        refreshProfiles(false);
+        refreshWindows();
     }
 
     // ---------- 日志页 ----------
@@ -362,7 +335,7 @@
     function applyBootstrap() {
         ZI18N.init(BOOT.strings || {});
         ZI18N.apply();
-        window.applyBrand();   /* version/brandIcon DOM 归 ui */
+        /* version/brandIcon DOM 归 ui 启动编排（ui 调用 applyBrand）。 */
         applyUiStyle();
         renderOptions();
         renderRuntimeSelects();
@@ -422,8 +395,9 @@
         deleteProfileByName: function (name) { call("deleteProfile", { name: name }); },
         setShellIconHidden: function (iconKey, hidden) { call("setShellIconHidden", { iconKey: iconKey, hidden: hidden }); refreshShellOnly(); },
         logs: function (count) { return call("getLogs", { count: count || 300 }); },
-        showConfirm: showConfirm,
-        hideConfirm: hideConfirm,
+        showConfirm: function (m, cb) { return window.showConfirmMsg(m, cb); },
+        hideConfirm: function () { return window.hideConfirmMsg(); },
+        subscribe: subscribeD,
         /* ui 层事件接线/视图状态所需的领域编排表面。 */
         saveProfile: saveProfile,
         deleteProfile: deleteProfile,
@@ -441,16 +415,11 @@
         applyBootstrap();
         bindWindowChrome();
         menu().autoHide();
-        if (window.setupSplitter) window.setupSplitter();
         applyUiPrefs();
         refreshLogs();
         fillLastVisible();
-        window.addEventListener("resize", function () {
-            setTimeout(function () {
-                fillLastVisible();
-                if (window.__reflow) window.__reflow();
-            }, 150);
-        });
+        /* 启动视图编排归 ui：订阅领域事件+首屏渲染+分栏器+品牌+resize。 */
+        if (window.startupOrchestrate) window.startupOrchestrate();
 
         // tab 点击由套件组件响应并发 zwin98-tabselect，ui.js 接领域动作。
 
@@ -464,7 +433,8 @@
         window.__installProbe({
         $: window.__uiGet, call: call, menu: menu, tableWidths: window.tableWidths,
         awColWidthsValue: window.awColWidthsValue, fillProfileForm: fillProfileForm,
-            showConfirm: showConfirm, hideConfirm: hideConfirm,
+            showConfirm: function (m, cb) { return window.showConfirmMsg(m, cb); },
+            hideConfirm: function () { return window.hideConfirmMsg(); },
             activeTab: function () { return ACTIVE_TAB; },
             boot: function () { return BOOT; }
         });
@@ -477,10 +447,9 @@
         if (!data) return;
         switchTab("profiles");
         SEL_PROFILE = null;
-        if (window.fillProfileFormFromWindow) window.fillProfileFormFromWindow(data);
+        emitD("newProfile", data);
         showEditor(true);
-        snapshotForm();
-        if (window.focusProfileAppName) window.focusProfileAppName();
+        emitD("form");
     });
 
     window.defineJsCall("onLangChanged", function (data) {
@@ -517,7 +486,7 @@
 
     window.defineJsCall("onFinderPick", function (data) {
         if (!data) return;
-        if (window.highlightFinderRow) window.highlightFinderRow(data);
+        emitD("finderPick", data);
         setStatus((data.title || data.className || ""));
     });
 })();
