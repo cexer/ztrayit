@@ -260,3 +260,45 @@ fixture totalDiffs=0）；应用内 probe upErr=none、riotLife err=none、tbar=
 注：上述「卸载=__dispose」指 registerCE.disconnectedCallback 触发；当前 defineCE 系控件均已挂 __dispose，
 defineSelfCE 系（display:contents 包装）无内部结构故无需清理。业务侧若长期持有控制器引用，应在卸载时
 置空（grid/menu/confirm/splitter 控制器提供 dispose/hide）。
+
+## 八、round148 外观残差与证据边界（open 清单，保留）
+
+门槛语义：`tests/fixture-screenshot.cjs pass=true` 指 12 份采集（10 page×theme + 2 profiles 空态）的
+raw 同坐标逐带差异全部 ≤ bandTolPct（8%，噪声标定 max(8, 2×噪声)，当前同版噪声 0）；**不等于原始逐带
+差异清零、不等于像素完全一致**。仍有实际图像差异，逐份保留如下（open，不从残差清单删除）：
+
+| 采集 | rawBandDiffPct（带0-5） | chrome 带 |
+|---|---|---|
+| classic/options | [2.15,0.31,0,1.28,0,0] | 3.28 |
+| classic/windows | [2.19,0,0,0,0,0] | 3.35 |
+| classic/activewin | [2.91,0,0,0,0,0] | 4.45 |
+| classic/profiles | [4.68,2.08,0,0,0,0.11] | 5.21 |
+| classic/profiles 空态 | [3.37,1.36,1.63,1.18,0,0] | - |
+| classic/logs | [2.75,0,0,0,0,0] | 3.24 |
+| web/options | [3.84,0,0,0.41,0.29,0.91] | 5.88 |
+| web/windows | [3.82,0,0,0,0,0] | 5.84 |
+| web/activewin | [4.7,0,0,0,0,0] | 6.54 |
+| web/profiles | [3.83,0.46,0.29,0,0,0] | 5.85 |
+| web/profiles 空态 | [6.59,4.61,4.78,5.01,2.14,1.35] | - |
+| web/logs | [4.54,0.1,0,0,0,0] | 5.87 |
+
+残差原因分类（均 open，继续按原外观保持要求收尾）：
+
+1. chrome 带（0-70px 标题栏/页签行）3.24-6.54%：Win98 chrome 复刻与历史 WebView2 渲染的 AA/1px 级偏移。
+2. ±1px 字形度量：自动宽度网格列内 CJK/Latin 混排文案在历史 WebView2 与当前 Chrome 间渲染 ±1px 差，
+   列原点累计 ±1px 偏移（options 复选行文案、配置行标签等）；属渲染器差异，无法以 CSS 归零。
+3. ±1-2px 亚像素：输入框边框行、分组边线行、文本行的 AA 差（classic/profiles 4.68、web/activewin 4.7、
+   web/logs 4.54 等）。
+4. web/profiles 空态 max 6.59%：空态编辑器行位残差（web 主题）；未单独关闭，列为 open。
+
+证据保留：逐页 before/after/diff/noise-diff 图在 tmp/shots-review/（`node tests/fixture-screenshot.cjs`
+可重生成；tmp 在 gitignore，不入库）；历史基线 tests/shots/historical/（含 manifest）；复现脚本
+%TEMP%\blue-ztrayit-round147-*.cjs。
+
+证据边界（不混同）：
+
+- 自动证据 = Chrome headless + 固定 window.native mock + Node VM（domain-vm）：覆盖组件行为、结构快照、
+  领域链与截图门槛；round147 外观契约修复与 round148 checkrow 原生 label 所有权（tests/label-click.cjs）
+  属已关闭功能项，不重复交付。
+- 独立证据轨（待做，不以自动测试替代）：真实 WebView2 整窗验收（应用内 probe 0x800D 报告）+ 真机交互
+  验收（真实鼠标/键盘/托盘/菜单/拖动）。
