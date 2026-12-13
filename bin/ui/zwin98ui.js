@@ -532,7 +532,37 @@
     defineCE("zwin98-tabstrip", "nav", "zwin98-tabstrip", null);
     defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
         if (host.hasAttribute("buttons")) buildTitleButtons(inner, host.getAttribute("buttons"));
+        /* r205：icon= 声明——套件字形名插 svg；其余值建同 id 的 img 槽（业务运行期填 src） */
+        var ic = host.getAttribute("icon");
+        if (ic) {
+            if (KIT_ICONS[ic]) injectIcon(inner, ic);
+            else if (!inner.querySelector("img#" + ic)) {
+                var im = document.createElement("img");
+                im.id = ic; im.alt = "";
+                inner.insertBefore(im, inner.firstChild);
+            }
+        }
     });
+    /* r205：窗口组件——有 zwin98-titlebar 子节点即作标题栏；无子节点但声明
+       icon/buttons（任一即依赖）则内部创建标题栏；皆无则无标题栏窗口 */
+    defineSelfCE("zwin98-window", "zwin98-window");
+    (function () {
+        var baseWin = UPGRADERS["zwin98-window"];
+        UPGRADERS["zwin98-window"] = function (host) {
+            baseWin(host);
+            var tb = host.querySelector("zwin98-titlebar");
+            if (!tb) {
+                var icon = host.getAttribute("icon"), buttons = host.getAttribute("buttons");
+                if (icon || buttons) {
+                    tb = document.createElement("zwin98-titlebar");
+                    if (icon) tb.setAttribute("icon", icon);
+                    if (buttons) tb.setAttribute("buttons", buttons);
+                    host.insertBefore(tb, host.firstChild);
+                    upgradeHost(tb);
+                }
+            }
+        };
+    })();
     defineCE("zwin98-panel", "main", "zwin98-panel", null, function (host, inner) {
         // 面板=页签控件：页签条留顶部，其余子元素包进内容区 .zwin98-panel-body（承载边框/内边距）
         var tabstrip = null;

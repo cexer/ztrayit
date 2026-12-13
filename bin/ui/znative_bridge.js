@@ -1,4 +1,4 @@
-// 原生桥接（沿用 ztkhack 协议，去 jQuery 依赖）
+﻿// 原生桥接（沿用 ztkhack 协议，去 jQuery 依赖）
 // 页面 → 原生：window.callNative(name, args) 同步返回对象
 // 原生 → 页面：window.onXxx(jsonString)，页面函数自行 JSON.parse
 (function () {
@@ -60,4 +60,11 @@
             try { cb(arg); } catch (e) { console.error(e); }
         };
     };
+})();
+
+/* r205：开发开关封装进套件引导（业务 markup 不再裸写）：?zdev=1 置位 __ZTRAYIT_DEV，
+   开发态 document.write 加载 probe.js（与 _DEBUG 引导脚本一致）。 */
+(function () {
+    if (/[?&]zdev=1/.test(location.search)) window.__ZTRAYIT_DEV = true;
+    if (window.__ZTRAYIT_DEV) document.write('<script src="probe.js"><\/script>');
 })();

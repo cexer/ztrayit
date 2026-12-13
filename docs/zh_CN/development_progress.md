@@ -734,3 +734,11 @@
 - 根因：scrollbar hide 默认契约使 h/v 宿主 overflow:hidden；group 为列末子时底边贴宿主底边，bevel 外高光（box-shadow 1px 1px #fff）被裁，只剩深边框＝观感平边。
 - 修：h/v 宿主改 overflow:clip＋overflow-clip-margin:2px（裁内容、留 2px 外阴影），hide 声明规则同步；门禁默认 hide 断言对齐 clip 计算。
 - 验证：放大裁切前后对比（r200 vs r204）确认底边高光恢复；十门全绿；baseline 更新；build 绿；真机截图 r204。
+## 第205轮（分支 declarative-layout）：zwin98-window 组件＋开发开关封装
+- 用户裁定：body 结构改 <zwin98-window> 包裹（标题栏子节点或声明驱动）；裸写的引导脚本封装进 JS。
+- 新组件 zwin98-window（defineSelfCE＋包装 upgrader）：有 zwin98-titlebar 子节点即作标题栏；无子节点但声明 icon/buttons（任一即依赖）则内部创建 zwin98-titlebar；皆无则无标题栏窗口。CSS：window flex 列、标题栏 flex 0 0 auto、其余内容充满。
+- zwin98-titlebar 增 icon= 声明：套件字形名插 svg；其余值建同 id img 槽（业务运行期填 src，brandIcon 契约不变）。
+- markup：header 包裹退役；titlebar 改 window 子节点并声明 icon="brandIcon"（img 子节点删除）；statusbar 收进 window；demo.html 同步。
+- 开发开关封装：index.html 裸写的 ?zdev=1／probe.js document.write 块移入 znative_bridge.js 尾部 IIFE（head 引导期执行，时序不变）。
+- 门禁：app-structure header 选择器改 .zwin98-titlebar（host contents 无盒）；其余门全绿。
+- 验证：十门全绿；baseline 更新；build 绿；真机截图 r205 标题栏（图标/版本/三键）与页面布局无回归。

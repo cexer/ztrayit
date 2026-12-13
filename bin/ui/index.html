@@ -8,9 +8,8 @@
     <script src="znative_bridge.js"></script>
 </head>
 <body>
-    <header>
-        <zwin98-titlebar buttons="min|max|close"><img id="brandIcon" alt="">ZTrayIt <span id="version"></span></zwin98-titlebar>
-    </header>
+    <zwin98-window>
+        <zwin98-titlebar icon="brandIcon" buttons="min|max|close">ZTrayIt <span id="version"></span></zwin98-titlebar>
 
     <zwin98-panel>
         <zwin98-tabstrip>
@@ -295,6 +294,7 @@
     </zwin98-panel>
 
     <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>
+    </zwin98-window>
 
     <zwin98-menu id="contextMenu" visible="false"></zwin98-menu>
 
@@ -303,13 +303,6 @@
     <script src="zi18n.js"></script>
     <script src="zwin98ui.js"></script>
     <script src="ui.js"></script>
-    <script>
-    /* 明确开发开关：?zdev=1 置位 window.__ZTRAYIT_DEV（与 _DEBUG 引导脚本一致）；
-       仅开发开关下加载探针 probe.js，产品默认不加载、不安装、不暴露探针专用 DOM 耦合 API。 */
-    if (/[?&]zdev=1/.test(location.search)) window.__ZTRAYIT_DEV = true;
-    if (window.__ZTRAYIT_DEV)
-        document.write('<script src="probe.js"><\/script>');
-    </script>
     <script src="app.js"></script>
 </body>
 </html>

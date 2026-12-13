@@ -91,7 +91,7 @@ function mockInit(classic) {
 
             const geom = await page.evaluate(() => {
                 const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
-                const hd = r("header"); const ts = r(".zwin98-tabstrip"); const wc = r(".win-controls");
+                const hd = r(".zwin98-titlebar"); const ts = r(".zwin98-tabstrip"); const wc = r(".win-controls");
                 return {
                     headerTop: hd ? hd.top : null, headerBottom: hd ? hd.bottom : null, headerRight: hd ? hd.right : null,
                     tabstripTop: ts ? ts.top : null, tabstripBottom: ts ? ts.bottom : null, winControlsRight: wc ? wc.right : null,
@@ -101,7 +101,7 @@ function mockInit(classic) {
 
             /* 两主题真实坐标交互：标题栏拖动命中/页签选择/系统按钮（非重叠断言，证明交互保留）。 */
             await page.evaluate(() => { window.__calls = []; });
-            const hr = await page.evaluate(() => { const r = document.querySelector("header").getBoundingClientRect(); return { x: 50, y: r.y + r.height / 2 }; });
+            const hr = await page.evaluate(() => { const r = document.querySelector(".zwin98-titlebar").getBoundingClientRect(); return { x: 50, y: r.y + r.height / 2 }; });
             await page.mouse.move(hr.x, hr.y); await page.mouse.down(); await page.mouse.up();
             const dragN = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "windowCommand" && q.args && q.args.command === "dragMove").length);
             await page.evaluate(() => { const t = document.querySelector('[bind="windows"]'); (t.__inner || t).click(); });

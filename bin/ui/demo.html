@@ -7,9 +7,8 @@
 </head>
 <body data-ui="classic">
 <button id="themeBtn" style="position:fixed;top:2px;right:2px;z-index:999">theme</button>
-<header>
-    <zwin98-titlebar buttons="min|max|close"><img id="brandIcon" alt="">KitDemo <span id="version">0.0</span></zwin98-titlebar>
-</header>
+<zwin98-window>
+    <zwin98-titlebar icon="brandIcon" buttons="min|max|close">KitDemo <span id="version">0.0</span></zwin98-titlebar>
 <zwin98-panel>
     <zwin98-tabstrip>
         <zwin98-tab data-tab="grid" active icon="windows">Grid</zwin98-tab>
@@ -55,6 +54,7 @@
 <zwin98-menu id="ctxMenu" visible="false"></zwin98-menu>
 <zwin98-confirm id="declConfirm" visible="false" title="Declared title" buttons="yes|no">Declared body</zwin98-confirm>
 <script src="zwin98ui.js"></script>
+</zwin98-window>
 <script>
     document.getElementById("themeBtn").addEventListener("click", function () {
         ZW98UI.applyTheme(document.body.getAttribute("data-ui") !== "classic");

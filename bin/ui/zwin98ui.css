@@ -458,14 +458,7 @@ body[ui="classic"] .zwin98-statusbar {
 }
 body[ui="classic"] .zwin98-statusbar span { padding: 0 4px; }
 
-body[ui="classic"] header {
-    position: relative;
-    display: block;
-    padding: 0;
-    background: #c0c0c0;
-    border-bottom: 0;
-    flex-shrink: 0;
-}
+
     body[ui="classic"] .zwin98-checkrow-label { gap: 0; line-height: 13px; min-height: 15px; }
 body[ui="classic"] .confirm-title { color: #000; }
 /* 经典主题组件外观（归属套件，业务 CSS 不再重复） */
@@ -596,16 +589,10 @@ label.zwin98-checkrow-label > span { white-space: nowrap; }
 /* 确认框标题 */
 .confirm-title { font-weight: 600; margin-bottom: 10px; color: #333; }
 /* 头部容器（通用主题/内边距/定位归套件） */
-header {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 8px 14px;
-    background: #2d3340;
-    color: #fff;
-    flex: 0 0 auto;
-}
+/* r205 窗口组件：标题栏置顶固定，其余内容充满剩余 */
+zwin98-window { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+zwin98-window > zwin98-titlebar { flex: 0 0 auto; }
+zwin98-window > :not(zwin98-titlebar) { flex: 1 1 auto; min-height: 0; }
 .zwin98-formgrid input[type="text"], .zwin98-formgrid input[type="number"], .zwin98-formgrid select,
 
 /* 选项网格 / 复选行（web） */
