@@ -605,3 +605,14 @@
 - 门禁：layout-declarative 增加必现路径断言（选中条目回切后复选组高＞60、15 复选框、rowGap=6px）。
 - 像素门：options b4 33.12（行距设计差，HIST 基线为 17px 行距）；profiles b1/b2 3.2/4.31（wipes 修复后回改善）；其余同前。
 - 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留＋本轮行距设计差）；build 绿；真机选项页/窗口配置页截图核对（r177b）。
+
+## 第178/179轮（分支 declarative-layout）：静态 UI 全部迁入 markup + index.html 按级缩进
+- 用户裁定：本身静态的 UI 元素必须在 markup 显式声明，JS 只填动态数据（列表行/勾选状态/下拉选项/版本号等）；index.html 按级别严格缩进。
+- 选项页去 riot：静态 markup 进 index.html（vlayout>hlayout>[optChecks 两复选组 tilelayout, 运行时组 formgrid+toolbar] + about 组）；15 复选逐条声明；ui.js renderOptions 改静态填值（勾选/扫描间隔/下拉/关于版本号/ZI18N）；tagSource/riotMount/onRiotOption/__onRiotOptionsMount 删除；vendor/riot.js script 移除。
+- 窗口配置复选组静态化：#pfFlags 内三组 25 复选声明于 index.html（tilelayout columns 2 rowgap 6 colgap 8）；fillProfileForm 改填 [data-pf] 勾选态；snapshotForm 读取不变。
+- 套件：新增 zwin98-tilelayout 组件（columns/rowgap/colgap 属性 → grid 内部实现，duilib TileLayout 语义）；optgrid 退役（css 五处规则删除）；契约属性 opt/data-* 随宿主镜像到内层控件（门禁 input[opt] 查询恢复）。
+- 委托接线：#optChecks 复选 change 走文档级委托 fireOptionChanged（原 per-check/riot onchange 接线删除）。
+- 修复：#optChecks 的 display:contents 旧规则（r165 div 时代）使 vlayout 无盒、引擎绝对定位逃逸至视口（复选组串列/重叠）——规则收敛为仅 #pfFlags。
+- 修复：splice 事故恢复 defineBoxLayout/tablayout/splitter/splitterController/buildConfirmButtons/menuitem/menusep 等被误删区块（自 HEAD 回插）。
+- index.html 全文件按 4 空格级别重排缩进；按钮标签回 title 宿主声明（门禁 buttonLabelsFromHostTitle 与 noRawButtonSpan）。
+- 验证：layout-declarative/label-click/option-paths/app-structure/profiles-state PASS；fixture-baseline --update；test:all 仅 fixture-screenshot band 超差（遗留＋行距设计差）；build 绿；真机选项页/配置页截图核对（r179b）。

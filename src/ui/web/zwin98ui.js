@@ -1,4 +1,4 @@
-﻿/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
+/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
    样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
    app.js 只调 ZW98UI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
    自定义元素（<zwin98-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件
@@ -258,7 +258,8 @@
             var attrs = host.attributes;
             for (var j = 0; j < attrs.length; j++) {
                 var an = attrs[j].name;
-                if (an.indexOf("data-") === 0 && !inner.hasAttribute(an))
+                /* 契约属性（opt 槽键/data-* 载荷）随宿主镜像到内层控件 */
+                if ((an.indexOf("data-") === 0 || an === "opt") && !inner.hasAttribute(an))
                     inner.setAttribute(an, attrs[j].value);
             }
             if (forceType) inner.type = forceType;
@@ -677,7 +678,24 @@
         host.__syncLabel = sync;
     };
     registerCE("zwin98-checkrow");
-    defineSelfCE("zwin98-optgrid", "zwin98-optgrid");
+    /* TileLayout（duilib CTileLayoutUI 语义）：固定列数网格排布，行/列间距与列数由 markup 声明 */
+    UPGRADERS["zwin98-tilelayout"] = function (host) {
+        host.classList.add("zwin98-tilelayout");
+        var apply = function () {
+            var c = parseInt(host.getAttribute("columns"), 10) || 2;
+            var rg = host.getAttribute("rowgap"), cg = host.getAttribute("colgap");
+            host.style.display = "grid";
+            host.style.gridTemplateColumns = "repeat(" + c + ", minmax(0, 1fr))";
+            host.style.alignItems = "start";
+            if (rg) host.style.rowGap = rg + "px";
+            if (cg) host.style.columnGap = cg + "px";
+        };
+        apply();
+        new MutationObserver(apply).observe(host, {
+            attributes: true, attributeFilter: ["columns", "rowgap", "colgap"]
+        });
+    };
+    registerCE("zwin98-tilelayout");
     defineSelfCE("zwin98-opttext", "zwin98-opttext");
     defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
     defineSelfCE("zwin98-rangecell", "zwin98-rangecell");
@@ -922,15 +940,8 @@
                 }
             }
         }
-        /* 收敛后异步重算 optgrid 列宽（列数依赖宿主实宽；去抖避免与子树 MO 同步互激） */
-        if (typeof fixOptSpans === "function" && !host.__fixOptPending) {
-            host.__fixOptPending = true;
-            setTimeout(function () {
-                host.__fixOptPending = false;
-                fixOptSpans(host.ownerDocument || document);
-            }, 60);
-        }
     }
+    /* 确认框控制器：title/正文/按钮声明来自宿主属性与文本，升级后收进内部节点 */
     function defineBoxLayout(tag, vertical) {
         UPGRADERS[tag] = function (host) {
             host.classList.add(vertical ? "zwin98-vlayout" : "zwin98-hlayout");
@@ -1056,7 +1067,6 @@
     }
     registerCE("zwin98-splitter");
     defineSelfCE("zwin98-editor", "zwin98-editor");
-
     /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
     defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
         if (!inner.textContent && !inner.firstElementChild) {
@@ -1090,7 +1100,6 @@
     }
     UPGRADERS["zwin98-confirm"] = function (host) {
         host.classList.add("confirm-mask");
-        /* 消费声明式 title/正文：升级为内部 title/msg 节点，不遗留第二份正文。 */
         var declTitle = host.getAttribute("title") || "";
         var declBody = (host.textContent || "").replace(/^\s+|\s+$/g, "");
         while (host.firstChild) host.removeChild(host.firstChild);
@@ -1816,128 +1825,6 @@
         }
     }
 
-    function fixOptSpans(root) {
-        if (!root) return;
-        var grids = root.querySelectorAll("zwin98-optgrid");
-        var G = 8;
-        var cw = 0;
-        /* 隐藏页内的网格宽度为 0：标记跳过（保留其 DOM，勿以空测量 wipes 内容） */
-        var hiddenG = [];
-        for (var g = 0; g < grids.length; g++) {
-            hiddenG[g] = grids[g].getBoundingClientRect().width < 40;
-            if (hiddenG[g]) continue;
-            var p = grids[g].parentNode;
-            var c = p ? p.clientWidth - 24 : grids[g].clientWidth;
-            if (c > cw) cw = c;
-        }
-        if (!cw) return;
-        var per = [];
-        var wMax = 0;
-        var i = 0;
-        for (g = 0; g < grids.length; g++) {
-            if (hiddenG[g]) { per.push(false); continue; }
-            var labels = grids[g].querySelectorAll(".zwin98-checkrow:not(input)");
-            var arr = [];
-            for (i = 0; i < labels.length; i++) {
-                var txt0 = labels[i].querySelector("zwin98-opttext") || labels[i].querySelector("label span");
-                if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
-            }
-            if (!arr.length) { per.push(null); continue; }
-            if (labels.length !== arr.length) { per.push(null); continue; }
-            arr.sort(function (a, b) { return a.w - b.w; });
-            if (arr[arr.length - 1].w > wMax) wMax = arr[arr.length - 1].w;
-            per.push(arr);
-        }
-        if (!wMax) return;
-        var wAvg = 0;
-        var nAll = 0;
-        for (g = 0; g < per.length; g++) {
-            if (!per[g]) continue;
-            for (i = 0; i < per[g].length; i++) { wAvg += per[g][i].w; nAll++; }
-        }
-        if (!nAll) return;
-        wAvg /= nAll;
-        var P = Math.max(130, Math.min(300, wAvg + 40));
-        var C = Math.floor((cw + G) / (P + G));
-        if (C < 1) C = 1;
-        var T = Math.floor((cw - (C - 1) * G) / C);
-        var isLong = function (it) { return it.k > 1; };
-        var rowsAll = [];
-        for (g = 0; g < grids.length; g++) {
-            rowsAll.push(null);
-            var arr2 = per[g];
-            if (!arr2) continue;
-            for (i = 0; i < arr2.length; i++) {
-                arr2[i].k = arr2[i].w > T ? 2 : 1;
-                if (arr2[i].k > C) arr2[i].k = C;
-            }
-            var rows = [];
-            var row = null, col = 1;
-            for (i = 0; i < arr2.length; i++) {
-                var k = arr2[i].k;
-                if (row && col + k - 1 > C) { row = null; col = 1; }
-                if (!row) { row = []; rows.push(row); }
-                row.push(arr2[i]);
-                col += k;
-            }
-            var fixHeads = function () {
-                for (var pass = 0; pass < rows.length + 2; pass++) {
-                    var badRow = -1;
-                    for (var r3 = 0; r3 < rows.length; r3++)
-                        if (rows[r3].length && isLong(rows[r3][0])) { badRow = r3; break; }
-                    if (badRow < 0) break;
-                    var donor = -1;
-                    for (var q3 = badRow - 1; q3 >= 0; q3--)
-                        if (rows[q3].length >= 2 && !isLong(rows[q3][rows[q3].length - 1])) { donor = q3; break; }
-                    if (donor < 0) break;
-                    var moved = rows[donor].pop();
-                    rows[badRow].unshift(moved);
-                    if (rows[donor].length === 0) rows.splice(donor, 1);
-                }
-            };
-            fixHeads();
-            rowsAll[g] = rows;
-        }
-        for (g = 0; g < grids.length; g++) {
-            var grid = grids[g];
-            /* rowgap/colgap 声明属性 → 网格 gap（纯 markup 配置间距） */
-            var rgA = grid.getAttribute("rowgap");
-            var cgA = grid.getAttribute("colgap");
-            if (rgA) grid.style.rowGap = rgA + "px";
-            if (cgA) grid.style.columnGap = cgA + "px";
-            /* 隐藏网格：保留 DOM 不重建 */
-            if (per[g] === false) continue;
-            var rowsG2 = rowsAll[g];
-            /* 排布签名不变则不重建（innerHTML 重建触发子树 MO → 重排循环） */
-            var sig = "";
-            if (rowsG2)
-                for (var rS = 0; rS < rowsG2.length; rS++)
-                    for (var cS = 0; cS < rowsG2[rS].length; cS++)
-                        sig += (rowsG2[rS][cS].el.id || String(cS)) + ",";
-            if (grid.__fixSig === sig && grid.style.gridTemplateColumns) continue;
-            grid.__fixSig = sig;
-            grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(0, 1fr))";
-            var inMap = {};
-            var cbsOld = grid.querySelectorAll("input[type=checkbox]");
-            for (var c0 = 0; c0 < cbsOld.length; c0++)
-                if (cbsOld[c0].id) inMap[cbsOld[c0].id] = cbsOld[c0];
-            grid.innerHTML = "";
-            if (!rowsG2) continue;
-            for (var r9 = 0; r9 < rowsG2.length; r9++) {
-                var col2 = 1;
-                for (var q9 = 0; q9 < rowsG2[r9].length; q9++) {
-                    rowsG2[r9][q9].el.style.gridRow = String(r9 + 1);
-                    rowsG2[r9][q9].el.style.gridColumn =
-                        col2 + " / span " + rowsG2[r9][q9].k;
-                    col2 += rowsG2[r9][q9].k;
-                    var fid9 = rowsG2[r9][q9].el.getAttribute
-                        ? rowsG2[r9][q9].el.getAttribute("for") : null;
-                    if (fid9 && inMap[fid9]) grid.appendChild(inMap[fid9]);
-                    grid.appendChild(rowsG2[r9][q9].el);
-                }
-            }
-        }
-    }
 
     /* 初次扫描放在全部 upgrader 注册之后，覆盖静态与动态两条路径。 */
     scanRoot(document);
@@ -1969,7 +1856,6 @@
         resetColWidths: resetColWidths,
         applyTheme: applyTheme, contentMain: contentMain, measureMain: measureMain,
         showPage: showPage,
-        fixOptSpans: fixOptSpans,
         confirmController: confirmController,
         showConfirmOn: showConfirmOn,
         hideConfirmOn: hideConfirmOn,

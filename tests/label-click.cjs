@@ -40,7 +40,8 @@ function attachChange(page) {
         window.__changes = 0;
         const c = document.querySelector('#optChecks input[opt="singleClickActivate"]');
         if (!c) return false;
-        c.addEventListener("change", () => { window.__changes++; });
+        /* 静态 markup 重挂不换节点：监听器只挂一次，计数由 __changes 重置 */
+        if (!c.__chg) { c.__chg = true; c.addEventListener("change", () => { window.__changes++; }); }
         return true;
     });
 }

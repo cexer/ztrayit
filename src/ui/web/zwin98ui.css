@@ -1,4 +1,4 @@
-﻿/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
+/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
     三段：① 基座（字体/变量/元素默认/工具条）
          ② 组件 .zwin98-*（自包含控件）+ 自定义元素宿主（zwin98-* tag）
          ③ 窗口级（外框/失焦态/滚动条/选区）
@@ -453,7 +453,6 @@ body[ui="classic"] .zwin98-formrow label { flex: 0 0 110px; color: #000; }
 body[ui="classic"] .zwin98-formgrid label { color: #000; }
 body[ui="classic"] .zwin98-formgrid { column-gap: 6px; row-gap: 3px; }
 body[ui="classic"] .zwin98-formrow { margin: 2px 0; gap: 6px; }
-body[ui="classic"] .zwin98-optgrid { gap: 2px 8px; }
 body[ui="classic"] .zwin98-checkrow { gap: 0; }
     body[ui="classic"] .zwin98-checkrow input[type="checkbox"] { margin: 0 5px 0 0; }
 body[ui="classic"] .zwin98-listbox { padding: 1px; overflow-x: hidden; }
@@ -513,7 +512,6 @@ zwin98-formgrid { display: grid; }
 zwin98-formrow { display: flex; }
     zwin98-checkrow { display: inline-flex; }
     zwin98-check.zwin98-checkrow { display: inline-flex; }
-zwin98-optgrid { display: grid; }
 zwin98-opttext { display: inline; }
 zwin98-iconcell { display: flex; }
 zwin98-rangecell { display: flex; }
@@ -522,7 +520,7 @@ zwin98-split { display: flex; }
 zwin98-splitleft { display: flex; flex-direction: column; }
 zwin98-splitright { display: flex; flex-direction: column; }
 /* 复选区逻辑容器（r165 退役 optchecks 组件）：裸 div + id 作 DOM 作用域，布局中性 */
-#optChecks, #pfFlags { display: contents; }
+#pfFlags { display: contents; }
 
 /* 标题栏内部：品牌文字 / 版本 / 图标 */
 .zwin98-titlebar { display: block; font-weight: 600; font-size: 15px; }
@@ -611,10 +609,8 @@ header {
 .zwin98-formrow input[type="text"], .zwin98-formrow input[type="number"], .zwin98-formrow select { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 0; font-size: 13px; background: #fff; }
 
 /* 选项网格 / 复选行（web） */
-.zwin98-optgrid { display: grid; gap: 10px 20px; }
 .zwin98-checkrow { align-items: center; gap: 5px; cursor: pointer; }
 /* 网格内行顶对齐防拉伸；工具栏等 flex 行内随容器居中 */
-.zwin98-optgrid > .zwin98-checkrow { align-self: start; }
 .zwin98-checkrow input[type="checkbox"] { margin: 1.5px 3px 3px 4px; flex: 0 0 auto; }
 .zwin98-opttext { white-space: nowrap; }
 .zwin98-group.flag-group { margin: 0 0 12px; }

@@ -103,10 +103,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             window.switchTab("options"); await wait(350);
             const e = document.querySelector("#optChecks fieldset");
             const r = e ? e.getBoundingClientRect() : null;
-            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#optChecks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#optChecks .zwin98-optgrid")).rowGap };
+            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#optChecks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#optChecks .zwin98-tilelayout")).rowGap, pfTiles: document.querySelectorAll("#pfFlags .zwin98-tilelayout").length, pfChecks: document.querySelectorAll("#pfFlags input[data-pf]").length };
         });
         push("select-then-back options flag groups", det.fs && det.fs[1] > 60 && det.checks === 15, det);
-        push("optgrid declarative rowgap", det.rowGap === "6px", det);
+        push("tilelayout declarative rowgap", det.rowGap === "6px", det);
+        push("static pfFlags markup declared", det.pfTiles === 3 && det.pfChecks === 25, det);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

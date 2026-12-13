@@ -13,8 +13,6 @@
 
     /* ---------- 排版编排 ---------- */
     window.__reflow = function () {
-        ZW98UI.fixOptSpans($("optChecks"));
-        ZW98UI.fixOptSpans($("pfFlags"));
     };
 
     /* ---------- 布局度量/列宽持久化（DOM 测量归本层；app.js 只编排） ---------- */
@@ -309,31 +307,10 @@
         tip("pfTransparency", "tip.pf.transparency");
         var box = $("pfFlags");
         if (!box) return;
-        box.innerHTML = "";
-        var groups = z.flagGroups() || [];
-        for (var g = 0; g < groups.length; g++) {
-            (function (grp) {
-                var wrap = ZW98UI.group(z.T(grp.label));
-                wrap.classList.add("flag-group");
-                var grid = document.createElement("zwin98-optgrid");
-                grid.setAttribute("rowgap", "6");
-                grid.setAttribute("colgap", "8");
-                for (var i = 0; i < grp.keys.length; i++) {
-                    (function (key) {
-                        var cb = document.createElement("zwin98-check");
-                        cb.checked = !!p[key];
-                        cb.setAttribute("data-pf", key);
-                        /* pf.* 标签键存在（opt.* 多数缺失）：title 用 pf 键保证翻译命中 */
-                        cb.setAttribute("title", "pf." + key);
-                        cb.setAttribute("tip", z.T("tip." + key));
-                        grid.appendChild(cb);
-                    })(grp.keys[i]);
-                }
-                wrap.appendChild(grid);
-                box.appendChild(wrap);
-            })(groups[g]);
-        }
-        ZW98UI.fixOptSpans(box);
+        /* 静态 markup 单一来源：仅填动态勾选状态 */
+        var cbs = box.querySelectorAll("input[data-pf]");
+        for (var i = 0; i < cbs.length; i++)
+            cbs[i].checked = !!p[cbs[i].getAttribute("data-pf")];
     };
 
     /* 表单读取（视图职责）：经组件值接口读控件，返回领域对象。 */
@@ -412,7 +389,7 @@
         window.__profilesMode = show ? "editing" : "empty";
         if (show) pe.removeAttribute("visible"); else pe.setAttribute("visible", "false");
         var pemp = $("profileEmpty"); if (pemp) pemp.setAttribute("visible", show ? "false" : "true");
-        if (show) ZW98UI.fixOptSpans($("pfFlags"));
+
     };
     /* 空态呈现 = 「当前主题 + 当前编辑模式」派生状态：首挂、选中/草稿/删除、切主题均重新协调。
        编辑模式（已选中或草稿）保持编辑器可见且表单内容/脏态原样；空态 classic 显示空编辑器、
@@ -481,6 +458,7 @@
             var t = e.target; if (!t || !t.closest) return; var z = Z();
             if (t.closest("#languageSelect")) z.onLanguageChange(t.value);
             else if (t.closest("#logLevelSelect")) z.onLogLevelChange(t.value);
+            else if (t.type === "checkbox" && t.closest("#optChecks")) fireOptionChanged();
             else if (t.closest("#scanInterval")) fireOptionChanged();
             else if (t.closest("#awFinder")) z.call("setFinderMode", { on: t.checked });
             else if (t.closest("#autoRefreshChk")) z.startStopLogTimer(t.checked);
@@ -600,7 +578,7 @@
         if (window.__switchLog.length > 6) window.__switchLog.shift();
         ZW98UI.showPage(name);
         if (name === "windows") Z().refreshWindows();
-        if (name === "options") ZW98UI.fixOptSpans($("optChecks"));
+
         if (name === "profiles") Z().refreshProfiles(true);
         if (name === "options") Z().refreshLogs();
         if (name === "activewin") Z().refreshActiveWindows();
@@ -634,136 +612,18 @@
         return true;
     };
 
-    /* ---------- 选项页渲染编排 + riot 挂载桥接 ---------- */
-    /* 控件接线已由文档级委托统一（installDelegation）；riot 重挂无需再绑一份。 */
-    function rebindOptionsPage() {
-        installDelegation();
-    }
-
-    window.__onRiotOptionsMount = function () {
-        var z = Z();
-        ZI18N.apply();
-        window.renderRuntimeSelects();
-        if (z.boot()) $("scanInterval").value = z.boot().scanIntervalMs || 3000;
-        ZW98UI.fixOptSpans($("optChecks"));
-        z.renderAbout();
-        rebindOptionsPage();
-    };
-
-    window.onRiotOption = function (key, checked) {
-        /* 统一普通数据入口：收集全部选项+扫描间隔后提交（不再无参调用）。 */
-        fireOptionChanged();
-    };
+    /* ---------- 选项页：静态 markup 单一来源；JS 仅填动态数据 ---------- */
 
     window.renderOptions = function () {
         var z = Z();
-        if (window.RIOTUI && window.ui) {
-            window.ui.show(z.T, z.optGroups(), (z.boot() && z.boot().options) || {});
-            return;
-        }
-        var box = $("optChecks");
-        box.innerHTML = "";
         var o = (z.boot() && z.boot().options) || {};
-        var groups = z.optGroups();
-        for (var g = 0; g < groups.length; g++) {
-            (function (grp) {
-                var wrap = ZW98UI.group(z.T(grp.label));
-                wrap.classList.add("flag-group");
-                var grid = document.createElement("zwin98-optgrid");
-                for (var i = 0; i < grp.keys.length; i++) {
-                    (function (key) {
-                        var cb = document.createElement("zwin98-check");
-                        cb.checked = !!o[key];
-                        cb.setAttribute("opt", key);
-                        cb.setAttribute("title", "opt." + key);
-                        /* 与窗口配置页分组一致的声明式行/列间距 */
-                        grid.setAttribute("rowgap", "6");
-                        grid.setAttribute("colgap", "8");
-                        cb.setAttribute("tip", z.T("tip." + key));
-                        cb.addEventListener("change", fireOptionChanged);
-                        grid.appendChild(cb);
-                    })(grp.keys[i]);
-                }
-                wrap.appendChild(grid);
-                box.appendChild(wrap);
-            })(groups[g]);
-        }
+        var cbs = document.querySelectorAll("#optChecks zwin98-check");
+        for (var i = 0; i < cbs.length; i++)
+            cbs[i].checked = !!o[cbs[i].getAttribute("opt")];
         if (z.boot()) $("scanInterval").value = z.boot().scanIntervalMs || 3000;
-        ZW98UI.fixOptSpans(box);
+        window.renderRuntimeSelects();
+        z.renderAbout();
+        if (window.ZI18N) window.ZI18N.apply();
     };
 
-    /* ---------- riot 选项页声明式模板（业务标签源码） ---------- */
-    if (!window.ZW98UI || !window.ZW98UI.riotMount || !window.riot) {
-        window.RIOTUI = false;
-    } else {
-        function tagSource() {
-            return '<' + NAME + '>'
-                + '<script>export default {'
-                + 'onBeforeMount(props) {'
-                + '  this.state = { groups: props.groups, opts: props.opts, L: props.L };'
-                + '},'
-                + 'onMounted() {'
-                + '  setTimeout(function () {'
-                + '    if (window.__onRiotOptionsMount) window.__onRiotOptionsMount();'
-                + '  }, 0);'
-                + '},'
-                + 'onCheck(e) {'
-                + '  if (window.onRiotOption) window.onRiotOption(e.target.getAttribute("opt"), e.target.checked);'
-                + '}'
-                + '}</script>'
-                + '<zwin98-vlayout id="optLayout" spacing="8">'
-                + '<zwin98-hlayout spacing="14">'
-                + '<zwin98-vlayout id="optChecks" spacing="8" size="50%">'
-                + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
-                + '<zwin98-optgrid rowgap="6" colgap="8">'
-                + '<zwin98-check opt={k} checked={state.opts[k]} onchange={onCheck} title={"opt." + k} tip={state.L("tip." + k)} each={k in g.keys} />'
-                + '</zwin98-optgrid>'
-                + '</zwin98-group>'
-                + '</zwin98-vlayout>'
-                + '<zwin98-vlayout size="50%">'
-                + '<zwin98-group label="lbl.runtimeSection" size="fill">'
-                + '<zwin98-formgrid>'
-                + '<zwin98-formfield label="lbl.language" text="{state.L("lbl.language")}">'
-                + '<zwin98-select id="languageSelect"></zwin98-select>'
-                + '</zwin98-formfield>'
-                + '<zwin98-formfield label="lbl.logLevel" text="{state.L("lbl.logLevel")}">'
-                + '<zwin98-select id="logLevelSelect"></zwin98-select>'
-                + '</zwin98-formfield>'
-                + '<zwin98-formfield label="lbl.scanInterval" text="{state.L("lbl.scanInterval")}">'
-                + '<zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>'
-                + '</zwin98-formfield>'
-                + '</zwin98-formgrid>'
-                + '<zwin98-toolbar>'
-                + '<zwin98-button id="buttonImportPredef" icon="import"><span>{state.L("btn.importPredef")}</span></zwin98-button>'
-                + '<zwin98-button id="buttonExportSettings" icon="export"><span>{state.L("btn.exportSettings")}</span></zwin98-button>'
-                + '<zwin98-button id="buttonUninstall" icon="uninstall"><span>{state.L("btn.uninstall")}</span></zwin98-button>'
-                + '</zwin98-toolbar>'
-                + '</zwin98-group>'
-                + '</zwin98-vlayout>'
-                + '</zwin98-hlayout>'
-                + '<zwin98-group id="aboutSection" label="tab.about" size="fill">'
-                + '<zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>'
-                + '<zwin98-formrow><label>{state.L("about.authorLabel")}</label><span>{state.L("about.author")}</span></zwin98-formrow>'
-                + '<zwin98-formrow><label>{state.L("about.homeLabel")}</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></zwin98-formrow>'
-                + '<zwin98-formrow><label>{state.L("about.reLabel")}</label><span>{state.L("about.re")}</span></zwin98-formrow>'
-                + '<zwin98-textbox id="aboutHelp" title="about.helpText">{state.L("about.helpText")}</zwin98-textbox>'
-                + '</zwin98-group>'
-                + '</zwin98-vlayout>'
-                + '</' + NAME + '>';
-        }
-
-        window.ui = {
-            show: function (T, groups, o) {
-                var host = document.getElementById("page-options");
-                if (!host) return;
-                window.ZW98UI.riotMount(NAME, tagSource(), host, { groups: groups, opts: o, L: T });
-                var riotHost = host.querySelector(NAME);
-                if (riotHost) riotHost.style.display = "contents"; /* 透传：排版归 vlayout 声明 */
-                /* 挂载后再扫 DOM：kit 升级生成的标签 span（title=键）需翻译，
-                   否则 hover tip 显示原始文案键 */
-                if (window.ZI18N) window.ZI18N.apply();
-            }
-        };
-        window.RIOTUI = true;
-    }
 })();
