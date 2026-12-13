@@ -435,7 +435,7 @@ body[data-ui="classic"] .zwin98-formfield { margin: 2px 0; gap: 6px; }
 body[data-ui="classic"] .zwin98-formfield > label { flex: 0 0 110px; color: #000; }
 body[data-ui="classic"] .zwin98-formgrid > .zwin98-formfield > label,
 body[data-ui="classic"] .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
-body[data-ui="classic"] .zwin98-checkrow-label { gap: 0; }
+    body[data-ui="classic"] .zwin98-checkrow-label { gap: 0; line-height: 13px; min-height: 15px; }
 body[data-ui="classic"] .confirm-title { color: #000; }
 /* 经典主题组件外观（归属套件，业务 CSS 不再重复） */
 body[data-ui="classic"] .zwin98-formrow label { flex: 0 0 110px; color: #000; }
@@ -444,7 +444,7 @@ body[data-ui="classic"] .zwin98-formgrid { column-gap: 6px; row-gap: 3px; }
 body[data-ui="classic"] .zwin98-formrow { margin: 2px 0; gap: 6px; }
 body[data-ui="classic"] .zwin98-optgrid { gap: 2px 8px; }
 body[data-ui="classic"] .zwin98-checkrow { gap: 0; }
-body[data-ui="classic"] .zwin98-checkrow input[type="checkbox"] { margin: 0 5px 0 0; }
+    body[data-ui="classic"] .zwin98-checkrow input[type="checkbox"] { margin: 0 5px 0 0; }
 body[data-ui="classic"] .zwin98-listbox { padding: 1px; overflow-x: hidden; }
 body[data-ui="classic"] .zwin98-listbox li { padding: 2px 6px; border-bottom: 0; }
 body[data-ui="classic"] .zwin98-textbox {
@@ -497,7 +497,7 @@ body[data-ui="classic"].zwin98-windowframe ::-webkit-scrollbar-button { display:
 
 /* 自类型宿主 display（自身即盒） */
 zwin98-textbox, zwin98-toolbarlabel, zwin98-hint, zwin98-empty,
-zwin98-splitter, zwin98-editor, zwin98-meta { display: block; }
+    zwin98-splitter, zwin98-editor, zwin98-hint { display: block; }
 zwin98-toolbar { display: flex; }
 zwin98-formgrid { display: grid; }
 zwin98-formrow { display: flex; }
@@ -588,9 +588,9 @@ body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
 .zwin98-formgrid > .zwin98-formfield > zwin98-iconcell, .zwin98-formgrid > .zwin98-formfield > zwin98-slider,
 .zwin98-formgrid > .zwin98-formfield > input, .zwin98-formgrid > .zwin98-formfield > select { width: 100%; min-width: 0; justify-self: stretch; }
 /* 复选行内层真实 label（文案点击切换复选） */
-.zwin98-checkrow-label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.zwin98-checkrow-label { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; line-height: 14px; min-height: 18px; }
 .zwin98-checkrow > label.zwin98-checkrow-label:empty { display: none; }
-.zwin98-checkrow-label input[type="checkbox"] { margin: 2px 3px 3px 4px; flex: 0 0 auto; }
+.zwin98-checkrow-label input[type="checkbox"] { margin: 1.5px 3px 3px 4px; flex: 0 0 auto; }
 /* 生成标签不折行（与 zwin98-opttext 同契约），否则窄列内折行撑高行 */
 label.zwin98-checkrow-label > span { white-space: nowrap; }
 /* 确认框标题 */
@@ -614,7 +614,7 @@ header {
 .zwin98-checkrow { align-items: center; gap: 5px; cursor: pointer; }
 /* 网格内行顶对齐防拉伸；工具栏等 flex 行内随容器居中 */
 .zwin98-optgrid > .zwin98-checkrow { align-self: start; }
-.zwin98-checkrow input[type="checkbox"] { margin: 2px 3px 3px 4px; flex: 0 0 auto; }
+.zwin98-checkrow input[type="checkbox"] { margin: 1.5px 3px 3px 4px; flex: 0 0 auto; }
 .zwin98-opttext { white-space: nowrap; }
 .zwin98-group.flag-group { margin: 0 0 12px; }
 
@@ -628,6 +628,9 @@ header {
 
 /* 提示 / 空态（web） */
 .zwin98-hint { color: #888; font-size: 12px; margin: 6px 2px; }
+/* break 修饰：路径类动态元信息行（原 zwin98-meta 语义并入 hint）；
+   外边距沿用原 meta 配方（仅下边距），保持日志页历史几何 */
+.zwin98-hint[break] { word-break: break-all; margin: 0 2px 6px; }
 .zwin98-empty { color: #888; padding: 24px 6px; }
 
 /* 分栏（web） */
@@ -651,7 +654,7 @@ header {
 
 /* 编辑器 / 日志（web） */
 .zwin98-editor { border: 1px solid #d8dbe2; border-radius: 8px; background: #fff; padding: 12px 14px; overflow: auto; flex: 1 1 auto; min-height: 0; }
-.zwin98-meta { color: #666; margin-bottom: 6px; word-break: break-all; }
+/* 原 .zwin98-meta 样式并入 .zwin98-hint（含 [break] 修饰），组件合并为单一 zwin98-hint */
 .zwin98-textbox { background: #1e222a; color: #d5d9e0; border-radius: 8px; padding: 10px 12px; flex: 1 1 auto; min-height: 0; overflow: auto; font-family: Consolas, "Courier New", monospace; font-size: 12px; white-space: pre; margin: 0; user-select: text; }
 
 /* 弹出菜单（web） */

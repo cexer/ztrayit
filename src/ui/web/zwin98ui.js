@@ -684,7 +684,6 @@
     }
     registerCE("zwin98-splitter");
     defineSelfCE("zwin98-editor", "zwin98-editor");
-    defineSelfCE("zwin98-meta", "zwin98-meta");
     defineSelfCE("zwin98-optchecks", "zwin98-optchecks");
     /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
     defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
@@ -1334,6 +1333,19 @@
         label.setAttribute("title", key);
         label.textContent = host.getAttribute("text") || key;
         host.insertBefore(label, host.firstChild);
+        /* slider+rangeval 归入单一 rangecell（同历史 range-cell）：formfield 在
+           formgrid 内 display:contents 时子项共享网格列，slider 与数值分占
+           两格会把数值挤到下一行；包进 rangecell 后同格同行。 */
+        var sl = host.querySelector("zwin98-slider");
+        if (sl && !host.querySelector("zwin98-rangecell")) {
+            var rv = sl.nextElementSibling;
+            if (rv && rv.tagName === "ZWIN98-RANGEVAL") {
+                var cell = document.createElement("zwin98-rangecell");
+                host.insertBefore(cell, sl);
+                cell.appendChild(sl);
+                cell.appendChild(rv);
+            }
+        }
         host.__field = { control: ctl, label: label };
     }
     UPGRADERS["zwin98-formfield"] = function (host) {

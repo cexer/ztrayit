@@ -515,3 +515,14 @@
 - 约定：套件 tag/类名一律主题与领域中性；领域含义由业务 id/属性承载。
 - 对齐修正（用户连报）：①check 行与工具栏按钮垂直错位——.zwin98-checkrow 的 align-self:start 限定到 .zwin98-optgrid 子代，工具栏 flex 行随容器居中；②check box 与文本不垂直居中——label 改 align-items:center，checkbox margin 恢复对称外框（web 2/3/3/4 使行高回到历史 18px，内容居中）；③按钮文本偏下——classic 按钮改 inline-flex + align/justify center 消除行盒取整偏移（实测 topGap=botGap=4）。
 - 验证：test:all exit=0；fixture-baseline --update（行高/工具栏像素位移）；web options 行高回到历史 18px，band 回 ≤1.28。
+
+## 第158轮：zwin98-meta 并入 zwin98-hint（单一说明性文字组件）
+- 用户指出 hint 与 meta 同为灰色可换行说明性文字，功能重复。合并：删除 zwin98-meta 组件/样式；zwin98-hint 增加 break 修饰（word-break:break-all）承载路径类动态元信息行（原 #logMeta 改 <zwin98-hint id="logMeta" break>）。
+- 样式归一：web #888 / classic #808080+11px（原 hint 配方）；meta 行原 #666 差异接受（band 容差内）。
+- 验证：test:all exit=0；fixture-baseline --update（meta 行 margin 配方位移）。
+
+## 第159轮：透明度值单行化 + check 行居中终配方
+- 用户报「透明度值单独占一行」：formfield 在 formgrid 内 display:contents 时子项共享网格列，slider 与 rangeval 分占两格把数值挤到下一行；ensureFormfield 现将 slider+rangeval 归入单一 zwin98-rangecell（同历史 range-cell），同行同格。
+- check 行居中终配方（用户连三轮反馈后定稿）：label align-items:flex-start + line-height 14px（classic 13px）+ min-height 18px（classic 15px，与 H 行高/行位一致）；checkbox margin 1.5px 3px 3px 4px（classic 0 5px 0 0 同 H）；box 与文本 ink 中心重合（web 7 / classic 6.5），8x 放大实测中心差 ≤0.4px，web options band 7.15/7.8 ≤8 容差。
+- hint[break] 补 margin 0 2px 6px（沿用原 meta 配方）保持日志页历史几何（r158 合并收尾）。
+- 验证：test:all exit=0；fixture-baseline --update；build 绿；运行实例重启。
