@@ -888,7 +888,9 @@
         host.__layPending = false;
         var kids = layoutKids(host);
         var vis = [];
-        for (var q = 0; q < kids.length; q++) if (!kids[q].__layoutHidden) vis.push(kids[q]);
+        /* r196：display:none 子盒（visible=false 等）不参与排布与 spacing 计数 */
+        for (var q = 0; q < kids.length; q++)
+            if (!kids[q].__layoutHidden && getComputedStyle(kids[q]).display !== "none") vis.push(kids[q]);
         var spacing = parseInt(host.getAttribute("spacing"), 10) || 0;
         var pad = layoutPadding(host);
         /* 流式父级下宿主自身充满父内容盒（duilib 中容器矩形由父布局给予）；
@@ -906,9 +908,14 @@
         var i;
         for (i = 0; i < kids.length; i++) {
             var k = kids[i];
-            if (k.__layoutHidden) { meas.push(null); continue; }
-            k.style.position = "";
-            k.style.left = k.style.top = k.style.width = k.style.height = "";
+            if (k.__layoutHidden || getComputedStyle(k).display === "none") { meas.push(null); continue; }
+            /* r196：仅清未托管子盒的内联几何（防自增强）；已托管子盒保留上一
+               趟几何，避免"清除后本趟未及重摆"的空白态（当前 markup 布局宿主
+               子盒均为固定/百分比/claim 声明，无内容测量依赖） */
+            if (!k.__layoutManaged) {
+                k.style.position = "";
+                k.style.left = k.style.top = k.style.width = k.style.height = "";
+            }
             meas.push(LAYOUT_TAGS[k.tagName] ? contentMain(k, vertical, main) : measureMain(k, vertical));
         }
         /* r183 裁定：成员尺寸不必全设——设了（px/%）按声明走；未设与 fill
@@ -954,7 +961,13 @@
         if (host.__layTrace.length > 12) host.__layTrace.shift();
         for (i = 0; i < kids.length; i++) {
             var kc = kids[i];
-            if (sizes[i] === null) { kc.style.display = "none"; continue; }
+            /* r196：null 仅两种来源——tablayout 隐藏（内联 display 归本引擎）
+               与 visible 属性隐藏（display 归 CSS）；后者不得写内联 none，
+               否则 visible 恢复后内联 none 压过 CSS 造成永隐 */
+            if (sizes[i] === null) {
+                if (kc.__layoutHidden) kc.style.display = "none";
+                continue;
+            }
             cursor += mt[i];
             var s = sizes[i];
             kc.__layoutManaged = true;
@@ -988,6 +1001,12 @@
                     kc.children[d0].style.width = "";
                     kc.children[d0].style.height = "";
                 }
+            }
+            /* r196：落位后同步级联子宿主重排（top-down），子盒以刚写入的
+               新几何测量主轴，消除跨宿主 RO 触发次序造成的残态/空窗 */
+            if (LAYOUT_TAGS[kc.tagName] && kc.__resync && !host.__layCascading) {
+                host.__layCascading = true;
+                try { kc.__resync(); } finally { host.__layCascading = false; }
             }
         }
         tr.end = kids.map(function (k) { return k.style.left + "|" + k.style.width; }).join(",");

@@ -39,7 +39,7 @@
                         <!-- 左栏：核心功能/窗口与其他两个复选组 -->
                         <zwin98-vlayout id="optChecks" spacing="8" size="70%">
                             <!-- 核心功能组：托盘图标/最小化/开机等检查项 -->
-                            <zwin98-group label="pfGroup.basic" size="fill">
+                            <zwin98-group label="pfGroup.basic">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="singleClickActivate" title="opt.singleClickActivate"></zwin98-check>
                                     <zwin98-check opt="minimizeWhenForeground" title="opt.minimizeWhenForeground"></zwin98-check>
@@ -52,7 +52,7 @@
                                 </zwin98-tilelayout>
                             </zwin98-group>
                             <!-- 窗口与其他组：窗口行为等检查项 -->
-                            <zwin98-group label="optGroup.winOther" size="fill">
+                            <zwin98-group label="optGroup.winOther">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="showWindowHandler" title="opt.showWindowHandler"></zwin98-check>
                                     <zwin98-check opt="windowAttributesMenu" title="opt.windowAttributesMenu"></zwin98-check>
@@ -66,7 +66,7 @@
                         </zwin98-vlayout>
                         <!-- 右栏：运行时设置（语言/日志级别/扫描间隔/工具条） -->
                         <zwin98-vlayout>
-                            <zwin98-group label="lbl.runtimeSection" size="fill">
+                            <zwin98-group label="lbl.runtimeSection">
                                 <zwin98-formgrid>
                                     <zwin98-formfield label="lbl.language" text="lbl.language">
                                         <zwin98-select id="languageSelect"></zwin98-select>
@@ -87,12 +87,12 @@
                         </zwin98-vlayout>
                     </zwin98-hlayout>
                     <!-- 关于区：版本/作者/主页/逆向依据与帮助文本 -->
-                    <zwin98-group id="aboutSection" label="tab.about" size="fill">
+                    <zwin98-group id="aboutSection" label="tab.about">
                         <zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>
                         <zwin98-formrow><label title="about.authorLabel">about.authorLabel</label><span title="about.author">about.author</span></zwin98-formrow>
                         <zwin98-formrow><label title="about.homeLabel">about.homeLabel</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit" title="about.home">about.home</a></zwin98-formrow>
                         <zwin98-formrow><label title="about.reLabel">about.reLabel</label><span title="about.re">about.re</span></zwin98-formrow>
-                        <zwin98-textbox id="aboutHelp" size="fill" title="about.helpText">about.helpText</zwin98-textbox>
+                        <zwin98-textbox id="aboutHelp" title="about.helpText">about.helpText</zwin98-textbox>
                     </zwin98-group>
                 </zwin98-vlayout>
             </zwin98-tabpage>
@@ -107,7 +107,7 @@
                         <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
                     </zwin98-toolbar>
                     <zwin98-label size="11" color="#808080" margin="0 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
-                    <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="#awEmpty" layout="fixed" size="fill">
+                    <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="#awEmpty" layout="fixed">
                         <zwin98-empty id="awEmpty" title="msg.noWindows">没有活动窗口</zwin98-empty>
                         <zwin98-column width="36" title="col.title"></zwin98-column>
                         <zwin98-column width="22" title="col.class"></zwin98-column>
@@ -125,7 +125,7 @@
                     <zwin98-toolbar size="23">
                         <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
                     </zwin98-toolbar>
-                    <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="#winEmpty" layout="fixed" size="fill">
+                    <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="#winEmpty" layout="fixed">
                         <zwin98-empty id="winEmpty" title="msg.noWindows">没有托管窗口</zwin98-empty>
                         <zwin98-column width="32" title="col.title"></zwin98-column>
                         <zwin98-column width="16" title="col.app"></zwin98-column>
@@ -135,7 +135,7 @@
                     </zwin98-grid>
             <!-- 壳表组：托盘图标壳列表（图标/隐藏列） -->
             <zwin98-group id="shellBox" label="lbl.shellIconsList" size="88">
-                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="#shellEmpty" size="fill">
+                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="#shellEmpty">
                             <zwin98-empty id="shellEmpty" title="msg.noShellIcons" visible="false">没有托盘图标</zwin98-empty>
                             <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
                             <zwin98-column width="30" title="col.shellHidden"></zwin98-column>
@@ -150,12 +150,12 @@
                 <!-- 三列：左配置列表列/分隔条/右配置编辑器 -->
                 <zwin98-hlayout>
                     <zwin98-vlayout id="splitLeftCol" size="300">
-                        <zwin98-listbox id="profileList" size="fill"></zwin98-listbox>
+                        <zwin98-listbox id="profileList"></zwin98-listbox>
                     </zwin98-vlayout>
                     <zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
-                    <zwin98-vlayout spacing="8" size="fill">
+                    <zwin98-vlayout spacing="8">
                         <!-- 右侧配置编辑器（滚动区）：基本信息/复选组/数值与其他/页脚按钮 -->
-                        <zwin98-editor id="profileEditor" size="fill" spacing="8">
+                        <zwin98-editor id="profileEditor" spacing="8">
                             <!-- 基本信息组：名称/进程名/类名/标题/图标文件 -->
                             <zwin98-group label="pfSection.basic" size="150" padding="0 ? ? ?">
                                 <zwin98-formgrid>
@@ -221,7 +221,7 @@
                                 </zwin98-group>
                             </zwin98-vlayout>
                             <!-- 占位盒：使页脚按钮行沉底 -->
-                            <div size="fill"></div>
+                            <div></div>
                             <zwin98-group label="pfSection.numeric" size="90">
                                 <zwin98-formgrid>
                                     <zwin98-formrow><label title="pf.windowCount">托管窗口数</label><span id="pfWindowCount">-</span></zwin98-formrow>
@@ -249,7 +249,7 @@
             <zwin98-tabpage id="page-logs" bind="logs">
                 <!-- 单子：日志组与日志文本 -->
                 <zwin98-vlayout>
-                    <zwin98-group id="logSection" label="logs.recent" size="fill">
+                    <zwin98-group id="logSection" label="logs.recent">
                         <zwin98-toolbar>
                             <zwin98-check id="autoRefreshChk" title="logs.autoRefresh"></zwin98-check>
                             <zwin98-button id="buttonRefreshLogs" icon="refresh" title="btn.refresh"></zwin98-button>

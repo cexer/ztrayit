@@ -678,3 +678,17 @@
 - ③实测：基本信息组与核心功能组顶 padding 完全一致（fieldset padding-top 6px＋legend margin 4px＝内容距盒顶 25px、距 legend 底 10px）；观感差异源自首控件类型（22px 输入行 vs 16px 复选行）；如需调整用 group 的 padding 属性声明。
 - ①：缩窗修复后残差不再积累，切页跳动随④消除；fixture 切页往返 t0~t700ms 几何稳定（111/111、230/230）。
 - 验证：layout-declarative 全过（含壳表/缩窗断言）；test:all 全过；build 绿；真机托管窗口页壳表列表可见（r190）。
+## 第192/193轮（分支 declarative-layout）：padding 占位符 `?`
+- 用户裁定：padding 声明需"保留套件默认"的逐边占位符；命名与语法定为 `?`（如 `padding="0 ? ? ?"`）。parsePaddingAttr 先按 CSS shorthand 展开再逐边映射 `?`→null（清该边内联、保留计算默认），layoutPadding 逐边回退；markup 词汇表同步登记。
+- 门禁：占位符断言（该边计算值＝套件默认、其余边声明生效）。
+
+## 第194/195轮（分支 declarative-layout）：pfSection.basic padding 声明恢复＋注释身份化
+- 用户声明 `padding="0 ? ? ?"` 未曾到达被服务文件（git 干净、该行历史上即无 padding 声明）：按"每轮读新文件、逐行保留"恢复；实测计算 paddingTop 0px、首内容行 75→69（legend 贴盒边，fieldset 语义）。
+- 用户裁定：index.html 注释只保留身份（"这是什么"），不复述布局参数值（值只存在于声明属性）；全部注释重写、头部词汇表去数字示例。
+- 验证：layout-declarative 全过（padding 断言对齐用户值）；build 绿；真机截图核对（r194）。
+
+## 第196轮（分支 declarative-layout）：size 默认 fill／占位盒吸收剩余／visible 恢复
+- 用户裁定：所有 UI 元素无需显式 size="fill"，未声明默认即 fill；index.html 全部 13 处 size="fill" 声明移除。
+- 引擎三修：① display:none 子盒（visible=false 等）不再参与排布与 spacing 计数（否则隐藏成员均分剩余，占位盒永 0）；② relayoutBox 的 null 分支对 visible 属性隐藏子盒不再写内联 display:none（内联 none 压过 CSS，visible 恢复后永隐——profiles-state 空态三红即此因），仅 tablayout 隐藏保留内联 none；③ 落位后同步级联子宿主重排（top-down），子盒以刚写入的新几何测量主轴，消除跨宿主 RO 次序残态/空窗；已托管子盒保留上一趟几何（仅未托管者清除），消除"清除后本趟未及重摆"的空白态。
+- 门禁：layout-declarative 新增"无 size=fill 冗余声明"与"占位盒随窗高吸收剩余"断言（选中配置后视口 637→850 占位盒高度增长）；markup-declared 断言改期望 aboutHelp 未声明。
+- 验证：layout-declarative／profiles-state／fixture-baseline 等九门全过；build 绿；真机截图核对（r196：配置页占位盒吸收剩余、日志页无回归）；fixture-screenshot 仍红（profiles/logs 等逐带超界为前轮遗留待修项：HEAD 红六页、本轮红三页，容差随同版噪声校准浮动）。

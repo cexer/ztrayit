@@ -194,7 +194,10 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             const ah = document.getElementById("aboutHelp");
             return { ed: at("profileEditor"), pfTag: tg ? tg.tagName : null, pf: tg ? tg.getAttribute("spacing") : null, help: ah ? ah.getAttribute("size") : null };
         });
-        push("markup-declared editor/pfFlags/about layout", decls.ed === "8" && decls.pfTag === "ZWIN98-VLAYOUT" && decls.pf === "8" && decls.help === "fill", decls);
+        push("markup-declared editor/pfFlags/about layout", decls.ed === "8" && decls.pfTag === "ZWIN98-VLAYOUT" && decls.pf === "8" && decls.help === null, decls);
+        /* r196 裁定：size="fill" 冗余声明退役（未声明默认 fill） */
+        const fillHits = (fsx.readFileSync(path.join(ROOT, "src", "ui", "web", "index.html"), "utf8").match(/size="fill"/g) || []).length;
+        push("size=fill redundant declarations retired (default fill)", fillHits === 0, fillHits);
 
         /* r183 等分剩余裁定：hlayout 内设 % 者按声明、未设者均分剩余（扣 spacing） */
         const split = await p2.evaluate(async () => {
@@ -298,6 +301,24 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         await p2.setViewportSize({ width: 880, height: 637 });
         await p2.waitForTimeout(450);
         push("window resize triggers relayout", rsz < 500, rsz);
+
+        /* r196 占位盒吸收剩余：display:none 子盒退出均分后，编辑器高度变化时
+           占位盒随窗高增长（选中配置后空态提示隐藏） */
+        const spacer = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            window.switchTab("profiles"); await wait(400);
+            const li = document.querySelector("#profileList li");
+            if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            await wait(400);
+            const ed = document.getElementById("profileEditor");
+            return Math.round(ed.children[2].getBoundingClientRect().height);
+        });
+        await p2.setViewportSize({ width: 880, height: 850 });
+        await p2.waitForTimeout(450);
+        const spacer2 = await p2.evaluate(() => Math.round(document.getElementById("profileEditor").children[2].getBoundingClientRect().height));
+        await p2.setViewportSize({ width: 880, height: 637 });
+        await p2.waitForTimeout(450);
+        push("spacer absorbs remainder on resize", spacer2 - spacer > 100, { spacer, spacer2 });
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);
