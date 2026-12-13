@@ -1,577 +1,484 @@
-# ZTrayIt 开发进展
+# ZTrayIt 寮€鍙戣繘灞?
+> 鍙傝€?TrayIt! 4.6.5.5 閲嶅疄鐜扮殑 C++ 鐙珛鎵樼洏宸ュ叿锛堜骇鍝佸悕 ZTrayIt锛夈€?> 浣滆€咃細cexer@qq.com锛涘師鐗?TrayIt! 浣滆€咃細Igor Nys銆傞€嗗悜璧勬枡瑙?> `F:\Develop\project\tools\trayit_hook\reversing\zh_CN\feature_mechanisms.md`銆?> 鏈枃妗ｈ褰曞疄鐜扮姸鎬併€侀獙璇佺煩闃典笌宸茬煡缂哄彛锛岄殢寮€鍙戞寔缁洿鏂般€?
+## 褰撳墠鐘舵€侊紙2026-12-12锛?
+- 鏋勫缓锛歚build.bat d|r`锛坺make 鐢熸垚 VS2022 宸ョ▼ 鈫?MSBuild x64锛夛紝浜х墿 `bin\ztrayit-d.exe` / `bin\ztrayit.exe`
+- 鏋舵瀯锛歜ase锛堢Щ妞嶈嚜 ztkhack 鐨勫熀纭€鑳藉姏锛夆啋 core锛堟墭鐩?鎵弿/閽╁瓙/閰嶇疆/Profile/鎵樼绐楀彛锛夆啋 app锛堢紪鎺掞級鈫?ui锛圵ebView2 涓荤晫闈級
+- 閰嶇疆锛歟xe 鍚岀洰褰?`ztrayit.xml`锛圶ML锛屼笉鍏煎鑰?TrayIt 娉ㄥ唽琛級锛汸rofile 搴?`profiles.xml`锛涜瑷€ `lang\*.xml`锛涙棩蹇?`log\`
+- 鍗曞疄渚嬶細鍛藉悕浜掓枼浣?+ 娑堟伅绐楀彛绫诲悕鏌ユ壘锛涚浜屽疄渚嬪惎鍔ㄦ椂缁欑涓€瀹炰緥鎶曢€?WM_APP+12 鏄剧ず涓荤獥鍙ｅ悗閫€鍑?- 鍏ュ彛鐐规敞鎰忥細宸ョ▼ EntryPointSymbol=WinMainCRTStartup锛圲NICODE 涓嬩粛璋?WinMain锛夛紝鍛戒护琛岀敤 GetCommandLineW 瑙ｆ瀽
 
-> 参考 TrayIt! 4.6.5.5 重实现的 C++ 独立托盘工具（产品名 ZTrayIt）。
-> 作者：cexer@qq.com；原版 TrayIt! 作者：Igor Nys。逆向资料见
-> `F:\Develop\project\tools\trayit_hook\reversing\zh_CN\feature_mechanisms.md`。
-> 本文档记录实现状态、验证矩阵与已知缺口，随开发持续更新。
-
-## 当前状态（2026-12-12）
-
-- 构建：`build.bat d|r`（zmake 生成 VS2022 工程 → MSBuild x64），产物 `bin\ztrayit-d.exe` / `bin\ztrayit.exe`
-- 架构：base（移植自 ztkhack 的基础能力）→ core（托盘/扫描/钩子/配置/Profile/托管窗口）→ app（编排）→ ui（WebView2 主界面）
-- 配置：exe 同目录 `ztrayit.xml`（XML，不兼容老 TrayIt 注册表）；Profile 库 `profiles.xml`；语言 `lang\*.xml`；日志 `log\`
-- 单实例：命名互斥体 + 消息窗口类名查找；第二实例启动时给第一实例投递 WM_APP+12 显示主窗口后退出
-- 入口点注意：工程 EntryPointSymbol=WinMainCRTStartup（UNICODE 下仍调 WinMain），命令行用 GetCommandLineW 解析
-
-## 已验证（GUI 冒烟，trace 日志逐项核对）
-
-| 功能 | 结果 |
+## 宸查獙璇侊紙GUI 鍐掔儫锛宼race 鏃ュ織閫愰」鏍稿锛?
+| 鍔熻兘 | 缁撴灉 |
 | --- | --- |
-| 启动链（配置→日志→单实例→多语言→Profile→自身图标） | ✓ |
-| 发现窗口按 Profile 自动托管 + 分组托盘图标 | ✓ |
-| 最小化 → 自动隐藏进托盘 | ✓ |
-| 单击托盘图标 → 还原 + 置前 | ✓ |
-| 窗口销毁 → WinEvent 钩子即时清理托管与图标（僵尸图标修复） | ✓ |
-| 临时进托盘：请求→临时注册→图标→还原→解除托管→不再自动注册 | ✓ |
-| 主界面渲染：6 页签、14 选项复选框、语言/日志级别下拉、窗口列表、Profile 列表 | ✓（页面探针 WM_APP+13 验证） |
-| 运行时切换语言（zh-CN ↔ en，免重启，页面文案即时刷新） | ✓ |
-| 第二实例激活第一实例主窗口 | ✓ |
-| 配置/Profile 保存与回读 | ✓ |
-| 托盘菜单补全：隐藏/关闭/Place-in-tray 开关（含 prune+重注册往返）/编辑 Profile | ✓（WM_APP+16..19 验证） |
-| 预定义 Profile 导入（trayit.std → 5 条，Options 位串 legend 落地） | ✓ |
-| 活动窗口页（20 行真实窗口）+ Finder Tool 钩子路径 | ✓（探针验证；Finder 点击需实机） |
-| 导出设置/卸载/About/Help/首运行自动弹主窗口 | ✓（代码路径；卸载/导出需实机点按钮） |
-| 最小化 → 即时隐藏：WinEventHook `EVENT_SYSTEM_MINIMIZESTART` → `TrayWindowScanner::syncNow`，实测 124ms（消除 1-3s 扫描轮询延迟） | ✓ |
-| Shell Icons 清理：NIS_HIDDEN 列表 + UI 复选 + `ztrayit.xml ShellIcons/Hidden` 持久化 | ✓（探针往返 setOk/applied/restored） |
-| 自定义右键菜单：活动窗口/托管窗口/Shell 图标列表三套菜单；屏蔽网页默认菜单 | ✓（代码路径；点击需实机） |
-| 托盘菜单"选项"跳转选项 TAB（WebUi::showPage → onSwitchPage） | ✓（代码路径） |
-| 布局自适应：main/page flex 填充、表格 fill-scroll、输入框拉伸、Profile 列表/编辑器/日志区随窗口撑满 | ✓（代码路径；目视待实机） |
-
-## 关键实现决策与坑
-
-1. **zjson 所有权惯例**：`ZJsonOwned` 传给 `setField/addField` 前必须 `detach()`，
-   否则子对象被双重释放（表现为加第二个数组元素时崩溃）。ztkhack 的用法即此惯例。
-2. **Win10/11 全局 WH_MOUSE 钩子**：EXE 模块句柄 + threadId=0 会失败
-   （err=1428 ERROR_HOOK_NEEDS_HMOD，全局鼠标钩子需要 DLL）。已实现自动回退
-   `WH_MOUSE_LL`：用 `WindowFromPoint` + `SendMessageTimeout(WM_NCHITTEST)`
-   自行判定最小化按钮命中，功能等价。
-3. **TaskbarCreated**：原版用 `RegisterWindowMessageA("TaskbarCreated")` 缓存消息 ID，
-   新实现沿用（RegisterWindowMessage 与 shell 的 atom 共享同一 atom 表）。
-4. **托盘图标槽位**：内部 uID 槽位表 + NIM_DELETE 按 uID 直删（修复原版僵尸图标）；
-   Profile 的 iconGuid 仅作数据/UI 兼容，不参与 Shell_NotifyIcon。
-5. **新写源文件必须 UTF-8+BOM**：MSVC 按 GBK(936) 误读无 BOM 的中文注释会解析错乱
-   （表现为大量看似无关的 C2039/C2248）。`.rc/.h` 结尾必须有换行，否则 RC1004。
-6. **日志时序**：`TrayConfig::load` 内部写日志，必须在 `ZLogService::initializeInstance`
-   之后调用，否则 `ZLogService::instance()` 为 NULL 直接 AV。
-7. **调试入口**（保留在代码中，供自动化测试）：
-   - `WM_APP+11` wParam=hwnd：注入临时进托盘请求
-   - `WM_APP+12`：显示主窗口（单实例激活用）
-   - `WM_APP+13`：页面渲染探针（结果写日志）
-   - `WM_APP+14/15`：切换 en / zh-CN
-   - `WM_APP+16/17/18`：对全部托管窗口执行 隐藏/关闭/Place-in-tray 开关
-   - `WM_APP+19`：切换库中第一个 Profile 的 showInTray（无托管窗口时可用）
-8. **截图限制**：本机会话无真实鼠标/键盘输入（SendInput 不生效），且 WebView2
-   内容无法被 PrintWindow/BitBlt 捕获（全黑）；UI 验证改用页面探针 + 用户实机目视。
-
-## 已知缺口 / 待办
-
-- [ ] 用户实机验证：托盘右键菜单交互、主界面各页签操作、Ctrl/Shift+最小化真实点击、Finder Tool 点击拾取、自定义右键菜单点击、窄窗布局自适应目视
-- [ ] Profile 编辑器完整 CRUD 的 UI 联调（保存/删除/重命名/启用开关）
-- [ ] 日志页自动刷新与级别切换联调
-- [ ] `showIconOnlyWhenMinimized`、`groupIcons` 开关切换后的图标重建实机验证
-- [ ] 复杂度过滤（complexity）语义为推定（子窗口数阈值），待与原版行为对照
-- [x] Shell Icons 清理：语义已核（sub_40C96D→sub_40C1EA=NIM_MODIFY+NIF_STATE+NIS_HIDDEN；
-      Remove 列表=取消勾选的图标；选项门控 byte_418332/lang59）。已实现：tray_icons `setIconHidden`、
-      config `ShellIcons/Hidden` 持久化、WebUI 托管窗口页 Shell 图标列表复选框、选项页总开关。
-- [ ] 可选：打包 release 版 + 图标多尺寸资源核对
-
-## 第十轮反馈落实（2026-12-12）
-
-1. **配置结构**：`<Ui>` 下改子节点 `<MainWindow x= y= w= h=/>`，兼容读取旧 `<Ui mainWindowX=.../>` 属性；
-   新增 `<Ui splitWidth= awColWidth=...>` 记忆：窗口配置页左右分隔条宽度、活动窗口列表列宽。
-   命令 `setUiPrefs` 持久化，`getBootstrap.uiPrefs` 下发页面恢复。
-2. **界面间距统一标准**：去掉"窗口配置开关"大标题；fieldset / editor-section padding 统一
-   12px 14px 14px；form-row 行距 8px；opt-grid 间距 10px 18px；flag-group 组间距 12px 0 16px。
-3. **活动窗口列宽可拖拽+记忆**：awTable 加 colgroup，表头 mousedown 拖列宽，首次拖动把当前各列
-   实测宽度快照进 col 并切 `table-layout:fixed`；拖完 `setUiPrefs` 落盘，启动时恢复。
-4. **Profile 列表**：右侧"启用托管/放入托盘"勾选列删除，改为行尾 × 删除按钮（confirm 后 deleteProfile）；
-   去掉"新建"按钮与 newProfile()（创建统一走活动窗口右键"托管窗口/托管配置"）。
-5. **菜单文案**：`btn.editProfile`/`menu.editProfile` 中文改"托管配置"、英文 "Managed config"；
-   活动窗口列表已托管行右键直接显示"托管配置"（打开其 Profile），未托管行仍为 放入托盘/托管窗口；
-   托管窗口行右键新增"放入托盘"开关项（带 ✓ 状态，toggleProfile showInTray）。
-6. **托管窗口列表图标**：`getManagedWindows` 增加 `icon` 字段（entry->icon 优先，回落窗口/ exe 图标）。
-7. **保存即时生效**：saveProfile / deleteProfile / toggleProfile 后调用 `TrayItApp::applyProfileChange(name)`：
-   enabled+showInTray → 重建该配置全部托管图标并 `scanNow()` 立即重扫登记；
-   否则 `unregisterWindow` 解除托管（sink 回调清图标）。
-8. **图标链修复**：`_windowIconDataUrl` = WM_GETICON → 类小/大图标 → **进程 exe 文件图标**
-   （`_processFileIcon`：QueryFullProcessImageNameW + SHGetFileInfoW SHGFI_SMALLICON）；
-   编码主体拆出 `_iconToDataUrl`。探针实测活动窗口图标 16/16 命中。
-9. **两处崩溃修复**（用户桌面弹出 Debug Assertion / RTC 对话框定位）：
-   - vector subscript out of range：color/mask 尺寸不一致时 mask 读取越界 → 加 `y < mh && x < mw` 守卫；
-   - RTC #2 stack around 'bmiMask'：GDI 对单色源做 1bpp GetDIBits 越界多写 →
-     BITMAPINFO 改堆分配（+2×RGBQUAD 余量）、mask 缓冲 +64 slack。
-10. **自监测异常**：debug 构建 `_CrtSetReportHook` 把 CRT assert/RTC 失败写入日志
-    （文件/行/表达式 + `CaptureStackBackTrace` 栈帧 + 模块基址），不再弹桌面模态框；
-    zmake 开 `/MAP`，栈帧用基址偏移对照 map 公共符号离线解析（本轮据此定位到 _iconToDataUrl）。
-11. **探针增强**：`activeWindowIcons`（带图标的活动窗口数/总数）、`profileDelButtons`、`uiPrefs` 回显；
-    探针内 setUiPrefs 双写验证新配置格式落盘。
-
-## 第十一轮反馈落实（2026-12-12）
-
-1. **去掉旧属性兼容**：`<Ui>` 只读 `<MainWindow x/y/w/h/>` 子节点，删除 mainWindowX/Y/W/H 回落分支。
-2. **配置目录化**：`settings/settings.xml`、`settings/profiles.xml`（`zbase_utils::pathCreateDirectoryRecursive`
-   建目录）；exe 目录旧 `ztrayit.xml`/`profiles.xml` 存在且新路径缺失时自动迁移（读旧→写新）；
-   新增 `TrayConfig::setConfigPath` / `TrayProfileStore::setStorePath` 支撑迁移改写。
-3. **web → ui**：部署目录 `bin\web` 改 `bin\ui`（build.bat xcopy 目标、web_ui.cpp index 路径）。
-4. **webview2-data 出 exe 目录**：WebView2 用户数据目录改 `%Temp%\ztrayit\webview2-data`
-   （web_window.cpp，递归建目录）。
-5. **复选框换行不截断**：`.opt-grid` 列宽 minmax(260px,1fr)（宽窗 4 列、窄窗自动减列）；
-   `.opt-text` 去 ellipsis/nowrap 改自然换行；`.inline` 顶对齐 + checkbox margin-top 微调；
-   长标签（如"用 Shift 代替 Ctrl 触发临时最小化"）折行显示不再截断。
-6. **分组规整**：`.flag-group-label` 改 inline-block 色块 chip（#eef1f5 圆角底），分组视觉结构化；
-   组间距 12px 0 16px 保持。
-7. **图标背景瑕疵修复**：`_iconToDataUrl` 先扫描 color 位图是否含真实 alpha（0<a<255）；
-   含 alpha 的图标保留原 alpha（透明背景不再被 AND mask 逻辑补成不透明色块），
-   无 alpha 的经典图标才走"alpha==0 补 255"。
-8. **trayit.std 说明**：原版预定义窗口配置库（.std 文本，reg 文件风格），exe 同目录；
-   选项页"导入预定义窗口配置"按钮经 `TrayProfileStore::importFromRegFile` 读入（trayit_app.cpp WM_APP+20、
-   web_ui.cpp importPredefined 命令同源）。
-## 第 12–23 轮 UI 迭代（2026-12-12）
-
-- **12**：aw/win 表 table-layout:fixed + colgroup 默认百分比宽度 + 单元格单行省略；表单标签明确化；fieldset 内边距 14/16/16；opt-grid gap 12/14；小标题去色块、设置项缩进。
-- **13**：图标路径说明移入 placeholder；开关重分三组（核心功能 7 / 窗口属性 8 / 匹配与其他 10）。
-- **14**：5 个 TAB 加内联 SVG 图标；39 条 tip.* 挂到选项 label title；所有分区标题统一 fieldset+legend；去重复 tip 键。
-- **15**：取消修改按钮 + dirty 跟踪；自绘确认模态替换 window.confirm；功能按钮/页眉加 SVG 图标；图标"选择"按钮；透明度改滑杆；托管窗口数置顶。
-- **16**：三组 fieldset 改 form-grid（max-content 标签列）；图标选择改系统 PickIconDlg；TrayProfile::iconIndex 持久化（ExtractIconExW 按索引取图）。
-- **17**：长标签精简防折行；form-grid 控件 1px 边框 + width:100%；列宽拖动相邻列反向补偿（初版）。
-- **18**：页眉品牌图标改真实应用图标（getBootstrap.appIcon，IDI_TRAYIT_APP/IDI_TRAYIT_TRAY 同指 trayit.ico）。
-- **19/20**：图标 alpha 判定改"任一非零 alpha 即保留"；列宽改仅列头右缘 6px 分隔线可拖、右列平移；表宽跟随列和（修整行等比缩放反向）；托盘激活三重前台锁（key 解锁 + AttachThreadInput + 300ms 再确认）；窗口控制按钮 SVG 化。自测：dragTest grow:50/0 shrink:-30/0；WM_APP+21 模拟托管单击 fg match=True。
-- **21**：品牌图标加白底 chip（canvas 采样证实 PNG alpha 正确，黑底实为深色 header 透出）；WM_APP+23 模拟自身托盘单击自测主窗口前台；自测通过（fg match=True）。
-- **22**：列头加竖直分隔线（th+th border-left）；列宽拖动每次 mousedown 快照渲染宽度并同步表宽（修"拖不动/反向"）；日志框/关于框 user-select:text + 右键放行原生菜单（可复制）；探针内置拖动模拟与 logSelect 校验；主窗口 showMainWindow 加 WebUi::bringToFront（三重前台锁）+ 定时器再确认；修定时器 id 冲突（扫描=1，前台再确认改=2，原 case WM_TIMER 提前 return 导致再确认永不触发）。自测：dragTest/logSelect=text/主窗口 fg match=True 全过。
-- **23**：全部日志消息首字母大写（15 文件 163 处，ZINFO/ZWARN/ZERROR/ZDEBUG/ZTRACE/ZFATAL 及 _IF 变体）；脚本副作用修复：源文件为 UTF-8 BOM + 混合行尾（CRLF/LF 混用），按行还原原始行尾与编码。
-## 第 24 轮（2026-12-12）
-
-- **日志框溢出**：#logSection 加 min-width:0 + overflow:hidden、#logText 加 max-width:100%——fieldset 作为 flex 项此前被 pre 长行（white-space:pre）的 min-content 撑宽超出窗口；长行现在框内横向滚动。探针 logLayout 实测 720 宽下 pre/section/page/main 全部收敛于窗口内。
-- **列头拖动垂直不一致**：6px 右缘判定改为每列全高专用拖拽手柄 span.th-resize（right:-4px、宽 9px、top/bottom 0、z-index 6），监听改为表级委托（data-idx）。探针三位置测试 top:50 bottom:50 shrMid:-30 一致。
-- **ZTrayIt 自有图标**：重绘 trayit.ico（圆角蓝渐变方块 + 白 Z，PNG 压缩条目 16/24/32/48/64/128/256，修正 ICO 目录偏移两遍写入；rc.exe RC2176 拒绝 32bpp DIB 故改 PNG 条目）。EXE 图标（ExtractAssociatedIcon 采样 left rgb=30,77,190）、header 品牌图标（left a=255,30,77,190）、托盘/任务栏同步更换。
-## 第 25 轮（2026-12-12）
-
-- **列头拖动光标/手感**：恢复整表头 col-resize 光标提示；拖拽改为每列全高 span.th-resize 手柄（right:-4px、9px 宽、z-index 6）+ 表级委托监听；探针命中测试 efp=SPAN.th-resize、顶/底/中三位置 +50/+50/-30 一致。
-- **图标定稿（用户选 A）**：回退 trayit.ico 为原拼贴图（de1580d 版本），保留白底 chip；自测 EXE 图标采样 corner a=0 / center 白 / mid 灰 与旧版一致，header 品牌图标同采样。
-## 第 26/27 轮（2026-12-12）
-
-- **26 列头拖动根因修复**：i18n 应用对带 data-i18n 的 <th> 直接设 textContent，把 th 内的 .th-resize 手柄子元素抹掉（show 触发 pushStrings 后手柄消失 → 有光标无手柄 → 拖不动）。12 个 th 改为内嵌 span 承载 data-i18n。探针 handleAudit resizes=12（show 前后一致）、efp=SPAN.th-resize、三表合成拖动 win:40/shell:-30/aw:±50 全过。
-- **26 三表列宽记忆**：winTable/shellTable 接入同一套列宽机制（配置新增 winColWidths/shellColWidths，Ui 节点属性 + bootstrap/setUiPrefs 扩展）。
-- **27 页签重构**：选项页签名改"全局"（tab.options 值改）；关于 fieldset 移入全局页（原日志 fieldset 位置，id=aboutSection）；日志独立成 TAB（page-logs，nav 末位带列表图标）；renderAbout 改挂 options 激活。
-- 调试设施：switchTab/__mdLog/__mmLog/__switchLog/hoverDbg 日志、clearDbgLogs（WM_APP+25）、WM_APP+24 切活动窗口页（含 flushPendingJs）。
-## 第 32 轮（2026-12-12）
-
-- **图标回透明背景**（用户再次确认要透明；白圆角底废弃）。
-- **拖拽自动测试方法入文档**：doc/zh_CN/drag_autotest.md（探针矩阵、判定标准、不变量、调试入口）。
-
-## 第 35 轮（860a5c5）：横向滚动条常显 + 缩容器不缩列宽
-- 根因：.th-resize 手柄 right:-4px 外伸 4px，表宽==容器宽时 scrollWidth=cw+4，overflow:auto 恒出横向滚动条；改 right:0 内缩后 sw==cw（探针 win 688/688、shell 654/654）。
-- fillLastColumn 去掉超宽压缩分支：容器缩小不再压缩列宽（超宽留横向滚动条），仅留白补末列；列宽只随手动拖变。
-- 矩阵 c0 偏差=既有规格（中列拖拽末列反向补偿、末列 60 下限）+ 探针污染存档；清 settings.xml 污染属性恢复默认。
-- 探针新增 listScroll（三容器 cw/sw/ch/sh/overflowX/tbl 宽）；dragCol/dragTable 改用真实手柄中心坐标。
-
-## 第 36 轮（待提交→本条）：图标回原拼贴图
-- 用户引用第 32 轮预览确认原图标才是对的（图形含窗口黑边框）。第 33-35 轮的 flood-fill strip 版把与透明区相连的黑窗框吃掉、底部留黑带，废弃。
-- src/trayit.ico 恢复 git 499a826 原版（4bpp+AND mask，1078B）；探针 brandPixel 增加 bottom 采样点（原版：corner a=0 透明、bottom 黑=窗口底边框）。
-
-## 第 37 轮：全局选项分组
-- 全局选项页按原版截图分三组（复用 .flag-group/legend 与 pfGroup.* 标题）：核心功能(8 项：单击激活/前台最小化/仅最小化显示图标/Shift 快捷最小化/禁用快速最小化/自身托盘图标/开机自启/合并图标)、窗口属性(4 项：显示句柄/菜单窗口属性/状态监控兜底/不可挂钩额外处理)、匹配与其他(2 项：配置名提示/Shell 图标移除)。
-- 探针新增 optCheck（groups=3 checks=14）。
-
-## 第 40 轮：关于框不超窗
-- #aboutSection 弹性化（flex 1 1 auto + 内部列布局），#aboutHelp 去固定 220px 改 flex 填充 min 70；.page.active overflow-y:auto 兜底。探针 optFit：page sh==ch（无页滚动条）、aboutH 118 自适应。
-## 第 41 轮：列宽记忆闭环
-- restoreColWidths 去掉启动压缩（记忆=存档原值，超宽留滚动条）；fillLastColumn 补 data-col-custom 标记并回写存档（fill 结果也记忆）；修复 tableWidths 因缺标记返回空串导致存档被空串抹掉的路径。
-- 探针 colMem（applied vs saved）：重启后 saved==上一轮 applied，三表全对。
-
-## 第 42 轮：配置改名保存覆盖原条目
-- 根因：saveProfile 仅按 name 定位旧条目，改名=查无此名=新增。
-- 修复：JS 传 origName（编辑前 SEL_PROFILE）；_cmdSaveProfile 先按 origName 定位，原地改名+覆盖字段；探针 pfRename（建 __zt1→origName 改名 __zt2→验证旧无新有）oldGone=true newThere=true。
-## 第 43 轮：115 浏览器检测不到/无托盘图标`n- 根因1：_applyProfileFieldsFromJson 漏 enabled/showInTray 字段，表单勾选保存不生效（存档 showInTray=0，扫描器跳过）。`n- 根因2：配置 title 模式为建配置时的长标题，活窗口标题已变（云端管理），子串语义不成立→匹配失败；配置 title 置空（app+class 已限域）。`n- 诊断探针 detDiag（managed/active/profiles/actTop/first）+ 扫描器 115F/115W/115E trace；发现 logLevel=info 把 TRAC 全藏（曾误判扫描停摆），诊断后恢复 info。`n- 验证：managed=1，托盘图标 key=group:115CHROME.EXE 注册。
-## 第 44 轮：组图标多窗口菜单 + 隐藏窗口可托管 + 托盘诊断`n- 组图标点击：组内 >1 窗口弹菜单选窗口（原版行为）；单窗口保持直接恢复。`n- 扫描门 isManageableTopWindowEx(allowHidden)：隐藏顶层窗口也可托管→115 主窗口（vis=false）进托管，managed=3。`n- showInTray 回 1；新增 getTrayDiag 命令 + 探针 trayDiag（cb 计数/last tick/slots），模拟 self 左键 cb 0→1 验证计数链路。`n- 待用户实机点 shell 图标后读 cb 判定 shell 投递是否正常（用户报 self 图标左右键无响应）。
-## 第 45 轮：只托管配置窗口 + 菜单去重`n- 配置 title 模式恢复为建配置时的主窗口长标题（=用户配置的窗口），隐藏窗口放宽后仅主窗口匹配：managed=1[115浏览器主窗口]，传输管理/消息不再进托管与菜单。`n- 托盘菜单去掉"窗口属性(W)..."项（与"托管配置(E)..."重复），只保留托管配置。
-## 第 46 轮：docs 目录 + 中文 README + GitHub`n- doc/ 改名 docs/（git mv）；lang about.re 引用同步改 docs/zh_CN/。`n- 新增 readme_zh-CN.md（功能分组+窗口截图示例+构建/配置/文档索引）与 README.md（英文概要+中文链接）；截图 docs/images/shot_options.png、shot_managed.png、tray_menu_example.jpg。`n- 截图工具链：WM_APP+26 切页（__setPage 同步 switchTab）；主窗口隐藏态 -32000/0 尺寸问题：captureBoundsIfVisible 加离屏/坍缩守卫；MainWindow 配置修复 60,40,1280,860。`n- gh repo create cexer/ztrayit --private 并 push。
-
-## 第 47 轮：关于页主页改仓库地址（11821b5）
-- 关于页"主页"由 www.trayit.com 改为仓库地址 https://github.com/cexer/ztrayit。
-
-## 第 48 轮：仓库地址可点击 + 仓库公开（ba40f0a）
-- 关于页仓库地址做成超链接：新增原生 openUrl 命令走 ShellExecuteW；#aboutRepoLink 点击拦截 + hover 样式。
-- gh repo edit cexer/ztrayit --visibility public（用户要求，GitHub 侧操作无提交）。
-
-## 第 49/50 轮：README 命名与互链
-- 中文 readme 先改 readme_cn.md，再按通用规则改名 README.zh-CN.md；README.md 为完整英译且首行中文链接；两文件头部互链。
-
-## 第 51 轮：截图按语言分目录 + 英文截图链路修复
-- docs/images/ 拆分 zh/ 与 en/：中文三图 git mv 入 zh/，README.zh-CN.md 链接同步改 docs/images/zh/*。
-- 英文截图链路根因修复：WM_APP+10~30 调试消息必须发给消息窗口（FindWindow("ZTrayItAppMessageWindow")），主窗口 TAI5_WEBVIEW2_WINDOW_CLASS 不转发 WM_APP；shot1.ps1 枚举主窗口用 EnumWindows 过滤类名（FindWindow 对 TAI5 类名返回 0）；BitBlt 抓屏前最小化前台窗（D3D 合成 surface 不进 PrintWindow）。
-- 新增调试日志：WM_APP+26 接收（wParam/webUi 指针）、WebUi::jsSetPage callJs 返回值；探针 switchLog 末位可佐证切页是否生效（activeTabDbg 为探针中途采样，不可作依据）。
-- 英文模式（settings.xml language=en）截 Global/Managed Windows 两页入 docs/images/en/；中文 Managed 页重截覆盖旧错图（旧 zh/shot_managed.png 实为选项页）；语言回 zh-CN 重启。
-- README.md 图片链接改 docs/images/en/*；托盘菜单示例仅中文 UI，英文 README 注明并引 zh/ 图。
-- 截图工具链再修复：桌面 BitBlt 在"隐藏→再显示"周期后抓到旧帧/空白（WebView2 合成面不重绘），改用 PrintWindow(PW_RENDERFULLCONTENT=2) 直抓窗口渲染；且首抓（重启后首次显示周期）才可靠，后续周期空白需重启再抓。pwshot.ps1（temp）固化该方法。
-- 语言实时切换消息为 WM_APP+14/15 = 0x800E/0x800F（注意 0x8015 是 WM_APP+21，非 +15）；切换后 ZLangService+TrayConfig::save+pushStrings，settings.xml 同步落盘，无需重启。
-- 观察项：早先中文 managed 截图"隐藏"区空行实为 Icon List 数据未渲染所致；重截后图标列表带标签（ZTrayIt / 115 浏览器），中英一致。
-
-## 第 52 轮：CapturePreview 离屏截图（不再弹置顶窗口）
-- 用户反馈截图总弹置顶窗口打扰桌面；改用 WebView2 原生 ICoreWebView2::CapturePreview（PNG、异步 handler + IStream）：ZWebWindow2::capturePreviewToFile（_waitHandleWithMessageLoop 等 handler，流写文件）。
-- 隐藏态 CapturePreview 输出空图（controller IsVisible=false 不渲染）：WebUi::capturePreview 抓图期间 setBounds(-32000) + show(true, activate=false)（新增 ZWebWindow2::show 第二参数，SW_SHOWNOACTIVATE），抓完 show(false) 还原；窗口尺寸取配置 MainWindow 宽高。桌面零打扰、不激活、不置顶。
-- 新入口 WM_APP+31（0x801F）：wParam=页号 0-4，先 jsSetPage 再抓图到 %TEMP%\ztrayit_cap_<n>.png，日志 Debug capture；旧 shot1.ps1/pwshot.ps1（BitBlt/PrintWindow + 弹窗口）退役。
-- 验证：隐藏态抓 0 号页 1280x860 完整（zh 选项页），抓后窗口仍隐藏；可见态抓 60791 字节同尺寸。
-
-## 第 53 轮：选项/配置文案不折行（长文案占两列）
-- 用户反馈复选框文案折行难看：采用"占两项空间"方案。`.opt-grid` 加 grid-auto-flow:row dense；`label.inline.wide { grid-column: span 2 }`。
-- fixWideWraps(root)：渲染后按 .opt-text offsetHeight>26（或 getClientRects>1，flex 项 block 化后 rects 恒 1，故以高度为准）判定折行并加 wide 类；挂载点：renderOptions 末尾、fillProfileForm 末尾、switchTab("options")、showEditor(true)（fillProfileForm 先于 showEditor 执行，隐藏态测不到，须补挂）。
-- 探针 wideDbg：opt/pf 两容器 wide/wrap 计数；验证 en opt[wide=6 wrap=0]、pf[wide=1 wrap=0]、zh 全单行；文档截图 en/zh shot_options.png 同步更新。
-- 附带修复：WebUi::pushStrings 增加 force 参数——隐藏态切语言（WM_APP+14/15）原先因 !m_visible 直接 return 页面不刷新；capturePreview 离屏显示时 pushStrings(true) 强制推送，ZLangService 监听改 std::bind(&WebUi::pushStrings, this, false)（默认参数不能直接 bind）。
-
-## 第 54 轮：切语言后配置编辑器文案残留英文
-- 根因：配置编辑器复选框组为动态渲染（fillProfileForm 内生成），onLangChanged→applyBootstrap 只重渲染选项页/托管/活动/配置列表，不碰编辑器。
-- 修复：onLangChanged 内 SEL_PROFILE 非空时 findProfile + fillProfileForm + showEditor(true) 按新语言重渲染（未保存编辑会被存档值覆盖，与切语言重渲染语义一致）。
-- 验证：en 开编辑器→切 zh→截图全中文（基本信息/核心功能/窗口属性/匹配与其他/数值与其他），wide 布局保留。
-
-## 第 55 轮：复选框组改 flex 紧凑流（去掉网格空档/交错）
-- 用户反馈第 53 轮 wide 占两列方案排版差：行内大空档、跨行交错不对齐（固定 210px 列 + span2 的副作用）。
-- 改 .opt-grid 为 flex-wrap 紧凑流：label.inline flex:0 0 auto 按内容宽、.opt-text nowrap 不折行；去掉 grid 列/dense/wide 规则（fixWideWraps/wideDbg 保留作探针，nowrap 后恒 wide=0 wrap=0）。
-- 验证：en/zh 选项页与配置编辑器均左起紧凑单行排布、无空档无交错；文档 shot_options.png（en/zh）同步更新。
-- 排障记录：一度误判"启动语言"——UQ34 验证轮启动时 settings 为 en（上一轮尾态），首张"中文"截图实为英文页；以日志 Lang service initialized/Config loaded 的 language 字段为准核对。
-
-## 第 56 轮：复选框组恢复列对齐（固定列 + 实测 span）
-- 用户反馈 flex 紧凑流"完全没对齐"：要求列对齐。
-- 方案：.opt-grid 回到 grid，固定列 repeat(auto-fill, 200px) + dense；fixOptSpans（原 fixWideWraps 改名）按 .opt-text 实测宽度（nowrap 下 offsetWidth 即文本宽）计算 k=ceil((tw+24+10)/210) 设 grid-column: span k——列起点跨行对齐、长文案跨列不折行、空档只剩取整余量。
-- 挂载：renderOptions/fillProfileForm 末尾、switchTab("options")、showEditor(true)、window resize（150ms 防抖）；隐藏态 offsetWidth=0 跳过。
-- 探针 wideDbg 改报 span 计数：en opt[wide=6 wrap=0]、pf[wide=2 wrap=0]；en/zh 选项页与配置编辑器截图核对：列对齐、全单行；文档 shot_options.png 同步。
-
-## 第 57 轮：组内按文案宽度升序重排（长的放行末）
-- 用户反馈：Window & others 看着乱没对齐；Core features 与配置编辑器 Window attributes 要求"长的放一行最后"。
-- fixOptSpans 增加前置重排：按 .opt-text 实测宽度升序 stable sort 后 appendChild 回各自 grid（隐藏态 offsetWidth=0 跳过）；短项占前列、长项（span2）落到行末/组末，列起点仍在 200px 网格线上。
-- 新增探针 gridDbg：每组每项 left/span/top 相对容器坐标（隐藏态全 0，需可见页测量）。
-- 验证：1000 与 1280 宽下 en/zh 选项页、配置编辑器均列对齐+长项行末；文档 shot_options.png（en/zh）更新为排序后布局。
-- 记录：用户实机窗口被手动改为 320,83,1280x903（captureBoundsIfVisible 记忆），capturePreview 跟随配置尺寸。
-
-## 第 58 轮：JS 精确逐行排布（行中不留洞）
-- 用户反馈：行中段留洞看着空（dense 回填副作用）；要求短项放一行前面、跨列长项最最后、行尾留空可接受。
-- fixOptSpans 改为自排布：每 .opt-grid 按 clientWidth 算列数 C=floor((cw+10)/210)；项按文案宽度升序重排 DOM 后逐行放置（gridRow/gridColumn 显式赋值）：行内 col+k-1>C 时顺延下一行（上一行行尾留空），行中不留洞。
-- gridDbg 探针改在可见 options 页测量（switchTab 后测再恢复），报 left/gridColumn/top 相对容器坐标。
-- 验证：1000 宽 en 选项页与配置编辑器：行中无洞、行尾留空、长项组末；1280 宽文档图更新。
-
-## 第 59 轮：行首必须短项（用户规则：禁"长XX XX"）
-- 用户给出每行模式优先级：短短(短)(短) > 短短长 > 短长长；禁止长项开头。
-- fixOptSpans 重排：升序打包成行数组后做"行首修复"：某行以 k>1 项开头时，从更前面含短项的行借其末位短项做本行行首（借空则删行），循环至无违规；再行内升序+逐行分配列坐标。
-- 验证：1280 宽 en 选项页各组行首均短项（gridDbg 每行首项 span1）；文档 shot_options.png（en/zh）更新。
-- 取舍记录：借行首会使上行尾留空（用户接受"行尾看着空没关系"）；C=4/5 且短长混合时上行欠满为禁长开头的必然代价。
-
-## 第 60 轮：列宽 240 + 可见态重排 + 行升级插入
-- 用户要求"短 长 X"行改"短 短 长"：列宽 200→240（中等文案 SC/ST 归短项 k=1），k=ceil(itemW/240)、C=floor((cw+10)/250)。
-- 根因修复：排布 hook 原先只在隐藏态跑（clientWidth 不可靠→C 偏小）；新增 window.__reflow，capturePreview 显示后与 WebUi::show(true) 后各调一次，可见态重排。
-- 行升级加插入分支：行有余量（C-used≥1）时借短项插入凑"短 短 长"；满行才走交换（末位长项腾到有空行）。
-- 探针新增 fixDbg（每行 k 模式串 + 升级次数 up=）。
-- 宽度硬约束记录：用户实机窗口约 1000px→容器约 950→C=3；"短 短 长"需 4 槽放不下，行保持"短 长"+行尾空；已告知用户加宽窗口或接受。
-
-## 第 61 轮：尾空回填（"还能再放一个为什么是空的"）
-- 用户圈出行尾空位：加最终回填 pass——尾有空位（C-used≥1）的行从满行（used==C 且≥2 项）借末位短项补满（插入后行内升序重排，短项仍居长项前）；来源行掏空则跳过；回填后重跑行首修复。
-- 验证：800 宽（C=2）各行全满无洞；1000/1280 宽无满行可借时洞保留（数学上无项可补）；用户宽度（C=3、存在满行）时其圈出的洞被补满。
-- 文档 shot_options.png（en/zh）更新。
-
-## 第 62 轮：行紧凑（洞集中末行）
-- 用户圈前排尾洞：回填只从满行借，无满行时洞留在前排。加行紧凑 pass：前排尾洞从更后行末位借短项补（来源行不掏空），逐行向前传递，洞集中到末行；紧凑后重跑行首修复。
-- 验证：1280 宽 en/zh 选项页前排全满、洞仅末行；配置编辑器各前排组全满、末行留洞；用户截图为重启前旧实例，重启后生效。
-
-## 第 63 轮：表格布局收紧横距（列宽按内容自适应）
-- 用户圈配置编辑器列间竖条：240px 固定列在短项右侧留大片空白。改 .opt-grid 为 display:table、.opt-row 为 table-row、label 为 table-cell（border-spacing 6px 10px）：列宽=该列最宽项，跨行自动对齐且横距按内容收紧。
-- 根因：table 为收缩布局，grid.clientWidth 只剩单格宽 → C 算成 1 每行一项；改由父容器（fieldset）clientWidth-24 计算 C。
-- 长项归末列：存在 k>1 项时重分行——长项只放末列（列宽=最宽长项），短项每行至多 C-1 个，避免 en 长文案撑宽中段列造成行中段缝；全短项组（zh）不受影响仍满排 C。
-- 行首修复/升级/回填/紧凑各 pass 保留；重建 DOM 时清除 gridRow/gridColumn 内联样式。
-- 验证：1280 宽 en/zh 选项页与配置编辑器列对齐（gridDbg 跨行 left 一致）、横距收紧、行首短项、洞仅末行；文档 shot_options.png/shot_managed.png（en/zh）更新。
-
-## 第 64 轮：系统性排版算法（取代逐轮补丁）
-- 用户反馈：表格布局全挤一起（列间仅 6px）、右侧整片空（明明还放得下）、要求"系统一点的排版方案"不要老打补丁。
-- fixOptSpans 重写为单一算法：列数 C=floor((cw+G)/(wMax+G))（容器按最宽标签能塞下的列数）；升序切行（每行 C 个）；行首长项从前行末位借短项（保留行首规则）；列轨道 grid-template-columns: repeat(C, minmax(min-content,1fr))——min=该列最宽项（跨行对齐），1fr 均分容器余量（铺满宽度、间隙=余量/C 中等）；删除 k/span、行升级、回填、紧凑、长项归末列、px 余量等全部补丁 pass。
-- 根因修复：px 轨道方案余量除 (C-1) 却摊到 C 轨道致超宽横向滚动条；改 fr 轨道后 ovfDbg 探针 worst=none 无超宽。
-- 探针改造：debugProbe 隐藏态先离屏显示+__reflow 再测（隐藏态宽度不可靠）；新增 ovfDbg（scrollWidth/最宽元素/内层横滚容器 kids 列表）、fixDbg 改报每行宽度明细。
-- 验证：1280 宽 zh 选项页/配置编辑器整行铺满、列对齐、间隙约 60px 中等、无横向滚动条；en C=3 行尾 2 项为规则内取舍；文档 shot_options.png/shot_managed.png（en/zh）更新。
-
-## 第 65 轮：统一项宽等宽列（用户：统一项宽就对齐了，长项放末尾）
-- 用户截图指同页各分组列位置不一致（各组独立 min-content 轨道）；要求统一项宽、长项放末尾。
-- fixOptSpans 改等宽轨道：全页平均文案宽定目标 pitch P=clamp(wAvg+50,150,300)、列数 C=floor((cw+G)/(P+G))、轨道宽 T=(cw-(C-1)G)/C；grid-template-columns: repeat(C, minmax(0,1fr))——同 root 所有分组同一模板→跨组跨行列位置严格对齐、铺满容器；文案宽>T 的项 k=2（span 2）升序排到行末；行首长项借前行末位短项（行首规则保留）；行内按 k 占槽连续放置（洞只在行尾）。
-- 验证：1280 宽 zh/en 选项页与配置编辑器各分组列 x 坐标跨组一致、等宽间隙中等、长项行末、无横向滚动条（ovfDbg kids=none）；文档 shot_options.png/shot_managed.png（en/zh）更新。
-
-## 第 66 轮：用户确认排版，按用户当前窗口尺寸重截文档图
-- 用户确认"现在可以了"；要求按其当前排版（settings.xml 记忆窗口 1174x912）重截文档图并提交推送。
-- 重截 en/zh 选项页与窗口配置页四图（capturePreview 跟随配置尺寸）；删除 docs/images 残留 tmp_en_opts.png。
-- 验证：1174 宽等宽列跨组对齐、长项 span2 行末、行首短项；文档图与用户所见一致。
-
-## 第 67 轮：英文文档图重截 + 零宽 label 保护
-- 用户要求英文文档图也重截。
-- fixOptSpans 加保护：组内存在零宽 label（字符串/布局未就绪）时跳过该组保留上次排布，避免漏排项被 grid 自动放置造成错位；探针 gridDbg/fixDbg 双跑一致性验证通过（en：行 1111/11/12 与 1111/12，列 x 等宽 274 跨行跨组一致）。
-- 重截 en/zh 选项页与窗口配置页四图；文档图更新提交。
-
-## 第 68 轮：托盘菜单示例图替换（用户提供干净英文图）
-- 用户反馈：readme 托盘菜单示例图还是中文旧图且带红框，提供替换图（英文 UI、无红框）。
-- 新图存 docs/images/tray_menu_example.jpg（语言中性路径）；README.md 去掉"Chinese UI"说明改引用新图；README.zh-CN.md 改引用新图；删除旧 docs/images/zh/tray_menu_example.jpg。
-
-## 第 69 轮：中文 readme 恢复中文菜单图（用户提供干净无红框版）
-- 用户反馈中文 readme 不应挂英文菜单图；提供干净中文菜单图（无红框）。
-- 新中文图存 docs/images/zh/tray_menu_example.jpg；README.zh-CN.md 改引用 zh 路径；en readme 保持引用 docs/images/tray_menu_example.jpg（英文图）。
-
-## 第 70 轮：新全局选项 closeToTray（关闭时只放入托盘不退出应用）
-- TrayOptions 增 closeToTray（默认关）；settings.xml Options 节点读写、setOptions/getOptions JSON、导出设置同步；UI 加入"窗口与其他"组（zh/en lang 增 opt./tip. 文案）。
-- 行为：主窗口 WM_CLOSE 隐藏后若开启该选项 → TrayItApp::onMainWindowHiddenToTray 置 m_selfPark 并 updateSelfTrayIcon（selfTrayIcon 关时也补自身托盘图标）；主窗口再显示时释放 park 图标；托盘菜单 Exit 仍为真退出。
-- 验证：selfTrayIcon=1 关窗→隐藏+park 日志、再显示→release 日志；selfTrayIcon=0 关窗→"Tray icon added: key=self"+park 日志；选项页新复选框上 UI（zh/en 文档图更新）。
-- README en/zh 功能列表补该选项说明。
-
-## 第 71 轮：任务栏重建托盘图标 + 退出恢复隐藏窗口
-- 问题1：任务栏（explorer）崩溃重启后 ZTrayIt 不重建托盘图标。根因：消息窗为 HWND_MESSAGE（消息专用窗收不到 HWND_BROADCAST 的 TaskbarCreated）。改 _createMessageWindow 为顶层不可见窗（WS_POPUP 无 WS_VISIBLE），TaskbarCreated 广播可达；rebuildAllIcons 改先 _shellDelete 再 _shellAdd（清 shell 残留槽位，合成广播/真实重建均 2/2）。
-- 问题2：ZTrayIt 自退出时隐藏中的窗口永远不可见。exitApp 前遍历托管条目：IsWindowVisible=false 者 ShowWindow(SW_RESTORE) 恢复；主窗口隐藏时 show(true) 恢复；新增 WM_APP+32 调试退出消息自测。
-- 验证：广播 TaskbarCreated → "Taskbar recreated; rebuilding tray icons" + "rebuilt 2/2"；隐藏托管窗+主窗口后调试退出 → "Exit restore: 1 hidden managed windows shown" + "Exit restore: main window shown"。
-
-## 第 72 轮：重复托盘图标（僵尸）+ 消息窗自愈 + 单实例激活修正
-- 用户反馈：任务栏重复 ZTrayIt 图标、其一点击无响应；另报点击无响应/关窗后无图标。
-- 排查：活实例日志仅一个 self 图标；重复图标为被 Stop-Process 强杀测试实例留在 shell 的僵尸通知图标（回调窗已死→点击无响应）；NotifyIconSettings 注册表为空不可用于清理。
-- 清理：对日志全部历史 msgWnd 值逐个 (hwnd, uID 1-4) NIM_DELETE 清僵尸（命中 1）；活实例 WM_APP+32 干净退出后重启。
-- 代码：single_instance activateExisting 不再对消息窗 ShowWindow/置前（0 尺寸顶层窗会露脸），投 WM_APP+12 即返回；新增 watchdog 线程每 3s 检查消息窗存活，缺失时经 web 窗投 WM_APP+33 由主线程 _rebuildMessageWindow（重建消息窗+setCallbackWindow+rebuildAllIcons+重启扫描定时器）；exitApp join watchdog；TrayIconManager 增 setCallbackWindow。
-
-## 第 73 轮：Win98 紧凑界面风格（可切换主题）
-- 用户反馈现有 UI 偏 web 风不紧凑，要一版 Win98 紧凑风格、允许自由重排。
-- 新增 style98.css 覆盖层（body[data-ui="classic"] 生效）：灰底 #c0c0c0、MS Sans Serif 11px、蚀刻分组框（2px groove）、立体按钮/页签/输入框（outset/inset）、白底列表+3D 表头、经典状态栏/右键菜单/确认框配色；选项页重排为两栏 inline-block（47%）+关于通栏；隐藏页签/按钮图标进一步紧凑。
-- 开关：新全局选项 uiClassic（默认关）+ opt.uiClassic/tip.uiClassic 文案；applyUiStyle() 在 applyBootstrap 与 onOptionChanged 成功后切换 body data-ui 并 __reflow；fixOptSpans 间隙 G 按主题取 8/20。
-- 配置链：TrayOptions.uiClassic + settings.xml 读写 + getBootstrap/setOptions JSON + 导出设置属性。
-- 验证：勾选后整页切换经典风格、两栏紧凑排布正常；文档截图 docs/images/zh/shot_classic.png；双 README 补功能说明。
-
-## 第 74 轮：引入 jdan/98.css 库替代手写 Win98 控件美术
-- 用户反馈手写 style98 控件皮肤不完整、不像真 Win98，询问现成库；选定 jdan/98.css（MIT，11.7k★）。
-- vendored：src/ui/web/98.css（raw main/style.css，svg-load("./icon/X.svg") 改写为 url("icon/X.svg")）+ 98-LICENSE.txt + fonts/converted/ 4 个 woff/woff2 + icon/ 22 个 svg。
-- index.html 在 style.css 与 style98.css 之间挂 <link id="css98" media="none">；applyUiStyle() 按 uiClassic 切 media="all"/"none"。
-- 98.css 复选框美术要求 input 与 label 为兄弟节点（input+label::before 画盒子、:checked+label::after 画勾），现有结构为 label>input+span：convertChecks98() 在经典模式把 label 拆为 input + label.x98（for 关联），revertChecks98() 切回 web 时还原；renderOptions/__reflow 钩子自动转换。
-- 坑1：fixOptSpans 重排时 grid.innerHTML="" 会清掉转换后的孤儿 input → 清空前暂存 inputMap，放置时先 append input 再 append label 保持相邻（探针 cb98 验证 inp=ok prev=INPUT）。
-- 坑2：build.bat 的 xcopy "src\ui\web\*.*" 不拷子目录 → icon/、fonts/ 未进 bin/ui，勾选勾与像素字体 404 → 改 xcopy /E 递归。
-- style98.css 删除已被 98.css 接管的控件皮肤（按钮/输入框/分组框边框等），仅保留面色、页签、两栏布局、表格、日志、右键菜单等；body 字体栈加 "Pixelated MS Sans Serif"（98.css @font-face）置前，中文回退雅黑（与真 Win98 中文环境混排一致）。
-- 验证：经典模式复选框像素盒子+勾选勾、输入框凹陷/按钮立体/分组框蚀刻、像素字体生效；两栏紧凑布局与 fixOptSpans 等宽轨道不受影响；文档截图 docs/images/zh/shot_classic.png 更新。
-
-## 第 75 轮：经典主题改用 wieslawsoltes/Win98 视觉语言
-- 用户反馈 jdan/98.css 效果"不大行"，指定参考 wieslawsoltes/Win98（Win98 SE 浏览器复刻，MIT）。
-- vendored styles/classic.css → src/ui/web/w98-classic.css（28841B，单文件、无运行时依赖）+ w98-LICENSE.txt；删除 jdan 98.css/98-LICENSE/fonts/icon 全部 vendored 文件（含 bin/ui 残留）。
-- index.html 的 css98 链接改为 cssW98（href=w98-classic.css media=none）；applyUiStyle 按 uiClassic 切 media。
-- 复选框不再做 DOM 转换（convertChecks98/revertChecks98 删除）：w98 基础用原生 accent-color:#000 画勾，label 保持原生结构；fixOptSpans 的 input 暂存逻辑保留（无副作用）。
-- style98.css 全量重写为 w98 语言：标题栏 navy→#1084d0 渐变+白色粗体、win-btn 用 title-button bevel、页签用 property-tabs 配方（inset -1px 0 #000 / 选中 translateY(1px)）、按钮 win-button 4 层 inset bevel、输入框/下拉 inset 1px 1px #000/-1px -1px #dfdfdf、列表/日志 sunken 4 层、表头 inset bevel、选中行/菜单 hover #000080、确认框/右键菜单 .window/.popup-menu bevel、经典滚动条；保留两栏 47% 布局与 G=8 紧凑间隙。
-- w98 基础 html,body{overflow:hidden} 与本页滚动冲突：style98 用 html:has(body[data-ui="classic"]){overflow:auto} + body 高度还原解决。
-- 验证：探针 cssW98=all ui=classic accent=rgb(0,0,0)；经典截图标题栏/页签/控件均为 Win98 SE 观感；web 模式回归截图无泄漏；文档截图 docs/images/zh/shot_classic.png 更新。
-
-## 第 76 轮：对齐 live demo 的窗口外框/标题按钮/页签-面板结构
-- 用户对照 wieslawsoltes/Win98 live demo 截图指出：窗口边框、关闭等功能按钮与 demo 不一致。
-- 窗口外框：body[data-ui=classic] 加 w98 .window 的 4 层 inset bevel（inset -1px -1px #000 / 1px 1px #dfdfdf / -2px -2px #808080 / 2px 2px #fff）+ padding 2px；html 背景改桌面青 #008080。
-- 标题按钮：隐藏 svg 字形，改 CSS 像素字形（最小化 6x2 条、最大化 9x8 上边 2px 框、关闭两条 45° 旋转 9x2 条），与 demo .title-button 的 i 元素画法一致；按钮保持 title-button bevel。
-- 页签-面板相接：nav padding 8px 8px 0；main 改 w98 .property-panel 配方（margin 0 8px 8px + 4 层 inset bevel），选中页签 translateY(1px) 与面板上沿相接，复现 demo 的结构。
-- 验证：经典截图出现窗口外框、像素 _ □ × 标题按钮、页签连接下沉内容面板、经典滚动条；文档截图 docs/images/zh/shot_classic.png 更新。
-
-## 第 77 轮：逐 TAB 排查经典模式异常（外框/焦点态/滚动条/标题按钮/横向溢出）
-- 用户逐 TAB 反馈异常：窗口多一层黑边、边框无失焦态区分、最右异常滚动条、顶部关闭等工具按钮异常。
-- 外框重做：去掉 body box-shadow 框（随滚动错位、左缘多黑线），改 body::before 固定层（position:fixed inset:0）：上/左 1px #dfdfdf + 内 1px 白、下/右 1px 黑 + 内 1px 灰，与 demo 窗口边缘像素采样一致。
-- 焦点态：webview blur/focus 监听切 body.inactive；经典失焦标题栏改 w98 非 active 配方（灰渐变 #808080→#b5b5b5、文字 #c0c0c0）。
-- 滚动结构：body 经典态 overflow:hidden + flex 列布局，main flex:1 overflow:auto 承担滚动，消除文档级异常滚动条；html 背景保持桌面青。
-- 标题按钮：全局 button 规则 min-height:23px 压过 .win-btn height:14px 导致按钮过高探出标题栏 → .win-btn 补 min-height:14px；像素字形 ::before/::after 同第 76 轮。
-- 横向溢出：探针 oxDbg 定位 winScroll 867/846（保存的内联列宽超窄容器）；applyUiStyle 新增 resetColWidthsUi() 切换主题时清 th/col/table 内联宽并 fillLastVisible 重算；style98 加 #winTable/#awTable/#shellTable width:100% !important 兜底。验证 oxDbg=none。
-- 验证：5 个 TAB 经典截图复抓（tmp/cap_p0..p4），托管窗口页横向滚动条消失；文档截图 docs/images/zh/shot_classic.png 更新为新一轮 p0。
-
-## 第 78 轮：用户十处标注逐条修正（经典模式）
-- 拆外层"全局选项"组：#page-options 首 fieldset display:contents + legend 隐藏；#optChecks 改单列 flex 栈（gap 8px）作网格第一列，运行时占右列首行，关于通栏第二行；两列边缘网格对齐解决参差不齐。
-- 工具条去整条背景/边线（.toolbar border 0 background transparent padding 0），只留按钮。
-- 列表/日志/profile 列表恢复 Win98 下沉 3D 边框：border-color #808080/#fff + inset 1px 1px #000 / -1px -1px #dfdfdf；列表容器加 2px padding 使表头包进 3D 边框内。
-- 横向滚动条始终显示：.page.active overflow-x hidden + .fill-scroll overflow-x hidden；shell 表内联列宽在 applyUiPrefs 后由 resetColWidthsUi 再清（探针 wide=shellBox:966 定位）。
-- slider：input[type=range] appearance none + 下沉槽（inset 灰/白）+ 立体滑块（4 层 bevel 10x16）。
-- 选中页签与面板分隔线：.tab.active margin-bottom -2px + padding-bottom 8px 覆盖面板上沿。
-- 菜单：.ctx-sep 改上灰下白双线带 margin；菜单 bevel 保持窗口级配方。
-- Profile 左列套 groupbox：.split-left 蚀刻边框 + 标签行负 margin 压在上边框作 legend。
-- 验证：p0 双列对齐、分组连续；p1 无横向滚动条、表头入框；五 TAB 截图随飞书汇报发送；commit 2ffa100。
-
-## 第 79 轮：九处标注再修正（对齐/填底/表头/按钮态/Profile 左列）
-- 页签加 3px 顶部圆角（曲线），首标签与面板左沿齐平遮住转角分隔线。
-- 面板 bevel 减层（去外黑线，保留灰/白蚀刻对），消除右侧透出的重线。
-- 选项页网格改 auto/1fr 行 + stretch：右列运行时底边对齐左列栈底边；关于分组通栏填满底部；中间留白消除。
-- 表头减粗：padding 4px→2px。
-- 按钮按下态不再改 padding（只换 bevel 阴影），尺寸不变。
-- 最大化标题按钮字形缩小到 8x7。
-- Profile 左列去 groupbox 与"窗口配置列表"文字：.split-left 透明无边框 + flex 列，列表框直接撑满（下沉 3D 边框保留）。
-- 验证：p0 右列底对齐/关于填底/无中间留白；p3 左列直接列表框；commit 见本轮。
-
-## 第 80 轮：最小窗口尺寸/按钮沉底/表头与标题按钮/左右底对齐/TAB 抖动
-- 原生：WebUi 初始化 setMinMaxSize(880,637,0,0)；app.js windowCommand setMinMaxSize 同步改 880x637；app_config 默认高度 680→720、加载钳制 400x300→880x637（用户：最小 880x637，默认高度以窗口配置 tab 无滚动条为准）。
-- Profile 编辑器按钮行沉底：#profileEditor flex 列 + 末 .toolbar margin-top:auto + justify-flex-end + position:sticky bottom:0（滚动时吸附可视底部）；__pickFirstProfile 调试通道（WM_APP+31 page==3 自动选中首项）便于截图验证。
-- 左右底对齐：#optChecks 末组 fieldset flex:1 撑满列底，右列运行时与左列栈底边对齐。
-- 顶角透出线：nav margin 0 8px + padding 左 0，首尾标签与面板等宽盖住转角线。
-- 最大化标题按钮字形 7x6 居中；.win-btn padding 0 !important 修按下跳尺寸。
-- TAB 栏抖动：选中态 font-weight:bold 使文字变宽标签跳变 → 改 normal。
-- 验证：p0 底对齐/无抖动观感；p3 按钮行吸附底部、编辑器全分组渲染；commit 见本轮。
-
-## 第 81 轮：侧线透出/壳表右裁/底边对齐根因/resize 重排
-- 左右透出线根因：main 面板整圈 inset bevel 在顶角与窗口外框形成双竖线 → 经典模式 main box-shadow:none，仅留窗口外框。
-- 壳图标表右边裁切：历史内联列宽使表宽超容器被 overflow-x hidden 裁掉 → renderShellIcons 末尾经典模式调 resetColWidthsUi 清列宽重算。
-- 底边 6px 差值根因：.flag-group margin-bottom 6px（网格 gap 之外又多 6px）→ 经典模式 .flag-group margin 0；同时选项页改显式网格放置（左列两组各占一行、运行时跨两行），探针 botL/botR 验证对齐。
-- 880x637 初始滚动条问题：编辑器五组+页脚高于最小可视高度属正常溢出；拖拽往返后滚动条不复现系滚动状态陈旧 → window resize 监听重排（__reflow + profiles 页 refreshProfiles(true)）保证滚动条状态即时正确。
-- 验证：p0 左右底边齐平、侧线消失；p1 壳表右缘完整；commit 见本轮。
-
-## 第 82 轮：页签 3D 边框恢复/选中态透线/编辑器分组间距/表头留白/按下态/最大化字形
-- 页签 3D：恢复凸起 4 层 bevel（inset -1px -1px #000 / 1px 1px #dfdfdf / -2px -2px #808080 / 2px 2px #fff）+ 3px 顶角圆角；两侧透出横线保持移除。
-- 选中态：去掉底边线阴影（仅右黑+左上白）+ margin-bottom -3px 塞入面板，分隔线不再透过标签底。
-- 点击按下态取消：.tab:active 覆写回未选中 bevel + 原 padding，只留选中/未选中两态（抖动真因）。
-- Profile 编辑器分组垂直间距恢复：#pfFlags > fieldset.flag-group margin 0 0 8px（末组 0）；选项页分组仍 margin 0 由网格 gap 控制。
-- 表头左上留白：th padding 6px→4px 横向。
-- 最大化字形 8x8、left 4 top 3 精确居中于 16x14 按钮。
-- 验证：zoom 页签行凸起 bevel + 选中态无缝；p3 编辑器分组间距恢复；commit 见本轮。
-
-## 第 83 轮：tab 控件整体 3D 边框/编辑器分组间距/壳分组右缘
-- tab 控件 3D：恢复 main（内容面板）w98 property-panel 4 层 inset bevel——用户所指"tab 控件整个的 3D 边框"即面板整圈蚀刻；首尾标签与面板等宽遮转角、选中态塞入面板不露底线。
-- 编辑器垂直间距：#profileEditor 直接 fieldset 与 #pfFlags 之间 margin 0 0 8px（上轮只修了 #pfFlags 内部）。
-- 壳图标分组右缘刀切：#shellBox 显式蚀刻边框（border #808080 + 1px 白对）+ max-width/box-sizing 约束 + 表满宽固定布局；1174 宽复抓右缘完整。
-- 调试通道：WM_APP+34 debugSetBounds(w,h) 复现宽度相关布局。
-- 验证：p0 面板整圈 bevel 恢复且标签无缝相接；p3 五组间距齐整；p1 壳分组右缘完整；commit 见本轮。
-
-## 第 84 轮：分隔线归属 TAB 控件/页签底边去线/壳表满宽
-- 分隔线归属：TAB 标签与内容的分隔线改画在 nav（TAB 控件）border-bottom + 0 1px 白影，跨度=控件宽度不超出；main 面板 bevel 去掉顶边线只留侧/底。
-- 页签底边误加 3D 去除：.tab bevel 改顶/左白 + 右黑灰、底边不画线（demo 页签底边敞开接分隔线）；选中态仍塞入 nav 底边线。
-- 壳表右缘超出：#shellTable colgroup 列宽百分比化 70%/30% !important，任何容器宽度满宽不溢出；1174 复抓右缘完整。
-- 验证：p0 分隔线仅 TAB 控件范围、页签底边敞开；p1 壳分组/表右缘完整；commit 见本轮。
-
-## 第 85 轮：最大化字形居中/880x660 无滚动条/分隔线对齐 demo/去侧线/下沉框去白边
-- 最大化按钮字形改 flex 居中（.win-btn flex center + ::before static），zoom 确认居中。
-- 880x660 窗口配置滚动条：编辑器纵向压缩（fieldset padding 4/6/5、form-row margin 2、opt-grid gap 1）；探针 pfScroll=554/554 无滚动。
-- 分隔线对齐 demo：改为面板顶边白 1px（inset 0 1px #fff），nav 不画线；所有页签 margin-bottom -2px 压线、选中态 -3px；zoom 对比 demo 一致（标签右缘黑线接白分隔线）。
-- 两侧突出线：main 去掉侧 bevel 只留顶白+底蚀刻。
-- groupbox 右下白斑：下沉框（fill-scroll/log-text/profile-list）改单线 border #808080 + inset 1px 1px #000，去掉右/白边组件。
-- 验证：z_title 字形居中；z_tabs 分隔线 demo 同款；pfScroll 554/554；commit 见本轮。
-
-## 第 86 轮：透出横线真因=header 底边线；侧 3D 恢复/选中态压线/637 无滚动/字形缩小
-- 透出的两条横线真因定位：header border-bottom 1px #808080（此前两轮误归因于面板 bevel）→ 经典模式 header border-bottom 0。
-- TAB 控件左右 3D 边框恢复：main 整圈 4 层 bevel（顶/左白灰、底/右黑灰）；header 底边线去除后顶角不再突出。
-- 选中标签左右边框突过分隔线：未选中标签 margin-bottom 0（底边=分隔线上沿），选中态 -1px 仅压线 1px。
-- 最小高度 637 滚动条：继续纵向压缩（分组 padding 3/5/4、legend line-height 12、brand padding 2、nav padding-top 6、main padding 6）；探针 pfScroll=539/539 无滚动。
-- 最大化按钮图标 8x7（flex 居中），放大确认比例与 demo 一致。
-- 验证：z86_left/z86_right 侧线恢复且无透出横线、选中态不突线；z_title 字形居中；pfScroll 539/539；commit 见本轮。
-
-## 第 87 轮：内侧灰线去除/分组内垂直 padding 加回
-- 内侧多一条灰线 = 面板 bevel 第二层 inset 2px 2px #dfdfdf（白分隔线下又一条灰线）→ main box-shadow 去掉该层，顶/左仅白 1px。
-- 分组内垂直 padding 加回：#profileEditor fieldset padding 6px、opt-grid gap 3px、legend line-height 14；637 最小高度由页眉/页签行压缩兜底（nav padding-top 4、main padding 4、tab min-height 22），探针 pfScroll=548/548 仍无滚动条。
-- 验证：z87_left 左缘单白线无内侧灰线；z87_group/z87_group2 分组内边距可见；commit 见本轮。
-
-## 第 88 轮：4 列恢复（P 下限回归）+ 组内垂直间距可见
-- 用户指出 4 列变 3 列且垂直 padding 无变化：探针 fixDbg 显示 C=3（P 下限 150 使 880 宽退化为 3 列）→ P 改 max(130, min(300, wAvg+40))，C=4 恢复。
-- 组内垂直间距：#profileEditor .opt-grid gap 行距 3→6px（肉眼可见）；4 列使行数减半抵消高度，探针 pfScroll=548/548 637 仍无滚动条。
-- 验证：fixDbg C=4；cap_p3 四列排布+行距可见；commit 见本轮。
-
-## 第 89 轮：表头左上留白第三次投诉压缩
-- 用户三次投诉表头左上留白：链条 = fill-scroll padding 2px + th padding 2px 4px + th 内嵌 1px + 松行高。
-- 修正：.fill-scroll padding 1px；th padding 1px 3px + line-height 14px；放大裁切确认标题文字距表头上/左仅 ~3px，与 demo 紧凑度一致。
-- 验证：z89_header 放大图；commit 见本轮。
-
-## 第 90 轮：点击标签分隔线抖动/工具栏垂直居中
-- 抖动根因：选中态 padding-bottom/margin 变化改变 nav 内容高度，推动面板顶边白线上下移 → nav 固定 height 27px + align-items flex-start，切换时布局高度恒定。
-- 工具栏元素垂直中心不对齐（搜索框/窗口拾取复选框/刷新按钮）：.toolbar align-items center + .toolbar label.inline inline-flex 居中 height 22px。
-- 验证：z90_toolbar 放大图复选框/标签与输入框垂直居中；commit 见本轮。
-
-## 第 91 轮：选中态侧边在分隔线收口/表右缘末列边线去除
-- 选中态侧边向下透过分隔线：侧边从 box-shadow 改到 .tab::before 伪元素绘制（bottom:1px 收口），背景仍压线 1px 遮住分隔线段；放大图确认侧边止于分隔线、选中态下方无线。
-- 表格右侧多余线：末列 th/td border-right 去除，右缘保持白底到容器边；放大图确认。
-- 验证：z91_tab/z91_right；commit 见本轮。
-
-## 第 92 轮：标签顶部圆角恢复
-- 现象：第 91 轮把侧边 bevel 移到 .tab::before 后，伪元素为矩形，侧边直线填掉了标签顶部左右圆角。
-- 修复：.tab::before 加 border-radius: 3px 3px 0 0，侧边 bevel 跟随顶部圆角；像素采样确认角部曲线（抗锯齿 blend 像素、bevel 自边内 2-3px 起绘）。
-- 验证：z92_corner 放大图；commit 见本轮。
-
-## 第 93 轮：首标签左侧与面板边连接
-- 现象：首标签左白线在 col1、面板左缘白线在 col0，且选中标签侧边在分隔线收口留灰缺口， junction 看起来断开。
-- 修复：侧边 bevel 左白线改到 col0（与面板左缘同列同色，col1 改 #dfdfdf）；选中标签 ::before bottom:0 穿透分隔线接到面板边。
-- 验证：像素采样 x9 白线自标签顶 y23 贯通到 y56+；z93_join 放大图目检连续。
-
-## 第 94 轮：标签左缘改单条白线（同 demo）
-- 现象：第 93 轮左缘留了 col1 #dfdfdf 内层灰线，用户对照 demo 指出多余；demo 标签左缘为单条白线直连面板边。
-- 修复：.tab::before 左 bevel 只保留 inset 1px 0 #fff，去掉内层灰线。
-- 验证：像素采样左缘单白线 x9 自 y23 贯通到 y52+；z94_join 放大图与 demo 连接方式一致。
-
-## 第 95 轮：未选中标签填满 nav 高度、左白线贯通面板边
-- 现象：首标签未选中时（如托管窗口页）标签底边不满 nav 内容高（padding 简写抹掉了底 padding），底与面板顶之间留 2px 灰带，左白线断开；demo 中首标签始终与面板边连接。
-- 修复：.tab min-height 23px + padding 3px 9px 6px 填满 nav 内容高；::before 侧边 bottom:0 画到标签底，白线紧邻分隔线白行连续；删除选中标签单独 bottom:0 规则。
-- 验证：p0/p2 像素采样 x9 白线自标签顶贯通到 y52+ 无缺口；z95_join 放大图目检与 demo 一致。
-
-## 第 96 轮：未选中态分隔线恢复
-- 现象：第 95 轮把标签加高到填满 nav 后，未选中标签背景盖住了面板顶分隔线，未选中态看不到分隔线。
-- 修复：.tab 锁 line-height:14px 使未选中标签高度恰为 23px（底边止于分隔线上 1px）；选中标签 padding-bottom 10px 加高到盖住分隔线行。
-- 验证：p0/p2 采样 y46：未选中下白线可见、选中下被遮；首标签左白线仍贯通；z96_sep 放大图目检。
-
-## 第 97-98 轮（回顾）：README 截图全量更新与隐私抹除
-- 97：五 TAB 整窗截图中英两套更新并补全 README 章节；98：活动窗口页中英截图抹掉 webui 群与 Taiko5DX 标题文本。
-
-## 第 99 轮：隐私文本从 git 历史抹除
-- 用户指出看变更历史仍能看到旧截图里的隐私标题：d176d67 引入的 shot_activewin 中英 blob 含未抹除版本。
-- 处理：reset --hard d176d67 后 checkout 88d52e9 的抹除版 blob 覆盖两文件，commit --amend 折叠第 98 轮（新哈希 c379502），force push；核查 log --all 该路径仅 c379502 一个 commit。
-- 其余历史 blob 核查：旧 shot_managed/shot_options/shot_classic 为选项/配置页（115 浏览器配置，无该两标题），tray_menu_example 用户干净图，均无泄漏。
-- 备注：GitHub 服务端旧对象在 GC 前仍可能经 API 直达，分支历史与 diff 已不可见。
-
-## 第 100 轮：Win98 控件组件化 + UI 排版层重构（未提交，待审核）
-- 新组件库 src/ui/web/w98ui.css：17 个自包含 .w98-* 控件（titlebar/titlebtn(含字形修饰类)/tabstrip/tab/panel/group/sunken/grid/tag/field/check/slider/menu/sep/confirm/statusbar），bevel/字形/尺寸/按下态/禁用态全套集中在组件，body[data-ui="classic"] 门控，web 主题不受影响。
-- index.html/app.js 只挂类与排版：全部控件挂组件类；switchTab 重写 className 时保留 w98-tab；生成式标记（选项/配置分组、复选框、删除/还原按钮、状态标签、菜单分隔）同步挂类。
-- style98.css 瘦身为：主题外壳（窗口外框/滚动条/选区/失焦灰标题栏）+ 页面排版（选项页网格/间距/溢出/工具条）+ 页面级例外（profile-del 旧 bevel，提升特异性压组件）。
-- 逐像素比对（重构前 stash 重截基线 capO_p0..4 vs 重构后 capN_p0..4）：p0/p1/p2/p3 diff=0；p4 掩掉日志文本区后 diff=0（差异仅日志行时间戳内容）。
-- 过程修复：replaceAll 弄坏 class 引号；switchTab className 覆盖丢 w98-tab 致页签回 web 蓝；<main> 与 scanInterval 漏挂组件类；profile-del bevel 例外被组件同特异性覆盖需提特异性。
-- 状态：未提交（工作区 index.html/app.js/style98.css 修改 + w98ui.css 新增），待用户审核。
-- 追加（组件能力层）：新增 src/ui/web/w98ui.js 行为层——类名常量 CLS、控件工厂（group/checkbox/button/tag/sep/el）、页签选中态切换 setTabActive；app.js 生成式标记与 switchTab/ctxMenu 改调 W98.* API，不再手写组件类名；CLS.tab 保留基础类 "tab"（style.css 共享基样式）否则页签排版漂移。
-- 复测：五页逐像素 p0-p4 全 0（p4 掩日志文本区）。
-- 追加（列表框与窗口组件）：.w98-listbox 完整列表框组件（沉框+行选中态 tr.sel/li.selected，选中态自 .w98-grid/style98 移入）+ W98.listbox()/listItem() 工厂，三张表列表与配置列表挂类；窗口级组件：外框固定层/失焦灰标题栏/滚动条/选区移入 w98ui.css .w98-windowframe 段（body 挂类），标题栏拖动/双击最大化/系统按钮/八边缩放/焦点失焦行为移入 w98ui.js initWindowChrome/setWindowActive，app.js bindWindowChrome 收敛为单 API 调用。
-- 复测：五页逐像素全 0。
-
-## 第 102 轮：右键菜单定位修复（丢失基础类）
-- 现象：列表右键菜单不弹出、底部出现异常文本：w98ui.js CLS.menu/menuHidden 只含 w98-menu，丢了 style.css .ctx-menu 基础类（position:fixed/z-index/min-width），菜单掉进文档流排在底部。
-- 修复：CLS.menu="ctx-menu w98-menu"、menuHidden 同步补基础类。
-- 验证：探针 ctxMenuProbe 程序化 showCtxMenu(50,50) → pos=fixed disp=block rect=50,50,170x58（修复前为流式排布）。
-
-## 第 103 轮：TAB 文本垂直居中与按下抖动
-- 现象：标签文本不垂直居中（padding-top 3px 偏上）；按下态 padding 变 4px 居中、释放回 3px → 1px 抖动。
-- 修复：.w98-tab 改 flex 居中（align-items/justify-content center、padding 0 9px）；按下态 padding 与常态一致（0 9px）零位移；选中标签 padding 6px 9px 对称，文本中心与未选中一致。
-- 验证：文本 ink 行中心 33.5/34.5（盒中心 34/33.5）；stash 二分：capO=capR（第102轮无视觉影响）、capR vs capN 仅页签带 y25-47 差异（即居中修复本身）。
-- 追加探针：layoutProbe（main/footer/pre/body 几何）便于后续布局排查。
-
-## 第111轮：Riot.js 页内声明式 UI 试点（选项页）
-- 用户要求：先推送第100-103轮组件化成果（c7f8743），再基于 Riot 另封装一版页内声明式 UI。
-- 引入 src/ui/web/vendor/riot.js（riot+compiler UMD v10.1.7，1,006,698 B，全局 riot）；新增 src/ui/web/riotui.js。
-- riot 10 UMD 关键事实：in-DOM 自定义元素不会被自动注册（mount 只查注册表，component() 仅返回工厂不注册）；元素内 <script> 浏览器不执行、其静态标记只作 slot；正确无构建流程 = compileFromString(标签源码) → inject(code, tagName) 注册 → mount(元素, props)。
-- 试点实现：riotui.js 内维护 <ztray-options> 标签源码串（声明式模板：{state.*} 表达式、each 循环、<script> export default 生命周期/事件），编译注册后挂到 #page-options 新元素，props={groups, opts, L}；重挂前先 unregister。
-- 表达式修正：T 为函数，模板须用调用式 {state.L("key")}（对象下标式渲染为空）。
-- 兜底：index.html 的 <ztray-options> 内静态标记恢复第103轮纯文本版（data-i18n），riot 缺失时页面仍按旧路径渲染；style98.css 的 display:contents 透传规则对两条路径同时生效。
-- 验证：同会话 A/B（临时移除 vendor 截静态基线 capBase2 vs riot capRiot4）p0/p1 diff=0；p2/p3/p4 差异为跨启动桌面状态噪声（riot3 vs riot4 同样有差异）；p0 另与第103轮基线 capN_p0 diff=0。
-- 探针：新增 cbToggle（合成点击首复选框验证 onCheck→setOptions 链路，b=false m=true a=false status=已保存）与 riotDbg2（挂载结果）；optionChecks=16、groups=2、languageOptions=2、logLevelOptions=6，无 probeErr。
-
-## 第112轮：文件分层盘点与 w98-classic.css 死选择器清理
-- 用户问 bin\ui 文件哪些可删/哪些通用框架层/哪些业务层。盘点：vendor/（riot v10.1.7 第三方库）、w98ui.css/w98ui.js（控件组件库+行为层）、style.css（基样式+共享基础类 .tab/.ctx-menu）、style98.css（主题外壳+页面排版）、w98-classic.css（Win98 视觉语言基：字体/bevel/表单控件默认/滚动条）、native_bridge.js（原生桥）、riotui.js（riot 集成层，内嵌选项页模板串属业务）为框架/集成层；index.html/app.js 为业务层；w98-LICENSE.txt 为许可证署名保留；bin\ui\vendor_bak 为构建残留（xcopy /E 不清理旧目录）删除。
-- 清理 w98-classic.css 死选择器：删除桌面模拟块 8 行（#desktop/#desktop-icons、#windows/.window/.titlebar/.statusbar/.resize-handle、#taskbar/.task-button/.menu-*/.popup-menu/.start-menu/.menu-bar、.dialog-*/.file-dialog/.file-fields、.explorer-*、.property-*/.list-table/.help-*/.welcome-*/.startup/.boot-progress/.shutdown/.toast/.screensaver/.calendar/.clock/.time-properties/.registry/.ie-*/.search-*/.disk-*/.progress-track/.plain-app/.volume-popup/.task-manager-* 及 @media 640 死引用、.ie-toolbar），28.1KB→4.2KB；保留 font-face、:root 变量、base 重置、表单控件默认、fieldset/legend、.toolbar、滚动条、reduced-motion。
-- 依据：当前 index.html/app.js 实际类名清单与死块零交集（confirm 用 w98-confirm、状态栏 w98-statusbar、表格 w98-grid、菜单 w98-menu+ctx-menu 基础类）。
-- 验证：剪枝前后无探针同条件截图 p0/p1/p3/p4 diff=0；p2 差异为跨启动桌面窗口列表噪声（逐行文本级）；探针 cb98=cssW98=all 正常。
-- 备注：带探针截图与无探针截图存在标题栏渐变 ±1 抖动差（探针创建过 ctx-menu 合成层影响 dither），比对基线须同探针条件。
-
-## 第113轮：样式收敛为单套通用 UI 套件 + riot 集成引擎归位
-- 用户质询：为何 w98ui/w98-classic/style98 三套并存、通用的是否应收进一套；riotui.js 含业务内容为何称可复用。
-- 收敛：w98-classic.css 删除（基座段并入 w98ui.css ① 基座：字体/变量/元素默认/工具条，工具条取 w98-classic 与 style98 覆盖的合并终态，.toolbar button 去掉 padding 以维持与 .w98-btn 的原有胜负关系）；style98.css 纯化为页面排版层（业务）：壳规则（html:has/body 基础）移入 w98ui 基座、.toolbar 覆盖块移入基座；index.html 删除 w98-classic link 与 cssW98 media 开关；app.js applyUiStyle/探针 cb98 同步改为只认 data-ui 与 link 存在性。
-- 最终分层：通用=w98ui.css（①基座②组件③窗口级）+w98ui.js（控件工厂/页签/窗口 chrome/riotMount 集成引擎）；业务=index.html/app.js/style98.css/riotui.js（选项页标签源码与钩子）。
-- 验证（无探针同条件 vs 第112轮基线 capClean）：p0/p1/p4 diff=0；p3 仅 6x6=32 像素稀疏 AA 差（删除按钮 × 字形边缘，跨启动亚像素级）；p2 为桌面窗口列表噪声；web 主题（uiClassic=0）门控正确（字体/ accent 回归 web 值，无 classic 泄漏），随后恢复 uiClassic=1。
-- 遗留：p3 的 32 像素 AA 差未定位到合并因果（同进程内稳定、跨启动存在），视觉上不可见，记录备查。
-
-## 第114轮：文件/类名重命名 + 自定义元素组件化封装
-- 用户指令：style98.css→style.css；riotui.js→ui.js；w98ui→zwin98ui（类名 w98→zwin98）；native_bridge→znative_bridge；ztray→ztrayit；业务标记不应再含 class="w98-xxx"，应直接组件 tag（如 <zwin98-listbox>）。
-- 文件重命名：style98.css 内容并入 style.css（经典排版段带选择器改写）；riotui.js→ui.js（全局 window.ui）；w98ui.css/js→zwin98ui.css/js（全局 ZW98UI，CLS 常量 zwin98- 前缀）；native_bridge.js→znative_bridge.js；w98-LICENSE.txt→zwin98-LICENSE.txt；riot 标签 ztray-options→ztrayit-options。
-- 组件化：index.html 与 riot 模板全部改用自定义元素 tag（zwin98-btn/check/input/select/slider/group/tab/titlebtn/tabstrip/titlebar/panel/listbox/grid/sunken/statusbar/menu/confirm），业务标记零组件类名；JS 生成路径由 ZW98UI 工厂产出带组件类的原生元素，两路径内部元素类名一致；$ 助手经 __inner 解包命中内部原生控件。
-- 关键环境事实：本 WebView2 环境 custom element 反应（connectedCallback）不触发（最小 CE 实测不回调），升级改由双通路保证：启动 scanRoot 主动升级已解析宿主 + 全局 MutationObserver 升级后续插入（riot 渲染）；connectedCallback 挂同一函数作双保险。
-- 踩坑与修复：① 宿主 tag 非 <table> 时解析器对 colgroup/thead/tbody 等 table 系子标签错置（detached 片段实测 kids=1、tbody 被 foster 出去），zwin98-grid 改为"注类型"（业务写真实 <table>，套件注组件类）；② FORWARD 列表含 "class" 在拼接 kitCls 后覆盖回宿主原值，致内部元素丢组件类——class 移出 FORWARD、observer 合并 kitCls；③ scanRoot 调用位置早于 sunken/statusbar 等 define，静态宿主漏升级（footer 丢盒致 main 高 +24、整页下移）——scanRoot 移至全部 define 之后；④ 标题按钮修饰类 ::before 同时命中宿主自身产生多余蓝框——修饰类 ::before 规则限定 button 后代；⑤ id 转发后从宿主摘除致 CSS #id 规则失配（#aboutSection 网格定位/min-height 失效）——id/style 保留宿主+内部双持有，$ 解包兜底；⑥ riot onMounted 钩子早于 observer 升级致 $("scanInterval") 命中宿主空值——钩子延后一个宏任务。
-- 验证（无探针同条件 vs 第113轮基线 capClean）：p1/p4 diff=0；p3 仅既有 32 像素 AA；p2 为桌面窗口列表噪声；p0 残差 11112 像素两处：标题栏带 y3-18（header 高度 45 vs 基线 46 的 1px 差，品牌文本/控件亚像素 AA）与 y593-597 5 行（about pre 底边 11px 高度差）；功能探针全通（optCheck 2/16、cbToggle、footer 610、main 556）。
-- 遗留：header 1px 高度差与 about pre 11px 高度差未继续下钻（视觉不可见），记录备查。
-
-## 第115轮：封装边界收尾（legend/内陷框/缩放柄/页签页容器）
-- 用户四问：legend 为何单独存在、sunken 为何有 edit 效果、八边缩放柄是否应入套件、page section 为何不封装成组件 tag。
-- legend：zwin98-group 改挂 label 属性，套件在内部 fieldset 首子生成 legend（data-i18n=label）；业务标记与 riot 模板删除手写 <legend>；observer 处理 label 后置变更；riot 挂载后 __onRiotOptionsMount 补跑 applyStaticI18n（否则生成式 legend 停留键名）。
-- 内陷框：.zwin98-sunken 语义明确为通用 3D 内陷框（bevel+白面、只读容器/预格式化文本）；新增 .zwin98-editbox（同 bevel+白面+user-select:text）与 zwin98-editbox 标签（内部 textarea），编辑语义单独成组件。
-- 八边缩放柄：业务标记 8 个 div 删除，改由 zwin98ui.js 套件加载时生成（class window-resize-handle + data-edge），initWindowChrome 仍按类查询。
-- 页签页容器：<section class="page"> 改 <zwin98-tabpage> 自类型组件（kitCls="page"），switchTab 的 .page 查询与 className 切换不变；CSS .page/.page.active 类规则继续生效。
-- 验证：p0 残差与第114轮持平（11112：标题栏 1px 带 + about 底边 5 行）；p1 21 像素/p3 行带为跨启动状态噪声（Profiles 页目视全对：legend 译文、编辑器填充、按钮态）；p4=0；p2 噪声；探针 switchLog 五页签切换正常、optCheck 2/16、footer/main 几何正常。
-
-## 第116轮：窗口系统按钮组入套件
-- 用户指认：index.html 的 span.win-controls + 三个带字形 svg 的 zwin98-titlebtn（min/max/close）仍属业务标记，应入通用套件。
-- 处理：zwin98ui.js 加载时生成 win-controls 容器与三个 zwin98-titlebtn（id 沿用 windowMinimize/windowToggleMaximize/windowClose，修饰类、title、像素字形 svg path 全部内置，创建后直接 upgradeHost）；index.html 删除该 span 块；initWindowChrome 按 id 绑定不变。
-- 验证：p0 残差 11112→1407（仅标题栏 y4-18 与状态栏 y613-629 稀疏 AA；状态栏差异为探针 cbToggle 写入"已保存" vs 基线空）；handleAudit resizes=12、dragTest 正常、upErr=none。
-
-## 第117轮：系统按钮改由 zwin98-titlebar 的 buttons 属性生成
-- 用户指令：按钮是 titlebar 的一部分，应封装在 <zwin98-titlebar> 内，指定 buttons="min|max|close" 属性，而不是加载时生成容器。
-- 处理：zwin98ui.js 增加 BTN_DEFS（id/修饰类/title/字形 svg path）与 buildTitleButtons(inner, spec)；zwin98-titlebar 的升级 post 钩子读 buttons 属性（"|" 分隔）在内部 span 末生成 win-controls 容器与 titlebtn 宿主并 upgradeHost；删除第116轮的加载时生成 IIFE；index.html 的 <zwin98-titlebar class="brand"> 加 buttons="min|max|close"。
-- 连带修复：BTN_DEFS 为 var 不提升，scanRoot 升级 titlebar 时 post 钩子读不到 → 定义块前移至 makeLegend 之前；web 主题 win-controls 内嵌 titlebar 后失去 flex margin-left:auto 右对齐 → style.css 加 body[data-ui="web"] header{position:relative} 与 .win-controls{position:absolute;top:8px;right:14px}（classic 已有同名规则）。
-- 验证：classic p0 残差 1420（与第116轮持平：标题栏 y4-18 AA + 状态栏探针噪声）；upErr=none；tb2 三按钮 824/842/860 就位；web 主题截图系统按钮右对齐正常；探针全通。
+| 鍚姩閾撅紙閰嶇疆鈫掓棩蹇椻啋鍗曞疄渚嬧啋澶氳瑷€鈫扨rofile鈫掕嚜韬浘鏍囷級 | 鉁?|
+| 鍙戠幇绐楀彛鎸?Profile 鑷姩鎵樼 + 鍒嗙粍鎵樼洏鍥炬爣 | 鉁?|
+| 鏈€灏忓寲 鈫?鑷姩闅愯棌杩涙墭鐩?| 鉁?|
+| 鍗曞嚮鎵樼洏鍥炬爣 鈫?杩樺師 + 缃墠 | 鉁?|
+| 绐楀彛閿€姣?鈫?WinEvent 閽╁瓙鍗虫椂娓呯悊鎵樼涓庡浘鏍囷紙鍍靛案鍥炬爣淇锛?| 鉁?|
+| 涓存椂杩涙墭鐩橈細璇锋眰鈫掍复鏃舵敞鍐屸啋鍥炬爣鈫掕繕鍘熲啋瑙ｉ櫎鎵樼鈫掍笉鍐嶈嚜鍔ㄦ敞鍐?| 鉁?|
+| 涓荤晫闈㈡覆鏌擄細6 椤电銆?4 閫夐」澶嶉€夋銆佽瑷€/鏃ュ織绾у埆涓嬫媺銆佺獥鍙ｅ垪琛ㄣ€丳rofile 鍒楄〃 | 鉁擄紙椤甸潰鎺㈤拡 WM_APP+13 楠岃瘉锛?|
+| 杩愯鏃跺垏鎹㈣瑷€锛坺h-CN 鈫?en锛屽厤閲嶅惎锛岄〉闈㈡枃妗堝嵆鏃跺埛鏂帮級 | 鉁?|
+| 绗簩瀹炰緥婵€娲荤涓€瀹炰緥涓荤獥鍙?| 鉁?|
+| 閰嶇疆/Profile 淇濆瓨涓庡洖璇?| 鉁?|
+| 鎵樼洏鑿滃崟琛ュ叏锛氶殣钘?鍏抽棴/Place-in-tray 寮€鍏筹紙鍚?prune+閲嶆敞鍐屽線杩旓級/缂栬緫 Profile | 鉁擄紙WM_APP+16..19 楠岃瘉锛?|
+| 棰勫畾涔?Profile 瀵煎叆锛坱rayit.std 鈫?5 鏉★紝Options 浣嶄覆 legend 钀藉湴锛?| 鉁?|
+| 娲诲姩绐楀彛椤碉紙20 琛岀湡瀹炵獥鍙ｏ級+ Finder Tool 閽╁瓙璺緞 | 鉁擄紙鎺㈤拡楠岃瘉锛汧inder 鐐瑰嚮闇€瀹炴満锛?|
+| 瀵煎嚭璁剧疆/鍗歌浇/About/Help/棣栬繍琛岃嚜鍔ㄥ脊涓荤獥鍙?| 鉁擄紙浠ｇ爜璺緞锛涘嵏杞?瀵煎嚭闇€瀹炴満鐐规寜閽級 |
+| 鏈€灏忓寲 鈫?鍗虫椂闅愯棌锛歐inEventHook `EVENT_SYSTEM_MINIMIZESTART` 鈫?`TrayWindowScanner::syncNow`锛屽疄娴?124ms锛堟秷闄?1-3s 鎵弿杞寤惰繜锛?| 鉁?|
+| Shell Icons 娓呯悊锛歂IS_HIDDEN 鍒楄〃 + UI 澶嶉€?+ `ztrayit.xml ShellIcons/Hidden` 鎸佷箙鍖?| 鉁擄紙鎺㈤拡寰€杩?setOk/applied/restored锛?|
+| 鑷畾涔夊彸閿彍鍗曪細娲诲姩绐楀彛/鎵樼绐楀彛/Shell 鍥炬爣鍒楄〃涓夊鑿滃崟锛涘睆钄界綉椤甸粯璁よ彍鍗?| 鉁擄紙浠ｇ爜璺緞锛涚偣鍑婚渶瀹炴満锛?|
+| 鎵樼洏鑿滃崟"閫夐」"璺宠浆閫夐」 TAB锛圵ebUi::showPage 鈫?onSwitchPage锛?| 鉁擄紙浠ｇ爜璺緞锛?|
+| 甯冨眬鑷€傚簲锛歮ain/page flex 濉厖銆佽〃鏍?fill-scroll銆佽緭鍏ユ鎷変几銆丳rofile 鍒楄〃/缂栬緫鍣?鏃ュ織鍖洪殢绐楀彛鎾戞弧 | 鉁擄紙浠ｇ爜璺緞锛涚洰瑙嗗緟瀹炴満锛?|
+
+## 鍏抽敭瀹炵幇鍐崇瓥涓庡潙
+
+1. **zjson 鎵€鏈夋潈鎯緥**锛歚ZJsonOwned` 浼犵粰 `setField/addField` 鍓嶅繀椤?`detach()`锛?   鍚﹀垯瀛愬璞¤鍙岄噸閲婃斁锛堣〃鐜颁负鍔犵浜屼釜鏁扮粍鍏冪礌鏃跺穿婧冿級銆倆tkhack 鐨勭敤娉曞嵆姝ゆ儻渚嬨€?2. **Win10/11 鍏ㄥ眬 WH_MOUSE 閽╁瓙**锛欵XE 妯″潡鍙ユ焺 + threadId=0 浼氬け璐?   锛坋rr=1428 ERROR_HOOK_NEEDS_HMOD锛屽叏灞€榧犳爣閽╁瓙闇€瑕?DLL锛夈€傚凡瀹炵幇鑷姩鍥為€€
+   `WH_MOUSE_LL`锛氱敤 `WindowFromPoint` + `SendMessageTimeout(WM_NCHITTEST)`
+   鑷鍒ゅ畾鏈€灏忓寲鎸夐挳鍛戒腑锛屽姛鑳界瓑浠枫€?3. **TaskbarCreated**锛氬師鐗堢敤 `RegisterWindowMessageA("TaskbarCreated")` 缂撳瓨娑堟伅 ID锛?   鏂板疄鐜版部鐢紙RegisterWindowMessage 涓?shell 鐨?atom 鍏变韩鍚屼竴 atom 琛級銆?4. **鎵樼洏鍥炬爣妲戒綅**锛氬唴閮?uID 妲戒綅琛?+ NIM_DELETE 鎸?uID 鐩村垹锛堜慨澶嶅師鐗堝兊灏稿浘鏍囷級锛?   Profile 鐨?iconGuid 浠呬綔鏁版嵁/UI 鍏煎锛屼笉鍙備笌 Shell_NotifyIcon銆?5. **鏂板啓婧愭枃浠跺繀椤?UTF-8+BOM**锛歁SVC 鎸?GBK(936) 璇鏃?BOM 鐨勪腑鏂囨敞閲婁細瑙ｆ瀽閿欎贡
+   锛堣〃鐜颁负澶ч噺鐪嬩技鏃犲叧鐨?C2039/C2248锛夈€俙.rc/.h` 缁撳熬蹇呴』鏈夋崲琛岋紝鍚﹀垯 RC1004銆?6. **鏃ュ織鏃跺簭**锛歚TrayConfig::load` 鍐呴儴鍐欐棩蹇楋紝蹇呴』鍦?`ZLogService::initializeInstance`
+   涔嬪悗璋冪敤锛屽惁鍒?`ZLogService::instance()` 涓?NULL 鐩存帴 AV銆?7. **璋冭瘯鍏ュ彛**锛堜繚鐣欏湪浠ｇ爜涓紝渚涜嚜鍔ㄥ寲娴嬭瘯锛夛細
+   - `WM_APP+11` wParam=hwnd锛氭敞鍏ヤ复鏃惰繘鎵樼洏璇锋眰
+   - `WM_APP+12`锛氭樉绀轰富绐楀彛锛堝崟瀹炰緥婵€娲荤敤锛?   - `WM_APP+13`锛氶〉闈㈡覆鏌撴帰閽堬紙缁撴灉鍐欐棩蹇楋級
+   - `WM_APP+14/15`锛氬垏鎹?en / zh-CN
+   - `WM_APP+16/17/18`锛氬鍏ㄩ儴鎵樼绐楀彛鎵ц 闅愯棌/鍏抽棴/Place-in-tray 寮€鍏?   - `WM_APP+19`锛氬垏鎹㈠簱涓涓€涓?Profile 鐨?showInTray锛堟棤鎵樼绐楀彛鏃跺彲鐢級
+8. **鎴浘闄愬埗**锛氭湰鏈轰細璇濇棤鐪熷疄榧犳爣/閿洏杈撳叆锛圫endInput 涓嶇敓鏁堬級锛屼笖 WebView2
+   鍐呭鏃犳硶琚?PrintWindow/BitBlt 鎹曡幏锛堝叏榛戯級锛沀I 楠岃瘉鏀圭敤椤甸潰鎺㈤拡 + 鐢ㄦ埛瀹炴満鐩銆?
+## 宸茬煡缂哄彛 / 寰呭姙
+
+- [ ] 鐢ㄦ埛瀹炴満楠岃瘉锛氭墭鐩樺彸閿彍鍗曚氦浜掋€佷富鐣岄潰鍚勯〉绛炬搷浣溿€丆trl/Shift+鏈€灏忓寲鐪熷疄鐐瑰嚮銆丗inder Tool 鐐瑰嚮鎷惧彇銆佽嚜瀹氫箟鍙抽敭鑿滃崟鐐瑰嚮銆佺獎绐楀竷灞€鑷€傚簲鐩
+- [ ] Profile 缂栬緫鍣ㄥ畬鏁?CRUD 鐨?UI 鑱旇皟锛堜繚瀛?鍒犻櫎/閲嶅懡鍚?鍚敤寮€鍏筹級
+- [ ] 鏃ュ織椤佃嚜鍔ㄥ埛鏂颁笌绾у埆鍒囨崲鑱旇皟
+- [ ] `showIconOnlyWhenMinimized`銆乣groupIcons` 寮€鍏冲垏鎹㈠悗鐨勫浘鏍囬噸寤哄疄鏈洪獙璇?- [ ] 澶嶆潅搴﹁繃婊わ紙complexity锛夎涔変负鎺ㄥ畾锛堝瓙绐楀彛鏁伴槇鍊硷級锛屽緟涓庡師鐗堣涓哄鐓?- [x] Shell Icons 娓呯悊锛氳涔夊凡鏍革紙sub_40C96D鈫抯ub_40C1EA=NIM_MODIFY+NIF_STATE+NIS_HIDDEN锛?      Remove 鍒楄〃=鍙栨秷鍕鹃€夌殑鍥炬爣锛涢€夐」闂ㄦ帶 byte_418332/lang59锛夈€傚凡瀹炵幇锛歵ray_icons `setIconHidden`銆?      config `ShellIcons/Hidden` 鎸佷箙鍖栥€乄ebUI 鎵樼绐楀彛椤?Shell 鍥炬爣鍒楄〃澶嶉€夋銆侀€夐」椤垫€诲紑鍏炽€?- [ ] 鍙€夛細鎵撳寘 release 鐗?+ 鍥炬爣澶氬昂瀵歌祫婧愭牳瀵?
+## 绗崄杞弽棣堣惤瀹烇紙2026-12-12锛?
+1. **閰嶇疆缁撴瀯**锛歚<Ui>` 涓嬫敼瀛愯妭鐐?`<MainWindow x= y= w= h=/>`锛屽吋瀹硅鍙栨棫 `<Ui mainWindowX=.../>` 灞炴€э紱
+   鏂板 `<Ui splitWidth= awColWidth=...>` 璁板繂锛氱獥鍙ｉ厤缃〉宸﹀彸鍒嗛殧鏉″搴︺€佹椿鍔ㄧ獥鍙ｅ垪琛ㄥ垪瀹姐€?   鍛戒护 `setUiPrefs` 鎸佷箙鍖栵紝`getBootstrap.uiPrefs` 涓嬪彂椤甸潰鎭㈠銆?2. **鐣岄潰闂磋窛缁熶竴鏍囧噯**锛氬幓鎺?绐楀彛閰嶇疆寮€鍏?澶ф爣棰橈紱fieldset / editor-section padding 缁熶竴
+   12px 14px 14px锛沠orm-row 琛岃窛 8px锛沷pt-grid 闂磋窛 10px 18px锛沠lag-group 缁勯棿璺?12px 0 16px銆?3. **娲诲姩绐楀彛鍒楀鍙嫋鎷?璁板繂**锛歛wTable 鍔?colgroup锛岃〃澶?mousedown 鎷栧垪瀹斤紝棣栨鎷栧姩鎶婂綋鍓嶅悇鍒?   瀹炴祴瀹藉害蹇収杩?col 骞跺垏 `table-layout:fixed`锛涙嫋瀹?`setUiPrefs` 钀界洏锛屽惎鍔ㄦ椂鎭㈠銆?4. **Profile 鍒楄〃**锛氬彸渚?鍚敤鎵樼/鏀惧叆鎵樼洏"鍕鹃€夊垪鍒犻櫎锛屾敼涓鸿灏?脳 鍒犻櫎鎸夐挳锛坈onfirm 鍚?deleteProfile锛夛紱
+   鍘绘帀"鏂板缓"鎸夐挳涓?newProfile()锛堝垱寤虹粺涓€璧版椿鍔ㄧ獥鍙ｅ彸閿?鎵樼绐楀彛/鎵樼閰嶇疆"锛夈€?5. **鑿滃崟鏂囨**锛歚btn.editProfile`/`menu.editProfile` 涓枃鏀?鎵樼閰嶇疆"銆佽嫳鏂?"Managed config"锛?   娲诲姩绐楀彛鍒楄〃宸叉墭绠¤鍙抽敭鐩存帴鏄剧ず"鎵樼閰嶇疆"锛堟墦寮€鍏?Profile锛夛紝鏈墭绠¤浠嶄负 鏀惧叆鎵樼洏/鎵樼绐楀彛锛?   鎵樼绐楀彛琛屽彸閿柊澧?鏀惧叆鎵樼洏"寮€鍏抽」锛堝甫 鉁?鐘舵€侊紝toggleProfile showInTray锛夈€?6. **鎵樼绐楀彛鍒楄〃鍥炬爣**锛歚getManagedWindows` 澧炲姞 `icon` 瀛楁锛坋ntry->icon 浼樺厛锛屽洖钀界獥鍙? exe 鍥炬爣锛夈€?7. **淇濆瓨鍗虫椂鐢熸晥**锛歴aveProfile / deleteProfile / toggleProfile 鍚庤皟鐢?`TrayItApp::applyProfileChange(name)`锛?   enabled+showInTray 鈫?閲嶅缓璇ラ厤缃叏閮ㄦ墭绠″浘鏍囧苟 `scanNow()` 绔嬪嵆閲嶆壂鐧昏锛?   鍚﹀垯 `unregisterWindow` 瑙ｉ櫎鎵樼锛坰ink 鍥炶皟娓呭浘鏍囷級銆?8. **鍥炬爣閾句慨澶?*锛歚_windowIconDataUrl` = WM_GETICON 鈫?绫诲皬/澶у浘鏍?鈫?**杩涚▼ exe 鏂囦欢鍥炬爣**
+   锛坄_processFileIcon`锛歈ueryFullProcessImageNameW + SHGetFileInfoW SHGFI_SMALLICON锛夛紱
+   缂栫爜涓讳綋鎷嗗嚭 `_iconToDataUrl`銆傛帰閽堝疄娴嬫椿鍔ㄧ獥鍙ｅ浘鏍?16/16 鍛戒腑銆?9. **涓ゅ宕╂簝淇**锛堢敤鎴锋闈㈠脊鍑?Debug Assertion / RTC 瀵硅瘽妗嗗畾浣嶏級锛?   - vector subscript out of range锛歝olor/mask 灏哄涓嶄竴鑷存椂 mask 璇诲彇瓒婄晫 鈫?鍔?`y < mh && x < mw` 瀹堝崼锛?   - RTC #2 stack around 'bmiMask'锛欸DI 瀵瑰崟鑹叉簮鍋?1bpp GetDIBits 瓒婄晫澶氬啓 鈫?     BITMAPINFO 鏀瑰爢鍒嗛厤锛?2脳RGBQUAD 浣欓噺锛夈€乵ask 缂撳啿 +64 slack銆?10. **鑷洃娴嬪紓甯?*锛歞ebug 鏋勫缓 `_CrtSetReportHook` 鎶?CRT assert/RTC 澶辫触鍐欏叆鏃ュ織
+    锛堟枃浠?琛?琛ㄨ揪寮?+ `CaptureStackBackTrace` 鏍堝抚 + 妯″潡鍩哄潃锛夛紝涓嶅啀寮规闈㈡ā鎬佹锛?    zmake 寮€ `/MAP`锛屾爤甯х敤鍩哄潃鍋忕Щ瀵圭収 map 鍏叡绗﹀彿绂荤嚎瑙ｆ瀽锛堟湰杞嵁姝ゅ畾浣嶅埌 _iconToDataUrl锛夈€?11. **鎺㈤拡澧炲己**锛歚activeWindowIcons`锛堝甫鍥炬爣鐨勬椿鍔ㄧ獥鍙ｆ暟/鎬绘暟锛夈€乣profileDelButtons`銆乣uiPrefs` 鍥炴樉锛?    鎺㈤拡鍐?setUiPrefs 鍙屽啓楠岃瘉鏂伴厤缃牸寮忚惤鐩樸€?
+## 绗崄涓€杞弽棣堣惤瀹烇紙2026-12-12锛?
+1. **鍘绘帀鏃у睘鎬у吋瀹?*锛歚<Ui>` 鍙 `<MainWindow x/y/w/h/>` 瀛愯妭鐐癸紝鍒犻櫎 mainWindowX/Y/W/H 鍥炶惤鍒嗘敮銆?2. **閰嶇疆鐩綍鍖?*锛歚settings/settings.xml`銆乣settings/profiles.xml`锛坄zbase_utils::pathCreateDirectoryRecursive`
+   寤虹洰褰曪級锛沞xe 鐩綍鏃?`ztrayit.xml`/`profiles.xml` 瀛樺湪涓旀柊璺緞缂哄け鏃惰嚜鍔ㄨ縼绉伙紙璇绘棫鈫掑啓鏂帮級锛?   鏂板 `TrayConfig::setConfigPath` / `TrayProfileStore::setStorePath` 鏀拺杩佺Щ鏀瑰啓銆?3. **web 鈫?ui**锛氶儴缃茬洰褰?`bin\web` 鏀?`bin\ui`锛坆uild.bat xcopy 鐩爣銆亀eb_ui.cpp index 璺緞锛夈€?4. **webview2-data 鍑?exe 鐩綍**锛歐ebView2 鐢ㄦ埛鏁版嵁鐩綍鏀?`%Temp%\ztrayit\webview2-data`
+   锛坵eb_window.cpp锛岄€掑綊寤虹洰褰曪級銆?5. **澶嶉€夋鎹㈣涓嶆埅鏂?*锛歚.opt-grid` 鍒楀 minmax(260px,1fr)锛堝绐?4 鍒椼€佺獎绐楄嚜鍔ㄥ噺鍒楋級锛?   `.opt-text` 鍘?ellipsis/nowrap 鏀硅嚜鐒舵崲琛岋紱`.inline` 椤跺榻?+ checkbox margin-top 寰皟锛?   闀挎爣绛撅紙濡?鐢?Shift 浠ｆ浛 Ctrl 瑙﹀彂涓存椂鏈€灏忓寲"锛夋姌琛屾樉绀轰笉鍐嶆埅鏂€?6. **鍒嗙粍瑙勬暣**锛歚.flag-group-label` 鏀?inline-block 鑹插潡 chip锛?eef1f5 鍦嗚搴曪級锛屽垎缁勮瑙夌粨鏋勫寲锛?   缁勯棿璺?12px 0 16px 淇濇寔銆?7. **鍥炬爣鑳屾櫙鐟曠柕淇**锛歚_iconToDataUrl` 鍏堟壂鎻?color 浣嶅浘鏄惁鍚湡瀹?alpha锛?<a<255锛夛紱
+   鍚?alpha 鐨勫浘鏍囦繚鐣欏師 alpha锛堥€忔槑鑳屾櫙涓嶅啀琚?AND mask 閫昏緫琛ユ垚涓嶉€忔槑鑹插潡锛夛紝
+   鏃?alpha 鐨勭粡鍏稿浘鏍囨墠璧?alpha==0 琛?255"銆?8. **trayit.std 璇存槑**锛氬師鐗堥瀹氫箟绐楀彛閰嶇疆搴擄紙.std 鏂囨湰锛宺eg 鏂囦欢椋庢牸锛夛紝exe 鍚岀洰褰曪紱
+   閫夐」椤?瀵煎叆棰勫畾涔夌獥鍙ｉ厤缃?鎸夐挳缁?`TrayProfileStore::importFromRegFile` 璇诲叆锛坱rayit_app.cpp WM_APP+20銆?   web_ui.cpp importPredefined 鍛戒护鍚屾簮锛夈€?## 绗?12鈥?3 杞?UI 杩唬锛?026-12-12锛?
+- **12**锛歛w/win 琛?table-layout:fixed + colgroup 榛樿鐧惧垎姣斿搴?+ 鍗曞厓鏍煎崟琛岀渷鐣ワ紱琛ㄥ崟鏍囩鏄庣‘鍖栵紱fieldset 鍐呰竟璺?14/16/16锛沷pt-grid gap 12/14锛涘皬鏍囬鍘昏壊鍧椼€佽缃」缂╄繘銆?- **13**锛氬浘鏍囪矾寰勮鏄庣Щ鍏?placeholder锛涘紑鍏抽噸鍒嗕笁缁勶紙鏍稿績鍔熻兘 7 / 绐楀彛灞炴€?8 / 鍖归厤涓庡叾浠?10锛夈€?- **14**锛? 涓?TAB 鍔犲唴鑱?SVG 鍥炬爣锛?9 鏉?tip.* 鎸傚埌閫夐」 label title锛涙墍鏈夊垎鍖烘爣棰樼粺涓€ fieldset+legend锛涘幓閲嶅 tip 閿€?- **15**锛氬彇娑堜慨鏀规寜閽?+ dirty 璺熻釜锛涜嚜缁樼‘璁ゆā鎬佹浛鎹?window.confirm锛涘姛鑳芥寜閽?椤电湁鍔?SVG 鍥炬爣锛涘浘鏍?閫夋嫨"鎸夐挳锛涢€忔槑搴︽敼婊戞潌锛涙墭绠＄獥鍙ｆ暟缃《銆?- **16**锛氫笁缁?fieldset 鏀?form-grid锛坢ax-content 鏍囩鍒楋級锛涘浘鏍囬€夋嫨鏀圭郴缁?PickIconDlg锛汿rayProfile::iconIndex 鎸佷箙鍖栵紙ExtractIconExW 鎸夌储寮曞彇鍥撅級銆?- **17**锛氶暱鏍囩绮剧畝闃叉姌琛岋紱form-grid 鎺т欢 1px 杈规 + width:100%锛涘垪瀹芥嫋鍔ㄧ浉閭诲垪鍙嶅悜琛ュ伩锛堝垵鐗堬級銆?- **18**锛氶〉鐪夊搧鐗屽浘鏍囨敼鐪熷疄搴旂敤鍥炬爣锛坓etBootstrap.appIcon锛孖DI_TRAYIT_APP/IDI_TRAYIT_TRAY 鍚屾寚 trayit.ico锛夈€?- **19/20**锛氬浘鏍?alpha 鍒ゅ畾鏀?浠讳竴闈為浂 alpha 鍗充繚鐣?锛涘垪瀹芥敼浠呭垪澶村彸缂?6px 鍒嗛殧绾垮彲鎷栥€佸彸鍒楀钩绉伙紱琛ㄥ璺熼殢鍒楀拰锛堜慨鏁磋绛夋瘮缂╂斁鍙嶅悜锛夛紱鎵樼洏婵€娲讳笁閲嶅墠鍙伴攣锛坘ey 瑙ｉ攣 + AttachThreadInput + 300ms 鍐嶇‘璁わ級锛涚獥鍙ｆ帶鍒舵寜閽?SVG 鍖栥€傝嚜娴嬶細dragTest grow:50/0 shrink:-30/0锛沇M_APP+21 妯℃嫙鎵樼鍗曞嚮 fg match=True銆?- **21**锛氬搧鐗屽浘鏍囧姞鐧藉簳 chip锛坈anvas 閲囨牱璇佸疄 PNG alpha 姝ｇ‘锛岄粦搴曞疄涓烘繁鑹?header 閫忓嚭锛夛紱WM_APP+23 妯℃嫙鑷韩鎵樼洏鍗曞嚮鑷祴涓荤獥鍙ｅ墠鍙帮紱鑷祴閫氳繃锛坒g match=True锛夈€?- **22**锛氬垪澶村姞绔栫洿鍒嗛殧绾匡紙th+th border-left锛夛紱鍒楀鎷栧姩姣忔 mousedown 蹇収娓叉煋瀹藉害骞跺悓姝ヨ〃瀹斤紙淇?鎷栦笉鍔?鍙嶅悜"锛夛紱鏃ュ織妗?鍏充簬妗?user-select:text + 鍙抽敭鏀捐鍘熺敓鑿滃崟锛堝彲澶嶅埗锛夛紱鎺㈤拡鍐呯疆鎷栧姩妯℃嫙涓?logSelect 鏍￠獙锛涗富绐楀彛 showMainWindow 鍔?WebUi::bringToFront锛堜笁閲嶅墠鍙伴攣锛? 瀹氭椂鍣ㄥ啀纭锛涗慨瀹氭椂鍣?id 鍐茬獊锛堟壂鎻?1锛屽墠鍙板啀纭鏀?2锛屽師 case WM_TIMER 鎻愬墠 return 瀵艰嚧鍐嶇‘璁ゆ案涓嶈Е鍙戯級銆傝嚜娴嬶細dragTest/logSelect=text/涓荤獥鍙?fg match=True 鍏ㄨ繃銆?- **23**锛氬叏閮ㄦ棩蹇楁秷鎭瀛楁瘝澶у啓锛?5 鏂囦欢 163 澶勶紝ZINFO/ZWARN/ZERROR/ZDEBUG/ZTRACE/ZFATAL 鍙?_IF 鍙樹綋锛夛紱鑴氭湰鍓綔鐢ㄤ慨澶嶏細婧愭枃浠朵负 UTF-8 BOM + 娣峰悎琛屽熬锛圕RLF/LF 娣风敤锛夛紝鎸夎杩樺師鍘熷琛屽熬涓庣紪鐮併€?## 绗?24 杞紙2026-12-12锛?
+- **鏃ュ織妗嗘孩鍑?*锛?logSection 鍔?min-width:0 + overflow:hidden銆?logText 鍔?max-width:100%鈥斺€攆ieldset 浣滀负 flex 椤规鍓嶈 pre 闀胯锛坵hite-space:pre锛夌殑 min-content 鎾戝瓒呭嚭绐楀彛锛涢暱琛岀幇鍦ㄦ鍐呮í鍚戞粴鍔ㄣ€傛帰閽?logLayout 瀹炴祴 720 瀹戒笅 pre/section/page/main 鍏ㄩ儴鏀舵暃浜庣獥鍙ｅ唴銆?- **鍒楀ご鎷栧姩鍨傜洿涓嶄竴鑷?*锛?px 鍙崇紭鍒ゅ畾鏀逛负姣忓垪鍏ㄩ珮涓撶敤鎷栨嫿鎵嬫焺 span.th-resize锛坮ight:-4px銆佸 9px銆乼op/bottom 0銆亃-index 6锛夛紝鐩戝惉鏀逛负琛ㄧ骇濮旀墭锛坉ata-idx锛夈€傛帰閽堜笁浣嶇疆娴嬭瘯 top:50 bottom:50 shrMid:-30 涓€鑷淬€?- **ZTrayIt 鑷湁鍥炬爣**锛氶噸缁?trayit.ico锛堝渾瑙掕摑娓愬彉鏂瑰潡 + 鐧?Z锛孭NG 鍘嬬缉鏉＄洰 16/24/32/48/64/128/256锛屼慨姝?ICO 鐩綍鍋忕Щ涓ら亶鍐欏叆锛況c.exe RC2176 鎷掔粷 32bpp DIB 鏁呮敼 PNG 鏉＄洰锛夈€侲XE 鍥炬爣锛圗xtractAssociatedIcon 閲囨牱 left rgb=30,77,190锛夈€乭eader 鍝佺墝鍥炬爣锛坙eft a=255,30,77,190锛夈€佹墭鐩?浠诲姟鏍忓悓姝ユ洿鎹€?## 绗?25 杞紙2026-12-12锛?
+- **鍒楀ご鎷栧姩鍏夋爣/鎵嬫劅**锛氭仮澶嶆暣琛ㄥご col-resize 鍏夋爣鎻愮ず锛涙嫋鎷芥敼涓烘瘡鍒楀叏楂?span.th-resize 鎵嬫焺锛坮ight:-4px銆?px 瀹姐€亃-index 6锛? 琛ㄧ骇濮旀墭鐩戝惉锛涙帰閽堝懡涓祴璇?efp=SPAN.th-resize銆侀《/搴?涓笁浣嶇疆 +50/+50/-30 涓€鑷淬€?- **鍥炬爣瀹氱锛堢敤鎴烽€?A锛?*锛氬洖閫€ trayit.ico 涓哄師鎷艰创鍥撅紙de1580d 鐗堟湰锛夛紝淇濈暀鐧藉簳 chip锛涜嚜娴?EXE 鍥炬爣閲囨牱 corner a=0 / center 鐧?/ mid 鐏?涓庢棫鐗堜竴鑷达紝header 鍝佺墝鍥炬爣鍚岄噰鏍枫€?## 绗?26/27 杞紙2026-12-12锛?
+- **26 鍒楀ご鎷栧姩鏍瑰洜淇**锛歩18n 搴旂敤瀵瑰甫 data-i18n 鐨?<th> 鐩存帴璁?textContent锛屾妸 th 鍐呯殑 .th-resize 鎵嬫焺瀛愬厓绱犳姽鎺夛紙show 瑙﹀彂 pushStrings 鍚庢墜鏌勬秷澶?鈫?鏈夊厜鏍囨棤鎵嬫焺 鈫?鎷栦笉鍔級銆?2 涓?th 鏀逛负鍐呭祵 span 鎵胯浇 data-i18n銆傛帰閽?handleAudit resizes=12锛坰how 鍓嶅悗涓€鑷达級銆乪fp=SPAN.th-resize銆佷笁琛ㄥ悎鎴愭嫋鍔?win:40/shell:-30/aw:卤50 鍏ㄨ繃銆?- **26 涓夎〃鍒楀璁板繂**锛歸inTable/shellTable 鎺ュ叆鍚屼竴濂楀垪瀹芥満鍒讹紙閰嶇疆鏂板 winColWidths/shellColWidths锛孶i 鑺傜偣灞炴€?+ bootstrap/setUiPrefs 鎵╁睍锛夈€?- **27 椤电閲嶆瀯**锛氶€夐」椤电鍚嶆敼"鍏ㄥ眬"锛坱ab.options 鍊兼敼锛夛紱鍏充簬 fieldset 绉诲叆鍏ㄥ眬椤碉紙鍘熸棩蹇?fieldset 浣嶇疆锛宨d=aboutSection锛夛紱鏃ュ織鐙珛鎴?TAB锛坧age-logs锛宯av 鏈綅甯﹀垪琛ㄥ浘鏍囷級锛況enderAbout 鏀规寕 options 婵€娲汇€?- 璋冭瘯璁炬柦锛歴witchTab/__mdLog/__mmLog/__switchLog/hoverDbg 鏃ュ織銆乧learDbgLogs锛圵M_APP+25锛夈€乄M_APP+24 鍒囨椿鍔ㄧ獥鍙ｉ〉锛堝惈 flushPendingJs锛夈€?## 绗?32 杞紙2026-12-12锛?
+- **鍥炬爣鍥為€忔槑鑳屾櫙**锛堢敤鎴峰啀娆＄‘璁よ閫忔槑锛涚櫧鍦嗚搴曞簾寮冿級銆?- **鎷栨嫿鑷姩娴嬭瘯鏂规硶鍏ユ枃妗?*锛歞oc/zh_CN/drag_autotest.md锛堟帰閽堢煩闃点€佸垽瀹氭爣鍑嗐€佷笉鍙橀噺銆佽皟璇曞叆鍙ｏ級銆?
+## 绗?35 杞紙860a5c5锛夛細妯悜婊氬姩鏉″父鏄?+ 缂╁鍣ㄤ笉缂╁垪瀹?- 鏍瑰洜锛?th-resize 鎵嬫焺 right:-4px 澶栦几 4px锛岃〃瀹?=瀹瑰櫒瀹芥椂 scrollWidth=cw+4锛宱verflow:auto 鎭掑嚭妯悜婊氬姩鏉★紱鏀?right:0 鍐呯缉鍚?sw==cw锛堟帰閽?win 688/688銆乻hell 654/654锛夈€?- fillLastColumn 鍘绘帀瓒呭鍘嬬缉鍒嗘敮锛氬鍣ㄧ缉灏忎笉鍐嶅帇缂╁垪瀹斤紙瓒呭鐣欐í鍚戞粴鍔ㄦ潯锛夛紝浠呯暀鐧借ˉ鏈垪锛涘垪瀹藉彧闅忔墜鍔ㄦ嫋鍙樸€?- 鐭╅樀 c0 鍋忓樊=鏃㈡湁瑙勬牸锛堜腑鍒楁嫋鎷芥湯鍒楀弽鍚戣ˉ鍋裤€佹湯鍒?60 涓嬮檺锛? 鎺㈤拡姹℃煋瀛樻。锛涙竻 settings.xml 姹℃煋灞炴€ф仮澶嶉粯璁ゃ€?- 鎺㈤拡鏂板 listScroll锛堜笁瀹瑰櫒 cw/sw/ch/sh/overflowX/tbl 瀹斤級锛沝ragCol/dragTable 鏀圭敤鐪熷疄鎵嬫焺涓績鍧愭爣銆?
+
+## 绗?36 杞紙寰呮彁浜も啋鏈潯锛夛細鍥炬爣鍥炲師鎷艰创鍥?- 鐢ㄦ埛寮曠敤绗?32 杞瑙堢‘璁ゅ師鍥炬爣鎵嶆槸瀵圭殑锛堝浘褰㈠惈绐楀彛榛戣竟妗嗭級銆傜 33-35 杞殑 flood-fill strip 鐗堟妸涓庨€忔槑鍖虹浉杩炵殑榛戠獥妗嗗悆鎺夈€佸簳閮ㄧ暀榛戝甫锛屽簾寮冦€?- src/trayit.ico 鎭㈠ git 499a826 鍘熺増锛?bpp+AND mask锛?078B锛夛紱鎺㈤拡 brandPixel 澧炲姞 bottom 閲囨牱鐐癸紙鍘熺増锛歝orner a=0 閫忔槑銆乥ottom 榛?绐楀彛搴曡竟妗嗭級銆?
+
+## 绗?37 杞細鍏ㄥ眬閫夐」鍒嗙粍
+- 鍏ㄥ眬閫夐」椤垫寜鍘熺増鎴浘鍒嗕笁缁勶紙澶嶇敤 .flag-group/legend 涓?pfGroup.* 鏍囬锛夛細鏍稿績鍔熻兘(8 椤癸細鍗曞嚮婵€娲?鍓嶅彴鏈€灏忓寲/浠呮渶灏忓寲鏄剧ず鍥炬爣/Shift 蹇嵎鏈€灏忓寲/绂佺敤蹇€熸渶灏忓寲/鑷韩鎵樼洏鍥炬爣/寮€鏈鸿嚜鍚?鍚堝苟鍥炬爣)銆佺獥鍙ｅ睘鎬?4 椤癸細鏄剧ず鍙ユ焺/鑿滃崟绐楀彛灞炴€?鐘舵€佺洃鎺у厹搴?涓嶅彲鎸傞挬棰濆澶勭悊)銆佸尮閰嶄笌鍏朵粬(2 椤癸細閰嶇疆鍚嶆彁绀?Shell 鍥炬爣绉婚櫎)銆?- 鎺㈤拡鏂板 optCheck锛坓roups=3 checks=14锛夈€?
+
+## 绗?40 杞細鍏充簬妗嗕笉瓒呯獥
+- #aboutSection 寮规€у寲锛坒lex 1 1 auto + 鍐呴儴鍒楀竷灞€锛夛紝#aboutHelp 鍘诲浐瀹?220px 鏀?flex 濉厖 min 70锛?page.active overflow-y:auto 鍏滃簳銆傛帰閽?optFit锛歱age sh==ch锛堟棤椤垫粴鍔ㄦ潯锛夈€乤boutH 118 鑷€傚簲銆?## 绗?41 杞細鍒楀璁板繂闂幆
+- restoreColWidths 鍘绘帀鍚姩鍘嬬缉锛堣蹇?瀛樻。鍘熷€硷紝瓒呭鐣欐粴鍔ㄦ潯锛夛紱fillLastColumn 琛?data-col-custom 鏍囪骞跺洖鍐欏瓨妗ｏ紙fill 缁撴灉涔熻蹇嗭級锛涗慨澶?tableWidths 鍥犵己鏍囪杩斿洖绌轰覆瀵艰嚧瀛樻。琚┖涓叉姽鎺夌殑璺緞銆?- 鎺㈤拡 colMem锛坅pplied vs saved锛夛細閲嶅惎鍚?saved==涓婁竴杞?applied锛屼笁琛ㄥ叏瀵广€?
+
+## 绗?42 杞細閰嶇疆鏀瑰悕淇濆瓨瑕嗙洊鍘熸潯鐩?- 鏍瑰洜锛歴aveProfile 浠呮寜 name 瀹氫綅鏃ф潯鐩紝鏀瑰悕=鏌ユ棤姝ゅ悕=鏂板銆?- 淇锛欽S 浼?origName锛堢紪杈戝墠 SEL_PROFILE锛夛紱_cmdSaveProfile 鍏堟寜 origName 瀹氫綅锛屽師鍦版敼鍚?瑕嗙洊瀛楁锛涙帰閽?pfRename锛堝缓 __zt1鈫抩rigName 鏀瑰悕 __zt2鈫掗獙璇佹棫鏃犳柊鏈夛級oldGone=true newThere=true銆?
+## 绗?43 杞細115 娴忚鍣ㄦ娴嬩笉鍒?鏃犳墭鐩樺浘鏍嘸n- 鏍瑰洜1锛歘applyProfileFieldsFromJson 婕?enabled/showInTray 瀛楁锛岃〃鍗曞嬀閫変繚瀛樹笉鐢熸晥锛堝瓨妗?showInTray=0锛屾壂鎻忓櫒璺宠繃锛夈€俙n- 鏍瑰洜2锛氶厤缃?title 妯″紡涓哄缓閰嶇疆鏃剁殑闀挎爣棰橈紝娲荤獥鍙ｆ爣棰樺凡鍙橈紙浜戠绠＄悊锛夛紝瀛愪覆璇箟涓嶆垚绔嬧啋鍖归厤澶辫触锛涢厤缃?title 缃┖锛坅pp+class 宸查檺鍩燂級銆俙n- 璇婃柇鎺㈤拡 detDiag锛坢anaged/active/profiles/actTop/first锛? 鎵弿鍣?115F/115W/115E trace锛涘彂鐜?logLevel=info 鎶?TRAC 鍏ㄨ棌锛堟浘璇垽鎵弿鍋滄憜锛夛紝璇婃柇鍚庢仮澶?info銆俙n- 楠岃瘉锛歮anaged=1锛屾墭鐩樺浘鏍?key=group:115CHROME.EXE 娉ㄥ唽銆?
+## 绗?44 杞細缁勫浘鏍囧绐楀彛鑿滃崟 + 闅愯棌绐楀彛鍙墭绠?+ 鎵樼洏璇婃柇`n- 缁勫浘鏍囩偣鍑伙細缁勫唴 >1 绐楀彛寮硅彍鍗曢€夌獥鍙ｏ紙鍘熺増琛屼负锛夛紱鍗曠獥鍙ｄ繚鎸佺洿鎺ユ仮澶嶃€俙n- 鎵弿闂?isManageableTopWindowEx(allowHidden)锛氶殣钘忛《灞傜獥鍙ｄ篃鍙墭绠♀啋115 涓荤獥鍙ｏ紙vis=false锛夎繘鎵樼锛宮anaged=3銆俙n- showInTray 鍥?1锛涙柊澧?getTrayDiag 鍛戒护 + 鎺㈤拡 trayDiag锛坈b 璁℃暟/last tick/slots锛夛紝妯℃嫙 self 宸﹂敭 cb 0鈫? 楠岃瘉璁℃暟閾捐矾銆俙n- 寰呯敤鎴峰疄鏈虹偣 shell 鍥炬爣鍚庤 cb 鍒ゅ畾 shell 鎶曢€掓槸鍚︽甯革紙鐢ㄦ埛鎶?self 鍥炬爣宸﹀彸閿棤鍝嶅簲锛夈€?
+## 绗?45 杞細鍙墭绠￠厤缃獥鍙?+ 鑿滃崟鍘婚噸`n- 閰嶇疆 title 妯″紡鎭㈠涓哄缓閰嶇疆鏃剁殑涓荤獥鍙ｉ暱鏍囬锛?鐢ㄦ埛閰嶇疆鐨勭獥鍙ｏ級锛岄殣钘忕獥鍙ｆ斁瀹藉悗浠呬富绐楀彛鍖归厤锛歮anaged=1[115娴忚鍣ㄤ富绐楀彛]锛屼紶杈撶鐞?娑堟伅涓嶅啀杩涙墭绠′笌鑿滃崟銆俙n- 鎵樼洏鑿滃崟鍘绘帀"绐楀彛灞炴€?W)..."椤癸紙涓?鎵樼閰嶇疆(E)..."閲嶅锛夛紝鍙繚鐣欐墭绠￠厤缃€?
+## 绗?46 杞細docs 鐩綍 + 涓枃 README + GitHub`n- doc/ 鏀瑰悕 docs/锛坓it mv锛夛紱lang about.re 寮曠敤鍚屾鏀?docs/zh_CN/銆俙n- 鏂板 readme_zh-CN.md锛堝姛鑳藉垎缁?绐楀彛鎴浘绀轰緥+鏋勫缓/閰嶇疆/鏂囨。绱㈠紩锛変笌 README.md锛堣嫳鏂囨瑕?涓枃閾炬帴锛夛紱鎴浘 docs/images/shot_options.png銆乻hot_managed.png銆乼ray_menu_example.jpg銆俙n- 鎴浘宸ュ叿閾撅細WM_APP+26 鍒囬〉锛坃_setPage 鍚屾 switchTab锛夛紱涓荤獥鍙ｉ殣钘忔€?-32000/0 灏哄闂锛歝aptureBoundsIfVisible 鍔犵灞?鍧嶇缉瀹堝崼锛汳ainWindow 閰嶇疆淇 60,40,1280,860銆俙n- gh repo create cexer/ztrayit --private 骞?push銆?
+
+## 绗?47 杞細鍏充簬椤典富椤垫敼浠撳簱鍦板潃锛?1821b5锛?
+- 鍏充簬椤?涓婚〉"鐢?www.trayit.com 鏀逛负浠撳簱鍦板潃 https://github.com/cexer/ztrayit銆?
+
+## 绗?48 杞細浠撳簱鍦板潃鍙偣鍑?+ 浠撳簱鍏紑锛坆a40f0a锛?
+- 鍏充簬椤典粨搴撳湴鍧€鍋氭垚瓒呴摼鎺ワ細鏂板鍘熺敓 openUrl 鍛戒护璧?ShellExecuteW锛?aboutRepoLink 鐐瑰嚮鎷︽埅 + hover 鏍峰紡銆?
+- gh repo edit cexer/ztrayit --visibility public锛堢敤鎴疯姹傦紝GitHub 渚ф搷浣滄棤鎻愪氦锛夈€?
+
+## 绗?49/50 杞細README 鍛藉悕涓庝簰閾?
+- 涓枃 readme 鍏堟敼 readme_cn.md锛屽啀鎸夐€氱敤瑙勫垯鏀瑰悕 README.zh-CN.md锛汻EADME.md 涓哄畬鏁磋嫳璇戜笖棣栬涓枃閾炬帴锛涗袱鏂囦欢澶撮儴浜掗摼銆?
+
+## 绗?51 杞細鎴浘鎸夎瑷€鍒嗙洰褰?+ 鑻辨枃鎴浘閾捐矾淇
+- docs/images/ 鎷嗗垎 zh/ 涓?en/锛氫腑鏂囦笁鍥?git mv 鍏?zh/锛孯EADME.zh-CN.md 閾炬帴鍚屾鏀?docs/images/zh/*銆?
+- 鑻辨枃鎴浘閾捐矾鏍瑰洜淇锛歐M_APP+10~30 璋冭瘯娑堟伅蹇呴』鍙戠粰娑堟伅绐楀彛锛團indWindow("ZTrayItAppMessageWindow")锛夛紝涓荤獥鍙?TAI5_WEBVIEW2_WINDOW_CLASS 涓嶈浆鍙?WM_APP锛泂hot1.ps1 鏋氫妇涓荤獥鍙ｇ敤 EnumWindows 杩囨护绫诲悕锛團indWindow 瀵?TAI5 绫诲悕杩斿洖 0锛夛紱BitBlt 鎶撳睆鍓嶆渶灏忓寲鍓嶅彴绐楋紙D3D 鍚堟垚 surface 涓嶈繘 PrintWindow锛夈€?
+- 鏂板璋冭瘯鏃ュ織锛歐M_APP+26 鎺ユ敹锛坵Param/webUi 鎸囬拡锛夈€乄ebUi::jsSetPage callJs 杩斿洖鍊硷紱鎺㈤拡 switchLog 鏈綅鍙綈璇佸垏椤垫槸鍚︾敓鏁堬紙activeTabDbg 涓烘帰閽堜腑閫旈噰鏍凤紝涓嶅彲浣滀緷鎹級銆?
+- 鑻辨枃妯″紡锛坰ettings.xml language=en锛夋埅 Global/Managed Windows 涓ら〉鍏?docs/images/en/锛涗腑鏂?Managed 椤甸噸鎴鐩栨棫閿欏浘锛堟棫 zh/shot_managed.png 瀹炰负閫夐」椤碉級锛涜瑷€鍥?zh-CN 閲嶅惎銆?
+- README.md 鍥剧墖閾炬帴鏀?docs/images/en/*锛涙墭鐩樿彍鍗曠ず渚嬩粎涓枃 UI锛岃嫳鏂?README 娉ㄦ槑骞跺紩 zh/ 鍥俱€?
+- 鎴浘宸ュ叿閾惧啀淇锛氭闈?BitBlt 鍦?闅愯棌鈫掑啀鏄剧ず"鍛ㄦ湡鍚庢姄鍒版棫甯?绌虹櫧锛圵ebView2 鍚堟垚闈笉閲嶇粯锛夛紝鏀圭敤 PrintWindow(PW_RENDERFULLCONTENT=2) 鐩存姄绐楀彛娓叉煋锛涗笖棣栨姄锛堥噸鍚悗棣栨鏄剧ず鍛ㄦ湡锛夋墠鍙潬锛屽悗缁懆鏈熺┖鐧介渶閲嶅惎鍐嶆姄銆俻wshot.ps1锛坱emp锛夊浐鍖栬鏂规硶銆?
+- 璇█瀹炴椂鍒囨崲娑堟伅涓?WM_APP+14/15 = 0x800E/0x800F锛堟敞鎰?0x8015 鏄?WM_APP+21锛岄潪 +15锛夛紱鍒囨崲鍚?ZLangService+TrayConfig::save+pushStrings锛宻ettings.xml 鍚屾钀界洏锛屾棤闇€閲嶅惎銆?
+- 瑙傚療椤癸細鏃╁厛涓枃 managed 鎴浘"闅愯棌"鍖虹┖琛屽疄涓?Icon List 鏁版嵁鏈覆鏌撴墍鑷达紱閲嶆埅鍚庡浘鏍囧垪琛ㄥ甫鏍囩锛圸TrayIt / 115 娴忚鍣級锛屼腑鑻变竴鑷淬€?
+
+## 绗?52 杞細CapturePreview 绂诲睆鎴浘锛堜笉鍐嶅脊缃《绐楀彛锛?
+- 鐢ㄦ埛鍙嶉鎴浘鎬诲脊缃《绐楀彛鎵撴壈妗岄潰锛涙敼鐢?WebView2 鍘熺敓 ICoreWebView2::CapturePreview锛圥NG銆佸紓姝?handler + IStream锛夛細ZWebWindow2::capturePreviewToFile锛坃waitHandleWithMessageLoop 绛?handler锛屾祦鍐欐枃浠讹級銆?
+- 闅愯棌鎬?CapturePreview 杈撳嚭绌哄浘锛坈ontroller IsVisible=false 涓嶆覆鏌擄級锛歐ebUi::capturePreview 鎶撳浘鏈熼棿 setBounds(-32000) + show(true, activate=false)锛堟柊澧?ZWebWindow2::show 绗簩鍙傛暟锛孲W_SHOWNOACTIVATE锛夛紝鎶撳畬 show(false) 杩樺師锛涚獥鍙ｅ昂瀵稿彇閰嶇疆 MainWindow 瀹介珮銆傛闈㈤浂鎵撴壈銆佷笉婵€娲汇€佷笉缃《銆?
+- 鏂板叆鍙?WM_APP+31锛?x801F锛夛細wParam=椤靛彿 0-4锛屽厛 jsSetPage 鍐嶆姄鍥惧埌 %TEMP%\ztrayit_cap_<n>.png锛屾棩蹇?Debug capture锛涙棫 shot1.ps1/pwshot.ps1锛圔itBlt/PrintWindow + 寮圭獥鍙ｏ級閫€褰广€?
+- 楠岃瘉锛氶殣钘忔€佹姄 0 鍙烽〉 1280x860 瀹屾暣锛坺h 閫夐」椤碉級锛屾姄鍚庣獥鍙ｄ粛闅愯棌锛涘彲瑙佹€佹姄 60791 瀛楄妭鍚屽昂瀵搞€?
+
+## 绗?53 杞細閫夐」/閰嶇疆鏂囨涓嶆姌琛岋紙闀挎枃妗堝崰涓ゅ垪锛?
+- 鐢ㄦ埛鍙嶉澶嶉€夋鏂囨鎶樿闅剧湅锛氶噰鐢?鍗犱袱椤圭┖闂?鏂规銆俙.opt-grid` 鍔?grid-auto-flow:row dense锛沗label.inline.wide { grid-column: span 2 }`銆?
+- fixWideWraps(root)锛氭覆鏌撳悗鎸?.opt-text offsetHeight>26锛堟垨 getClientRects>1锛宖lex 椤?block 鍖栧悗 rects 鎭?1锛屾晠浠ラ珮搴︿负鍑嗭級鍒ゅ畾鎶樿骞跺姞 wide 绫伙紱鎸傝浇鐐癸細renderOptions 鏈熬銆乫illProfileForm 鏈熬銆乻witchTab("options")銆乻howEditor(true)锛坒illProfileForm 鍏堜簬 showEditor 鎵ц锛岄殣钘忔€佹祴涓嶅埌锛岄』琛ユ寕锛夈€?
+- 鎺㈤拡 wideDbg锛歰pt/pf 涓ゅ鍣?wide/wrap 璁℃暟锛涢獙璇?en opt[wide=6 wrap=0]銆乸f[wide=1 wrap=0]銆亃h 鍏ㄥ崟琛岋紱鏂囨。鎴浘 en/zh shot_options.png 鍚屾鏇存柊銆?
+- 闄勫甫淇锛歐ebUi::pushStrings 澧炲姞 force 鍙傛暟鈥斺€旈殣钘忔€佸垏璇█锛圵M_APP+14/15锛夊師鍏堝洜 !m_visible 鐩存帴 return 椤甸潰涓嶅埛鏂帮紱capturePreview 绂诲睆鏄剧ず鏃?pushStrings(true) 寮哄埗鎺ㄩ€侊紝ZLangService 鐩戝惉鏀?std::bind(&WebUi::pushStrings, this, false)锛堥粯璁ゅ弬鏁颁笉鑳界洿鎺?bind锛夈€?
+
+## 绗?54 杞細鍒囪瑷€鍚庨厤缃紪杈戝櫒鏂囨娈嬬暀鑻辨枃
+- 鏍瑰洜锛氶厤缃紪杈戝櫒澶嶉€夋缁勪负鍔ㄦ€佹覆鏌擄紙fillProfileForm 鍐呯敓鎴愶級锛宱nLangChanged鈫抋pplyBootstrap 鍙噸娓叉煋閫夐」椤?鎵樼/娲诲姩/閰嶇疆鍒楄〃锛屼笉纰扮紪杈戝櫒銆?
+- 淇锛歰nLangChanged 鍐?SEL_PROFILE 闈炵┖鏃?findProfile + fillProfileForm + showEditor(true) 鎸夋柊璇█閲嶆覆鏌擄紙鏈繚瀛樼紪杈戜細琚瓨妗ｅ€艰鐩栵紝涓庡垏璇█閲嶆覆鏌撹涔変竴鑷达級銆?
+- 楠岃瘉锛歟n 寮€缂栬緫鍣ㄢ啋鍒?zh鈫掓埅鍥惧叏涓枃锛堝熀鏈俊鎭?鏍稿績鍔熻兘/绐楀彛灞炴€?鍖归厤涓庡叾浠?鏁板€间笌鍏朵粬锛夛紝wide 甯冨眬淇濈暀銆?
+
+## 绗?55 杞細澶嶉€夋缁勬敼 flex 绱у噾娴侊紙鍘绘帀缃戞牸绌烘。/浜ら敊锛?
+- 鐢ㄦ埛鍙嶉绗?53 杞?wide 鍗犱袱鍒楁柟妗堟帓鐗堝樊锛氳鍐呭ぇ绌烘。銆佽法琛屼氦閿欎笉瀵归綈锛堝浐瀹?210px 鍒?+ span2 鐨勫壇浣滅敤锛夈€?
+- 鏀?.opt-grid 涓?flex-wrap 绱у噾娴侊細label.inline flex:0 0 auto 鎸夊唴瀹瑰銆?opt-text nowrap 涓嶆姌琛岋紱鍘绘帀 grid 鍒?dense/wide 瑙勫垯锛坒ixWideWraps/wideDbg 淇濈暀浣滄帰閽堬紝nowrap 鍚庢亽 wide=0 wrap=0锛夈€?
+- 楠岃瘉锛歟n/zh 閫夐」椤典笌閰嶇疆缂栬緫鍣ㄥ潎宸﹁捣绱у噾鍗曡鎺掑竷銆佹棤绌烘。鏃犱氦閿欙紱鏂囨。 shot_options.png锛坋n/zh锛夊悓姝ユ洿鏂般€?
+- 鎺掗殰璁板綍锛氫竴搴﹁鍒?鍚姩璇█"鈥斺€擴Q34 楠岃瘉杞惎鍔ㄦ椂 settings 涓?en锛堜笂涓€杞熬鎬侊級锛岄寮?涓枃"鎴浘瀹炰负鑻辨枃椤碉紱浠ユ棩蹇?Lang service initialized/Config loaded 鐨?language 瀛楁涓哄噯鏍稿銆?
+
+## 绗?56 杞細澶嶉€夋缁勬仮澶嶅垪瀵归綈锛堝浐瀹氬垪 + 瀹炴祴 span锛?
+- 鐢ㄦ埛鍙嶉 flex 绱у噾娴?瀹屽叏娌″榻?锛氳姹傚垪瀵归綈銆?
+- 鏂规锛?opt-grid 鍥炲埌 grid锛屽浐瀹氬垪 repeat(auto-fill, 200px) + dense锛沠ixOptSpans锛堝師 fixWideWraps 鏀瑰悕锛夋寜 .opt-text 瀹炴祴瀹藉害锛坣owrap 涓?offsetWidth 鍗虫枃鏈锛夎绠?k=ceil((tw+24+10)/210) 璁?grid-column: span k鈥斺€斿垪璧风偣璺ㄨ瀵归綈銆侀暱鏂囨璺ㄥ垪涓嶆姌琛屻€佺┖妗ｅ彧鍓╁彇鏁翠綑閲忋€?
+- 鎸傝浇锛歳enderOptions/fillProfileForm 鏈熬銆乻witchTab("options")銆乻howEditor(true)銆亀indow resize锛?50ms 闃叉姈锛夛紱闅愯棌鎬?offsetWidth=0 璺宠繃銆?
+- 鎺㈤拡 wideDbg 鏀规姤 span 璁℃暟锛歟n opt[wide=6 wrap=0]銆乸f[wide=2 wrap=0]锛沞n/zh 閫夐」椤典笌閰嶇疆缂栬緫鍣ㄦ埅鍥炬牳瀵癸細鍒楀榻愩€佸叏鍗曡锛涙枃妗?shot_options.png 鍚屾銆?
+
+## 绗?57 杞細缁勫唴鎸夋枃妗堝搴﹀崌搴忛噸鎺掞紙闀跨殑鏀捐鏈級
+- 鐢ㄦ埛鍙嶉锛歐indow & others 鐪嬬潃涔辨病瀵归綈锛汣ore features 涓庨厤缃紪杈戝櫒 Window attributes 瑕佹眰"闀跨殑鏀句竴琛屾渶鍚?銆?
+- fixOptSpans 澧炲姞鍓嶇疆閲嶆帓锛氭寜 .opt-text 瀹炴祴瀹藉害鍗囧簭 stable sort 鍚?appendChild 鍥炲悇鑷?grid锛堥殣钘忔€?offsetWidth=0 璺宠繃锛夛紱鐭」鍗犲墠鍒椼€侀暱椤癸紙span2锛夎惤鍒拌鏈?缁勬湯锛屽垪璧风偣浠嶅湪 200px 缃戞牸绾夸笂銆?
+- 鏂板鎺㈤拡 gridDbg锛氭瘡缁勬瘡椤?left/span/top 鐩稿瀹瑰櫒鍧愭爣锛堥殣钘忔€佸叏 0锛岄渶鍙椤垫祴閲忥級銆?
+- 楠岃瘉锛?000 涓?1280 瀹戒笅 en/zh 閫夐」椤点€侀厤缃紪杈戝櫒鍧囧垪瀵归綈+闀块」琛屾湯锛涙枃妗?shot_options.png锛坋n/zh锛夋洿鏂颁负鎺掑簭鍚庡竷灞€銆?
+- 璁板綍锛氱敤鎴峰疄鏈虹獥鍙ｈ鎵嬪姩鏀逛负 320,83,1280x903锛坈aptureBoundsIfVisible 璁板繂锛夛紝capturePreview 璺熼殢閰嶇疆灏哄銆?
+
+## 绗?58 杞細JS 绮剧‘閫愯鎺掑竷锛堣涓笉鐣欐礊锛?
+- 鐢ㄦ埛鍙嶉锛氳涓鐣欐礊鐪嬬潃绌猴紙dense 鍥炲～鍓綔鐢級锛涜姹傜煭椤规斁涓€琛屽墠闈€佽法鍒楅暱椤规渶鏈€鍚庛€佽灏剧暀绌哄彲鎺ュ彈銆?
+- fixOptSpans 鏀逛负鑷帓甯冿細姣?.opt-grid 鎸?clientWidth 绠楀垪鏁?C=floor((cw+10)/210)锛涢」鎸夋枃妗堝搴﹀崌搴忛噸鎺?DOM 鍚庨€愯鏀剧疆锛坓ridRow/gridColumn 鏄惧紡璧嬪€硷級锛氳鍐?col+k-1>C 鏃堕『寤朵笅涓€琛岋紙涓婁竴琛岃灏剧暀绌猴級锛岃涓笉鐣欐礊銆?
+- gridDbg 鎺㈤拡鏀瑰湪鍙 options 椤垫祴閲忥紙switchTab 鍚庢祴鍐嶆仮澶嶏級锛屾姤 left/gridColumn/top 鐩稿瀹瑰櫒鍧愭爣銆?
+- 楠岃瘉锛?000 瀹?en 閫夐」椤典笌閰嶇疆缂栬緫鍣細琛屼腑鏃犳礊銆佽灏剧暀绌恒€侀暱椤圭粍鏈紱1280 瀹芥枃妗ｅ浘鏇存柊銆?
+
+## 绗?59 杞細琛岄蹇呴』鐭」锛堢敤鎴疯鍒欙細绂?闀縓X XX"锛?
+- 鐢ㄦ埛缁欏嚭姣忚妯″紡浼樺厛绾э細鐭煭(鐭?(鐭? > 鐭煭闀?> 鐭暱闀匡紱绂佹闀块」寮€澶淬€?
+- fixOptSpans 閲嶆帓锛氬崌搴忔墦鍖呮垚琛屾暟缁勫悗鍋?琛岄淇"锛氭煇琛屼互 k>1 椤瑰紑澶存椂锛屼粠鏇村墠闈㈠惈鐭」鐨勮鍊熷叾鏈綅鐭」鍋氭湰琛岃棣栵紙鍊熺┖鍒欏垹琛岋級锛屽惊鐜嚦鏃犺繚瑙勶紱鍐嶈鍐呭崌搴?閫愯鍒嗛厤鍒楀潗鏍囥€?
+- 楠岃瘉锛?280 瀹?en 閫夐」椤靛悇缁勮棣栧潎鐭」锛坓ridDbg 姣忚棣栭」 span1锛夛紱鏂囨。 shot_options.png锛坋n/zh锛夋洿鏂般€?
+- 鍙栬垗璁板綍锛氬€熻棣栦細浣夸笂琛屽熬鐣欑┖锛堢敤鎴锋帴鍙?琛屽熬鐪嬬潃绌烘病鍏崇郴"锛夛紱C=4/5 涓旂煭闀挎贩鍚堟椂涓婅娆犳弧涓虹闀垮紑澶寸殑蹇呯劧浠ｄ环銆?
+
+## 绗?60 杞細鍒楀 240 + 鍙鎬侀噸鎺?+ 琛屽崌绾ф彃鍏?
+- 鐢ㄦ埛瑕佹眰"鐭?闀?X"琛屾敼"鐭?鐭?闀?锛氬垪瀹?200鈫?40锛堜腑绛夋枃妗?SC/ST 褰掔煭椤?k=1锛夛紝k=ceil(itemW/240)銆丆=floor((cw+10)/250)銆?
+- 鏍瑰洜淇锛氭帓甯?hook 鍘熷厛鍙湪闅愯棌鎬佽窇锛坈lientWidth 涓嶅彲闈犫啋C 鍋忓皬锛夛紱鏂板 window.__reflow锛宑apturePreview 鏄剧ず鍚庝笌 WebUi::show(true) 鍚庡悇璋冧竴娆★紝鍙鎬侀噸鎺掋€?
+- 琛屽崌绾у姞鎻掑叆鍒嗘敮锛氳鏈変綑閲忥紙C-used鈮?锛夋椂鍊熺煭椤规彃鍏ュ噾"鐭?鐭?闀?锛涙弧琛屾墠璧颁氦鎹紙鏈綅闀块」鑵惧埌鏈夌┖琛岋級銆?
+- 鎺㈤拡鏂板 fixDbg锛堟瘡琛?k 妯″紡涓?+ 鍗囩骇娆℃暟 up=锛夈€?
+- 瀹藉害纭害鏉熻褰曪細鐢ㄦ埛瀹炴満绐楀彛绾?1000px鈫掑鍣ㄧ害 950鈫扖=3锛?鐭?鐭?闀?闇€ 4 妲芥斁涓嶄笅锛岃淇濇寔"鐭?闀?+琛屽熬绌猴紱宸插憡鐭ョ敤鎴峰姞瀹界獥鍙ｆ垨鎺ュ彈銆?
+
+## 绗?61 杞細灏剧┖鍥炲～锛?杩樿兘鍐嶆斁涓€涓负浠€涔堟槸绌虹殑"锛?
+- 鐢ㄦ埛鍦堝嚭琛屽熬绌轰綅锛氬姞鏈€缁堝洖濉?pass鈥斺€斿熬鏈夌┖浣嶏紙C-used鈮?锛夌殑琛屼粠婊¤锛坲sed==C 涓斺墺2 椤癸級鍊熸湯浣嶇煭椤硅ˉ婊★紙鎻掑叆鍚庤鍐呭崌搴忛噸鎺掞紝鐭」浠嶅眳闀块」鍓嶏級锛涙潵婧愯鎺忕┖鍒欒烦杩囷紱鍥炲～鍚庨噸璺戣棣栦慨澶嶃€?
+- 楠岃瘉锛?00 瀹斤紙C=2锛夊悇琛屽叏婊℃棤娲烇紱1000/1280 瀹芥棤婊¤鍙€熸椂娲炰繚鐣欙紙鏁板涓婃棤椤瑰彲琛ワ級锛涚敤鎴峰搴︼紙C=3銆佸瓨鍦ㄦ弧琛岋級鏃跺叾鍦堝嚭鐨勬礊琚ˉ婊°€?
+- 鏂囨。 shot_options.png锛坋n/zh锛夋洿鏂般€?
+
+## 绗?62 杞細琛岀揣鍑戯紙娲為泦涓湯琛岋級
+- 鐢ㄦ埛鍦堝墠鎺掑熬娲烇細鍥炲～鍙粠婊¤鍊燂紝鏃犳弧琛屾椂娲炵暀鍦ㄥ墠鎺掋€傚姞琛岀揣鍑?pass锛氬墠鎺掑熬娲炰粠鏇村悗琛屾湯浣嶅€熺煭椤硅ˉ锛堟潵婧愯涓嶆帍绌猴級锛岄€愯鍚戝墠浼犻€掞紝娲為泦涓埌鏈锛涚揣鍑戝悗閲嶈窇琛岄淇銆?
+- 楠岃瘉锛?280 瀹?en/zh 閫夐」椤靛墠鎺掑叏婊°€佹礊浠呮湯琛岋紱閰嶇疆缂栬緫鍣ㄥ悇鍓嶆帓缁勫叏婊°€佹湯琛岀暀娲烇紱鐢ㄦ埛鎴浘涓洪噸鍚墠鏃у疄渚嬶紝閲嶅惎鍚庣敓鏁堛€?
+
+## 绗?63 杞細琛ㄦ牸甯冨眬鏀剁揣妯窛锛堝垪瀹芥寜鍐呭鑷€傚簲锛?
+- 鐢ㄦ埛鍦堥厤缃紪杈戝櫒鍒楅棿绔栨潯锛?40px 鍥哄畾鍒楀湪鐭」鍙充晶鐣欏ぇ鐗囩┖鐧姐€傛敼 .opt-grid 涓?display:table銆?opt-row 涓?table-row銆乴abel 涓?table-cell锛坆order-spacing 6px 10px锛夛細鍒楀=璇ュ垪鏈€瀹介」锛岃法琛岃嚜鍔ㄥ榻愪笖妯窛鎸夊唴瀹规敹绱с€?
+- 鏍瑰洜锛歵able 涓烘敹缂╁竷灞€锛実rid.clientWidth 鍙墿鍗曟牸瀹?鈫?C 绠楁垚 1 姣忚涓€椤癸紱鏀圭敱鐖跺鍣紙fieldset锛塩lientWidth-24 璁＄畻 C銆?
+- 闀块」褰掓湯鍒楋細瀛樺湪 k>1 椤规椂閲嶅垎琛屸€斺€旈暱椤瑰彧鏀炬湯鍒楋紙鍒楀=鏈€瀹介暱椤癸級锛岀煭椤规瘡琛岃嚦澶?C-1 涓紝閬垮厤 en 闀挎枃妗堟拺瀹戒腑娈靛垪閫犳垚琛屼腑娈电紳锛涘叏鐭」缁勶紙zh锛変笉鍙楀奖鍝嶄粛婊℃帓 C銆?
+- 琛岄淇/鍗囩骇/鍥炲～/绱у噾鍚?pass 淇濈暀锛涢噸寤?DOM 鏃舵竻闄?gridRow/gridColumn 鍐呰仈鏍峰紡銆?
+- 楠岃瘉锛?280 瀹?en/zh 閫夐」椤典笌閰嶇疆缂栬緫鍣ㄥ垪瀵归綈锛坓ridDbg 璺ㄨ left 涓€鑷达級銆佹í璺濇敹绱с€佽棣栫煭椤广€佹礊浠呮湯琛岋紱鏂囨。 shot_options.png/shot_managed.png锛坋n/zh锛夋洿鏂般€?
+
+## 绗?64 杞細绯荤粺鎬ф帓鐗堢畻娉曪紙鍙栦唬閫愯疆琛ヤ竵锛?
+- 鐢ㄦ埛鍙嶉锛氳〃鏍煎竷灞€鍏ㄦ尋涓€璧凤紙鍒楅棿浠?6px锛夈€佸彸渚ф暣鐗囩┖锛堟槑鏄庤繕鏀惧緱涓嬶級銆佽姹?绯荤粺涓€鐐圭殑鎺掔増鏂规"涓嶈鑰佹墦琛ヤ竵銆?
+- fixOptSpans 閲嶅啓涓哄崟涓€绠楁硶锛氬垪鏁?C=floor((cw+G)/(wMax+G))锛堝鍣ㄦ寜鏈€瀹芥爣绛捐兘濉炰笅鐨勫垪鏁帮級锛涘崌搴忓垏琛岋紙姣忚 C 涓級锛涜棣栭暱椤逛粠鍓嶈鏈綅鍊熺煭椤癸紙淇濈暀琛岄瑙勫垯锛夛紱鍒楄建閬?grid-template-columns: repeat(C, minmax(min-content,1fr))鈥斺€攎in=璇ュ垪鏈€瀹介」锛堣法琛屽榻愶級锛?fr 鍧囧垎瀹瑰櫒浣欓噺锛堥摵婊″搴︺€侀棿闅?浣欓噺/C 涓瓑锛夛紱鍒犻櫎 k/span銆佽鍗囩骇銆佸洖濉€佺揣鍑戙€侀暱椤瑰綊鏈垪銆乸x 浣欓噺绛夊叏閮ㄨˉ涓?pass銆?
+- 鏍瑰洜淇锛歱x 杞ㄩ亾鏂规浣欓噺闄?(C-1) 鍗存憡鍒?C 杞ㄩ亾鑷磋秴瀹芥í鍚戞粴鍔ㄦ潯锛涙敼 fr 杞ㄩ亾鍚?ovfDbg 鎺㈤拡 worst=none 鏃犺秴瀹姐€?
+- 鎺㈤拡鏀归€狅細debugProbe 闅愯棌鎬佸厛绂诲睆鏄剧ず+__reflow 鍐嶆祴锛堥殣钘忔€佸搴︿笉鍙潬锛夛紱鏂板 ovfDbg锛坰crollWidth/鏈€瀹藉厓绱?鍐呭眰妯粴瀹瑰櫒 kids 鍒楄〃锛夈€乫ixDbg 鏀规姤姣忚瀹藉害鏄庣粏銆?
+- 楠岃瘉锛?280 瀹?zh 閫夐」椤?閰嶇疆缂栬緫鍣ㄦ暣琛岄摵婊°€佸垪瀵归綈銆侀棿闅欑害 60px 涓瓑銆佹棤妯悜婊氬姩鏉★紱en C=3 琛屽熬 2 椤逛负瑙勫垯鍐呭彇鑸嶏紱鏂囨。 shot_options.png/shot_managed.png锛坋n/zh锛夋洿鏂般€?
+
+## 绗?65 杞細缁熶竴椤瑰绛夊鍒楋紙鐢ㄦ埛锛氱粺涓€椤瑰灏卞榻愪簡锛岄暱椤规斁鏈熬锛?
+- 鐢ㄦ埛鎴浘鎸囧悓椤靛悇鍒嗙粍鍒椾綅缃笉涓€鑷达紙鍚勭粍鐙珛 min-content 杞ㄩ亾锛夛紱瑕佹眰缁熶竴椤瑰銆侀暱椤规斁鏈熬銆?
+- fixOptSpans 鏀圭瓑瀹借建閬擄細鍏ㄩ〉骞冲潎鏂囨瀹藉畾鐩爣 pitch P=clamp(wAvg+50,150,300)銆佸垪鏁?C=floor((cw+G)/(P+G))銆佽建閬撳 T=(cw-(C-1)G)/C锛沢rid-template-columns: repeat(C, minmax(0,1fr))鈥斺€斿悓 root 鎵€鏈夊垎缁勫悓涓€妯℃澘鈫掕法缁勮法琛屽垪浣嶇疆涓ユ牸瀵归綈銆侀摵婊″鍣紱鏂囨瀹?T 鐨勯」 k=2锛坰pan 2锛夊崌搴忔帓鍒拌鏈紱琛岄闀块」鍊熷墠琛屾湯浣嶇煭椤癸紙琛岄瑙勫垯淇濈暀锛夛紱琛屽唴鎸?k 鍗犳Ы杩炵画鏀剧疆锛堟礊鍙湪琛屽熬锛夈€?
+- 楠岃瘉锛?280 瀹?zh/en 閫夐」椤典笌閰嶇疆缂栬緫鍣ㄥ悇鍒嗙粍鍒?x 鍧愭爣璺ㄧ粍涓€鑷淬€佺瓑瀹介棿闅欎腑绛夈€侀暱椤硅鏈€佹棤妯悜婊氬姩鏉★紙ovfDbg kids=none锛夛紱鏂囨。 shot_options.png/shot_managed.png锛坋n/zh锛夋洿鏂般€?
+
+## 绗?66 杞細鐢ㄦ埛纭鎺掔増锛屾寜鐢ㄦ埛褰撳墠绐楀彛灏哄閲嶆埅鏂囨。鍥?
+- 鐢ㄦ埛纭"鐜板湪鍙互浜?锛涜姹傛寜鍏跺綋鍓嶆帓鐗堬紙settings.xml 璁板繂绐楀彛 1174x912锛夐噸鎴枃妗ｅ浘骞舵彁浜ゆ帹閫併€?
+- 閲嶆埅 en/zh 閫夐」椤典笌绐楀彛閰嶇疆椤靛洓鍥撅紙capturePreview 璺熼殢閰嶇疆灏哄锛夛紱鍒犻櫎 docs/images 娈嬬暀 tmp_en_opts.png銆?
+- 楠岃瘉锛?174 瀹界瓑瀹藉垪璺ㄧ粍瀵归綈銆侀暱椤?span2 琛屾湯銆佽棣栫煭椤癸紱鏂囨。鍥句笌鐢ㄦ埛鎵€瑙佷竴鑷淬€?
+
+## 绗?67 杞細鑻辨枃鏂囨。鍥鹃噸鎴?+ 闆跺 label 淇濇姢
+- 鐢ㄦ埛瑕佹眰鑻辨枃鏂囨。鍥句篃閲嶆埅銆?
+- fixOptSpans 鍔犱繚鎶わ細缁勫唴瀛樺湪闆跺 label锛堝瓧绗︿覆/甯冨眬鏈氨缁級鏃惰烦杩囪缁勪繚鐣欎笂娆℃帓甯冿紝閬垮厤婕忔帓椤硅 grid 鑷姩鏀剧疆閫犳垚閿欎綅锛涙帰閽?gridDbg/fixDbg 鍙岃窇涓€鑷存€ч獙璇侀€氳繃锛坋n锛氳 1111/11/12 涓?1111/12锛屽垪 x 绛夊 274 璺ㄨ璺ㄧ粍涓€鑷达級銆?
+- 閲嶆埅 en/zh 閫夐」椤典笌绐楀彛閰嶇疆椤靛洓鍥撅紱鏂囨。鍥炬洿鏂版彁浜ゃ€?
+
+## 绗?68 杞細鎵樼洏鑿滃崟绀轰緥鍥炬浛鎹紙鐢ㄦ埛鎻愪緵骞插噣鑻辨枃鍥撅級
+- 鐢ㄦ埛鍙嶉锛歳eadme 鎵樼洏鑿滃崟绀轰緥鍥捐繕鏄腑鏂囨棫鍥句笖甯︾孩妗嗭紝鎻愪緵鏇挎崲鍥撅紙鑻辨枃 UI銆佹棤绾㈡锛夈€?
+- 鏂板浘瀛?docs/images/tray_menu_example.jpg锛堣瑷€涓€ц矾寰勶級锛汻EADME.md 鍘绘帀"Chinese UI"璇存槑鏀瑰紩鐢ㄦ柊鍥撅紱README.zh-CN.md 鏀瑰紩鐢ㄦ柊鍥撅紱鍒犻櫎鏃?docs/images/zh/tray_menu_example.jpg銆?
+
+## 绗?69 杞細涓枃 readme 鎭㈠涓枃鑿滃崟鍥撅紙鐢ㄦ埛鎻愪緵骞插噣鏃犵孩妗嗙増锛?
+- 鐢ㄦ埛鍙嶉涓枃 readme 涓嶅簲鎸傝嫳鏂囪彍鍗曞浘锛涙彁渚涘共鍑€涓枃鑿滃崟鍥撅紙鏃犵孩妗嗭級銆?
+- 鏂颁腑鏂囧浘瀛?docs/images/zh/tray_menu_example.jpg锛汻EADME.zh-CN.md 鏀瑰紩鐢?zh 璺緞锛沞n readme 淇濇寔寮曠敤 docs/images/tray_menu_example.jpg锛堣嫳鏂囧浘锛夈€?
+
+## 绗?70 杞細鏂板叏灞€閫夐」 closeToTray锛堝叧闂椂鍙斁鍏ユ墭鐩樹笉閫€鍑哄簲鐢級
+- TrayOptions 澧?closeToTray锛堥粯璁ゅ叧锛夛紱settings.xml Options 鑺傜偣璇诲啓銆乻etOptions/getOptions JSON銆佸鍑鸿缃悓姝ワ紱UI 鍔犲叆"绐楀彛涓庡叾浠?缁勶紙zh/en lang 澧?opt./tip. 鏂囨锛夈€?
+- 琛屼负锛氫富绐楀彛 WM_CLOSE 闅愯棌鍚庤嫢寮€鍚閫夐」 鈫?TrayItApp::onMainWindowHiddenToTray 缃?m_selfPark 骞?updateSelfTrayIcon锛坰elfTrayIcon 鍏虫椂涔熻ˉ鑷韩鎵樼洏鍥炬爣锛夛紱涓荤獥鍙ｅ啀鏄剧ず鏃堕噴鏀?park 鍥炬爣锛涙墭鐩樿彍鍗?Exit 浠嶄负鐪熼€€鍑恒€?
+- 楠岃瘉锛歴elfTrayIcon=1 鍏崇獥鈫掗殣钘?park 鏃ュ織銆佸啀鏄剧ず鈫抮elease 鏃ュ織锛泂elfTrayIcon=0 鍏崇獥鈫?Tray icon added: key=self"+park 鏃ュ織锛涢€夐」椤垫柊澶嶉€夋涓?UI锛坺h/en 鏂囨。鍥炬洿鏂帮級銆?
+- README en/zh 鍔熻兘鍒楄〃琛ヨ閫夐」璇存槑銆?
+
+## 绗?71 杞細浠诲姟鏍忛噸寤烘墭鐩樺浘鏍?+ 閫€鍑烘仮澶嶉殣钘忕獥鍙?
+- 闂1锛氫换鍔℃爮锛坋xplorer锛夊穿婧冮噸鍚悗 ZTrayIt 涓嶉噸寤烘墭鐩樺浘鏍囥€傛牴鍥狅細娑堟伅绐椾负 HWND_MESSAGE锛堟秷鎭笓鐢ㄧ獥鏀朵笉鍒?HWND_BROADCAST 鐨?TaskbarCreated锛夈€傛敼 _createMessageWindow 涓洪《灞備笉鍙绐楋紙WS_POPUP 鏃?WS_VISIBLE锛夛紝TaskbarCreated 骞挎挱鍙揪锛況ebuildAllIcons 鏀瑰厛 _shellDelete 鍐?_shellAdd锛堟竻 shell 娈嬬暀妲戒綅锛屽悎鎴愬箍鎾?鐪熷疄閲嶅缓鍧?2/2锛夈€?
+- 闂2锛歓TrayIt 鑷€€鍑烘椂闅愯棌涓殑绐楀彛姘歌繙涓嶅彲瑙併€俥xitApp 鍓嶉亶鍘嗘墭绠℃潯鐩細IsWindowVisible=false 鑰?ShowWindow(SW_RESTORE) 鎭㈠锛涗富绐楀彛闅愯棌鏃?show(true) 鎭㈠锛涙柊澧?WM_APP+32 璋冭瘯閫€鍑烘秷鎭嚜娴嬨€?
+- 楠岃瘉锛氬箍鎾?TaskbarCreated 鈫?"Taskbar recreated; rebuilding tray icons" + "rebuilt 2/2"锛涢殣钘忔墭绠＄獥+涓荤獥鍙ｅ悗璋冭瘯閫€鍑?鈫?"Exit restore: 1 hidden managed windows shown" + "Exit restore: main window shown"銆?
+
+## 绗?72 杞細閲嶅鎵樼洏鍥炬爣锛堝兊灏革級+ 娑堟伅绐楄嚜鎰?+ 鍗曞疄渚嬫縺娲讳慨姝?
+- 鐢ㄦ埛鍙嶉锛氫换鍔℃爮閲嶅 ZTrayIt 鍥炬爣銆佸叾涓€鐐瑰嚮鏃犲搷搴旓紱鍙︽姤鐐瑰嚮鏃犲搷搴?鍏崇獥鍚庢棤鍥炬爣銆?
+- 鎺掓煡锛氭椿瀹炰緥鏃ュ織浠呬竴涓?self 鍥炬爣锛涢噸澶嶅浘鏍囦负琚?Stop-Process 寮烘潃娴嬭瘯瀹炰緥鐣欏湪 shell 鐨勫兊灏搁€氱煡鍥炬爣锛堝洖璋冪獥宸叉鈫掔偣鍑绘棤鍝嶅簲锛夛紱NotifyIconSettings 娉ㄥ唽琛ㄤ负绌轰笉鍙敤浜庢竻鐞嗐€?
+- 娓呯悊锛氬鏃ュ織鍏ㄩ儴鍘嗗彶 msgWnd 鍊奸€愪釜 (hwnd, uID 1-4) NIM_DELETE 娓呭兊灏革紙鍛戒腑 1锛夛紱娲诲疄渚?WM_APP+32 骞插噣閫€鍑哄悗閲嶅惎銆?
+- 浠ｇ爜锛歴ingle_instance activateExisting 涓嶅啀瀵规秷鎭獥 ShowWindow/缃墠锛? 灏哄椤跺眰绐椾細闇茶劯锛夛紝鎶?WM_APP+12 鍗宠繑鍥烇紱鏂板 watchdog 绾跨▼姣?3s 妫€鏌ユ秷鎭獥瀛樻椿锛岀己澶辨椂缁?web 绐楁姇 WM_APP+33 鐢变富绾跨▼ _rebuildMessageWindow锛堥噸寤烘秷鎭獥+setCallbackWindow+rebuildAllIcons+閲嶅惎鎵弿瀹氭椂鍣級锛沞xitApp join watchdog锛汿rayIconManager 澧?setCallbackWindow銆?
+
+## 绗?73 杞細Win98 绱у噾鐣岄潰椋庢牸锛堝彲鍒囨崲涓婚锛?
+- 鐢ㄦ埛鍙嶉鐜版湁 UI 鍋?web 椋庝笉绱у噾锛岃涓€鐗?Win98 绱у噾椋庢牸銆佸厑璁歌嚜鐢遍噸鎺掋€?
+- 鏂板 style98.css 瑕嗙洊灞傦紙body[data-ui="classic"] 鐢熸晥锛夛細鐏板簳 #c0c0c0銆丮S Sans Serif 11px銆佽殌鍒诲垎缁勬锛?px groove锛夈€佺珛浣撴寜閽?椤电/杈撳叆妗嗭紙outset/inset锛夈€佺櫧搴曞垪琛?3D 琛ㄥご銆佺粡鍏哥姸鎬佹爮/鍙抽敭鑿滃崟/纭妗嗛厤鑹诧紱閫夐」椤甸噸鎺掍负涓ゆ爮 inline-block锛?7%锛?鍏充簬閫氭爮锛涢殣钘忛〉绛?鎸夐挳鍥炬爣杩涗竴姝ョ揣鍑戙€?
+- 寮€鍏筹細鏂板叏灞€閫夐」 uiClassic锛堥粯璁ゅ叧锛? opt.uiClassic/tip.uiClassic 鏂囨锛沘pplyUiStyle() 鍦?applyBootstrap 涓?onOptionChanged 鎴愬姛鍚庡垏鎹?body data-ui 骞?__reflow锛沠ixOptSpans 闂撮殭 G 鎸変富棰樺彇 8/20銆?
+- 閰嶇疆閾撅細TrayOptions.uiClassic + settings.xml 璇诲啓 + getBootstrap/setOptions JSON + 瀵煎嚭璁剧疆灞炴€с€?
+- 楠岃瘉锛氬嬀閫夊悗鏁撮〉鍒囨崲缁忓吀椋庢牸銆佷袱鏍忕揣鍑戞帓甯冩甯革紱鏂囨。鎴浘 docs/images/zh/shot_classic.png锛涘弻 README 琛ュ姛鑳借鏄庛€?
+
+## 绗?74 杞細寮曞叆 jdan/98.css 搴撴浛浠ｆ墜鍐?Win98 鎺т欢缇庢湳
+- 鐢ㄦ埛鍙嶉鎵嬪啓 style98 鎺т欢鐨偆涓嶅畬鏁淬€佷笉鍍忕湡 Win98锛岃闂幇鎴愬簱锛涢€夊畾 jdan/98.css锛圡IT锛?1.7k鈽咃級銆?
+- vendored锛歴rc/ui/web/98.css锛坮aw main/style.css锛宻vg-load("./icon/X.svg") 鏀瑰啓涓?url("icon/X.svg")锛? 98-LICENSE.txt + fonts/converted/ 4 涓?woff/woff2 + icon/ 22 涓?svg銆?
+- index.html 鍦?style.css 涓?style98.css 涔嬮棿鎸?<link id="css98" media="none">锛沘pplyUiStyle() 鎸?uiClassic 鍒?media="all"/"none"銆?
+- 98.css 澶嶉€夋缇庢湳瑕佹眰 input 涓?label 涓哄厔寮熻妭鐐癸紙input+label::before 鐢荤洅瀛愩€?checked+label::after 鐢诲嬀锛夛紝鐜版湁缁撴瀯涓?label>input+span锛歝onvertChecks98() 鍦ㄧ粡鍏告ā寮忔妸 label 鎷嗕负 input + label.x98锛坒or 鍏宠仈锛夛紝revertChecks98() 鍒囧洖 web 鏃惰繕鍘燂紱renderOptions/__reflow 閽╁瓙鑷姩杞崲銆?
+- 鍧?锛歠ixOptSpans 閲嶆帓鏃?grid.innerHTML="" 浼氭竻鎺夎浆鎹㈠悗鐨勫鍎?input 鈫?娓呯┖鍓嶆殏瀛?inputMap锛屾斁缃椂鍏?append input 鍐?append label 淇濇寔鐩搁偦锛堟帰閽?cb98 楠岃瘉 inp=ok prev=INPUT锛夈€?
+- 鍧?锛歜uild.bat 鐨?xcopy "src\ui\web\*.*" 涓嶆嫹瀛愮洰褰?鈫?icon/銆乫onts/ 鏈繘 bin/ui锛屽嬀閫夊嬀涓庡儚绱犲瓧浣?404 鈫?鏀?xcopy /E 閫掑綊銆?
+- style98.css 鍒犻櫎宸茶 98.css 鎺ョ鐨勬帶浠剁毊鑲わ紙鎸夐挳/杈撳叆妗?鍒嗙粍妗嗚竟妗嗙瓑锛夛紝浠呬繚鐣欓潰鑹层€侀〉绛俱€佷袱鏍忓竷灞€銆佽〃鏍笺€佹棩蹇椼€佸彸閿彍鍗曠瓑锛沚ody 瀛椾綋鏍堝姞 "Pixelated MS Sans Serif"锛?8.css @font-face锛夌疆鍓嶏紝涓枃鍥為€€闆呴粦锛堜笌鐪?Win98 涓枃鐜娣锋帓涓€鑷达級銆?
+- 楠岃瘉锛氱粡鍏告ā寮忓閫夋鍍忕礌鐩掑瓙+鍕鹃€夊嬀銆佽緭鍏ユ鍑归櫡/鎸夐挳绔嬩綋/鍒嗙粍妗嗚殌鍒汇€佸儚绱犲瓧浣撶敓鏁堬紱涓ゆ爮绱у噾甯冨眬涓?fixOptSpans 绛夊杞ㄩ亾涓嶅彈褰卞搷锛涙枃妗ｆ埅鍥?docs/images/zh/shot_classic.png 鏇存柊銆?
+
+## 绗?75 杞細缁忓吀涓婚鏀圭敤 wieslawsoltes/Win98 瑙嗚璇█
+- 鐢ㄦ埛鍙嶉 jdan/98.css 鏁堟灉"涓嶅ぇ琛?锛屾寚瀹氬弬鑰?wieslawsoltes/Win98锛圵in98 SE 娴忚鍣ㄥ鍒伙紝MIT锛夈€?
+- vendored styles/classic.css 鈫?src/ui/web/w98-classic.css锛?8841B锛屽崟鏂囦欢銆佹棤杩愯鏃朵緷璧栵級+ w98-LICENSE.txt锛涘垹闄?jdan 98.css/98-LICENSE/fonts/icon 鍏ㄩ儴 vendored 鏂囦欢锛堝惈 bin/ui 娈嬬暀锛夈€?
+- index.html 鐨?css98 閾炬帴鏀逛负 cssW98锛坔ref=w98-classic.css media=none锛夛紱applyUiStyle 鎸?uiClassic 鍒?media銆?
+- 澶嶉€夋涓嶅啀鍋?DOM 杞崲锛坈onvertChecks98/revertChecks98 鍒犻櫎锛夛細w98 鍩虹鐢ㄥ師鐢?accent-color:#000 鐢诲嬀锛宭abel 淇濇寔鍘熺敓缁撴瀯锛沠ixOptSpans 鐨?input 鏆傚瓨閫昏緫淇濈暀锛堟棤鍓綔鐢級銆?
+- style98.css 鍏ㄩ噺閲嶅啓涓?w98 璇█锛氭爣棰樻爮 navy鈫?1084d0 娓愬彉+鐧借壊绮椾綋銆亀in-btn 鐢?title-button bevel銆侀〉绛剧敤 property-tabs 閰嶆柟锛坕nset -1px 0 #000 / 閫変腑 translateY(1px)锛夈€佹寜閽?win-button 4 灞?inset bevel銆佽緭鍏ユ/涓嬫媺 inset 1px 1px #000/-1px -1px #dfdfdf銆佸垪琛?鏃ュ織 sunken 4 灞傘€佽〃澶?inset bevel銆侀€変腑琛?鑿滃崟 hover #000080銆佺‘璁ゆ/鍙抽敭鑿滃崟 .window/.popup-menu bevel銆佺粡鍏告粴鍔ㄦ潯锛涗繚鐣欎袱鏍?47% 甯冨眬涓?G=8 绱у噾闂撮殭銆?
+- w98 鍩虹 html,body{overflow:hidden} 涓庢湰椤垫粴鍔ㄥ啿绐侊細style98 鐢?html:has(body[data-ui="classic"]){overflow:auto} + body 楂樺害杩樺師瑙ｅ喅銆?
+- 楠岃瘉锛氭帰閽?cssW98=all ui=classic accent=rgb(0,0,0)锛涚粡鍏告埅鍥炬爣棰樻爮/椤电/鎺т欢鍧囦负 Win98 SE 瑙傛劅锛泈eb 妯″紡鍥炲綊鎴浘鏃犳硠婕忥紱鏂囨。鎴浘 docs/images/zh/shot_classic.png 鏇存柊銆?
+
+## 绗?76 杞細瀵归綈 live demo 鐨勭獥鍙ｅ妗?鏍囬鎸夐挳/椤电-闈㈡澘缁撴瀯
+- 鐢ㄦ埛瀵圭収 wieslawsoltes/Win98 live demo 鎴浘鎸囧嚭锛氱獥鍙ｈ竟妗嗐€佸叧闂瓑鍔熻兘鎸夐挳涓?demo 涓嶄竴鑷淬€?
+- 绐楀彛澶栨锛歜ody[data-ui=classic] 鍔?w98 .window 鐨?4 灞?inset bevel锛坕nset -1px -1px #000 / 1px 1px #dfdfdf / -2px -2px #808080 / 2px 2px #fff锛? padding 2px锛沨tml 鑳屾櫙鏀规闈㈤潚 #008080銆?
+- 鏍囬鎸夐挳锛氶殣钘?svg 瀛楀舰锛屾敼 CSS 鍍忕礌瀛楀舰锛堟渶灏忓寲 6x2 鏉°€佹渶澶у寲 9x8 涓婅竟 2px 妗嗐€佸叧闂袱鏉?45掳 鏃嬭浆 9x2 鏉★級锛屼笌 demo .title-button 鐨?i 鍏冪礌鐢绘硶涓€鑷达紱鎸夐挳淇濇寔 title-button bevel銆?
+- 椤电-闈㈡澘鐩告帴锛歯av padding 8px 8px 0锛沵ain 鏀?w98 .property-panel 閰嶆柟锛坢argin 0 8px 8px + 4 灞?inset bevel锛夛紝閫変腑椤电 translateY(1px) 涓庨潰鏉夸笂娌跨浉鎺ワ紝澶嶇幇 demo 鐨勭粨鏋勩€?
+- 楠岃瘉锛氱粡鍏告埅鍥惧嚭鐜扮獥鍙ｅ妗嗐€佸儚绱?_ 鈻?脳 鏍囬鎸夐挳銆侀〉绛捐繛鎺ヤ笅娌夊唴瀹归潰鏉裤€佺粡鍏告粴鍔ㄦ潯锛涙枃妗ｆ埅鍥?docs/images/zh/shot_classic.png 鏇存柊銆?
+
+## 绗?77 杞細閫?TAB 鎺掓煡缁忓吀妯″紡寮傚父锛堝妗?鐒︾偣鎬?婊氬姩鏉?鏍囬鎸夐挳/妯悜婧㈠嚭锛?
+- 鐢ㄦ埛閫?TAB 鍙嶉寮傚父锛氱獥鍙ｅ涓€灞傞粦杈广€佽竟妗嗘棤澶辩劍鎬佸尯鍒嗐€佹渶鍙冲紓甯告粴鍔ㄦ潯銆侀《閮ㄥ叧闂瓑宸ュ叿鎸夐挳寮傚父銆?
+- 澶栨閲嶅仛锛氬幓鎺?body box-shadow 妗嗭紙闅忔粴鍔ㄩ敊浣嶃€佸乏缂樺榛戠嚎锛夛紝鏀?body::before 鍥哄畾灞傦紙position:fixed inset:0锛夛細涓?宸?1px #dfdfdf + 鍐?1px 鐧姐€佷笅/鍙?1px 榛?+ 鍐?1px 鐏帮紝涓?demo 绐楀彛杈圭紭鍍忕礌閲囨牱涓€鑷淬€?
+- 鐒︾偣鎬侊細webview blur/focus 鐩戝惉鍒?body.inactive锛涚粡鍏稿け鐒︽爣棰樻爮鏀?w98 闈?active 閰嶆柟锛堢伆娓愬彉 #808080鈫?b5b5b5銆佹枃瀛?#c0c0c0锛夈€?
+- 婊氬姩缁撴瀯锛歜ody 缁忓吀鎬?overflow:hidden + flex 鍒楀竷灞€锛宮ain flex:1 overflow:auto 鎵挎媴婊氬姩锛屾秷闄ゆ枃妗ｇ骇寮傚父婊氬姩鏉★紱html 鑳屾櫙淇濇寔妗岄潰闈掋€?
+- 鏍囬鎸夐挳锛氬叏灞€ button 瑙勫垯 min-height:23px 鍘嬭繃 .win-btn height:14px 瀵艰嚧鎸夐挳杩囬珮鎺㈠嚭鏍囬鏍?鈫?.win-btn 琛?min-height:14px锛涘儚绱犲瓧褰?::before/::after 鍚岀 76 杞€?
+- 妯悜婧㈠嚭锛氭帰閽?oxDbg 瀹氫綅 winScroll 867/846锛堜繚瀛樼殑鍐呰仈鍒楀瓒呯獎瀹瑰櫒锛夛紱applyUiStyle 鏂板 resetColWidthsUi() 鍒囨崲涓婚鏃舵竻 th/col/table 鍐呰仈瀹藉苟 fillLastVisible 閲嶇畻锛泂tyle98 鍔?#winTable/#awTable/#shellTable width:100% !important 鍏滃簳銆傞獙璇?oxDbg=none銆?
+- 楠岃瘉锛? 涓?TAB 缁忓吀鎴浘澶嶆姄锛坱mp/cap_p0..p4锛夛紝鎵樼绐楀彛椤垫í鍚戞粴鍔ㄦ潯娑堝け锛涙枃妗ｆ埅鍥?docs/images/zh/shot_classic.png 鏇存柊涓烘柊涓€杞?p0銆?
+
+## 绗?78 杞細鐢ㄦ埛鍗佸鏍囨敞閫愭潯淇锛堢粡鍏告ā寮忥級
+- 鎷嗗灞?鍏ㄥ眬閫夐」"缁勶細#page-options 棣?fieldset display:contents + legend 闅愯棌锛?optChecks 鏀瑰崟鍒?flex 鏍堬紙gap 8px锛変綔缃戞牸绗竴鍒楋紝杩愯鏃跺崰鍙冲垪棣栬锛屽叧浜庨€氭爮绗簩琛岋紱涓ゅ垪杈圭紭缃戞牸瀵归綈瑙ｅ喅鍙傚樊涓嶉綈銆?
+- 宸ュ叿鏉″幓鏁存潯鑳屾櫙/杈圭嚎锛?toolbar border 0 background transparent padding 0锛夛紝鍙暀鎸夐挳銆?
+- 鍒楄〃/鏃ュ織/profile 鍒楄〃鎭㈠ Win98 涓嬫矇 3D 杈规锛歜order-color #808080/#fff + inset 1px 1px #000 / -1px -1px #dfdfdf锛涘垪琛ㄥ鍣ㄥ姞 2px padding 浣胯〃澶村寘杩?3D 杈规鍐呫€?
+- 妯悜婊氬姩鏉″缁堟樉绀猴細.page.active overflow-x hidden + .fill-scroll overflow-x hidden锛泂hell 琛ㄥ唴鑱斿垪瀹藉湪 applyUiPrefs 鍚庣敱 resetColWidthsUi 鍐嶆竻锛堟帰閽?wide=shellBox:966 瀹氫綅锛夈€?
+- slider锛歩nput[type=range] appearance none + 涓嬫矇妲斤紙inset 鐏?鐧斤級+ 绔嬩綋婊戝潡锛? 灞?bevel 10x16锛夈€?
+- 閫変腑椤电涓庨潰鏉垮垎闅旂嚎锛?tab.active margin-bottom -2px + padding-bottom 8px 瑕嗙洊闈㈡澘涓婃部銆?
+- 鑿滃崟锛?ctx-sep 鏀逛笂鐏颁笅鐧藉弻绾垮甫 margin锛涜彍鍗?bevel 淇濇寔绐楀彛绾ч厤鏂广€?
+- Profile 宸﹀垪濂?groupbox锛?split-left 铓€鍒昏竟妗?+ 鏍囩琛岃礋 margin 鍘嬪湪涓婅竟妗嗕綔 legend銆?
+- 楠岃瘉锛歱0 鍙屽垪瀵归綈銆佸垎缁勮繛缁紱p1 鏃犳í鍚戞粴鍔ㄦ潯銆佽〃澶村叆妗嗭紱浜?TAB 鎴浘闅忛涔︽眹鎶ュ彂閫侊紱commit 2ffa100銆?
+
+## 绗?79 杞細涔濆鏍囨敞鍐嶄慨姝ｏ紙瀵归綈/濉簳/琛ㄥご/鎸夐挳鎬?Profile 宸﹀垪锛?
+- 椤电鍔?3px 椤堕儴鍦嗚锛堟洸绾匡級锛岄鏍囩涓庨潰鏉垮乏娌块綈骞抽伄浣忚浆瑙掑垎闅旂嚎銆?
+- 闈㈡澘 bevel 鍑忓眰锛堝幓澶栭粦绾匡紝淇濈暀鐏?鐧借殌鍒诲锛夛紝娑堥櫎鍙充晶閫忓嚭鐨勯噸绾裤€?
+- 閫夐」椤电綉鏍兼敼 auto/1fr 琛?+ stretch锛氬彸鍒楄繍琛屾椂搴曡竟瀵归綈宸﹀垪鏍堝簳杈癸紱鍏充簬鍒嗙粍閫氭爮濉弧搴曢儴锛涗腑闂寸暀鐧芥秷闄ゃ€?
+- 琛ㄥご鍑忕矖锛歱adding 4px鈫?px銆?
+- 鎸夐挳鎸変笅鎬佷笉鍐嶆敼 padding锛堝彧鎹?bevel 闃村奖锛夛紝灏哄涓嶅彉銆?
+- 鏈€澶у寲鏍囬鎸夐挳瀛楀舰缂╁皬鍒?8x7銆?
+- Profile 宸﹀垪鍘?groupbox 涓?绐楀彛閰嶇疆鍒楄〃"鏂囧瓧锛?split-left 閫忔槑鏃犺竟妗?+ flex 鍒楋紝鍒楄〃妗嗙洿鎺ユ拺婊★紙涓嬫矇 3D 杈规淇濈暀锛夈€?
+- 楠岃瘉锛歱0 鍙冲垪搴曞榻?鍏充簬濉簳/鏃犱腑闂寸暀鐧斤紱p3 宸﹀垪鐩存帴鍒楄〃妗嗭紱commit 瑙佹湰杞€?
+
+## 绗?80 杞細鏈€灏忕獥鍙ｅ昂瀵?鎸夐挳娌夊簳/琛ㄥご涓庢爣棰樻寜閽?宸﹀彸搴曞榻?TAB 鎶栧姩
+- 鍘熺敓锛歐ebUi 鍒濆鍖?setMinMaxSize(880,637,0,0)锛沘pp.js windowCommand setMinMaxSize 鍚屾鏀?880x637锛沘pp_config 榛樿楂樺害 680鈫?20銆佸姞杞介挸鍒?400x300鈫?80x637锛堢敤鎴凤細鏈€灏?880x637锛岄粯璁ら珮搴︿互绐楀彛閰嶇疆 tab 鏃犳粴鍔ㄦ潯涓哄噯锛夈€?
+- Profile 缂栬緫鍣ㄦ寜閽娌夊簳锛?profileEditor flex 鍒?+ 鏈?.toolbar margin-top:auto + justify-flex-end + position:sticky bottom:0锛堟粴鍔ㄦ椂鍚搁檮鍙搴曢儴锛夛紱__pickFirstProfile 璋冭瘯閫氶亾锛圵M_APP+31 page==3 鑷姩閫変腑棣栭」锛変究浜庢埅鍥鹃獙璇併€?
+- 宸﹀彸搴曞榻愶細#optChecks 鏈粍 fieldset flex:1 鎾戞弧鍒楀簳锛屽彸鍒楄繍琛屾椂涓庡乏鍒楁爤搴曡竟瀵归綈銆?
+- 椤惰閫忓嚭绾匡細nav margin 0 8px + padding 宸?0锛岄灏炬爣绛句笌闈㈡澘绛夊鐩栦綇杞绾裤€?
+- 鏈€澶у寲鏍囬鎸夐挳瀛楀舰 7x6 灞呬腑锛?win-btn padding 0 !important 淇寜涓嬭烦灏哄銆?
+- TAB 鏍忔姈鍔細閫変腑鎬?font-weight:bold 浣挎枃瀛楀彉瀹芥爣绛捐烦鍙?鈫?鏀?normal銆?
+- 楠岃瘉锛歱0 搴曞榻?鏃犳姈鍔ㄨ鎰燂紱p3 鎸夐挳琛屽惛闄勫簳閮ㄣ€佺紪杈戝櫒鍏ㄥ垎缁勬覆鏌擄紱commit 瑙佹湰杞€?
+
+## 绗?81 杞細渚х嚎閫忓嚭/澹宠〃鍙宠/搴曡竟瀵归綈鏍瑰洜/resize 閲嶆帓
+- 宸﹀彸閫忓嚭绾挎牴鍥狅細main 闈㈡澘鏁村湀 inset bevel 鍦ㄩ《瑙掍笌绐楀彛澶栨褰㈡垚鍙岀珫绾?鈫?缁忓吀妯″紡 main box-shadow:none锛屼粎鐣欑獥鍙ｅ妗嗐€?
+- 澹冲浘鏍囪〃鍙宠竟瑁佸垏锛氬巻鍙插唴鑱斿垪瀹戒娇琛ㄥ瓒呭鍣ㄨ overflow-x hidden 瑁佹帀 鈫?renderShellIcons 鏈熬缁忓吀妯″紡璋?resetColWidthsUi 娓呭垪瀹介噸绠椼€?
+- 搴曡竟 6px 宸€兼牴鍥狅細.flag-group margin-bottom 6px锛堢綉鏍?gap 涔嬪鍙堝 6px锛夆啋 缁忓吀妯″紡 .flag-group margin 0锛涘悓鏃堕€夐」椤垫敼鏄惧紡缃戞牸鏀剧疆锛堝乏鍒椾袱缁勫悇鍗犱竴琛屻€佽繍琛屾椂璺ㄤ袱琛岋級锛屾帰閽?botL/botR 楠岃瘉瀵归綈銆?
+- 880x637 鍒濆婊氬姩鏉￠棶棰橈細缂栬緫鍣ㄤ簲缁?椤佃剼楂樹簬鏈€灏忓彲瑙嗛珮搴﹀睘姝ｅ父婧㈠嚭锛涙嫋鎷藉線杩斿悗婊氬姩鏉′笉澶嶇幇绯绘粴鍔ㄧ姸鎬侀檲鏃?鈫?window resize 鐩戝惉閲嶆帓锛坃_reflow + profiles 椤?refreshProfiles(true)锛変繚璇佹粴鍔ㄦ潯鐘舵€佸嵆鏃舵纭€?
+- 楠岃瘉锛歱0 宸﹀彸搴曡竟榻愬钩銆佷晶绾挎秷澶憋紱p1 澹宠〃鍙崇紭瀹屾暣锛沜ommit 瑙佹湰杞€?
+
+## 绗?82 杞細椤电 3D 杈规鎭㈠/閫変腑鎬侀€忕嚎/缂栬緫鍣ㄥ垎缁勯棿璺?琛ㄥご鐣欑櫧/鎸変笅鎬?鏈€澶у寲瀛楀舰
+- 椤电 3D锛氭仮澶嶅嚫璧?4 灞?bevel锛坕nset -1px -1px #000 / 1px 1px #dfdfdf / -2px -2px #808080 / 2px 2px #fff锛? 3px 椤惰鍦嗚锛涗袱渚ч€忓嚭妯嚎淇濇寔绉婚櫎銆?
+- 閫変腑鎬侊細鍘绘帀搴曡竟绾块槾褰憋紙浠呭彸榛?宸︿笂鐧斤級+ margin-bottom -3px 濉炲叆闈㈡澘锛屽垎闅旂嚎涓嶅啀閫忚繃鏍囩搴曘€?
+- 鐐瑰嚮鎸変笅鎬佸彇娑堬細.tab:active 瑕嗗啓鍥炴湭閫変腑 bevel + 鍘?padding锛屽彧鐣欓€変腑/鏈€変腑涓ゆ€侊紙鎶栧姩鐪熷洜锛夈€?
+- Profile 缂栬緫鍣ㄥ垎缁勫瀭鐩撮棿璺濇仮澶嶏細#pfFlags > fieldset.flag-group margin 0 0 8px锛堟湯缁?0锛夛紱閫夐」椤靛垎缁勪粛 margin 0 鐢辩綉鏍?gap 鎺у埗銆?
+- 琛ㄥご宸︿笂鐣欑櫧锛歵h padding 6px鈫?px 妯悜銆?
+- 鏈€澶у寲瀛楀舰 8x8銆乴eft 4 top 3 绮剧‘灞呬腑浜?16x14 鎸夐挳銆?
+- 楠岃瘉锛歾oom 椤电琛屽嚫璧?bevel + 閫変腑鎬佹棤缂濓紱p3 缂栬緫鍣ㄥ垎缁勯棿璺濇仮澶嶏紱commit 瑙佹湰杞€?
+
+## 绗?83 杞細tab 鎺т欢鏁翠綋 3D 杈规/缂栬緫鍣ㄥ垎缁勯棿璺?澹冲垎缁勫彸缂?
+- tab 鎺т欢 3D锛氭仮澶?main锛堝唴瀹归潰鏉匡級w98 property-panel 4 灞?inset bevel鈥斺€旂敤鎴锋墍鎸?tab 鎺т欢鏁翠釜鐨?3D 杈规"鍗抽潰鏉挎暣鍦堣殌鍒伙紱棣栧熬鏍囩涓庨潰鏉跨瓑瀹介伄杞銆侀€変腑鎬佸鍏ラ潰鏉夸笉闇插簳绾裤€?
+- 缂栬緫鍣ㄥ瀭鐩撮棿璺濓細#profileEditor 鐩存帴 fieldset 涓?#pfFlags 涔嬮棿 margin 0 0 8px锛堜笂杞彧淇簡 #pfFlags 鍐呴儴锛夈€?
+- 澹冲浘鏍囧垎缁勫彸缂樺垁鍒囷細#shellBox 鏄惧紡铓€鍒昏竟妗嗭紙border #808080 + 1px 鐧藉锛? max-width/box-sizing 绾︽潫 + 琛ㄦ弧瀹藉浐瀹氬竷灞€锛?174 瀹藉鎶撳彸缂樺畬鏁淬€?
+- 璋冭瘯閫氶亾锛歐M_APP+34 debugSetBounds(w,h) 澶嶇幇瀹藉害鐩稿叧甯冨眬銆?
+- 楠岃瘉锛歱0 闈㈡澘鏁村湀 bevel 鎭㈠涓旀爣绛炬棤缂濈浉鎺ワ紱p3 浜旂粍闂磋窛榻愭暣锛沺1 澹冲垎缁勫彸缂樺畬鏁达紱commit 瑙佹湰杞€?
+
+## 绗?84 杞細鍒嗛殧绾垮綊灞?TAB 鎺т欢/椤电搴曡竟鍘荤嚎/澹宠〃婊″
+- 鍒嗛殧绾垮綊灞烇細TAB 鏍囩涓庡唴瀹圭殑鍒嗛殧绾挎敼鐢诲湪 nav锛圱AB 鎺т欢锛塨order-bottom + 0 1px 鐧藉奖锛岃法搴?鎺т欢瀹藉害涓嶈秴鍑猴紱main 闈㈡澘 bevel 鍘绘帀椤惰竟绾垮彧鐣欎晶/搴曘€?
+- 椤电搴曡竟璇姞 3D 鍘婚櫎锛?tab bevel 鏀归《/宸︾櫧 + 鍙抽粦鐏般€佸簳杈逛笉鐢荤嚎锛坉emo 椤电搴曡竟鏁炲紑鎺ュ垎闅旂嚎锛夛紱閫変腑鎬佷粛濉炲叆 nav 搴曡竟绾裤€?
+- 澹宠〃鍙崇紭瓒呭嚭锛?shellTable colgroup 鍒楀鐧惧垎姣斿寲 70%/30% !important锛屼换浣曞鍣ㄥ搴︽弧瀹戒笉婧㈠嚭锛?174 澶嶆姄鍙崇紭瀹屾暣銆?
+- 楠岃瘉锛歱0 鍒嗛殧绾夸粎 TAB 鎺т欢鑼冨洿銆侀〉绛惧簳杈规暈寮€锛沺1 澹冲垎缁?琛ㄥ彸缂樺畬鏁达紱commit 瑙佹湰杞€?
+
+## 绗?85 杞細鏈€澶у寲瀛楀舰灞呬腑/880x660 鏃犳粴鍔ㄦ潯/鍒嗛殧绾垮榻?demo/鍘讳晶绾?涓嬫矇妗嗗幓鐧借竟
+- 鏈€澶у寲鎸夐挳瀛楀舰鏀?flex 灞呬腑锛?win-btn flex center + ::before static锛夛紝zoom 纭灞呬腑銆?
+- 880x660 绐楀彛閰嶇疆婊氬姩鏉★細缂栬緫鍣ㄧ旱鍚戝帇缂╋紙fieldset padding 4/6/5銆乫orm-row margin 2銆乷pt-grid gap 1锛夛紱鎺㈤拡 pfScroll=554/554 鏃犳粴鍔ㄣ€?
+- 鍒嗛殧绾垮榻?demo锛氭敼涓洪潰鏉块《杈圭櫧 1px锛坕nset 0 1px #fff锛夛紝nav 涓嶇敾绾匡紱鎵€鏈夐〉绛?margin-bottom -2px 鍘嬬嚎銆侀€変腑鎬?-3px锛泎oom 瀵规瘮 demo 涓€鑷达紙鏍囩鍙崇紭榛戠嚎鎺ョ櫧鍒嗛殧绾匡級銆?
+- 涓や晶绐佸嚭绾匡細main 鍘绘帀渚?bevel 鍙暀椤剁櫧+搴曡殌鍒汇€?
+- groupbox 鍙充笅鐧芥枒锛氫笅娌夋锛坒ill-scroll/log-text/profile-list锛夋敼鍗曠嚎 border #808080 + inset 1px 1px #000锛屽幓鎺夊彸/鐧借竟缁勪欢銆?
+- 楠岃瘉锛歾_title 瀛楀舰灞呬腑锛泎_tabs 鍒嗛殧绾?demo 鍚屾锛沺fScroll 554/554锛沜ommit 瑙佹湰杞€?
+
+## 绗?86 杞細閫忓嚭妯嚎鐪熷洜=header 搴曡竟绾匡紱渚?3D 鎭㈠/閫変腑鎬佸帇绾?637 鏃犳粴鍔?瀛楀舰缂╁皬
+- 閫忓嚭鐨勪袱鏉℃í绾跨湡鍥犲畾浣嶏細header border-bottom 1px #808080锛堟鍓嶄袱杞褰掑洜浜庨潰鏉?bevel锛夆啋 缁忓吀妯″紡 header border-bottom 0銆?
+- TAB 鎺т欢宸﹀彸 3D 杈规鎭㈠锛歮ain 鏁村湀 4 灞?bevel锛堥《/宸︾櫧鐏般€佸簳/鍙抽粦鐏帮級锛沨eader 搴曡竟绾垮幓闄ゅ悗椤惰涓嶅啀绐佸嚭銆?
+- 閫変腑鏍囩宸﹀彸杈规绐佽繃鍒嗛殧绾匡細鏈€変腑鏍囩 margin-bottom 0锛堝簳杈?鍒嗛殧绾夸笂娌匡級锛岄€変腑鎬?-1px 浠呭帇绾?1px銆?
+- 鏈€灏忛珮搴?637 婊氬姩鏉★細缁х画绾靛悜鍘嬬缉锛堝垎缁?padding 3/5/4銆乴egend line-height 12銆乥rand padding 2銆乶av padding-top 6銆乵ain padding 6锛夛紱鎺㈤拡 pfScroll=539/539 鏃犳粴鍔ㄣ€?
+- 鏈€澶у寲鎸夐挳鍥炬爣 8x7锛坒lex 灞呬腑锛夛紝鏀惧ぇ纭姣斾緥涓?demo 涓€鑷淬€?
+- 楠岃瘉锛歾86_left/z86_right 渚х嚎鎭㈠涓旀棤閫忓嚭妯嚎銆侀€変腑鎬佷笉绐佺嚎锛泎_title 瀛楀舰灞呬腑锛沺fScroll 539/539锛沜ommit 瑙佹湰杞€?
+
+## 绗?87 杞細鍐呬晶鐏扮嚎鍘婚櫎/鍒嗙粍鍐呭瀭鐩?padding 鍔犲洖
+- 鍐呬晶澶氫竴鏉＄伆绾?= 闈㈡澘 bevel 绗簩灞?inset 2px 2px #dfdfdf锛堢櫧鍒嗛殧绾夸笅鍙堜竴鏉＄伆绾匡級鈫?main box-shadow 鍘绘帀璇ュ眰锛岄《/宸︿粎鐧?1px銆?
+- 鍒嗙粍鍐呭瀭鐩?padding 鍔犲洖锛?profileEditor fieldset padding 6px銆乷pt-grid gap 3px銆乴egend line-height 14锛?37 鏈€灏忛珮搴︾敱椤电湁/椤电琛屽帇缂╁厹搴曪紙nav padding-top 4銆乵ain padding 4銆乼ab min-height 22锛夛紝鎺㈤拡 pfScroll=548/548 浠嶆棤婊氬姩鏉°€?
+- 楠岃瘉锛歾87_left 宸︾紭鍗曠櫧绾挎棤鍐呬晶鐏扮嚎锛泎87_group/z87_group2 鍒嗙粍鍐呰竟璺濆彲瑙侊紱commit 瑙佹湰杞€?
+
+## 绗?88 杞細4 鍒楁仮澶嶏紙P 涓嬮檺鍥炲綊锛? 缁勫唴鍨傜洿闂磋窛鍙
+- 鐢ㄦ埛鎸囧嚭 4 鍒楀彉 3 鍒椾笖鍨傜洿 padding 鏃犲彉鍖栵細鎺㈤拡 fixDbg 鏄剧ず C=3锛圥 涓嬮檺 150 浣?880 瀹介€€鍖栦负 3 鍒楋級鈫?P 鏀?max(130, min(300, wAvg+40))锛孋=4 鎭㈠銆?
+- 缁勫唴鍨傜洿闂磋窛锛?profileEditor .opt-grid gap 琛岃窛 3鈫?px锛堣倝鐪煎彲瑙侊級锛? 鍒椾娇琛屾暟鍑忓崐鎶垫秷楂樺害锛屾帰閽?pfScroll=548/548 637 浠嶆棤婊氬姩鏉°€?
+- 楠岃瘉锛歠ixDbg C=4锛沜ap_p3 鍥涘垪鎺掑竷+琛岃窛鍙锛沜ommit 瑙佹湰杞€?
+
+## 绗?89 杞細琛ㄥご宸︿笂鐣欑櫧绗笁娆℃姇璇夊帇缂?
+- 鐢ㄦ埛涓夋鎶曡瘔琛ㄥご宸︿笂鐣欑櫧锛氶摼鏉?= fill-scroll padding 2px + th padding 2px 4px + th 鍐呭祵 1px + 鏉捐楂樸€?
+- 淇锛?fill-scroll padding 1px锛泃h padding 1px 3px + line-height 14px锛涙斁澶ц鍒囩‘璁ゆ爣棰樻枃瀛楄窛琛ㄥご涓?宸︿粎 ~3px锛屼笌 demo 绱у噾搴︿竴鑷淬€?
+- 楠岃瘉锛歾89_header 鏀惧ぇ鍥撅紱commit 瑙佹湰杞€?
+
+## 绗?90 杞細鐐瑰嚮鏍囩鍒嗛殧绾挎姈鍔?宸ュ叿鏍忓瀭鐩村眳涓?
+- 鎶栧姩鏍瑰洜锛氶€変腑鎬?padding-bottom/margin 鍙樺寲鏀瑰彉 nav 鍐呭楂樺害锛屾帹鍔ㄩ潰鏉块《杈圭櫧绾夸笂涓嬬Щ 鈫?nav 鍥哄畾 height 27px + align-items flex-start锛屽垏鎹㈡椂甯冨眬楂樺害鎭掑畾銆?
+- 宸ュ叿鏍忓厓绱犲瀭鐩翠腑蹇冧笉瀵归綈锛堟悳绱㈡/绐楀彛鎷惧彇澶嶉€夋/鍒锋柊鎸夐挳锛夛細.toolbar align-items center + .toolbar label.inline inline-flex 灞呬腑 height 22px銆?
+- 楠岃瘉锛歾90_toolbar 鏀惧ぇ鍥惧閫夋/鏍囩涓庤緭鍏ユ鍨傜洿灞呬腑锛沜ommit 瑙佹湰杞€?
+
+## 绗?91 杞細閫変腑鎬佷晶杈瑰湪鍒嗛殧绾挎敹鍙?琛ㄥ彸缂樻湯鍒楄竟绾垮幓闄?
+- 閫変腑鎬佷晶杈瑰悜涓嬮€忚繃鍒嗛殧绾匡細渚ц竟浠?box-shadow 鏀瑰埌 .tab::before 浼厓绱犵粯鍒讹紙bottom:1px 鏀跺彛锛夛紝鑳屾櫙浠嶅帇绾?1px 閬綇鍒嗛殧绾挎锛涙斁澶у浘纭渚ц竟姝簬鍒嗛殧绾裤€侀€変腑鎬佷笅鏂规棤绾裤€?
+- 琛ㄦ牸鍙充晶澶氫綑绾匡細鏈垪 th/td border-right 鍘婚櫎锛屽彸缂樹繚鎸佺櫧搴曞埌瀹瑰櫒杈癸紱鏀惧ぇ鍥剧‘璁ゃ€?
+- 楠岃瘉锛歾91_tab/z91_right锛沜ommit 瑙佹湰杞€?
+
+## 绗?92 杞細鏍囩椤堕儴鍦嗚鎭㈠
+- 鐜拌薄锛氱 91 杞妸渚ц竟 bevel 绉诲埌 .tab::before 鍚庯紝浼厓绱犱负鐭╁舰锛屼晶杈圭洿绾垮～鎺変簡鏍囩椤堕儴宸﹀彸鍦嗚銆?
+- 淇锛?tab::before 鍔?border-radius: 3px 3px 0 0锛屼晶杈?bevel 璺熼殢椤堕儴鍦嗚锛涘儚绱犻噰鏍风‘璁よ閮ㄦ洸绾匡紙鎶楅敮榻?blend 鍍忕礌銆乥evel 鑷竟鍐?2-3px 璧风粯锛夈€?
+- 楠岃瘉锛歾92_corner 鏀惧ぇ鍥撅紱commit 瑙佹湰杞€?
+
+## 绗?93 杞細棣栨爣绛惧乏渚т笌闈㈡澘杈硅繛鎺?
+- 鐜拌薄锛氶鏍囩宸︾櫧绾垮湪 col1銆侀潰鏉垮乏缂樼櫧绾垮湪 col0锛屼笖閫変腑鏍囩渚ц竟鍦ㄥ垎闅旂嚎鏀跺彛鐣欑伆缂哄彛锛?junction 鐪嬭捣鏉ユ柇寮€銆?
+- 淇锛氫晶杈?bevel 宸︾櫧绾挎敼鍒?col0锛堜笌闈㈡澘宸︾紭鍚屽垪鍚岃壊锛宑ol1 鏀?#dfdfdf锛夛紱閫変腑鏍囩 ::before bottom:0 绌块€忓垎闅旂嚎鎺ュ埌闈㈡澘杈广€?
+- 楠岃瘉锛氬儚绱犻噰鏍?x9 鐧界嚎鑷爣绛鹃《 y23 璐€氬埌 y56+锛泎93_join 鏀惧ぇ鍥剧洰妫€杩炵画銆?
+
+## 绗?94 杞細鏍囩宸︾紭鏀瑰崟鏉＄櫧绾匡紙鍚?demo锛?
+- 鐜拌薄锛氱 93 杞乏缂樼暀浜?col1 #dfdfdf 鍐呭眰鐏扮嚎锛岀敤鎴峰鐓?demo 鎸囧嚭澶氫綑锛沝emo 鏍囩宸︾紭涓哄崟鏉＄櫧绾跨洿杩為潰鏉胯竟銆?
+- 淇锛?tab::before 宸?bevel 鍙繚鐣?inset 1px 0 #fff锛屽幓鎺夊唴灞傜伆绾裤€?
+- 楠岃瘉锛氬儚绱犻噰鏍峰乏缂樺崟鐧界嚎 x9 鑷?y23 璐€氬埌 y52+锛泎94_join 鏀惧ぇ鍥句笌 demo 杩炴帴鏂瑰紡涓€鑷淬€?
+
+## 绗?95 杞細鏈€変腑鏍囩濉弧 nav 楂樺害銆佸乏鐧界嚎璐€氶潰鏉胯竟
+- 鐜拌薄锛氶鏍囩鏈€変腑鏃讹紙濡傛墭绠＄獥鍙ｉ〉锛夋爣绛惧簳杈逛笉婊?nav 鍐呭楂橈紙padding 绠€鍐欐姽鎺変簡搴?padding锛夛紝搴曚笌闈㈡澘椤朵箣闂寸暀 2px 鐏板甫锛屽乏鐧界嚎鏂紑锛沝emo 涓鏍囩濮嬬粓涓庨潰鏉胯竟杩炴帴銆?
+- 淇锛?tab min-height 23px + padding 3px 9px 6px 濉弧 nav 鍐呭楂橈紱::before 渚ц竟 bottom:0 鐢诲埌鏍囩搴曪紝鐧界嚎绱ч偦鍒嗛殧绾跨櫧琛岃繛缁紱鍒犻櫎閫変腑鏍囩鍗曠嫭 bottom:0 瑙勫垯銆?
+- 楠岃瘉锛歱0/p2 鍍忕礌閲囨牱 x9 鐧界嚎鑷爣绛鹃《璐€氬埌 y52+ 鏃犵己鍙ｏ紱z95_join 鏀惧ぇ鍥剧洰妫€涓?demo 涓€鑷淬€?
+
+## 绗?96 杞細鏈€変腑鎬佸垎闅旂嚎鎭㈠
+- 鐜拌薄锛氱 95 杞妸鏍囩鍔犻珮鍒板～婊?nav 鍚庯紝鏈€変腑鏍囩鑳屾櫙鐩栦綇浜嗛潰鏉块《鍒嗛殧绾匡紝鏈€変腑鎬佺湅涓嶅埌鍒嗛殧绾裤€?
+- 淇锛?tab 閿?line-height:14px 浣挎湭閫変腑鏍囩楂樺害鎭颁负 23px锛堝簳杈规浜庡垎闅旂嚎涓?1px锛夛紱閫変腑鏍囩 padding-bottom 10px 鍔犻珮鍒扮洊浣忓垎闅旂嚎琛屻€?
+- 楠岃瘉锛歱0/p2 閲囨牱 y46锛氭湭閫変腑涓嬬櫧绾垮彲瑙併€侀€変腑涓嬭閬紱棣栨爣绛惧乏鐧界嚎浠嶈疮閫氾紱z96_sep 鏀惧ぇ鍥剧洰妫€銆?
+
+## 绗?97-98 杞紙鍥為【锛夛細README 鎴浘鍏ㄩ噺鏇存柊涓庨殣绉佹姽闄?
+- 97锛氫簲 TAB 鏁寸獥鎴浘涓嫳涓ゅ鏇存柊骞惰ˉ鍏?README 绔犺妭锛?8锛氭椿鍔ㄧ獥鍙ｉ〉涓嫳鎴浘鎶规帀 webui 缇や笌 Taiko5DX 鏍囬鏂囨湰銆?
+
+## 绗?99 杞細闅愮鏂囨湰浠?git 鍘嗗彶鎶归櫎
+- 鐢ㄦ埛鎸囧嚭鐪嬪彉鏇村巻鍙蹭粛鑳界湅鍒版棫鎴浘閲岀殑闅愮鏍囬锛歞176d67 寮曞叆鐨?shot_activewin 涓嫳 blob 鍚湭鎶归櫎鐗堟湰銆?
+- 澶勭悊锛歳eset --hard d176d67 鍚?checkout 88d52e9 鐨勬姽闄ょ増 blob 瑕嗙洊涓ゆ枃浠讹紝commit --amend 鎶樺彔绗?98 杞紙鏂板搱甯?c379502锛夛紝force push锛涙牳鏌?log --all 璇ヨ矾寰勪粎 c379502 涓€涓?commit銆?
+- 鍏朵綑鍘嗗彶 blob 鏍告煡锛氭棫 shot_managed/shot_options/shot_classic 涓洪€夐」/閰嶇疆椤碉紙115 娴忚鍣ㄩ厤缃紝鏃犺涓ゆ爣棰橈級锛宼ray_menu_example 鐢ㄦ埛骞插噣鍥撅紝鍧囨棤娉勬紡銆?
+- 澶囨敞锛欸itHub 鏈嶅姟绔棫瀵硅薄鍦?GC 鍓嶄粛鍙兘缁?API 鐩磋揪锛屽垎鏀巻鍙蹭笌 diff 宸蹭笉鍙銆?
+
+## 绗?100 杞細Win98 鎺т欢缁勪欢鍖?+ UI 鎺掔増灞傞噸鏋勶紙鏈彁浜わ紝寰呭鏍革級
+- 鏂扮粍浠跺簱 src/ui/web/w98ui.css锛?7 涓嚜鍖呭惈 .w98-* 鎺т欢锛坱itlebar/titlebtn(鍚瓧褰慨楗扮被)/tabstrip/tab/panel/group/sunken/grid/tag/field/check/slider/menu/sep/confirm/statusbar锛夛紝bevel/瀛楀舰/灏哄/鎸変笅鎬?绂佺敤鎬佸叏濂楅泦涓湪缁勪欢锛宐ody[data-ui="classic"] 闂ㄦ帶锛寃eb 涓婚涓嶅彈褰卞搷銆?
+- index.html/app.js 鍙寕绫讳笌鎺掔増锛氬叏閮ㄦ帶浠舵寕缁勪欢绫伙紱switchTab 閲嶅啓 className 鏃朵繚鐣?w98-tab锛涚敓鎴愬紡鏍囪锛堥€夐」/閰嶇疆鍒嗙粍銆佸閫夋銆佸垹闄?杩樺師鎸夐挳銆佺姸鎬佹爣绛俱€佽彍鍗曞垎闅旓級鍚屾鎸傜被銆?
+- style98.css 鐦﹁韩涓猴細涓婚澶栧３锛堢獥鍙ｅ妗?婊氬姩鏉?閫夊尯/澶辩劍鐏版爣棰樻爮锛? 椤甸潰鎺掔増锛堥€夐」椤电綉鏍?闂磋窛/婧㈠嚭/宸ュ叿鏉★級+ 椤甸潰绾т緥澶栵紙profile-del 鏃?bevel锛屾彁鍗囩壒寮傛€у帇缁勪欢锛夈€?
+- 閫愬儚绱犳瘮瀵癸紙閲嶆瀯鍓?stash 閲嶆埅鍩虹嚎 capO_p0..4 vs 閲嶆瀯鍚?capN_p0..4锛夛細p0/p1/p2/p3 diff=0锛沺4 鎺╂帀鏃ュ織鏂囨湰鍖哄悗 diff=0锛堝樊寮備粎鏃ュ織琛屾椂闂存埑鍐呭锛夈€?
+- 杩囩▼淇锛歳eplaceAll 寮勫潖 class 寮曞彿锛泂witchTab className 瑕嗙洊涓?w98-tab 鑷撮〉绛惧洖 web 钃濓紱<main> 涓?scanInterval 婕忔寕缁勪欢绫伙紱profile-del bevel 渚嬪琚粍浠跺悓鐗瑰紓鎬ц鐩栭渶鎻愮壒寮傛€с€?
+- 鐘舵€侊細鏈彁浜わ紙宸ヤ綔鍖?index.html/app.js/style98.css 淇敼 + w98ui.css 鏂板锛夛紝寰呯敤鎴峰鏍搞€?
+- 杩藉姞锛堢粍浠惰兘鍔涘眰锛夛細鏂板 src/ui/web/w98ui.js 琛屼负灞傗€斺€旂被鍚嶅父閲?CLS銆佹帶浠跺伐鍘傦紙group/checkbox/button/tag/sep/el锛夈€侀〉绛鹃€変腑鎬佸垏鎹?setTabActive锛沘pp.js 鐢熸垚寮忔爣璁颁笌 switchTab/ctxMenu 鏀硅皟 W98.* API锛屼笉鍐嶆墜鍐欑粍浠剁被鍚嶏紱CLS.tab 淇濈暀鍩虹绫?"tab"锛坰tyle.css 鍏变韩鍩烘牱寮忥級鍚﹀垯椤电鎺掔増婕傜Щ銆?
+- 澶嶆祴锛氫簲椤甸€愬儚绱?p0-p4 鍏?0锛坧4 鎺╂棩蹇楁枃鏈尯锛夈€?
+- 杩藉姞锛堝垪琛ㄦ涓庣獥鍙ｇ粍浠讹級锛?w98-listbox 瀹屾暣鍒楄〃妗嗙粍浠讹紙娌夋+琛岄€変腑鎬?tr.sel/li.selected锛岄€変腑鎬佽嚜 .w98-grid/style98 绉诲叆锛? W98.listbox()/listItem() 宸ュ巶锛屼笁寮犺〃鍒楄〃涓庨厤缃垪琛ㄦ寕绫伙紱绐楀彛绾х粍浠讹細澶栨鍥哄畾灞?澶辩劍鐏版爣棰樻爮/婊氬姩鏉?閫夊尯绉诲叆 w98ui.css .w98-windowframe 娈碉紙body 鎸傜被锛夛紝鏍囬鏍忔嫋鍔?鍙屽嚮鏈€澶у寲/绯荤粺鎸夐挳/鍏竟缂╂斁/鐒︾偣澶辩劍琛屼负绉诲叆 w98ui.js initWindowChrome/setWindowActive锛宎pp.js bindWindowChrome 鏀舵暃涓哄崟 API 璋冪敤銆?
+- 澶嶆祴锛氫簲椤甸€愬儚绱犲叏 0銆?
+
+## 绗?102 杞細鍙抽敭鑿滃崟瀹氫綅淇锛堜涪澶卞熀纭€绫伙級
+- 鐜拌薄锛氬垪琛ㄥ彸閿彍鍗曚笉寮瑰嚭銆佸簳閮ㄥ嚭鐜板紓甯告枃鏈細w98ui.js CLS.menu/menuHidden 鍙惈 w98-menu锛屼涪浜?style.css .ctx-menu 鍩虹绫伙紙position:fixed/z-index/min-width锛夛紝鑿滃崟鎺夎繘鏂囨。娴佹帓鍦ㄥ簳閮ㄣ€?
+- 淇锛欳LS.menu="ctx-menu w98-menu"銆乵enuHidden 鍚屾琛ュ熀纭€绫汇€?
+- 楠岃瘉锛氭帰閽?ctxMenuProbe 绋嬪簭鍖?showCtxMenu(50,50) 鈫?pos=fixed disp=block rect=50,50,170x58锛堜慨澶嶅墠涓烘祦寮忔帓甯冿級銆?
+
+## 绗?103 杞細TAB 鏂囨湰鍨傜洿灞呬腑涓庢寜涓嬫姈鍔?
+- 鐜拌薄锛氭爣绛炬枃鏈笉鍨傜洿灞呬腑锛坧adding-top 3px 鍋忎笂锛夛紱鎸変笅鎬?padding 鍙?4px 灞呬腑銆侀噴鏀惧洖 3px 鈫?1px 鎶栧姩銆?
+- 淇锛?w98-tab 鏀?flex 灞呬腑锛坅lign-items/justify-content center銆乸adding 0 9px锛夛紱鎸変笅鎬?padding 涓庡父鎬佷竴鑷达紙0 9px锛夐浂浣嶇Щ锛涢€変腑鏍囩 padding 6px 9px 瀵圭О锛屾枃鏈腑蹇冧笌鏈€変腑涓€鑷淬€?
+- 楠岃瘉锛氭枃鏈?ink 琛屼腑蹇?33.5/34.5锛堢洅涓績 34/33.5锛夛紱stash 浜屽垎锛歝apO=capR锛堢102杞棤瑙嗚褰卞搷锛夈€乧apR vs capN 浠呴〉绛惧甫 y25-47 宸紓锛堝嵆灞呬腑淇鏈韩锛夈€?
+- 杩藉姞鎺㈤拡锛歭ayoutProbe锛坢ain/footer/pre/body 鍑犱綍锛変究浜庡悗缁竷灞€鎺掓煡銆?
+
+## 绗?11杞細Riot.js 椤靛唴澹版槑寮?UI 璇曠偣锛堥€夐」椤碉級
+- 鐢ㄦ埛瑕佹眰锛氬厛鎺ㄩ€佺100-103杞粍浠跺寲鎴愭灉锛坈7f8743锛夛紝鍐嶅熀浜?Riot 鍙﹀皝瑁呬竴鐗堥〉鍐呭０鏄庡紡 UI銆?
+- 寮曞叆 src/ui/web/vendor/riot.js锛坮iot+compiler UMD v10.1.7锛?,006,698 B锛屽叏灞€ riot锛夛紱鏂板 src/ui/web/riotui.js銆?
+- riot 10 UMD 鍏抽敭浜嬪疄锛歩n-DOM 鑷畾涔夊厓绱犱笉浼氳鑷姩娉ㄥ唽锛坢ount 鍙煡娉ㄥ唽琛紝component() 浠呰繑鍥炲伐鍘備笉娉ㄥ唽锛夛紱鍏冪礌鍐?<script> 娴忚鍣ㄤ笉鎵ц銆佸叾闈欐€佹爣璁板彧浣?slot锛涙纭棤鏋勫缓娴佺▼ = compileFromString(鏍囩婧愮爜) 鈫?inject(code, tagName) 娉ㄥ唽 鈫?mount(鍏冪礌, props)銆?
+- 璇曠偣瀹炵幇锛歳iotui.js 鍐呯淮鎶?<ztray-options> 鏍囩婧愮爜涓诧紙澹版槑寮忔ā鏉匡細{state.*} 琛ㄨ揪寮忋€乪ach 寰幆銆?script> export default 鐢熷懡鍛ㄦ湡/浜嬩欢锛夛紝缂栬瘧娉ㄥ唽鍚庢寕鍒?#page-options 鏂板厓绱狅紝props={groups, opts, L}锛涢噸鎸傚墠鍏?unregister銆?
+- 琛ㄨ揪寮忎慨姝ｏ細T 涓哄嚱鏁帮紝妯℃澘椤荤敤璋冪敤寮?{state.L("key")}锛堝璞′笅鏍囧紡娓叉煋涓虹┖锛夈€?
+- 鍏滃簳锛歩ndex.html 鐨?<ztray-options> 鍐呴潤鎬佹爣璁版仮澶嶇103杞函鏂囨湰鐗堬紙data-i18n锛夛紝riot 缂哄け鏃堕〉闈粛鎸夋棫璺緞娓叉煋锛泂tyle98.css 鐨?display:contents 閫忎紶瑙勫垯瀵逛袱鏉¤矾寰勫悓鏃剁敓鏁堛€?
+- 楠岃瘉锛氬悓浼氳瘽 A/B锛堜复鏃剁Щ闄?vendor 鎴潤鎬佸熀绾?capBase2 vs riot capRiot4锛塸0/p1 diff=0锛沺2/p3/p4 宸紓涓鸿法鍚姩妗岄潰鐘舵€佸櫔澹帮紙riot3 vs riot4 鍚屾牱鏈夊樊寮傦級锛沺0 鍙︿笌绗?03杞熀绾?capN_p0 diff=0銆?
+- 鎺㈤拡锛氭柊澧?cbToggle锛堝悎鎴愮偣鍑婚澶嶉€夋楠岃瘉 onCheck鈫抯etOptions 閾捐矾锛宐=false m=true a=false status=宸蹭繚瀛橈級涓?riotDbg2锛堟寕杞界粨鏋滐級锛沷ptionChecks=16銆乬roups=2銆乴anguageOptions=2銆乴ogLevelOptions=6锛屾棤 probeErr銆?
+
+## 绗?12杞細鏂囦欢鍒嗗眰鐩樼偣涓?w98-classic.css 姝婚€夋嫨鍣ㄦ竻鐞?
+- 鐢ㄦ埛闂?bin\ui 鏂囦欢鍝簺鍙垹/鍝簺閫氱敤妗嗘灦灞?鍝簺涓氬姟灞傘€傜洏鐐癸細vendor/锛坮iot v10.1.7 绗笁鏂瑰簱锛夈€亀98ui.css/w98ui.js锛堟帶浠剁粍浠跺簱+琛屼负灞傦級銆乻tyle.css锛堝熀鏍峰紡+鍏变韩鍩虹绫?.tab/.ctx-menu锛夈€乻tyle98.css锛堜富棰樺澹?椤甸潰鎺掔増锛夈€亀98-classic.css锛圵in98 瑙嗚璇█鍩猴細瀛椾綋/bevel/琛ㄥ崟鎺т欢榛樿/婊氬姩鏉★級銆乶ative_bridge.js锛堝師鐢熸ˉ锛夈€乺iotui.js锛坮iot 闆嗘垚灞傦紝鍐呭祵閫夐」椤垫ā鏉夸覆灞炰笟鍔★級涓烘鏋?闆嗘垚灞傦紱index.html/app.js 涓轰笟鍔″眰锛泈98-LICENSE.txt 涓鸿鍙瘉缃插悕淇濈暀锛沚in\ui\vendor_bak 涓烘瀯寤烘畫鐣欙紙xcopy /E 涓嶆竻鐞嗘棫鐩綍锛夊垹闄ゃ€?
+- 娓呯悊 w98-classic.css 姝婚€夋嫨鍣細鍒犻櫎妗岄潰妯℃嫙鍧?8 琛岋紙#desktop/#desktop-icons銆?windows/.window/.titlebar/.statusbar/.resize-handle銆?taskbar/.task-button/.menu-*/.popup-menu/.start-menu/.menu-bar銆?dialog-*/.file-dialog/.file-fields銆?explorer-*銆?property-*/.list-table/.help-*/.welcome-*/.startup/.boot-progress/.shutdown/.toast/.screensaver/.calendar/.clock/.time-properties/.registry/.ie-*/.search-*/.disk-*/.progress-track/.plain-app/.volume-popup/.task-manager-* 鍙?@media 640 姝诲紩鐢ㄣ€?ie-toolbar锛夛紝28.1KB鈫?.2KB锛涗繚鐣?font-face銆?root 鍙橀噺銆乥ase 閲嶇疆銆佽〃鍗曟帶浠堕粯璁ゃ€乫ieldset/legend銆?toolbar銆佹粴鍔ㄦ潯銆乺educed-motion銆?
+- 渚濇嵁锛氬綋鍓?index.html/app.js 瀹為檯绫诲悕娓呭崟涓庢鍧楅浂浜ら泦锛坈onfirm 鐢?w98-confirm銆佺姸鎬佹爮 w98-statusbar銆佽〃鏍?w98-grid銆佽彍鍗?w98-menu+ctx-menu 鍩虹绫伙級銆?
+- 楠岃瘉锛氬壀鏋濆墠鍚庢棤鎺㈤拡鍚屾潯浠舵埅鍥?p0/p1/p3/p4 diff=0锛沺2 宸紓涓鸿法鍚姩妗岄潰绐楀彛鍒楄〃鍣０锛堥€愯鏂囨湰绾э級锛涙帰閽?cb98=cssW98=all 姝ｅ父銆?
+- 澶囨敞锛氬甫鎺㈤拡鎴浘涓庢棤鎺㈤拡鎴浘瀛樺湪鏍囬鏍忔笎鍙?卤1 鎶栧姩宸紙鎺㈤拡鍒涘缓杩?ctx-menu 鍚堟垚灞傚奖鍝?dither锛夛紝姣斿鍩虹嚎椤诲悓鎺㈤拡鏉′欢銆?
+
+## 绗?13杞細鏍峰紡鏀舵暃涓哄崟濂楅€氱敤 UI 濂椾欢 + riot 闆嗘垚寮曟搸褰掍綅
+- 鐢ㄦ埛璐ㄨ锛氫负浣?w98ui/w98-classic/style98 涓夊骞跺瓨銆侀€氱敤鐨勬槸鍚﹀簲鏀惰繘涓€濂楋紱riotui.js 鍚笟鍔″唴瀹逛负浣曠О鍙鐢ㄣ€?
+- 鏀舵暃锛歸98-classic.css 鍒犻櫎锛堝熀搴ф骞跺叆 w98ui.css 鈶?鍩哄骇锛氬瓧浣?鍙橀噺/鍏冪礌榛樿/宸ュ叿鏉★紝宸ュ叿鏉″彇 w98-classic 涓?style98 瑕嗙洊鐨勫悎骞剁粓鎬侊紝.toolbar button 鍘绘帀 padding 浠ョ淮鎸佷笌 .w98-btn 鐨勫師鏈夎儨璐熷叧绯伙級锛泂tyle98.css 绾寲涓洪〉闈㈡帓鐗堝眰锛堜笟鍔★級锛氬３瑙勫垯锛坔tml:has/body 鍩虹锛夌Щ鍏?w98ui 鍩哄骇銆?toolbar 瑕嗙洊鍧楃Щ鍏ュ熀搴э紱index.html 鍒犻櫎 w98-classic link 涓?cssW98 media 寮€鍏筹紱app.js applyUiStyle/鎺㈤拡 cb98 鍚屾鏀逛负鍙 data-ui 涓?link 瀛樺湪鎬с€?
+- 鏈€缁堝垎灞傦細閫氱敤=w98ui.css锛堚憼鍩哄骇鈶＄粍浠垛憿绐楀彛绾э級+w98ui.js锛堟帶浠跺伐鍘?椤电/绐楀彛 chrome/riotMount 闆嗘垚寮曟搸锛夛紱涓氬姟=index.html/app.js/style98.css/riotui.js锛堥€夐」椤垫爣绛炬簮鐮佷笌閽╁瓙锛夈€?
+- 楠岃瘉锛堟棤鎺㈤拡鍚屾潯浠?vs 绗?12杞熀绾?capClean锛夛細p0/p1/p4 diff=0锛沺3 浠?6x6=32 鍍忕礌绋€鐤?AA 宸紙鍒犻櫎鎸夐挳 脳 瀛楀舰杈圭紭锛岃法鍚姩浜氬儚绱犵骇锛夛紱p2 涓烘闈㈢獥鍙ｅ垪琛ㄥ櫔澹帮紱web 涓婚锛坲iClassic=0锛夐棬鎺ф纭紙瀛椾綋/ accent 鍥炲綊 web 鍊硷紝鏃?classic 娉勬紡锛夛紝闅忓悗鎭㈠ uiClassic=1銆?
+- 閬楃暀锛歱3 鐨?32 鍍忕礌 AA 宸湭瀹氫綅鍒板悎骞跺洜鏋滐紙鍚岃繘绋嬪唴绋冲畾銆佽法鍚姩瀛樺湪锛夛紝瑙嗚涓婁笉鍙锛岃褰曞鏌ャ€?
+
+## 绗?14杞細鏂囦欢/绫诲悕閲嶅懡鍚?+ 鑷畾涔夊厓绱犵粍浠跺寲灏佽
+- 鐢ㄦ埛鎸囦护锛歴tyle98.css鈫抯tyle.css锛況iotui.js鈫抲i.js锛泈98ui鈫抸win98ui锛堢被鍚?w98鈫抸win98锛夛紱native_bridge鈫抸native_bridge锛泎tray鈫抸trayit锛涗笟鍔℃爣璁颁笉搴斿啀鍚?class="w98-xxx"锛屽簲鐩存帴缁勪欢 tag锛堝 <zwin98-listbox>锛夈€?
+- 鏂囦欢閲嶅懡鍚嶏細style98.css 鍐呭骞跺叆 style.css锛堢粡鍏告帓鐗堟甯﹂€夋嫨鍣ㄦ敼鍐欙級锛況iotui.js鈫抲i.js锛堝叏灞€ window.ui锛夛紱w98ui.css/js鈫抸win98ui.css/js锛堝叏灞€ ZW98UI锛孋LS 甯搁噺 zwin98- 鍓嶇紑锛夛紱native_bridge.js鈫抸native_bridge.js锛泈98-LICENSE.txt鈫抸win98-LICENSE.txt锛況iot 鏍囩 ztray-options鈫抸trayit-options銆?
+- 缁勪欢鍖栵細index.html 涓?riot 妯℃澘鍏ㄩ儴鏀圭敤鑷畾涔夊厓绱?tag锛坺win98-btn/check/input/select/slider/group/tab/titlebtn/tabstrip/titlebar/panel/listbox/grid/sunken/statusbar/menu/confirm锛夛紝涓氬姟鏍囪闆剁粍浠剁被鍚嶏紱JS 鐢熸垚璺緞鐢?ZW98UI 宸ュ巶浜у嚭甯︾粍浠剁被鐨勫師鐢熷厓绱狅紝涓よ矾寰勫唴閮ㄥ厓绱犵被鍚嶄竴鑷达紱$ 鍔╂墜缁?__inner 瑙ｅ寘鍛戒腑鍐呴儴鍘熺敓鎺т欢銆?
+- 鍏抽敭鐜浜嬪疄锛氭湰 WebView2 鐜 custom element 鍙嶅簲锛坈onnectedCallback锛変笉瑙﹀彂锛堟渶灏?CE 瀹炴祴涓嶅洖璋冿級锛屽崌绾ф敼鐢卞弻閫氳矾淇濊瘉锛氬惎鍔?scanRoot 涓诲姩鍗囩骇宸茶В鏋愬涓?+ 鍏ㄥ眬 MutationObserver 鍗囩骇鍚庣画鎻掑叆锛坮iot 娓叉煋锛夛紱connectedCallback 鎸傚悓涓€鍑芥暟浣滃弻淇濋櫓銆?
+- 韪╁潙涓庝慨澶嶏細鈶?瀹夸富 tag 闈?<table> 鏃惰В鏋愬櫒瀵?colgroup/thead/tbody 绛?table 绯诲瓙鏍囩閿欑疆锛坉etached 鐗囨瀹炴祴 kids=1銆乼body 琚?foster 鍑哄幓锛夛紝zwin98-grid 鏀逛负"娉ㄧ被鍨?锛堜笟鍔″啓鐪熷疄 <table>锛屽浠舵敞缁勪欢绫伙級锛涒憽 FORWARD 鍒楄〃鍚?"class" 鍦ㄦ嫾鎺?kitCls 鍚庤鐩栧洖瀹夸富鍘熷€硷紝鑷村唴閮ㄥ厓绱犱涪缁勪欢绫烩€斺€攃lass 绉诲嚭 FORWARD銆乷bserver 鍚堝苟 kitCls锛涒憿 scanRoot 璋冪敤浣嶇疆鏃╀簬 sunken/statusbar 绛?define锛岄潤鎬佸涓绘紡鍗囩骇锛坒ooter 涓㈢洅鑷?main 楂?+24銆佹暣椤典笅绉伙級鈥斺€攕canRoot 绉昏嚦鍏ㄩ儴 define 涔嬪悗锛涒懀 鏍囬鎸夐挳淇グ绫?::before 鍚屾椂鍛戒腑瀹夸富鑷韩浜х敓澶氫綑钃濇鈥斺€斾慨楗扮被 ::before 瑙勫垯闄愬畾 button 鍚庝唬锛涒懁 id 杞彂鍚庝粠瀹夸富鎽橀櫎鑷?CSS #id 瑙勫垯澶遍厤锛?aboutSection 缃戞牸瀹氫綅/min-height 澶辨晥锛夆€斺€攊d/style 淇濈暀瀹夸富+鍐呴儴鍙屾寔鏈夛紝$ 瑙ｅ寘鍏滃簳锛涒懃 riot onMounted 閽╁瓙鏃╀簬 observer 鍗囩骇鑷?$("scanInterval") 鍛戒腑瀹夸富绌哄€尖€斺€旈挬瀛愬欢鍚庝竴涓畯浠诲姟銆?
+- 楠岃瘉锛堟棤鎺㈤拡鍚屾潯浠?vs 绗?13杞熀绾?capClean锛夛細p1/p4 diff=0锛沺3 浠呮棦鏈?32 鍍忕礌 AA锛沺2 涓烘闈㈢獥鍙ｅ垪琛ㄥ櫔澹帮紱p0 娈嬪樊 11112 鍍忕礌涓ゅ锛氭爣棰樻爮甯?y3-18锛坔eader 楂樺害 45 vs 鍩虹嚎 46 鐨?1px 宸紝鍝佺墝鏂囨湰/鎺т欢浜氬儚绱?AA锛変笌 y593-597 5 琛岋紙about pre 搴曡竟 11px 楂樺害宸級锛涘姛鑳芥帰閽堝叏閫氾紙optCheck 2/16銆乧bToggle銆乫ooter 610銆乵ain 556锛夈€?
+- 閬楃暀锛歨eader 1px 楂樺害宸笌 about pre 11px 楂樺害宸湭缁х画涓嬮捇锛堣瑙変笉鍙锛夛紝璁板綍澶囨煡銆?
+
+## 绗?15杞細灏佽杈圭晫鏀跺熬锛坙egend/鍐呴櫡妗?缂╂斁鏌?椤电椤靛鍣級
+- 鐢ㄦ埛鍥涢棶锛歭egend 涓轰綍鍗曠嫭瀛樺湪銆乻unken 涓轰綍鏈?edit 鏁堟灉銆佸叓杈圭缉鏀炬焺鏄惁搴斿叆濂椾欢銆乸age section 涓轰綍涓嶅皝瑁呮垚缁勪欢 tag銆?
+- legend锛歾win98-group 鏀规寕 label 灞炴€э紝濂椾欢鍦ㄥ唴閮?fieldset 棣栧瓙鐢熸垚 legend锛坉ata-i18n=label锛夛紱涓氬姟鏍囪涓?riot 妯℃澘鍒犻櫎鎵嬪啓 <legend>锛沷bserver 澶勭悊 label 鍚庣疆鍙樻洿锛況iot 鎸傝浇鍚?__onRiotOptionsMount 琛ヨ窇 applyStaticI18n锛堝惁鍒欑敓鎴愬紡 legend 鍋滅暀閿悕锛夈€?
+- 鍐呴櫡妗嗭細.zwin98-sunken 璇箟鏄庣‘涓洪€氱敤 3D 鍐呴櫡妗嗭紙bevel+鐧介潰銆佸彧璇诲鍣?棰勬牸寮忓寲鏂囨湰锛夛紱鏂板 .zwin98-editbox锛堝悓 bevel+鐧介潰+user-select:text锛変笌 zwin98-editbox 鏍囩锛堝唴閮?textarea锛夛紝缂栬緫璇箟鍗曠嫭鎴愮粍浠躲€?
+- 鍏竟缂╂斁鏌勶細涓氬姟鏍囪 8 涓?div 鍒犻櫎锛屾敼鐢?zwin98ui.js 濂椾欢鍔犺浇鏃剁敓鎴愶紙class window-resize-handle + data-edge锛夛紝initWindowChrome 浠嶆寜绫绘煡璇€?
+- 椤电椤靛鍣細<section class="page"> 鏀?<zwin98-tabpage> 鑷被鍨嬬粍浠讹紙kitCls="page"锛夛紝switchTab 鐨?.page 鏌ヨ涓?className 鍒囨崲涓嶅彉锛汣SS .page/.page.active 绫昏鍒欑户缁敓鏁堛€?
+- 楠岃瘉锛歱0 娈嬪樊涓庣114杞寔骞筹紙11112锛氭爣棰樻爮 1px 甯?+ about 搴曡竟 5 琛岋級锛沺1 21 鍍忕礌/p3 琛屽甫涓鸿法鍚姩鐘舵€佸櫔澹帮紙Profiles 椤电洰瑙嗗叏瀵癸細legend 璇戞枃銆佺紪杈戝櫒濉厖銆佹寜閽€侊級锛沺4=0锛沺2 鍣０锛涙帰閽?switchLog 浜旈〉绛惧垏鎹㈡甯搞€乷ptCheck 2/16銆乫ooter/main 鍑犱綍姝ｅ父銆?
+
+## 绗?16杞細绐楀彛绯荤粺鎸夐挳缁勫叆濂椾欢
+- 鐢ㄦ埛鎸囪锛歩ndex.html 鐨?span.win-controls + 涓変釜甯﹀瓧褰?svg 鐨?zwin98-titlebtn锛坢in/max/close锛変粛灞炰笟鍔℃爣璁帮紝搴斿叆閫氱敤濂椾欢銆?
+- 澶勭悊锛歾win98ui.js 鍔犺浇鏃剁敓鎴?win-controls 瀹瑰櫒涓庝笁涓?zwin98-titlebtn锛坕d 娌跨敤 windowMinimize/windowToggleMaximize/windowClose锛屼慨楗扮被銆乼itle銆佸儚绱犲瓧褰?svg path 鍏ㄩ儴鍐呯疆锛屽垱寤哄悗鐩存帴 upgradeHost锛夛紱index.html 鍒犻櫎璇?span 鍧楋紱initWindowChrome 鎸?id 缁戝畾涓嶅彉銆?
+- 楠岃瘉锛歱0 娈嬪樊 11112鈫?407锛堜粎鏍囬鏍?y4-18 涓庣姸鎬佹爮 y613-629 绋€鐤?AA锛涚姸鎬佹爮宸紓涓烘帰閽?cbToggle 鍐欏叆"宸蹭繚瀛? vs 鍩虹嚎绌猴級锛沨andleAudit resizes=12銆乨ragTest 姝ｅ父銆乽pErr=none銆?
+
+## 绗?17杞細绯荤粺鎸夐挳鏀圭敱 zwin98-titlebar 鐨?buttons 灞炴€х敓鎴?
+- 鐢ㄦ埛鎸囦护锛氭寜閽槸 titlebar 鐨勪竴閮ㄥ垎锛屽簲灏佽鍦?<zwin98-titlebar> 鍐咃紝鎸囧畾 buttons="min|max|close" 灞炴€э紝鑰屼笉鏄姞杞芥椂鐢熸垚瀹瑰櫒銆?
+- 澶勭悊锛歾win98ui.js 澧炲姞 BTN_DEFS锛坕d/淇グ绫?title/瀛楀舰 svg path锛変笌 buildTitleButtons(inner, spec)锛泎win98-titlebar 鐨勫崌绾?post 閽╁瓙璇?buttons 灞炴€э紙"|" 鍒嗛殧锛夊湪鍐呴儴 span 鏈敓鎴?win-controls 瀹瑰櫒涓?titlebtn 瀹夸富骞?upgradeHost锛涘垹闄ょ116杞殑鍔犺浇鏃剁敓鎴?IIFE锛沬ndex.html 鐨?<zwin98-titlebar class="brand"> 鍔?buttons="min|max|close"銆?
+- 杩炲甫淇锛欱TN_DEFS 涓?var 涓嶆彁鍗囷紝scanRoot 鍗囩骇 titlebar 鏃?post 閽╁瓙璇讳笉鍒?鈫?瀹氫箟鍧楀墠绉昏嚦 makeLegend 涔嬪墠锛泈eb 涓婚 win-controls 鍐呭祵 titlebar 鍚庡け鍘?flex margin-left:auto 鍙冲榻?鈫?style.css 鍔?body[data-ui="web"] header{position:relative} 涓?.win-controls{position:absolute;top:8px;right:14px}锛坈lassic 宸叉湁鍚屽悕瑙勫垯锛夈€?
+- 楠岃瘉锛歝lassic p0 娈嬪樊 1420锛堜笌绗?16杞寔骞筹細鏍囬鏍?y4-18 AA + 鐘舵€佹爮鎺㈤拡鍣０锛夛紱upErr=none锛泃b2 涓夋寜閽?824/842/860 灏变綅锛泈eb 涓婚鎴浘绯荤粺鎸夐挳鍙冲榻愭甯革紱鎺㈤拡鍏ㄩ€氥€?
+## 第118轮：三层拆分收尾 + 属性语义化 + i18n 独立 + 命名去缩写 + tabstrip 归 panel + 确认框/菜单组件化
+- 属性语义化：`data-i18n`/`data-i18n-ph` 全部改为 `title="key"`/`placeholder="key"`（语义化声明）；ZI18N.apply 仅当 key 命中翻译表才改写，未命中视为字面量保留（窗口按钮符号、字面 placeholder 不受影响）。
+- 通用能力下沉 zwin98ui：列头拖拽(bindColumnResize)、末列填充(fillLastColumn)、分隔条拖拽(bindSplitDivider)、行选中(bindRowSelect)、右键菜单(showContextMenu/hideContextMenu/initContextMenuAutoHide)、复选框排版(fixOptSpans)、列宽复位(resetColWidths)、主题(applyTheme)、页切换(showPage)；拖拽/填充以 onEnd 回调交回业务存偏好。
+- 编排/桥接下放 ui.js：renderOptions/switchTab/applyUiPrefs/applyUiStyle/fillLastVisible/__reflow/__setPage/riot 钩子；经 window.ZAPP 业务 API 调 app.js；app.js 只留业务（数据读写/原生调用/业务渲染/菜单条目/saveUiPrefs）。
+- i18n 独立 zi18n.js：init/t/apply 全入套件；app.js 只 ZI18N.init(BOOT.strings) 与调用，删除 S/T/applyStaticI18n。
+- 命名去缩写：ctxMenu→contextMenu、btn*→button*、.ctx-menu→.context-menu、.btn-ico→.button-icon、showCtxMenu→showContextMenu、bindColResize→bindColumnResize、rebind 局部变量全称化。
+- tabstrip 归 panel：index.html 页签条移入 zwin98-panel；套件 panel 升级把页签条留顶部、其余子元素包进 .zwin98-panel-body（承载 3D 边框/内边距）；main 改为容器；web/classic 双主题布局校验通过（classic：navy 标题栏→页签行→3D 边框内容区，页签接边框）。
+- 确认框/菜单组件化：`<zwin98-confirm id="confirmDialog" buttons="cancel|ok">` 套件生成遮罩+对话框体+消息+按钮（i18n 标签），showConfirm/hideConfirm 入套件；新增 zwin98-menuitem/zwin98-menusep 组件，showContextMenu 以组件构建条目，支持声明式菜单子元素。
+- 验证：probe upErr=none、riot 挂载 ok、contextMenuProbe/confirmProbe 通过（确认框 fixed 全屏遮罩、消息置入、2 按钮 i18n 标签）；像素 p0/p1/p3 与上一版一致（p0 ≤5 AA），p2/p4 跨启动动态噪声；web+classic 双主题截图校验。

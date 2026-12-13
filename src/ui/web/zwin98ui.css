@@ -180,7 +180,7 @@ body[data-ui="classic"] .zwin98-titlebtn--close button::after { transform: rotat
 /* 页签条容器：固定高度防选中态推动分隔线 */
 body[data-ui="classic"] .zwin98-tabstrip {
     display: flex;
-    margin: 0 8px;
+    margin: 0;
     padding: 4px 0 0 0;
     gap: 0;
     background: #c0c0c0;
@@ -207,7 +207,7 @@ body[data-ui="classic"] .zwin98-btn:active:not(:disabled) {
 }
 body[data-ui="classic"] .zwin98-btn:disabled { color: #808080; text-shadow: 1px 1px #fff; }
 body[data-ui="classic"] .zwin98-btn:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
-body[data-ui="classic"] .zwin98-btn .btn-ico { display: none; }
+body[data-ui="classic"] .zwin98-btn .button-icon { display: none; }
 body[data-ui="classic"] .zwin98-tab {
     border: 0;
     border-radius: 3px 3px 0 0;
@@ -253,7 +253,7 @@ body[data-ui="classic"] .zwin98-tab:active:not(:disabled) {
 body[data-ui="classic"] .zwin98-tab .tab-ico { display: none; }
 
 /* 内容面板（TAB 控件整圈 3D，与选中页签相接） */
-body[data-ui="classic"] .zwin98-panel {
+body[data-ui="classic"] .zwin98-panel-body {
     background: #c0c0c0;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080;
 }
@@ -429,5 +429,6 @@ body[data-ui="classic"].zwin98-windowframe ::-webkit-scrollbar-button { display:
    自类型宿主（listbox/menu）自身即盒 ---------- */
 zwin98-btn, zwin98-check, zwin98-input, zwin98-select, zwin98-slider,
 zwin98-group, zwin98-tab, zwin98-titlebtn, zwin98-tabstrip, zwin98-titlebar,
-zwin98-panel, zwin98-grid, zwin98-sunken, zwin98-statusbar { display: contents; }
+zwin98-panel, zwin98-grid, zwin98-sunken, zwin98-statusbar,
+zwin98-menuitem, zwin98-menusep { display: contents; }
 zwin98-listbox, zwin98-menu, zwin98-confirm { display: block; }

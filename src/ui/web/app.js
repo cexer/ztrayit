@@ -101,9 +101,9 @@
     /* riot 重挂后对新节点补绑与填充（元素每次挂载都是新的，不会重复绑定） */
     function onOptionChanged() {
         var o = {};
-        var cbs = document.querySelectorAll("#optChecks input[data-opt]");
-        for (var i = 0; i < cbs.length; i++) {
-            o[cbs[i].getAttribute("data-opt")] = cbs[i].checked;
+        var checkboxes = document.querySelectorAll("#optChecks input[data-opt]");
+        for (var i = 0; i < checkboxes.length; i++) {
+            o[checkboxes[i].getAttribute("data-opt")] = checkboxes[i].checked;
         }
         var si = parseInt($("scanInterval").value, 10);
         var args = { options: o };
@@ -262,7 +262,7 @@
                 });
             }
         }
-        ZW98UI.showCtxMenu(e.clientX, e.clientY, items);
+        ZW98UI.showContextMenu(e.clientX, e.clientY, items);
     });
 
     function refreshActiveLater() {
@@ -663,8 +663,8 @@
 
     function updateEditorButtons() {
         var dirty = JSON.stringify(readProfileForm()) !== FORM_SNAPSHOT;
-        var sv = $("btnSaveProfile");
-        var rv = $("btnRevertProfile");
+        var sv = $("buttonSaveProfile");
+        var rv = $("buttonRevertProfile");
         if (sv) sv.disabled = !dirty;
         if (rv) rv.disabled = !dirty;
     }
@@ -675,15 +675,11 @@
         snapshotForm();
     }
 
-    var CONFIRM_CB = null;
     function showConfirm(msg, cb) {
-        $("confirmMsg").textContent = msg;
-        CONFIRM_CB = cb;
-        $("confirmMask").className = "confirm-mask";
+        ZW98UI.showConfirm(msg, cb);
     }
     function hideConfirm() {
-        $("confirmMask").className = "confirm-mask hidden";
-        CONFIRM_CB = null;
+        ZW98UI.hideConfirm();
     }
 
     function deleteProfile() {
@@ -794,7 +790,7 @@
         BOOT = call("getBootstrap");
         applyBootstrap();
         bindWindowChrome();
-        ZW98UI.initCtxMenuAutoHide();
+        ZW98UI.initContextMenuAutoHide();
         ZW98UI.bindSplitDivider($("splitDivider"), document.querySelector(".split-left"), saveUiPrefs);
         applyUiPrefs();
         refreshLogs();
@@ -822,25 +818,25 @@
         $("logLevelSelect").addEventListener("change", onLogLevelChange);
 
         $("scanInterval").addEventListener("change", onOptionChanged);
-        $("btnRefreshWindows").addEventListener("click", refreshWindows);
-        $("btnSaveProfile").addEventListener("click", saveProfile);
-        $("btnDeleteProfile").addEventListener("click", deleteProfile);
-        $("btnRefreshLogs").addEventListener("click", refreshLogs);
+        $("buttonRefreshWindows").addEventListener("click", refreshWindows);
+        $("buttonSaveProfile").addEventListener("click", saveProfile);
+        $("buttonDeleteProfile").addEventListener("click", deleteProfile);
+        $("buttonRefreshLogs").addEventListener("click", refreshLogs);
         $("autoRefreshChk").addEventListener("change", startStopLogTimer);
-        $("btnOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
+        $("buttonOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
         var repoLink = $("aboutRepoLink");
         if (repoLink) repoLink.addEventListener("click", onRepoLinkClick);
 
-        $("btnRefreshAW").addEventListener("click", refreshActiveWindows);
+        $("buttonRefreshActive").addEventListener("click", refreshActiveWindows);
         $("awSearch").addEventListener("input", renderActiveWindows);
         $("awFinder").addEventListener("change", function () {
             call("setFinderMode", { on: this.checked });
         });
-        $("btnImportPredef").addEventListener("click", onImportPredef);
-        $("btnExportSettings").addEventListener("click", onExportSettings);
-        $("btnUninstall").addEventListener("click", onUninstall);
-        $("btnRevertProfile").addEventListener("click", revertProfile);
-        $("btnBrowseIcon").addEventListener("click", function () {
+        $("buttonImportPredef").addEventListener("click", onImportPredef);
+        $("buttonExportSettings").addEventListener("click", onExportSettings);
+        $("buttonUninstall").addEventListener("click", onUninstall);
+        $("buttonRevertProfile").addEventListener("click", revertProfile);
+        $("buttonBrowseIcon").addEventListener("click", function () {
             var r = call("chooseIconFile", { current: $("pfIconPath").value });
             if (r && r.ok && r.path) {
                 $("pfIconPath").value = r.path;
@@ -848,12 +844,6 @@
                 updateEditorButtons();
             }
         });
-        $("confirmOk").addEventListener("click", function () {
-            var f = CONFIRM_CB;
-            hideConfirm();
-            if (f) f();
-        });
-        $("confirmCancel").addEventListener("click", hideConfirm);
         $("profileEditor").addEventListener("input", function (e) {
             if (e.target && e.target.id === "pfTransparency")
                 $("pfTransparencyVal").textContent = e.target.value;
@@ -1393,7 +1383,7 @@
             title: document.title,
             language: BOOT ? BOOT.language : null,
             version: BOOT ? BOOT.version : null,
-            stringsCount: Object.keys(S).length,
+            stringsCount: (BOOT && BOOT.strings) ? Object.keys(BOOT.strings).length : 0,
             tabs: tabs,
             optionChecks: document.querySelectorAll("#optChecks label").length,
             languageOptions: document.querySelectorAll("#languageSelect option").length,
@@ -1535,16 +1525,34 @@
                         " body=" + document.body.scrollHeight;
                 } catch (eh) { return "err"; }
             })(),
-            ctxMenuProbe: (function () {
+            contextMenuProbe: (function () {
                 try {
-                    ZW98UI.showCtxMenu(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
-                    var cm = document.getElementById("ctxMenu");
+                    ZW98UI.showContextMenu(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
+                    var cm = document.getElementById("contextMenu");
                     var cs = getComputedStyle(cm);
                     var cr = cm.getBoundingClientRect();
                     var r = "pos=" + cs.position + " disp=" + cs.display + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height);
-                    ZW98UI.hideCtxMenu();
+                    ZW98UI.hideContextMenu();
                     return r;
                 } catch (eh) { return "err"; }
+            })(),
+            confirmProbe: (function () {
+                try {
+                    ZW98UI.showConfirm("probe-msg", function () { });
+                    var cd = document.getElementById("confirmDialog");
+                    var cs = getComputedStyle(cd);
+                    var cr = cd.getBoundingClientRect();
+                    var msg = cd.querySelector(".confirm-msg");
+                    var btns = cd.querySelectorAll(".confirm-btns button");
+                    var labels = [];
+                    for (var bi = 0; bi < btns.length; bi++) labels.push(btns[bi].textContent);
+                    var r = "disp=" + cs.display + " pos=" + cs.position
+                        + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height)
+                        + " msg=" + (msg ? msg.textContent : "-")
+                        + " btns=" + btns.length + "[" + labels.join(",") + "]";
+                    ZW98UI.hideConfirm();
+                    return r;
+                } catch (eh) { return "err:" + eh.message; }
             })(),
             domDbg: "gridHosts=" + document.querySelectorAll("zwin98-grid").length
                 + " innerTables=" + document.querySelectorAll("zwin98-grid table").length
@@ -1603,7 +1611,7 @@
 
     window.defineJsCall("onLangChanged", function (data) {
         if (!data) return;
-        // 先更新 BOOT 数据，applyBootstrap 会用 BOOT.strings 刷 S
+        // 先更新 BOOT 数据，applyBootstrap 会用 BOOT.strings 调 ZI18N.init
         if (BOOT)
         {
             BOOT.strings = data.strings || {};

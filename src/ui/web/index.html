@@ -9,7 +9,10 @@
 </head>
 <body>
 <header>
-    <zwin98-titlebar class="brand" buttons="min|max|close"><img id="brandIcon" class="brand-ico" alt="">ZTrayIt <span id="version" class="version"></span></zwin98-titlebar>
+    <zwin98-titlebar class="brand" buttons="min|max|close"><img id="brandIcon" class="brand-ico" alt="">ZTrayIt <span id="version" class="version"></span>    </zwin98-titlebar>
+</header>
+
+<zwin98-panel>
     <zwin98-tabstrip>
         <zwin98-tab data-tab="options" class="active"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h7v2H2zM11 4h3v2h-3zM2 10h3v2H2zM7 10h7v2H7z"/></svg><span title="tab.options">选项</span></zwin98-tab>
         <zwin98-tab data-tab="windows"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg><span title="tab.windows">托管窗口</span></zwin98-tab>
@@ -17,9 +20,6 @@
         <zwin98-tab data-tab="profiles"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h7v3H2zM11 2h3v3h-3zM2 7h3v7H2zM7 7h2v7H7zM11 7h3v7h-3z"/></svg><span title="tab.profiles">Profile</span></zwin98-tab>
         <zwin98-tab data-tab="logs"><svg class="tab-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h2v2H2zM6 2h8v2H6zM2 7h2v2H2zM6 7h8v2H6zM2 12h2v2H2zM6 12h8v2H6z"/></svg><span title="tab.logs">日志</span></zwin98-tab>
     </zwin98-tabstrip>
-</header>
-
-<zwin98-panel>
     <!-- 选项页 -->
     <zwin98-tabpage id="page-options" class="active">
         <ztrayit-options>
@@ -36,9 +36,9 @@
                     <zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>
                 </div>
                 <div class="toolbar">
-                    <zwin98-btn id="btnImportPredef"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z"/></svg><span title="btn.importPredef">导入预定义窗口配置</span></zwin98-btn>
-                    <zwin98-btn id="btnExportSettings"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z"/></svg><span title="btn.exportSettings">导出设置</span></zwin98-btn>
-                    <zwin98-btn id="btnUninstall"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span title="btn.uninstall">卸载</span></zwin98-btn>
+                    <zwin98-btn id="buttonImportPredef"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z"/></svg><span title="btn.importPredef">导入预定义窗口配置</span></zwin98-btn>
+                    <zwin98-btn id="buttonExportSettings"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z"/></svg><span title="btn.exportSettings">导出设置</span></zwin98-btn>
+                    <zwin98-btn id="buttonUninstall"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span title="btn.uninstall">卸载</span></zwin98-btn>
                 </div>
             </zwin98-group>
             <zwin98-group id="aboutSection" label="tab.about">
@@ -56,7 +56,7 @@
         <div class="toolbar">
             <zwin98-input type="text" id="awSearch" placeholder="lbl.search" style="width:220px"></zwin98-input>
             <label class="inline"><zwin98-check id="awFinder"></zwin98-check> <span title="lbl.finder">Finder Tool</span></label>
-            <zwin98-btn id="btnRefreshAW"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span title="btn.refresh">刷新</span></zwin98-btn>
+            <zwin98-btn id="buttonRefreshActive"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span title="btn.refresh">刷新</span></zwin98-btn>
         </div>
         <p class="hint" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</p>
         <div id="awEmpty" class="empty" title="msg.noWindows">没有活动窗口</div>
@@ -84,7 +84,7 @@
     <!-- 托管窗口页 -->
     <zwin98-tabpage id="page-windows">
         <div class="toolbar">
-            <zwin98-btn id="btnRefreshWindows"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span title="btn.refresh">刷新</span></zwin98-btn>
+            <zwin98-btn id="buttonRefreshWindows"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span title="btn.refresh">刷新</span></zwin98-btn>
         </div>
         <div id="winEmpty" class="empty" title="msg.noWindows">没有托管窗口</div>
         <zwin98-listbox id="winScroll" class="fill-scroll">
@@ -154,7 +154,7 @@
                         <span class="icon-cell">
                             <zwin98-input type="text" id="pfIconPath" placeholder="pf.iconPathHint"></zwin98-input>
                             <input type="hidden" id="pfIconIndex" value="0">
-                            <zwin98-btn id="btnBrowseIcon"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4.5l1.2 1.8H14V13H2z"/></svg><span title="btn.browseIcon">选择</span></zwin98-btn>
+                            <zwin98-btn id="buttonBrowseIcon"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4.5l1.2 1.8H14V13H2z"/></svg><span title="btn.browseIcon">选择</span></zwin98-btn>
                         </span>
                     </div>
                     </zwin98-group>
@@ -173,9 +173,9 @@
                     </div>
                     </zwin98-group>
                     <div class="toolbar">
-                        <zwin98-btn id="btnSaveProfile"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 12.4L2.6 8.8l1.5-1.5 2.1 2.1 5.7-5.7 1.5 1.5z"/></svg><span title="btn.saveProfile">保存</span></zwin98-btn>
-                        <zwin98-btn id="btnRevertProfile" disabled><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3a5 5 0 1 0 5 5h-2a3 3 0 1 1-3-3zM6 0.5L9.5 3 6 5.5z"/></svg><span title="btn.revertProfile">取消修改</span></zwin98-btn>
-                        <zwin98-btn id="btnDeleteProfile"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span title="btn.deleteProfile">删除</span></zwin98-btn>
+                        <zwin98-btn id="buttonSaveProfile"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 12.4L2.6 8.8l1.5-1.5 2.1 2.1 5.7-5.7 1.5 1.5z"/></svg><span title="btn.saveProfile">保存</span></zwin98-btn>
+                        <zwin98-btn id="buttonRevertProfile" disabled><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3a5 5 0 1 0 5 5h-2a3 3 0 1 1-3-3zM6 0.5L9.5 3 6 5.5z"/></svg><span title="btn.revertProfile">取消修改</span></zwin98-btn>
+                        <zwin98-btn id="buttonDeleteProfile"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span title="btn.deleteProfile">删除</span></zwin98-btn>
                     </div>
                 </div>
                 <div id="profileEmpty" class="empty" title="msg.selectProfile">请选择窗口配置</div>
@@ -188,8 +188,8 @@
         <zwin98-group id="logSection" label="logs.recent">
             <div class="toolbar">
                 <label class="inline"><zwin98-check id="autoRefreshChk"></zwin98-check> <span title="logs.autoRefresh">自动刷新</span></label>
-                <zwin98-btn id="btnRefreshLogs"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span title="btn.refresh">刷新</span></zwin98-btn>
-                <zwin98-btn id="btnOpenLogFolder"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4.5l1.2 1.8H14V13H2z"/></svg><span title="btn.openLogFolder">打开日志目录</span></zwin98-btn>
+                <zwin98-btn id="buttonRefreshLogs"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span title="btn.refresh">刷新</span></zwin98-btn>
+                <zwin98-btn id="buttonOpenLogFolder"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4.5l1.2 1.8H14V13H2z"/></svg><span title="btn.openLogFolder">打开日志目录</span></zwin98-btn>
             </div>
             <div id="logMeta" class="log-meta"></div>
             <zwin98-sunken id="logText" class="log-text"></zwin98-sunken>
@@ -199,17 +199,9 @@
 
 <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>
 
-<zwin98-menu id="ctxMenu" class="ctx-menu hidden"></zwin98-menu>
+<zwin98-menu id="contextMenu" class="context-menu hidden"></zwin98-menu>
 
-<div id="confirmMask" class="confirm-mask hidden">
-    <zwin98-confirm class="confirm-box">
-        <div id="confirmMsg" class="confirm-msg"></div>
-        <div class="confirm-btns">
-            <zwin98-btn id="confirmCancel"><span title="btn.cancel">取消</span></zwin98-btn>
-            <zwin98-btn id="confirmOk"><span title="btn.ok">确定</span></zwin98-btn>
-        </div>
-    </zwin98-confirm>
-</div>
+<zwin98-confirm id="confirmDialog" class="hidden" buttons="cancel|ok"></zwin98-confirm>
 
 
 <script src="vendor/riot.js"></script>

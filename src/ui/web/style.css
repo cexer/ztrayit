@@ -57,7 +57,9 @@ body[data-ui="web"] .win-controls { position: absolute; top: 8px; right: 14px; }
 .win-btn svg { width: 16px; height: 16px; fill: currentColor; display: block; }
 .win-close:hover { background: #e81123; color: #fff; }
 
-main { flex: 1 1 auto; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
+main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.zwin98-panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
+body[data-ui="web"] .zwin98-tabstrip { display: flex; gap: 6px; padding: 8px 14px 6px; }
 .page { display: none; }
     .page.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .fill-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #d8dbe2; border-radius: 8px; background: #fff; }
@@ -83,7 +85,7 @@ fieldset {
 legend { padding: 0 6px; color: #444; font-weight: 600; }
 .list-label { font-weight: 600; color: #444; margin: 16px 2px 6px; }
 .tab-ico { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
-.btn-ico { width: 14px; height: 14px; fill: currentColor; margin-right: 5px; vertical-align: -2px; }
+.button-icon { width: 14px; height: 14px; fill: currentColor; margin-right: 5px; vertical-align: -2px; }
 .brand-ico { width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 3px; }
 .icon-cell { display: flex; gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }
 .icon-cell input[type="text"] { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 5px; font-size: 13px; background: #fff; }
@@ -328,7 +330,7 @@ th + th { border-left: 1px solid #c9cdd6; }
 tr.managed { background: #eef7f0; }
 tr.managed:hover { background: #e2f1e7; }
 
-.ctx-menu {
+.context-menu {
     position: fixed;
     z-index: 100;
     min-width: 170px;
@@ -338,8 +340,8 @@ tr.managed:hover { background: #e2f1e7; }
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     padding: 4px 0;
 }
-.ctx-menu.hidden { display: none; }
-.ctx-menu button {
+.context-menu.hidden { display: none; }
+.context-menu button {
     display: block;
     width: 100%;
     border: 0;
@@ -348,7 +350,7 @@ tr.managed:hover { background: #e2f1e7; }
     padding: 6px 14px;
     background: transparent;
 }
-.ctx-menu button:hover { background: #eef1f5; }
+.context-menu button:hover { background: #eef1f5; }
 .ctx-sep { height: 1px; background: #e3e6eb; margin: 4px 0; }
 /* ---------- 经典主题页面排版（原 style98.css 并入）：body[data-ui="classic"] 门控 ---------- */
 /* ---------- 排版 ---------- */
@@ -370,9 +372,16 @@ body[data-ui="classic"] #shellTable colgroup col:nth-child(2) { width: 30% !impo
 body[data-ui="classic"] main {
     flex: 1;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0 8px 8px;
+}
+body[data-ui="classic"] .zwin98-panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     overflow-x: hidden;
-    margin: 0 8px 8px;
     padding: 4px;
 }
 body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }

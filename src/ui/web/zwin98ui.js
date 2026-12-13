@@ -21,8 +21,8 @@
         check: "zwin98-check",
         slider: "zwin98-slider",
         tag: "zwin98-tag",
-        menu: "ctx-menu zwin98-menu",
-        menuHidden: "ctx-menu zwin98-menu hidden",
+        menu: "context-menu zwin98-menu",
+        menuHidden: "context-menu zwin98-menu hidden",
         listbox: "zwin98-listbox",
         sep: "zwin98-sep",
         confirm: "zwin98-confirm",
@@ -231,14 +231,90 @@
     defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
         if (host.hasAttribute("buttons")) buildTitleButtons(inner, host.getAttribute("buttons"));
     });
-    defineCE("zwin98-panel", "main", "zwin98-panel", null);
+    defineCE("zwin98-panel", "main", "zwin98-panel", null, function (host, inner) {
+        // 面板=页签控件：页签条留顶部，其余子元素包进内容区 .zwin98-panel-body（承载边框/内边距）
+        var tabstrip = null;
+        var rest = [];
+        for (var i = 0; i < inner.children.length; i++) {
+            var child = inner.children[i];
+            if ((child.tagName || "").toLowerCase() === "zwin98-tabstrip") tabstrip = child;
+            else rest.push(child);
+        }
+        if (tabstrip) {
+            inner.insertBefore(tabstrip, inner.firstChild);
+            var body = document.createElement("div");
+            body.className = "zwin98-panel-body";
+            for (var j = 0; j < rest.length; j++) body.appendChild(rest[j]);
+            inner.appendChild(body);
+        }
+    });
     defineClasserCE("zwin98-grid", "table", "zwin98-grid");
     defineCE("zwin98-sunken", "pre", "zwin98-sunken", null);
     defineCE("zwin98-statusbar", "footer", "zwin98-statusbar", null);
     defineCE("zwin98-editbox", "textarea", "zwin98-editbox", null);
     defineSelfCE("zwin98-listbox", "zwin98-listbox");
     defineSelfCE("zwin98-menu", "zwin98-menu");
-    defineSelfCE("zwin98-confirm", "zwin98-confirm");
+    defineCE("zwin98-menuitem", "button", null);
+    defineCE("zwin98-menusep", "div", "zwin98-sep");
+    /* 确认对话框：宿主=遮罩层（hidden 切换显隐）；对话框体/消息/按钮由套件按
+       buttons 属性生成（如 buttons="cancel|ok"），业务只调 showConfirm/hideConfirm。 */
+    function hideConfirmDialog(host) {
+        host.classList.add("hidden");
+        host.__confirmCallback = null;
+    }
+    UPGRADERS["zwin98-confirm"] = function (host) {
+        host.classList.add("confirm-mask");
+        var box = document.createElement("div");
+        box.className = "confirm-box zwin98-confirm";
+        var msg = document.createElement("div");
+        msg.className = "confirm-msg";
+        var btns = document.createElement("div");
+        btns.className = "confirm-btns";
+        box.appendChild(msg);
+        box.appendChild(btns);
+        var spec = String(host.getAttribute("buttons") || "").split("|");
+        for (var i = 0; i < spec.length; i++) {
+            var name = spec[i].replace(/^\s+|\s+$/g, "");
+            if (!name) continue;
+            var b = document.createElement("button");
+            var labelSpan = document.createElement("span");
+            labelSpan.setAttribute("title", name === "ok" ? "btn.ok" : "btn.cancel");
+            b.appendChild(labelSpan);
+            btns.appendChild(b);
+            if (name === "ok") {
+                host.__ok = b;
+                b.addEventListener("click", function () {
+                    var f = host.__confirmCallback;
+                    hideConfirmDialog(host);
+                    if (f) f();
+                });
+            } else {
+                host.__cancel = b;
+                b.addEventListener("click", function () { hideConfirmDialog(host); });
+            }
+        }
+        host.appendChild(box);
+        host.__msg = msg;
+    };
+    function showConfirm(message, onOk) {
+        var host = document.getElementById("confirmDialog");
+        if (!host) return;
+        if (!host.__done) upgradeHost(host);
+        if (host.__msg) host.__msg.textContent = message;
+        host.__confirmCallback = onOk;
+        host.classList.remove("hidden");
+    }
+    function hideConfirm() {
+        var host = document.getElementById("confirmDialog");
+        if (host) hideConfirmDialog(host);
+    }
+    try {
+        var ConfirmC = function () { };
+        ConfirmC.prototype = Object.create(HTMLElement.prototype);
+        ConfirmC.prototype.constructor = ConfirmC;
+        ConfirmC.prototype.connectedCallback = function () { upgradeHost(this); };
+        customElements.define("zwin98-confirm", ConfirmC);
+    } catch (e) { }
     defineSelfCE("zwin98-tabpage", "page");
     scanRoot(document);
 
@@ -374,36 +450,42 @@
         return out;
     }
 
-    function showCtxMenu(x, y, items) {
-        var m = document.getElementById("ctxMenu");
+    function showContextMenu(x, y, items) {
+        var m = document.getElementById("contextMenu");
         if (!m) return;
         m.innerHTML = "";
         for (var i = 0; i < items.length; i++) {
             (function (it) {
-                if (it.sep) { m.appendChild(sep()); return; }
-                var b = el("button", null, it.label);
-                b.addEventListener("click", function () { hideCtxMenu(); it.fn(); });
-                m.appendChild(b);
+                var node;
+                if (it.sep) {
+                    node = document.createElement("zwin98-menusep");
+                } else {
+                    node = document.createElement("zwin98-menuitem");
+                    node.textContent = it.label;
+                }
+                node.addEventListener("click", function () { hideContextMenu(); it.fn(); });
+                m.appendChild(node);
+                upgradeHost(node);
             })(items[i]);
         }
         m.className = CLS.menu;
-        var mw = m.offsetWidth, mh = m.offsetHeight;
-        m.style.left = Math.max(4, Math.min(x, window.innerWidth - mw - 4)) + "px";
-        m.style.top = Math.max(4, Math.min(y, window.innerHeight - mh - 4)) + "px";
+        var menuWidth = m.offsetWidth, menuHeight = m.offsetHeight;
+        m.style.left = Math.max(4, Math.min(x, window.innerWidth - menuWidth - 4)) + "px";
+        m.style.top = Math.max(4, Math.min(y, window.innerHeight - menuHeight - 4)) + "px";
     }
-    function hideCtxMenu() {
-        var m = document.getElementById("ctxMenu");
+    function hideContextMenu() {
+        var m = document.getElementById("contextMenu");
         if (m) m.className = CLS.menuHidden;
     }
-    function initCtxMenuAutoHide() {
+    function initContextMenuAutoHide() {
         document.addEventListener("mousedown", function (e) {
-            var m = document.getElementById("ctxMenu");
-            if (m && m.className.indexOf("hidden") < 0 && !m.contains(e.target)) hideCtxMenu();
+            var m = document.getElementById("contextMenu");
+            if (m && m.className.indexOf("hidden") < 0 && !m.contains(e.target)) hideContextMenu();
         });
-        window.addEventListener("blur", hideCtxMenu);
+        window.addEventListener("blur", hideContextMenu);
     }
 
-    function bindColResize(table, onEnd) {
+    function bindColumnResize(table, onEnd) {
         if (!table) return;
         var cols = table.querySelectorAll("colgroup col");
         var ths = table.querySelectorAll("thead th");
@@ -695,16 +777,18 @@
         setWindowActive: setWindowActive,
         initWindowChrome: initWindowChrome,
         riotMount: riotMount,
-        showCtxMenu: showCtxMenu,
-        hideCtxMenu: hideCtxMenu,
-        initCtxMenuAutoHide: initCtxMenuAutoHide,
-        bindColResize: bindColResize,
+        showContextMenu: showContextMenu,
+        hideContextMenu: hideContextMenu,
+        initContextMenuAutoHide: initContextMenuAutoHide,
+        bindColumnResize: bindColumnResize,
         fillLastColumn: fillLastColumn,
         bindSplitDivider: bindSplitDivider,
         bindRowSelect: bindRowSelect,
         resetColWidths: resetColWidths,
         applyTheme: applyTheme,
         showPage: showPage,
-        fixOptSpans: fixOptSpans
+        fixOptSpans: fixOptSpans,
+        showConfirm: showConfirm,
+        hideConfirm: hideConfirm
     };
 })(window);

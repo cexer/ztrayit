@@ -45,9 +45,9 @@
         Z().restoreColWidths($("winTable"), prefs.winColWidths);
         Z().restoreColWidths($("shellTable"), prefs.shellColWidths);
         var onEnd = function () { Z().saveUiPrefs(); window.fillLastVisible(); };
-        ZW98UI.bindColResize($("awTable"), onEnd);
-        ZW98UI.bindColResize($("winTable"), onEnd);
-        ZW98UI.bindColResize($("shellTable"), onEnd);
+        ZW98UI.bindColumnResize($("awTable"), onEnd);
+        ZW98UI.bindColumnResize($("winTable"), onEnd);
+        ZW98UI.bindColumnResize($("shellTable"), onEnd);
         if (document.body.getAttribute("data-ui") === "classic") window.resetColWidthsUi();
     };
 
@@ -96,20 +96,20 @@
     /* ---------- 选项页渲染编排 + riot 挂载桥接 ---------- */
     function rebindOptionsPage() {
         var z = Z();
-        var ls = $("languageSelect");
-        if (ls) ls.addEventListener("change", z.onLanguageChange);
-        var lv = $("logLevelSelect");
-        if (lv) lv.addEventListener("change", z.onLogLevelChange);
-        var si = $("scanInterval");
-        if (si) si.addEventListener("change", z.onOptionChanged);
-        var rl = $("aboutRepoLink");
-        if (rl) rl.addEventListener("click", z.onRepoLinkClick);
-        var bi = $("btnImportPredef");
-        if (bi) bi.addEventListener("click", z.onImportPredef);
-        var be = $("btnExportSettings");
-        if (be) be.addEventListener("click", z.onExportSettings);
-        var bu = $("btnUninstall");
-        if (bu) bu.addEventListener("click", z.onUninstall);
+        var languageSelect = $("languageSelect");
+        if (languageSelect) languageSelect.addEventListener("change", z.onLanguageChange);
+        var logLevelSelect = $("logLevelSelect");
+        if (logLevelSelect) logLevelSelect.addEventListener("change", z.onLogLevelChange);
+        var scanIntervalInput = $("scanInterval");
+        if (scanIntervalInput) scanIntervalInput.addEventListener("change", z.onOptionChanged);
+        var repoLink = $("aboutRepoLink");
+        if (repoLink) repoLink.addEventListener("click", z.onRepoLinkClick);
+        var importButton = $("buttonImportPredef");
+        if (importButton) importButton.addEventListener("click", z.onImportPredef);
+        var exportButton = $("buttonExportSettings");
+        if (exportButton) exportButton.addEventListener("click", z.onExportSettings);
+        var uninstallButton = $("buttonUninstall");
+        if (uninstallButton) uninstallButton.addEventListener("click", z.onUninstall);
     }
 
     window.__onRiotOptionsMount = function () {
@@ -208,9 +208,9 @@
                 + '<zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>'
                 + '</div>'
                 + '<div class="toolbar">'
-                + '<zwin98-btn id="btnImportPredef"><span>{state.L("btn.importPredef")}</span></zwin98-btn>'
-                + '<zwin98-btn id="btnExportSettings"><span>{state.L("btn.exportSettings")}</span></zwin98-btn>'
-                + '<zwin98-btn id="btnUninstall"><span>{state.L("btn.uninstall")}</span></zwin98-btn>'
+                + '<zwin98-btn id="buttonImportPredef"><span>{state.L("btn.importPredef")}</span></zwin98-btn>'
+                + '<zwin98-btn id="buttonExportSettings"><span>{state.L("btn.exportSettings")}</span></zwin98-btn>'
+                + '<zwin98-btn id="buttonUninstall"><span>{state.L("btn.uninstall")}</span></zwin98-btn>'
                 + '</div>'
                 + '</zwin98-group>'
                 + '<zwin98-group id="aboutSection" label="tab.about">'
