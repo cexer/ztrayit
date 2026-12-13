@@ -509,3 +509,9 @@
 - 连带修复：checkrow class 转发到 inner input 使 fixOptSpans 的标签计数翻倍（32≠16 早退）→ 选择器加 :not(input)；生成标签 span 晚于 ZI18N.apply 生成时立即换文案（否则显示原始键且折行）；标签 span 补 white-space:nowrap（与 zwin98-opttext 同契约，窄列折行撑高行致 web options b3/b5 超界）；zwin98-grid 宿主从 display:contents 列表移入盒列表（否则 flex 拉伸失效、表不撑满）。
 - 菜单左留白（用户图）：classic 菜单按钮 padding-left 2px→28px（对齐 jdan/98.css 的 2px+20px glyph 槽+6px gap 标签偏移）。
 - 验证：label-click/app-structure/profiles-state 全绿；fixture-baseline --update 重生成（盒合并/行简化的结构差）；test:all exit=0、screenshot pass=true（web/options b5 0.73 为行简化亚像素残差，仍 ≤8）；build 绿；运行实例重启。
+
+## 第157轮：套件命名去领域化（zwin98-logmeta → zwin98-meta）
+- 用户指出：通用 UI 套件不应出现 logxxx 这类领域名。zwin98-logmeta 改名 zwin98-meta（元信息行：灰字、可换行块级容器），契约清单同步；日志页用法保留业务 id（#logMeta，ui.js refreshLogs 填充），领域语义留在业务层。
+- 约定：套件 tag/类名一律主题与领域中性；领域含义由业务 id/属性承载。
+- 对齐修正（用户连报）：①check 行与工具栏按钮垂直错位——.zwin98-checkrow 的 align-self:start 限定到 .zwin98-optgrid 子代，工具栏 flex 行随容器居中；②check box 与文本不垂直居中——label 改 align-items:center，checkbox margin 恢复对称外框（web 2/3/3/4 使行高回到历史 18px，内容居中）；③按钮文本偏下——classic 按钮改 inline-flex + align/justify center 消除行盒取整偏移（实测 topGap=botGap=4）。
+- 验证：test:all exit=0；fixture-baseline --update（行高/工具栏像素位移）；web options 行高回到历史 18px，band 回 ≤1.28。
