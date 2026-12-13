@@ -251,18 +251,8 @@
 
     function awColWidthsValue() { return tableWidths($("awTable")); }
 
-    document.addEventListener("mousedown", function (e) {
-        if (!window.__mdLog) window.__mdLog = [];
-        var tn = e.target ? (e.target.className && e.target.className.baseVal !== undefined ? "svg" : String(e.target.className || e.target.tagName)) : "?";
-        window.__mdLog.push(tn);
-        if (window.__mdLog.length > 6) window.__mdLog.shift();
-    }, true);
-
-    document.addEventListener("mousemove", function (e) {
-        if (!window.__mmLog) window.__mmLog = [];
-        window.__mmLog.push(Math.round(e.clientX) + "," + Math.round(e.clientY));
-        if (window.__mmLog.length > 8) window.__mmLog.shift();
-    }, true);
+    /* 常驻 mousedown/mousemove 调试记录（__mdLog/__mmLog）属探针机制，已移至 probe.js
+       （仅开发开关下安装）；产品业务层不内含。 */
 
     function saveUiPrefs() {
         call("setUiPrefs", {
@@ -710,17 +700,10 @@
         onUninstall: onUninstall,
         saveUiPrefs: saveUiPrefs,
         restoreColWidths: restoreColWidths,
-        /* 探针（probe.js）经公共 API 驱动真实应用所需的最小表面。 */
-        $: $,
+        /* 原生桥接：ui 层窗口实例/视图渲染经此调用领域。探针所需的 $/menu/
+           tableWidths/awColWidthsValue/fillProfileForm/showConfirm/hideConfirm 等
+           DOM 耦合表面不再暴露于 ZAPP，改由 __installProbe(ctx) 仅开发时注入。 */
         call: call,
-        menu: menu,
-        tableWidths: tableWidths,
-        awColWidthsValue: awColWidthsValue,
-        fillProfileForm: fillProfileForm,
-        saveProfile: saveProfile,
-        showConfirm: showConfirm,
-        hideConfirm: hideConfirm,
-        deleteProfile: deleteProfile,
         /* ui 层视图渲染所需的领域数据/操作表面。 */
         shellIcons: function () { return SHELL_ICONS; },
         shellEnabled: function () { return SHELL_ENABLED; },
@@ -783,8 +766,16 @@
         bindEl("profileEditor", "change", updateEditorButtons);
     });
 
-    // ---------- 调试探针：实现已移至 probe.js（产品业务层不内含探针） ----------
-    if (window.__installProbe) window.__installProbe();
+    // ---------- 调试探针：实现已移至 probe.js；仅开发开关下安装并注入闭包上下文 ----------
+    if (window.__ZTRAYIT_DEV && window.__installProbe) {
+        window.__installProbe({
+            $: $, call: call, menu: menu, tableWidths: tableWidths,
+            awColWidthsValue: awColWidthsValue, fillProfileForm: fillProfileForm,
+            showConfirm: showConfirm, hideConfirm: hideConfirm,
+            activeTab: function () { return ACTIVE_TAB; },
+            boot: function () { return BOOT; }
+        });
+    }
 
     // ---------- 原生 → 页面事件 ----------
 

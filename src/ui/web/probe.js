@@ -1,13 +1,26 @@
 /* 调试探针（原生 WM_APP+13 触发）与测试日志机制：从产品业务层 app.js 移出至此。
-   通过公共 API window.ZAPP 驱动真实应用，不触达组件内部 DOM/类。 */
-window.__installProbe = function () {
-    var Z = window.ZAPP;
+   仅开发开关（window.__ZTRAYIT_DEV）下由 app.js 调用 __installProbe(ctx) 安装；
+   ctx 注入 app 闭包表面（$/call/menu/tableWidths 等），产品 ZAPP 不暴露这些 DOM 耦合 API。 */
+window.__installProbe = function (ctx) {
+    var Z = ctx || window.ZAPP;
     var $ = Z.$;
     var call = Z.call;
     window.__jsErr = "";
     window.addEventListener("error", function (e) {
         window.__jsErr += " [" + e.message + "@" + e.lineno + "]";
     });
+    /* 常驻 mousedown/mousemove 调试记录（自产品业务层 app.js 移入；仅开发时安装）。 */
+    document.addEventListener("mousedown", function (e) {
+        if (!window.__mdLog) window.__mdLog = [];
+        var tn = e.target ? (e.target.className && e.target.className.baseVal !== undefined ? "svg" : String(e.target.className || e.target.tagName)) : "?";
+        window.__mdLog.push(tn);
+        if (window.__mdLog.length > 6) window.__mdLog.shift();
+    }, true);
+    document.addEventListener("mousemove", function (e) {
+        if (!window.__mmLog) window.__mmLog = [];
+        window.__mmLog.push(Math.round(e.clientX) + "," + Math.round(e.clientY));
+        if (window.__mmLog.length > 8) window.__mmLog.shift();
+    }, true);
     window.__probe = function () {
         try {
             return __probeInner();

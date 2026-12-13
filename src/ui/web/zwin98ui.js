@@ -655,7 +655,7 @@
             var d = BTN_DEFS[keys[i].replace(/^\s+|\s+$/g, "")];
             if (!d) continue;
             var h = document.createElement("zwin98-titlebtn");
-            h.setAttribute("id", d.id);
+            /* 不生成公开固定 ID（多窗口/多标题栏不冲突）；chrome 按类在 root 内查找。 */
             h.setAttribute("class", d.cls);
             h.setAttribute("title", d.title);
             h.innerHTML = titleBtnSvg(d.path);
@@ -699,7 +699,9 @@
         root.classList.add(CLS.windowframe);
         var handles = ensureResizeHandles(root);
         var listeners = [];
+        var timers = [];
         function on(el, ev, fn, opt) { if (!el) return; el.addEventListener(ev, fn, opt); listeners.push([el, ev, fn, opt]); }
+        function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
 
         var header = root.querySelector("header") || root.querySelector(".zwin98-titlebar");
         on(header, "mousedown", function (e) {
@@ -713,12 +715,12 @@
         on(header, "dblclick", function (e) {
             if (e.target.closest && e.target.closest("button, .tab, input, select")) return;
             doCmd(P.toggleMax);
-            setTimeout(syncGlyph, 60);
+            later(syncGlyph, 60);
         });
         on(root.querySelector(".zwin98-titlebtn--min"), "click", function () { doCmd(P.minimize); });
         on(root.querySelector(".zwin98-titlebtn--max"), "click", function () {
             doCmd(P.toggleMax);
-            setTimeout(syncGlyph, 60);
+            later(syncGlyph, 60);
         });
         on(root.querySelector(".zwin98-titlebtn--close"), "click", function () { doCmd(P.close); });
         for (var i = 0; i < handles.length; i++) {
@@ -747,6 +749,12 @@
                 for (var k = 0; k < listeners.length; k++)
                     listeners[k][0].removeEventListener(listeners[k][1], listeners[k][2], listeners[k][3]);
                 listeners.length = 0;
+                for (var t = 0; t < timers.length; t++) clearTimeout(timers[t]);
+                timers.length = 0;
+                /* 删除实例生成的缩放柄 DOM（不仅清引用），可反复创建/销毁不累积。 */
+                for (var h = 0; h < handles.length; h++)
+                    if (handles[h].parentNode) handles[h].parentNode.removeChild(handles[h]);
+                handles.length = 0;
                 root.classList.remove(CLS.windowframe);
                 root.classList.remove("inactive");
                 root.__resizeHandles = null;

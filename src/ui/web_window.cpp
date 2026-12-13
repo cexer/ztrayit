@@ -1714,6 +1714,10 @@ void ZWebWindow2::_bindJsObject()
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) AddHostObjectToScript hr=0x%08X"), m_name.c_str(), hostHr);
 
     std::wstring bootstrapCode =
+#if (_DEBUG)
+        /* 开发开关：debug 构建置位，使 index.html 加载/安装调试探针；release 产品不置位。 */
+        L"window.__ZTRAYIT_DEV=true;"
+#endif
         L"(function(){"
         L"var __z_native_ready_called = false;"
         L"function __z_try_bind_native(){"
