@@ -144,6 +144,7 @@
         var svg = document.createElementNS(NS, "svg");
         svg.setAttribute("viewBox", "0 0 16 16");
         svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("data-kit-icon", "1");   /* 套件注入标记：供 icon 属性变更时替换 */
         var path = document.createElementNS(NS, "path");
         path.setAttribute("d", KIT_ICONS[name]);
         svg.appendChild(path);
@@ -319,12 +320,19 @@
                         applyVariant(inner, t.getAttribute("variant"));
                         continue;
                     }
+                    if (n === "icon") {
+                        /* Riot 在插入后补写 icon 属性：重注入套件图标（先移除旧注入 svg）。 */
+                        var oldSvg = inner.querySelectorAll("svg[data-kit-icon]");
+                        for (var oi = 0; oi < oldSvg.length; oi++) if (oldSvg[oi].parentNode) oldSvg[oi].parentNode.removeChild(oldSvg[oi]);
+                        injectIcon(inner, t.getAttribute("icon"));
+                        continue;
+                    }
                     if (t.hasAttribute(n)) inner.setAttribute(n, t.getAttribute(n));
                     else inner.removeAttribute(n);
                 }
             });
             host.__attrObs = attrObs;
-            var attrOpts = { attributes: true, attributeFilter: filter.concat(["class", "label", "active", "variant"]) };
+            var attrOpts = { attributes: true, attributeFilter: filter.concat(["class", "label", "active", "variant", "icon"]) };
             attrObs.observe(host, attrOpts);
             /* 确认脱离时回收属性 observer（内容保留）；重挂时重连。 */
             host.__release = function () {
