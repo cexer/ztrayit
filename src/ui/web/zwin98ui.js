@@ -684,7 +684,7 @@
     }
     registerCE("zwin98-splitter");
     defineSelfCE("zwin98-editor", "zwin98-editor");
-    defineSelfCE("zwin98-logmeta", "zwin98-logmeta");
+    defineSelfCE("zwin98-meta", "zwin98-meta");
     defineSelfCE("zwin98-optchecks", "zwin98-optchecks");
     /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
     defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
