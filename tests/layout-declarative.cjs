@@ -206,6 +206,18 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const splitA = Math.round(splitBase * 0.7);
         push("hlayout percent + unset equal-share remainder", split.aW === splitA && split.bW === splitBase - splitA, split);
 
+        /* r187 左右底对齐：左栏复选组 fill 充满至 hlayout 底边（与右栏同底） */
+        const align = await p2.evaluate(() => {
+            const oc = document.getElementById("optChecks");
+            const fs = oc.querySelectorAll("fieldset");
+            const ocR = oc.getBoundingClientRect();
+            const lastR = fs[fs.length - 1].getBoundingClientRect();
+            const right = document.querySelector("#optLayout > zwin98-hlayout > zwin98-vlayout:nth-child(2)");
+            const rightFs = right.querySelector("fieldset").getBoundingClientRect();
+            return { ocB: Math.round(ocR.bottom), lastB: Math.round(lastR.bottom), rightB: Math.round(rightFs.bottom) };
+        });
+        push("options columns bottom-aligned (fill columns)", Math.abs(align.lastB - align.ocB) <= 1 && Math.abs(align.lastB - align.rightB) <= 1, align);
+
         /* r186 padding 共用声明：组件宿主写 padding 属性即转化内盒内边距，移除即还原 */
         const padt = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
