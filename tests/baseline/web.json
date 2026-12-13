@@ -4,11 +4,11 @@
       "activePage": "page-options",
       "pageBox": [
         850,
-        545
+        539
       ],
       "pageScroll": [
-        749,
-        545
+        737,
+        539
       ],
       "tabstripBox": [
         472,
@@ -44,11 +44,11 @@
       "activePage": "page-windows",
       "pageBox": [
         850,
-        545
+        539
       ],
       "pageScroll": [
-        545,
-        545
+        539,
+        539
       ],
       "tabstripBox": [
         472,
@@ -97,11 +97,11 @@
       "activePage": "page-activewin",
       "pageBox": [
         850,
-        545
+        539
       ],
       "pageScroll": [
-        545,
-        545
+        539,
+        539
       ],
       "tabstripBox": [
         472,
@@ -150,11 +150,11 @@
       "activePage": "page-profiles",
       "pageBox": [
         850,
-        545
+        539
       ],
       "pageScroll": [
-        545,
-        545
+        539,
+        539
       ],
       "tabstripBox": [
         472,
@@ -172,7 +172,7 @@
       ],
       "editorBox": [
         544,
-        545
+        539
       ],
       "editorVisible": true,
       "th": null,
@@ -190,11 +190,11 @@
       "activePage": "page-logs",
       "pageBox": [
         850,
-        545
+        539
       ],
       "pageScroll": [
-        545,
-        545
+        539,
+        539
       ],
       "tabstripBox": [
         472,
@@ -233,11 +233,11 @@
       "activePage": "page-options",
       "pageBox": [
         970,
-        608
+        602
       ],
       "pageScroll": [
-        749,
-        608
+        737,
+        602
       ],
       "tabstripBox": [
         472,
@@ -273,11 +273,11 @@
       "activePage": "page-windows",
       "pageBox": [
         970,
-        608
+        602
       ],
       "pageScroll": [
-        608,
-        608
+        602,
+        602
       ],
       "tabstripBox": [
         472,

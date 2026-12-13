@@ -502,7 +502,7 @@ body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertic
 .zwin98-tab.active { background: #4c8dff; color: #fff; }
 /* web＝页签行并入标题栏行（单行，沿用历史外观）：面板上移一个标题栏行高，页签行覆盖标题栏区。
    classic＝页签行保持面板首行（两行，沿用经典形态）。 */
-body[data-ui="web"] .zwin98-panel { margin-top: -36px; }
+body[data-ui="web"] .zwin98-panel { margin-top: -30px; }
 /* 覆盖层命中契约：页签行盒仅占页签区（margin-left 起、宽随内容），品牌/标题/空白标题栏区
    仍命中标题栏（可拖动）；页签与系统按钮按自身行为响应。 */
 body[data-ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: center; margin-left: 120px; width: fit-content; padding: 6px 0; }
@@ -552,8 +552,6 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 /* 自适应共享标签列（套件契约）：formgrid 内 formfield/formrow 以 display:contents 参与共享网格，
    标签列宽按组内最宽标签自适应共用，替代固定 150px；业务不逐字段写像素补丁。 */
 .zwin98-formgrid > .zwin98-formfield, .zwin98-formgrid > .zwin98-formrow { display: contents; }
-/* display:contents 会丢弃 formfield/formrow 原有 6px 上外边距；以 formgrid 顶距补偿，保持首行 y 与历史一致。 */
-.zwin98-formgrid:has(> .zwin98-formfield), .zwin98-formgrid:has(> .zwin98-formrow) { padding-top: 6px; }
 .zwin98-formgrid > .zwin98-formfield > label, .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
 .zwin98-formgrid > .zwin98-formfield > zwin98-input, .zwin98-formgrid > .zwin98-formfield > zwin98-select,
 .zwin98-formgrid > .zwin98-formfield > zwin98-iconcell, .zwin98-formgrid > .zwin98-formfield > zwin98-slider,
