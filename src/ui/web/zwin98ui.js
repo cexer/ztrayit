@@ -95,7 +95,7 @@
             lg = document.createElement("legend");
             inner.insertBefore(lg, inner.firstChild);
         }
-        lg.setAttribute("data-i18n", key || "");
+        lg.setAttribute("title", key || "");
         lg.textContent = key || "";
         return lg;
     }
@@ -361,6 +361,326 @@
         return "ok";
     }
 
+    /* ---------- 通用组件能力（业务无关）：右键菜单 / 列头拖拽 / 末列填充 /
+       分隔条拖拽 / 行选中 / 复选框网格排版 / 列宽复位 / 主题 / 页切换。
+       拖拽与填充类以 onEnd 回调把"存偏好"等业务动作交回上层。 ---------- */
+    function readSpecs(cols, ths) {
+        var out = [];
+        for (var i = 0; i < cols.length; i++) {
+            var st = cols[i].style.width || "";
+            if (/^\d+px$/.test(st)) out.push(parseInt(st, 10));
+            else out.push(Math.round(ths[i].getBoundingClientRect().width));
+        }
+        return out;
+    }
+
+    function showCtxMenu(x, y, items) {
+        var m = document.getElementById("ctxMenu");
+        if (!m) return;
+        m.innerHTML = "";
+        for (var i = 0; i < items.length; i++) {
+            (function (it) {
+                if (it.sep) { m.appendChild(sep()); return; }
+                var b = el("button", null, it.label);
+                b.addEventListener("click", function () { hideCtxMenu(); it.fn(); });
+                m.appendChild(b);
+            })(items[i]);
+        }
+        m.className = CLS.menu;
+        var mw = m.offsetWidth, mh = m.offsetHeight;
+        m.style.left = Math.max(4, Math.min(x, window.innerWidth - mw - 4)) + "px";
+        m.style.top = Math.max(4, Math.min(y, window.innerHeight - mh - 4)) + "px";
+    }
+    function hideCtxMenu() {
+        var m = document.getElementById("ctxMenu");
+        if (m) m.className = CLS.menuHidden;
+    }
+    function initCtxMenuAutoHide() {
+        document.addEventListener("mousedown", function (e) {
+            var m = document.getElementById("ctxMenu");
+            if (m && m.className.indexOf("hidden") < 0 && !m.contains(e.target)) hideCtxMenu();
+        });
+        window.addEventListener("blur", hideCtxMenu);
+    }
+
+    function bindColResize(table, onEnd) {
+        if (!table) return;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        if (!cols.length || !ths.length) return;
+        for (var k = 0; k < ths.length; k++) {
+            if (!ths[k].querySelector(".th-resize")) {
+                var hd = document.createElement("span");
+                hd.className = "th-resize";
+                hd.setAttribute("data-idx", String(k));
+                ths[k].appendChild(hd);
+            }
+        }
+        if (table.getAttribute("data-drag-init")) return;
+        table.setAttribute("data-drag-init", "1");
+        table.addEventListener("mousedown", function (e) {
+            if (e.which !== 1) return;
+            var h = e.target && e.target.closest ? e.target.closest(".th-resize") : null;
+            if (!h) return;
+            e.preventDefault();
+            var idx = parseInt(h.getAttribute("data-idx"), 10);
+            var startX = e.clientX;
+            var armed = false;
+            table.setAttribute("data-dragging", "1");
+            table.removeAttribute("data-overflow-ok");
+            var startW = 0, startLastW = 0;
+            var lastIdx = ths.length - 1;
+            function armOnce() {
+                if (armed) return;
+                armed = true;
+                var spec = readSpecs(cols, ths);
+                var sum = 0;
+                for (var m = 0; m < spec.length; m++) { cols[m].style.width = spec[m] + "px"; sum += spec[m]; }
+                table.style.tableLayout = "fixed";
+                table.style.width = sum + "px";
+                table.setAttribute("data-col-custom", "1");
+                startW = spec[idx];
+                startLastW = spec[lastIdx];
+            }
+            function onMove(ev) {
+                armOnce();
+                var dx = ev.clientX - startX;
+                if (idx === lastIdx) {
+                    var wl = startLastW + dx;
+                    if (wl < 60) wl = 60;
+                    if (wl > 4000) wl = 4000;
+                    var specAll = readSpecs(cols, ths);
+                    specAll[lastIdx] = wl;
+                    var sumAll = 0;
+                    for (var q = 0; q < specAll.length; q++) { cols[q].style.width = specAll[q] + "px"; sumAll += specAll[q]; }
+                    table.style.width = sumAll + "px";
+                    return;
+                }
+                var w = startW + dx;
+                if (w < 60) w = 60;
+                if (w > 4000) w = 4000;
+                var lastW = startLastW - dx;
+                if (lastW < 60) { lastW = 60; w = startW + (startLastW - 60); }
+                if (w > 4000) w = 4000;
+                var specAll2 = readSpecs(cols, ths);
+                specAll2[idx] = w;
+                specAll2[lastIdx] = lastW;
+                var sumAll2 = 0;
+                for (var q2 = 0; q2 < specAll2.length; q2++) { cols[q2].style.width = specAll2[q2] + "px"; sumAll2 += specAll2[q2]; }
+                table.style.width = sumAll2 + "px";
+            }
+            function onUp() {
+                document.removeEventListener("mousemove", onMove);
+                document.removeEventListener("mouseup", onUp);
+                table.setAttribute("data-dragging", "0");
+                if (armed) {
+                    var sp = readSpecs(cols, ths);
+                    var sumUp = 0;
+                    for (var z = 0; z < sp.length; z++) sumUp += sp[z];
+                    var pwUp = table.parentNode ? table.parentNode.clientWidth : 0;
+                    if (pwUp > 0 && sumUp > pwUp + 2) table.setAttribute("data-overflow-ok", "1");
+                    if (onEnd) onEnd();
+                }
+            }
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+        });
+    }
+
+    function fillLastColumn(table, onEnd) {
+        if (!table || !table.offsetParent) return;
+        if (table.getAttribute("data-dragging") === "1") return;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        if (cols.length < 2 || ths.length !== cols.length) return;
+        var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
+        if (parentW <= 0) return;
+        var lastIdx = cols.length - 1;
+        var spec = [];
+        var hasPct = false;
+        for (var i = 0; i < cols.length; i++) {
+            var st = cols[i].style.width || "";
+            if (/^\d+px$/.test(st)) spec.push(parseInt(st, 10));
+            else { hasPct = true; spec.push(Math.round(ths[i].getBoundingClientRect().width)); }
+        }
+        if (hasPct) {
+            var sum0 = 0;
+            for (var k = 0; k < spec.length; k++) sum0 += spec[k];
+            table.style.tableLayout = "fixed";
+            for (var m = 0; m < spec.length; m++) cols[m].style.width = spec[m] + "px";
+            table.style.width = sum0 + "px";
+            table.setAttribute("data-col-custom", "1");
+        }
+        var others = 0;
+        for (var j = 0; j < lastIdx; j++) others += spec[j];
+        var sumAll = others + spec[lastIdx];
+        var changed = hasPct;
+        if (sumAll >= parentW - 2) {
+            if (changed) table.style.width = sumAll + "px";
+            return;
+        }
+        var target = parentW - others;
+        if (target < 60) target = 60;
+        cols[lastIdx].style.width = target + "px";
+        table.style.width = (others + target) + "px";
+        table.setAttribute("data-col-custom", "1");
+        if (onEnd) onEnd();
+    }
+
+    function bindSplitDivider(div, left, onEnd) {
+        if (!div || !left) return;
+        div.addEventListener("mousedown", function (e) {
+            if (e.which !== 1) return;
+            e.preventDefault();
+            var startX = e.clientX;
+            var startW = left.getBoundingClientRect().width;
+            function onMove(ev) {
+                var w = startW + (ev.clientX - startX);
+                if (w < 180) w = 180;
+                if (w > 600) w = 600;
+                left.style.flex = "0 0 " + w + "px";
+            }
+            function onUp() {
+                document.removeEventListener("mousemove", onMove);
+                document.removeEventListener("mouseup", onUp);
+                if (onEnd) onEnd();
+            }
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+        });
+    }
+
+    function bindRowSelect(tr, tbodyId) {
+        tr.addEventListener("click", function () {
+            var rows = document.querySelectorAll("#" + tbodyId + " tr");
+            for (var i = 0; i < rows.length; i++) rows[i].className = "";
+            tr.className = "sel";
+        });
+    }
+
+    function resetColWidths(table) {
+        if (!table) return;
+        var ths = table.querySelectorAll("th");
+        for (var j = 0; j < ths.length; j++) ths[j].style.width = "";
+        var cols = table.querySelectorAll("colgroup col");
+        for (var k = 0; k < cols.length; k++) cols[k].style.width = "";
+        table.style.width = "";
+    }
+
+    function applyTheme(uiClassic) {
+        document.body.setAttribute("data-ui", uiClassic ? "classic" : "web");
+    }
+
+    function showPage(name) {
+        setTabActive(document.querySelectorAll(".tab"), name);
+        var pages = document.querySelectorAll(".page");
+        for (var j = 0; j < pages.length; j++)
+            pages[j].className = (pages[j].id === "page-" + name) ? "page active" : "page";
+    }
+
+    function fixOptSpans(root) {
+        if (!root) return;
+        var grids = root.querySelectorAll(".opt-grid");
+        var G = document.body.getAttribute("data-ui") === "classic" ? 8 : 20;
+        var cw = 0;
+        for (var g = 0; g < grids.length; g++) {
+            var p = grids[g].parentNode;
+            var c = p ? p.clientWidth - 24 : grids[g].clientWidth;
+            if (c > cw) cw = c;
+        }
+        if (!cw) return;
+        var per = [];
+        var wMax = 0;
+        var i = 0;
+        for (g = 0; g < grids.length; g++) {
+            var labels = grids[g].querySelectorAll("label.inline");
+            var arr = [];
+            for (i = 0; i < labels.length; i++) {
+                var txt0 = labels[i].querySelector(".opt-text");
+                if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
+            }
+            if (!arr.length) { per.push(null); continue; }
+            if (labels.length !== arr.length) { per.push(null); continue; }
+            arr.sort(function (a, b) { return a.w - b.w; });
+            if (arr[arr.length - 1].w > wMax) wMax = arr[arr.length - 1].w;
+            per.push(arr);
+        }
+        if (!wMax) return;
+        var wAvg = 0;
+        var nAll = 0;
+        for (g = 0; g < per.length; g++) {
+            if (!per[g]) continue;
+            for (i = 0; i < per[g].length; i++) { wAvg += per[g][i].w; nAll++; }
+        }
+        if (!nAll) return;
+        wAvg /= nAll;
+        var P = Math.max(130, Math.min(300, wAvg + 40));
+        var C = Math.floor((cw + G) / (P + G));
+        if (C < 1) C = 1;
+        var T = Math.floor((cw - (C - 1) * G) / C);
+        var isLong = function (it) { return it.k > 1; };
+        var rowsAll = [];
+        for (g = 0; g < grids.length; g++) {
+            rowsAll.push(null);
+            var arr2 = per[g];
+            if (!arr2) continue;
+            for (i = 0; i < arr2.length; i++) {
+                arr2[i].k = arr2[i].w > T ? 2 : 1;
+                if (arr2[i].k > C) arr2[i].k = C;
+            }
+            var rows = [];
+            var row = null, col = 1;
+            for (i = 0; i < arr2.length; i++) {
+                var k = arr2[i].k;
+                if (row && col + k - 1 > C) { row = null; col = 1; }
+                if (!row) { row = []; rows.push(row); }
+                row.push(arr2[i]);
+                col += k;
+            }
+            var fixHeads = function () {
+                for (var pass = 0; pass < rows.length + 2; pass++) {
+                    var badRow = -1;
+                    for (var r3 = 0; r3 < rows.length; r3++)
+                        if (rows[r3].length && isLong(rows[r3][0])) { badRow = r3; break; }
+                    if (badRow < 0) break;
+                    var donor = -1;
+                    for (var q3 = badRow - 1; q3 >= 0; q3--)
+                        if (rows[q3].length >= 2 && !isLong(rows[q3][rows[q3].length - 1])) { donor = q3; break; }
+                    if (donor < 0) break;
+                    var moved = rows[donor].pop();
+                    rows[badRow].unshift(moved);
+                    if (rows[donor].length === 0) rows.splice(donor, 1);
+                }
+            };
+            fixHeads();
+            rowsAll[g] = rows;
+        }
+        for (g = 0; g < grids.length; g++) {
+            var grid = grids[g];
+            grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(0, 1fr))";
+            var inMap = {};
+            var cbsOld = grid.querySelectorAll("input[type=checkbox]");
+            for (var c0 = 0; c0 < cbsOld.length; c0++)
+                if (cbsOld[c0].id) inMap[cbsOld[c0].id] = cbsOld[c0];
+            grid.innerHTML = "";
+            var rowsG2 = rowsAll[g];
+            if (!rowsG2) continue;
+            for (var r9 = 0; r9 < rowsG2.length; r9++) {
+                var col2 = 1;
+                for (var q9 = 0; q9 < rowsG2[r9].length; q9++) {
+                    rowsG2[r9][q9].el.style.gridRow = String(r9 + 1);
+                    rowsG2[r9][q9].el.style.gridColumn =
+                        col2 + " / span " + rowsG2[r9][q9].k;
+                    col2 += rowsG2[r9][q9].k;
+                    var fid9 = rowsG2[r9][q9].el.getAttribute
+                        ? rowsG2[r9][q9].el.getAttribute("for") : null;
+                    if (fid9 && inMap[fid9]) grid.appendChild(inMap[fid9]);
+                    grid.appendChild(rowsG2[r9][q9].el);
+                }
+            }
+        }
+    }
+
     global.ZW98UI = {
         CLS: CLS,
         el: el,
@@ -374,6 +694,17 @@
         setTabActive: setTabActive,
         setWindowActive: setWindowActive,
         initWindowChrome: initWindowChrome,
-        riotMount: riotMount
+        riotMount: riotMount,
+        showCtxMenu: showCtxMenu,
+        hideCtxMenu: hideCtxMenu,
+        initCtxMenuAutoHide: initCtxMenuAutoHide,
+        bindColResize: bindColResize,
+        fillLastColumn: fillLastColumn,
+        bindSplitDivider: bindSplitDivider,
+        bindRowSelect: bindRowSelect,
+        resetColWidths: resetColWidths,
+        applyTheme: applyTheme,
+        showPage: showPage,
+        fixOptSpans: fixOptSpans
     };
 })(window);

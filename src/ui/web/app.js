@@ -53,14 +53,25 @@
     }
 
     // ---------- 通用：i18n 静态文案 ----------
+    // 语义化声明：title="key" / placeholder="key" 直接声明文案与占位符的本地化键。
+    // 仅当 T(key) 命中翻译表（t!==key）才改写 textContent/title/placeholder；未命中视为
+    // 字面量原样保留，故套件生成的真实提示（窗口按钮 "-" "□" "×"）与字面 placeholder 不受影响。
     function applyStaticI18n() {
-        var els = document.querySelectorAll("[data-i18n]");
+        var els = document.querySelectorAll("[title]");
         for (var i = 0; i < els.length; i++) {
-            els[i].textContent = T(els[i].getAttribute("data-i18n"));
+            var el = els[i];
+            var key = el.getAttribute("title");
+            var t = T(key);
+            if (t !== key) {
+                if (el.childElementCount === 0) el.textContent = t;
+                el.setAttribute("title", t);
+            }
         }
-        var phs = document.querySelectorAll("[data-i18n-ph]");
+        var phs = document.querySelectorAll("[placeholder]");
         for (var j = 0; j < phs.length; j++) {
-            phs[j].placeholder = T(phs[j].getAttribute("data-i18n-ph"));
+            var v = phs[j].getAttribute("placeholder");
+            var pt = T(v);
+            if (pt !== v) phs[j].setAttribute("placeholder", pt);
         }
     }
 
@@ -68,8 +79,8 @@
     // 固定 200px 列网格 + JS 精确逐行排布：按文案宽度升序（短项前排），
     // 行内放不下（含跨列项）顺延下一行，行尾留空可接受、行中不留洞
     window.__reflow = function () {
-        fixOptSpans($("optChecks"));
-        fixOptSpans($("pfFlags"));
+        ZW98UI.fixOptSpans($("optChecks"));
+        ZW98UI.fixOptSpans($("pfFlags"));
     };
 
     // Win98 紧凑主题开关：body[data-ui=classic] 同时挂载 zwin98ui.css
@@ -95,137 +106,16 @@
 
     // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
     function resetColWidthsUi() {
-        var tids = ["winTable", "awTable", "shellTable"];
-        for (var i = 0; i < tids.length; i++) {
-            var t = $(tids[i]);
-            if (!t) continue;
-            var ths = t.querySelectorAll("th");
-            for (var j = 0; j < ths.length; j++) ths[j].style.width = "";
-            var cols = t.querySelectorAll("colgroup col");
-            for (var k = 0; k < cols.length; k++) cols[k].style.width = "";
-            t.style.width = "";
-        }
+        ZW98UI.resetColWidths($("winTable"));
+        ZW98UI.resetColWidths($("awTable"));
+        ZW98UI.resetColWidths($("shellTable"));
         fillLastVisible();
     }
 
     function applyUiStyle() {
-        var cls = (BOOT && BOOT.options && BOOT.options.uiClassic) ? "classic" : "web";
-        document.body.setAttribute("data-ui", cls);
+        ZW98UI.applyTheme(BOOT && BOOT.options && BOOT.options.uiClassic);
         resetColWidthsUi();
         __reflow();
-    }
-
-    function fixOptSpans(root) {
-        if (!root) return;
-        var grids = root.querySelectorAll(".opt-grid");
-        var G = document.body.getAttribute("data-ui") === "classic" ? 8 : 20;
-        // 全页统一列模板：同 root 下所有分组共用同一组轨道宽，跨组列位置对齐
-        var cw = 0;
-        for (var g = 0; g < grids.length; g++) {
-            var p = grids[g].parentNode;
-            var c = p ? p.clientWidth - 24 : grids[g].clientWidth;
-            if (c > cw) cw = c;
-        }
-        if (!cw) return;
-        var per = [];
-        var wMax = 0;
-        var i = 0;
-        for (g = 0; g < grids.length; g++) {
-            var labels = grids[g].querySelectorAll("label.inline");
-            var arr = [];
-            for (i = 0; i < labels.length; i++) {
-                var txt0 = labels[i].querySelector(".opt-text");
-                if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
-            }
-            if (!arr.length) { per.push(null); continue; }
-            // 有零宽 label（字符串/布局未就绪）时跳过本组，保留上次排布，避免漏排项被 grid 自动放置错位
-            if (labels.length !== arr.length) { per.push(null); continue; }
-            arr.sort(function (a, b) { return a.w - b.w; });
-            if (arr[arr.length - 1].w > wMax) wMax = arr[arr.length - 1].w;
-            per.push(arr);
-        }
-        if (!wMax) return;
-        // 统一项宽：等宽轨道 T；列数由全页平均文案宽度定（跨组同模板→对齐）
-        var wAvg = 0;
-        var nAll = 0;
-        for (g = 0; g < per.length; g++) {
-            if (!per[g]) continue;
-            for (i = 0; i < per[g].length; i++) { wAvg += per[g][i].w; nAll++; }
-        }
-        if (!nAll) return;
-        wAvg /= nAll;
-        // P 下限 130/偏移 40：恢复 4 列（此前下限 150 使 880 宽退化为 3 列）
-        var P = Math.max(130, Math.min(300, wAvg + 40));
-        var C = Math.floor((cw + G) / (P + G));
-        if (C < 1) C = 1;
-        var T = Math.floor((cw - (C - 1) * G) / C);
-        var isLong = function (it) { return it.k > 1; };
-        var rowsAll = [];
-        for (g = 0; g < grids.length; g++) {
-            rowsAll.push(null);
-            var arr2 = per[g];
-            if (!arr2) continue;
-            for (i = 0; i < arr2.length; i++) {
-                arr2[i].k = arr2[i].w > T ? 2 : 1;
-                if (arr2[i].k > C) arr2[i].k = C;
-            }
-            var rows = [];
-            var row = null, col = 1;
-            for (i = 0; i < arr2.length; i++) {
-                var k = arr2[i].k;
-                if (row && col + k - 1 > C) { row = null; col = 1; }
-                if (!row) { row = []; rows.push(row); }
-                row.push(arr2[i]);
-                col += k;
-            }
-            var fixHeads = function () {
-                for (var pass = 0; pass < rows.length + 2; pass++) {
-                    var badRow = -1;
-                    for (var r3 = 0; r3 < rows.length; r3++)
-                        if (rows[r3].length && isLong(rows[r3][0])) { badRow = r3; break; }
-                    if (badRow < 0) break;
-                    var donor = -1;
-                    for (var q3 = badRow - 1; q3 >= 0; q3--)
-                        if (rows[q3].length >= 2 && !isLong(rows[q3][rows[q3].length - 1])) { donor = q3; break; }
-                    if (donor < 0) break;
-                    var moved = rows[donor].pop();
-                    rows[badRow].unshift(moved);
-                    if (rows[donor].length === 0) rows.splice(donor, 1);
-                }
-            };
-            fixHeads();
-            rowsAll[g] = rows;
-        }
-        // 等宽轨道：所有分组同一模板，列位置跨组跨行对齐；长项 span2 放行末
-        for (g = 0; g < grids.length; g++) {
-            var grid = grids[g];
-            grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(0, 1fr))";
-            // 98 模式复选框 input 与 label 为兄弟节点：清空网格前暂存 input，放置时先 input 后 label 保持相邻
-            var inMap = {};
-            var cbsOld = grid.querySelectorAll("input[type=checkbox]");
-            for (var c0 = 0; c0 < cbsOld.length; c0++)
-                if (cbsOld[c0].id) inMap[cbsOld[c0].id] = cbsOld[c0];
-            grid.innerHTML = "";
-            var rowsG2 = rowsAll[g];
-            if (!rowsG2) continue;
-            for (var r9 = 0; r9 < rowsG2.length; r9++) {
-                var col2 = 1;
-                for (var q9 = 0; q9 < rowsG2[r9].length; q9++) {
-                    rowsG2[r9][q9].el.style.gridRow = String(r9 + 1);
-                    rowsG2[r9][q9].el.style.gridColumn =
-                        col2 + " / span " + rowsG2[r9][q9].k;
-                    col2 += rowsG2[r9][q9].k;
-                    var fid9 = rowsG2[r9][q9].el.getAttribute
-                        ? rowsG2[r9][q9].el.getAttribute("for") : null;
-                    if (fid9 && inMap[fid9]) grid.appendChild(inMap[fid9]);
-                    grid.appendChild(rowsG2[r9][q9].el);
-                }
-            }
-        }
-        window.__fixDbg = (window.__fixDbg || "") + " C=" + C + " T=" + T + " cw=" + cw + " [" +
-            rowsAll.map(function (r) {
-                return r ? r.map(function (x) { return x.map(function (it) { return it.k; }).join(""); }).join(",") : "-";
-            }).join(" | ") + "]";
     }
 
     function onLanguageChange() {
@@ -287,7 +177,7 @@
         applyStaticI18n();
         renderRuntimeSelects();
         if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
-        fixOptSpans($("optChecks"));
+        ZW98UI.fixOptSpans($("optChecks"));
         renderAbout();
         rebindOptionsPage();
     };
@@ -332,7 +222,7 @@
             })(OPT_GROUPS[g]);
         }
         if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
-        fixOptSpans(box);
+        ZW98UI.fixOptSpans(box);
     }
 
     function onOptionChanged() {
@@ -432,35 +322,6 @@
     }
 
     // ---------- 自定义右键菜单（屏蔽网页默认菜单） ----------
-    function hideCtxMenu() {
-        var m = $("ctxMenu");
-        if (m) m.className = ZW98UI.CLS.menuHidden;
-    }
-
-    function showCtxMenu(x, y, items) {
-        var m = $("ctxMenu");
-        m.innerHTML = "";
-        for (var i = 0; i < items.length; i++) {
-            (function (it) {
-                if (it.sep) {
-                    m.appendChild(ZW98UI.sep());
-                    return;
-                }
-                var b = ZW98UI.el("button", null, it.label);
-                b.addEventListener("click", function () {
-                    hideCtxMenu();
-                    it.fn();
-                });
-                m.appendChild(b);
-            })(items[i]);
-        }
-        m.className = ZW98UI.CLS.menu;
-        var mw = m.offsetWidth;
-        var mh = m.offsetHeight;
-        m.style.left = Math.max(4, Math.min(x, window.innerWidth - mw - 4)) + "px";
-        m.style.top = Math.max(4, Math.min(y, window.innerHeight - mh - 4)) + "px";
-    }
-
     document.addEventListener("contextmenu", function (e) {
         // 日志/关于等文本框：放行原生右键菜单（含复制）
         if (e.target && e.target.closest && e.target.closest(".log-text"))
@@ -527,15 +388,8 @@
                 });
             }
         }
-        showCtxMenu(e.clientX, e.clientY, items);
+        ZW98UI.showCtxMenu(e.clientX, e.clientY, items);
     });
-
-    document.addEventListener("mousedown", function (e) {
-        var m = $("ctxMenu");
-        if (m && m.className.indexOf("hidden") < 0 && !m.contains(e.target))
-            hideCtxMenu();
-    });
-    window.addEventListener("blur", hideCtxMenu);
 
     function refreshActiveLater() {
         if (ACTIVE_TAB === "activewin") setTimeout(refreshActiveWindows, 250);
@@ -614,172 +468,10 @@
         table.setAttribute("data-col-custom", "1");
     }
 
-    function readSpecs(cols, ths) {
-        var spec = [];
-        var allPx = true;
-        for (var i = 0; i < cols.length; i++) {
-            var st = cols[i].style.width || "";
-            if (/^\d+px$/.test(st)) spec.push(parseInt(st, 10));
-            else allPx = false;
-        }
-        if (!allPx) {
-            spec = [];
-            for (var j = 0; j < ths.length; j++) spec.push(Math.round(ths[j].getBoundingClientRect().width));
-        }
-        return spec;
-    }
-
-    function bindColResize(table) {
-        if (!table) return;
-        var cols = table.querySelectorAll("colgroup col");
-        var ths = table.querySelectorAll("thead th");
-        if (!cols.length || !ths.length) return;
-        for (var k = 0; k < ths.length; k++) {
-            if (!ths[k].querySelector(".th-resize")) {
-                var hd = document.createElement("span");
-                hd.className = "th-resize";
-                hd.setAttribute("data-idx", String(k));
-                ths[k].appendChild(hd);
-            }
-        }
-        if (table.getAttribute("data-drag-init")) return;
-        table.setAttribute("data-drag-init", "1");
-        table.addEventListener("mousedown", function (e) {
-            window.__mdCount = (window.__mdCount || 0) + 1;
-            if (e.which !== 1) return;
-            var h = e.target && e.target.closest ? e.target.closest(".th-resize") : null;
-            if (!h) return;
-            window.__hdCount = (window.__hdCount || 0) + 1;
-            e.preventDefault();
-            var idx = parseInt(h.getAttribute("data-idx"), 10);
-            var startX = e.clientX;
-            var startY = e.clientY;
-            var armed = false;
-            table.setAttribute("data-dragging", "1");
-            table.removeAttribute("data-overflow-ok");
-            var startW = 0;
-            var startLastW = 0;
-            var restStart = 0;
-            var containerW = 0;
-            var lastIdx = ths.length - 1;
-            // 首次 mousemove 才快照+归一化：纯点击零副作用（不跳宽度）
-            function armOnce(ev) {
-                if (armed) return;
-                armed = true;
-                var spec = readSpecs(cols, ths);
-                var sum = 0;
-                for (var m = 0; m < spec.length; m++) {
-                    cols[m].style.width = spec[m] + "px";
-                    sum += spec[m];
-                }
-                table.style.tableLayout = "fixed";
-                table.style.width = sum + "px";
-                table.setAttribute("data-col-custom", "1");
-                var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
-                containerW = parentW > 0 ? parentW : sum;
-                startW = spec[idx];
-                startLastW = spec[lastIdx];
-                restStart = sum - startLastW;
-            }
-            function onMove(ev) {
-                try {
-                armOnce(ev);
-                var dx = ev.clientX - startX;
-                if (idx === lastIdx) {
-                    // 末列自己的手柄：末列直接变宽/变窄，可超出容器（横向滚动展示）
-                    var wl = startLastW + dx;
-                    if (wl < 60) wl = 60;
-                    if (wl > 4000) wl = 4000;
-                    var specAll = readSpecs(cols, ths);
-                    specAll[lastIdx] = wl;
-                    var sumAll = 0;
-                    for (var q = 0; q < specAll.length; q++) { cols[q].style.width = specAll[q] + "px"; sumAll += specAll[q]; }
-                    table.style.width = sumAll + "px";
-                    window.__moveDbg = "LAST wl=" + wl + " sum=" + sumAll;
-                    return;
-                }
-                // 中间列：本列变，末列反向补偿；末列到 60 下限后表格超宽（横向滚动展示）
-                var w = startW + dx;
-                if (w < 60) w = 60;
-                if (w > 4000) w = 4000;
-                var lastW = startLastW - dx;
-                if (lastW < 60) { lastW = 60; w = startW + (startLastW - 60); }
-                if (w > 4000) w = 4000;
-                var specAll2 = readSpecs(cols, ths);
-                specAll2[idx] = w;
-                specAll2[lastIdx] = lastW;
-                var sumAll2 = 0;
-                for (var q2 = 0; q2 < specAll2.length; q2++) { cols[q2].style.width = specAll2[q2] + "px"; sumAll2 += specAll2[q2]; }
-                table.style.width = sumAll2 + "px";
-                window.__moveDbg = "idx=" + idx + " dx=" + dx + " w=" + w + " lastW=" + lastW + " sum=" + sumAll2;
-                } catch (ed) { window.__dragErr = String(ed && ed.message); }
-            }
-            function onUp() {
-                document.removeEventListener("mousemove", onMove);
-                document.removeEventListener("mouseup", onUp);
-                table.setAttribute("data-dragging", "0");
-                if (armed) {
-                    var sp = readSpecs(cols, ths);
-                    var sumUp = 0;
-                    for (var z = 0; z < sp.length; z++) sumUp += sp[z];
-                    var pwUp = table.parentNode ? table.parentNode.clientWidth : 0;
-                    if (pwUp > 0 && sumUp > pwUp + 2) table.setAttribute("data-overflow-ok", "1");
-                    saveUiPrefs();
-                    fillLastVisible();
-                }
-            }
-            document.addEventListener("mousemove", onMove);
-            document.addEventListener("mouseup", onUp);
-        });
-    }
-
-    // 末列填充容器剩余宽度，避免列表右侧留白（仅补留白；拖拽期间跳过；超宽不回 snap）
-    function fillLastColumn(table) {
-        if (!table || !table.offsetParent) return;
-        if (table.getAttribute("data-dragging") === "1") return;
-        var cols = table.querySelectorAll("colgroup col");
-        var ths = table.querySelectorAll("thead th");
-        if (cols.length < 2 || ths.length !== cols.length) return;
-        var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
-        if (parentW <= 0) return;
-        var lastIdx = cols.length - 1;
-        var spec = [];
-        var hasPct = false;
-        for (var i = 0; i < cols.length; i++) {
-            var st = cols[i].style.width || "";
-            if (/^\d+px$/.test(st)) spec.push(parseInt(st, 10));
-            else { hasPct = true; spec.push(Math.round(ths[i].getBoundingClientRect().width)); }
-        }
-        if (hasPct) {
-            var sum0 = 0;
-            for (var k = 0; k < spec.length; k++) sum0 += spec[k];
-            table.style.tableLayout = "fixed";
-            for (var m = 0; m < spec.length; m++) cols[m].style.width = spec[m] + "px";
-            table.style.width = sum0 + "px";
-            table.setAttribute("data-col-custom", "1");
-        }
-        var others = 0;
-        for (var j = 0; j < lastIdx; j++) others += spec[j];
-        var lastSpec = spec[lastIdx];
-        var sumAll = others + lastSpec;
-        var changed = hasPct;
-        // 列宽只随手动拖变：超宽不压缩（留横向滚动条），留白才补末列
-        if (sumAll >= parentW - 2) {
-            if (changed) table.style.width = sumAll + "px";
-            return;
-        }
-        var target = parentW - others;
-        if (target < 60) target = 60;
-        cols[lastIdx].style.width = target + "px";
-        table.style.width = (others + target) + "px";
-        table.setAttribute("data-col-custom", "1");
-        saveUiPrefs();
-    }
-
     function fillLastVisible() {
-        fillLastColumn($("awTable"));
-        fillLastColumn($("winTable"));
-        fillLastColumn($("shellTable"));
+        ZW98UI.fillLastColumn($("awTable"), saveUiPrefs);
+        ZW98UI.fillLastColumn($("winTable"), saveUiPrefs);
+        ZW98UI.fillLastColumn($("shellTable"), saveUiPrefs);
     }
 
     function applyUiPrefs() {
@@ -790,44 +482,11 @@
         restoreColWidths($("awTable"), prefs.awColWidths);
         restoreColWidths($("winTable"), prefs.winColWidths);
         restoreColWidths($("shellTable"), prefs.shellColWidths);
-        bindColResize($("awTable"));
-        bindColResize($("winTable"));
-        bindColResize($("shellTable"));
+        var onEnd = function () { saveUiPrefs(); fillLastVisible(); };
+        ZW98UI.bindColResize($("awTable"), onEnd);
+        ZW98UI.bindColResize($("winTable"), onEnd);
+        ZW98UI.bindColResize($("shellTable"), onEnd);
         if (document.body.getAttribute("data-ui") === "classic") resetColWidthsUi();
-    }
-
-    function bindSplitDivider() {
-        var div = $("splitDivider");
-        var left = document.querySelector(".split-left");
-        if (!div || !left) return;
-        div.addEventListener("mousedown", function (e) {
-            if (e.which !== 1) return;
-            e.preventDefault();
-            var startX = e.clientX;
-            var startW = left.getBoundingClientRect().width;
-            function onMove(ev) {
-                var w = startW + (ev.clientX - startX);
-                if (w < 180) w = 180;
-                if (w > 600) w = 600;
-                left.style.flex = "0 0 " + w + "px";
-            }
-            function onUp() {
-                document.removeEventListener("mousemove", onMove);
-                document.removeEventListener("mouseup", onUp);
-                saveUiPrefs();
-            }
-            document.addEventListener("mousemove", onMove);
-            document.addEventListener("mouseup", onUp);
-        });
-    }
-
-    // 行选中高亮（与 hover 高亮区分）
-    function bindRowSelect(tr, tbodyId) {
-        tr.addEventListener("click", function () {
-            var rows = document.querySelectorAll("#" + tbodyId + " tr");
-            for (var i = 0; i < rows.length; i++) rows[i].className = "";
-            tr.className = "sel";
-        });
     }
 
     function renderWindows() {
@@ -886,7 +545,7 @@
                 tr.setAttribute("data-profile", w.profileName || "");
                 tr.setAttribute("data-hidden", w.hidden ? "1" : "0");
                 tr.setAttribute("data-showtray", w.showInTray ? "1" : "0");
-                bindRowSelect(tr, "winRows");
+                ZW98UI.bindRowSelect(tr, "winRows");
                 var wtd = document.createElement("td");
                 wtd.className = "clip";
                 if (w.icon) {
@@ -957,7 +616,7 @@
                 tr.setAttribute("data-title", w.title || "");
                 tr.setAttribute("data-managed", w.managed ? "1" : "0");
                 tr.setAttribute("data-profile", w.profileName || "");
-                bindRowSelect(tr, "awRows");
+                ZW98UI.bindRowSelect(tr, "awRows");
                 if (w.managed) tr.className = "managed";
                 var ttd = document.createElement("td");
                 if (w.icon) {
@@ -1055,7 +714,7 @@
     function showEditor(show) {
         $("profileEditor").className = show ? "editor" : "editor hidden";
         $("profileEmpty").style.display = show ? "none" : "block";
-        if (show) fixOptSpans($("pfFlags"));
+        if (show) ZW98UI.fixOptSpans($("pfFlags"));
     }
 
     function fillProfileForm(p) {
@@ -1106,7 +765,7 @@
                 box.appendChild(wrap);
             })(FLAG_GROUPS[g]);
         }
-        fixOptSpans(box);
+        ZW98UI.fixOptSpans(box);
     }
 
     function readProfileForm() {
@@ -1242,13 +901,9 @@
         if (!window.__switchLog) window.__switchLog = [];
         window.__switchLog.push(name);
         if (window.__switchLog.length > 6) window.__switchLog.shift();
-        ZW98UI.setTabActive(document.querySelectorAll(".tab"), name);
-        var pages = document.querySelectorAll(".page");
-        for (var j = 0; j < pages.length; j++) {
-            pages[j].className = (pages[j].id === "page-" + name) ? "page active" : "page";
-        }
+        ZW98UI.showPage(name);
         if (name === "windows") refreshWindows();
-        if (name === "options") fixOptSpans($("optChecks"));
+        if (name === "options") ZW98UI.fixOptSpans($("optChecks"));
         if (name === "profiles") refreshProfiles(true);
         if (name === "options") refreshLogs();
         if (name === "activewin") refreshActiveWindows();
@@ -1279,15 +934,16 @@
         BOOT = call("getBootstrap");
         applyBootstrap();
         bindWindowChrome();
-        bindSplitDivider();
+        ZW98UI.initCtxMenuAutoHide();
+        ZW98UI.bindSplitDivider($("splitDivider"), document.querySelector(".split-left"), saveUiPrefs);
         applyUiPrefs();
         refreshLogs();
         fillLastVisible();
         window.addEventListener("resize", function () {
             setTimeout(function () {
                 fillLastVisible();
-                fixOptSpans($("optChecks"));
-                fixOptSpans($("pfFlags"));
+                ZW98UI.fixOptSpans($("optChecks"));
+                ZW98UI.fixOptSpans($("pfFlags"));
             }, 150);
         });
 
@@ -1739,8 +1395,8 @@
             if (tabG !== ACTIVE_TAB) switchTab(tabG);
         } catch (eG) { gridDbg = "err:" + eG.message; }
         window.__fixDbg = "";
-        fixOptSpans($("optChecks"));
-        fixOptSpans($("pfFlags"));
+        ZW98UI.fixOptSpans($("optChecks"));
+        ZW98UI.fixOptSpans($("pfFlags"));
         var wideDbg = "n/a";
         try {
             function wideStat(sel) {
@@ -2021,12 +1677,12 @@
             })(),
             ctxMenuProbe: (function () {
                 try {
-                    showCtxMenu(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
+                    ZW98UI.showCtxMenu(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
                     var cm = document.getElementById("ctxMenu");
                     var cs = getComputedStyle(cm);
                     var cr = cm.getBoundingClientRect();
                     var r = "pos=" + cs.position + " disp=" + cs.display + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height);
-                    hideCtxMenu();
+                    ZW98UI.hideCtxMenu();
                     return r;
                 } catch (eh) { return "err"; }
             })(),
