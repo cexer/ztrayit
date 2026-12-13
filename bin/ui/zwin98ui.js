@@ -251,7 +251,7 @@
     }
     function menuItemsFromHost(menu, row) {
         var out = [];
-        var kids = menu.children;
+        var kids = menu.__menuDecl || menu.children;
         for (var i = 0; i < kids.length; i++) {
             var k = kids[i];
             var tg = (k.tagName || "").toLowerCase();
@@ -279,7 +279,10 @@
                         var hn = menuEl.getAttribute("onselect");
                         if (hn && window[hn]) window[hn](d);
                     };
-                })(menu, item, row)
+                })(menu, item, row),
+                detail: {
+                    table: row ? row.table : "", cmd: item.action, item: item, row: row
+                }
             });
         }
         return out;
@@ -311,6 +314,7 @@
         if (!c) return;
         var T = window.T || function (x) { return x; };
         c.__trigger = trigger;
+        c.onResult = null;
         var msgAttr = el.getAttribute("message");
         c.show(msgAttr ? T(msgAttr) : undefined);
     }
@@ -1377,9 +1381,12 @@
                 b.textContent = d.label ? T(d.label) : d.sem;
                 b.addEventListener("click", function () {
                     ctrl.hide();
+                    var detail = { trigger: ctrl.__trigger || null, dialog: ctrl.host };
+                    if (ctrl.onResult) { ctrl.onResult(d.sem); return; }
+                    var call = ctrl.host.__confirmCall;
+                    if (call && call[d.sem]) { call[d.sem](detail); return; }
                     var h = d.onclick && window[d.onclick];
-                    if (h) { h({ trigger: ctrl.__trigger || null, dialog: ctrl.host }); return; }
-                    if (ctrl.onResult) ctrl.onResult(d.sem);
+                    if (h) h(detail);
                 });
                 ctrl.btnRow.appendChild(b);
                 ctrl.btnEls[d.sem] = b;
@@ -1459,6 +1466,10 @@
     function hideConfirmOn(el) {
         var c = confirmController(el);
         if (c) c.hide();
+    }
+    function confirmHandlers(sel, map) {
+        var el = typeof sel === "string" ? document.getElementById(sel) : sel;
+        if (el) el.__confirmCall = map || null;
     }
 
     registerCE("zwin98-confirm");
@@ -1720,6 +1731,8 @@
         for (var i = 0; i < ms.length; i++) ms[i].setAttribute("visible", "false");
     }
     function initContextMenuAutoHide() {
+        if (document.__ctxAutoHide) return;
+        document.__ctxAutoHide = true;
         document.addEventListener("mousedown", function (e) {
             var ms = document.querySelectorAll("zwin98-menu");
             for (var i = 0; i < ms.length; i++) {
@@ -1744,13 +1757,19 @@
                 else if (it.disabled) node.setAttribute("disabled", "disabled");
                 else node.addEventListener("click", function () {
                     m.setAttribute("visible", "false");
+                    if (typeof m.__openSelect === "function") { m.__openSelect(it.detail || it); return; }
                     if (typeof it.fn === "function") it.fn();
                 });
             })(items[i]);
         }
     }
-    function showMenuAt(m, x, y, items) {
+    function showMenuAt(m, x, y, items, onSelect) {
         if (!m) return;
+        if (!m.__menuDecl) {
+            var dk = m.querySelectorAll(":scope > zwin98-menuitem, :scope > zwin98-menusep");
+            if (dk.length) m.__menuDecl = Array.prototype.slice.call(dk);
+        }
+        m.__openSelect = typeof onSelect === "function" ? onSelect : null;
         fillMenu(m, items);
         m.className = CLS.menu;
         m.removeAttribute("visible");
@@ -1767,7 +1786,7 @@
         function on(target, type, fn) { target.addEventListener(type, fn); listeners.push([target, type, fn]); }
         var ctrl = {
             host: m,
-            show: function (x, y, items) { showMenuAt(m, x, y, items); },
+            show: function (x, y, items, onSelect) { showMenuAt(m, x, y, items, onSelect); },
             hide: function () { m.setAttribute("visible", "false"); },
             autoHide: function () {
                 on(document, "mousedown", function (e) {
@@ -2139,6 +2158,7 @@
         showContextMenu: showContextMenu,
         hideContextMenu: hideContextMenu,
         contextMenuSelect: contextMenuSelect,
+        confirmHandlers: confirmHandlers,
         initContextMenuAutoHide: initContextMenuAutoHide,
         bindColumnResize: bindColumnResize,
         fillLastColumn: fillLastColumn,

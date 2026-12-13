@@ -424,12 +424,13 @@
     function fireOptionChanged() { var z = Z(); var d = collectOptionData(); z.onOptionChanged(d.o, d.si); }
     window.syncFormSnapshot = function () { Z().setFormSnapshot(JSON.stringify(window.readProfileForm())); };
     /* r207：右键菜单声明式——套件按 contextmenu= 触发并按 when 过滤声明项；
-       ui 只提供纯响应回调（contextMenuSelect registration and child button onclick 声明的窗口函数）。 */
+       ui 只提供纯响应回调（contextMenuSelect/confirmHandlers registration 声明的窗口函数）。 */
     window.onMenuRowSelect = function (d) { Z().contextMenuAction(d.item); };
     ZW98UI.contextMenuSelect("menuAwRows", window.onMenuRowSelect);
     ZW98UI.contextMenuSelect("menuWinRows", window.onMenuRowSelect);
     ZW98UI.contextMenuSelect("menuShellRows", window.onMenuRowSelect);
     window.onConfirmUninstallOk = function () { Z().onUninstall(); };
+    ZW98UI.confirmHandlers("confirmUninstall", { ok: window.onConfirmUninstallOk });
     window.onConfirmDeleteOk = function (d) {
         var z = Z();
         var nm = (d.trigger && d.trigger.getAttribute("data-profile")) || z.selProfile();
@@ -442,6 +443,7 @@
         else if (wasEditing) { window.showEditor(true); }
         else { window.reconcileProfilesEmpty(); }
     };
+    ZW98UI.confirmHandlers("confirmDeleteProfile", { ok: window.onConfirmDeleteOk });
     /* 选项/表单控件统一走文档级委托：riot 重挂后仍单一接线，每次操作恰一次、传普通值。
        不再在 bindAppEvents 与 rebindOptionsPage 各绑一份（避免双请求）。 */
     var __delegated = false;
@@ -527,7 +529,7 @@
         function guard(fn) { try { fn(); } catch (e) { console.error("ztrayit ui composition step", e); } }
         z.initialize();   /* 先加载领域数据+发事件（订阅已注册，订阅者渲染） */
         guard(function () { if (window.initWindowChrome) window.initWindowChrome(); });
-        guard(function () { window.ensureMenuCtrl().autoHide(); });
+        guard(function () { ZW98UI.initContextMenuAutoHide(); });
         guard(function () { window.setupSplitter(); });
         guard(function () { window.applyBrand(); });
         if (window.bindAppEvents) window.bindAppEvents();

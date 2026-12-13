@@ -767,3 +767,11 @@
 - 行载荷属性命名修正：data-iconkey→data-icon-key、data-showtray→data-show-tray（rowFromTr 驼峰化后与表达式 row.iconKey/row.showTray 对齐）。
 - 门槛：profiles-state 新增第5项断言（managed 行菜单隐藏托管窗口、winRows 托盘项加勾、toggle 值取反 false）；WIN 补 showInTray。
 - 验证：七门全绿；baseline 更新；build 绿；截图 r209。
+## 第210轮（分支 declarative-layout）：菜单两 bug 修复 + confirm/menu 调用时回调优先
+- Bug1 菜单不消失：自动隐藏此前只绑首菜单（ensureMenuCtrl().autoHide）；改 ZW98UI.initContextMenuAutoHide() 全局绑定（幂等），任一可见菜单外点即关。
+- Bug2 第二次弹出文本空：fillMenu 清空 menu 子结点把声明项销毁；showMenuAt 首开前快照声明子结点 __menuDecl，menuItemsFromHost 读快照。
+- confirm 回调优先级：调用时（showConfirmOn onResult）> 注册（confirmHandlers）> 子按钮 onclick 声明；openConfirmDecl 重置 onResult 防串。
+- menu 回调优先级：show(x,y,items,onSelect) 调用时参数 > contextMenuSelect 注册 > onselect 属性；fillMenu 点击先走 m.__openSelect。
+- 业务 confirm 改 JS 传回调：markup 子按钮 onclick= 退役；ui.js 组合期 ZW98UI.confirmHandlers 注册 onConfirmDeleteOk/onConfirmUninstallOk。
+- 门槛：profiles-state 新增外部点击关任意菜单、第二次弹出标签非空、confirm 调用时回调优先三断言。
+- 验证：七门全绿；probe 复现用户场景全修复（aw/win 第二次弹出文本完整、跨列表外点全关）；baseline 更新；build 绿；截图 r210。

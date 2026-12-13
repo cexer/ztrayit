@@ -235,6 +235,22 @@ function check(name, cond, detail) {
         await p2.waitForTimeout(120);
         const acted = await p2.evaluate(() => window.__calls);
         check("contextmenu action issues domain request", acted.indexOf("windowAction") >= 0, acted);
+        await p2.mouse.click(430, 500);
+        await p2.waitForTimeout(120);
+        check("outside click closes any menu",
+            await p2.evaluate(() => Array.prototype.every.call(document.querySelectorAll("zwin98-menu"), m => m.getAttribute("visible") === "false")) === true);
+        await p2.locator("#winRows tr").first().click({ button: "right" });
+        await p2.waitForTimeout(120);
+        const second = await p2.evaluate(() => Array.prototype.map.call(document.querySelectorAll('zwin98-menu:not([visible="false"]) zwin98-menuitem'), x => x.textContent));
+        check("second open keeps item labels", second.length > 0 && second.every(l => l.length > 0), second);
+        const okLabel = await p2.evaluate(() => ZAPP.T("btn.ok"));
+        await p2.evaluate(() => {
+            window.__confHit = 0;
+            ZW98UI.showConfirmOn(document.getElementById("confirmDeleteProfile"), "t", { onResult: function () { window.__confHit = 1; } });
+        });
+        await p2.evaluate(l => { Array.prototype.find.call(document.querySelectorAll("#confirmDeleteProfile button"), b => b.textContent === l).click(); }, okLabel);
+        await p2.waitForTimeout(120);
+        check("confirm call-time callback outranks declaration", await p2.evaluate(() => window.__confHit) === 1);
         await p2.close();
 
         /* 声明式菜单条件：managed 行隐藏管理/配置项、托盘状态加勾、toggle 值取行字段反值 */
