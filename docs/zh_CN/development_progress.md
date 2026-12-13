@@ -789,3 +789,5 @@
 - menuitem 内层 button class="null" 修正为 ""。
 - 门槛：profiles-state 新增未托管行放入托盘发送数值 hwnd 断言（p4）；勾槽断言更新；七门全绿。
 - 验证：probe 核对勾选槽结构（✓ 在独立 span、文本恒定左对齐槽后）；build 绿；截图 r212。
+## 第212轮补（r212b）：勾选槽绝对定位
+- 勾选槽改 position:absolute（left 8px，宽 12px），菜单按钮 position:relative + classic padding-left 28px／modern 24px 预留恒定槽位；勾在任何状态下都不推挤文本，文本起点恒定。
