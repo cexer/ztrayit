@@ -540,3 +540,10 @@
 - 依据：当前 index.html/app.js 实际类名清单与死块零交集（confirm 用 w98-confirm、状态栏 w98-statusbar、表格 w98-grid、菜单 w98-menu+ctx-menu 基础类）。
 - 验证：剪枝前后无探针同条件截图 p0/p1/p3/p4 diff=0；p2 差异为跨启动桌面窗口列表噪声（逐行文本级）；探针 cb98=cssW98=all 正常。
 - 备注：带探针截图与无探针截图存在标题栏渐变 ±1 抖动差（探针创建过 ctx-menu 合成层影响 dither），比对基线须同探针条件。
+
+## 第113轮：样式收敛为单套通用 UI 套件 + riot 集成引擎归位
+- 用户质询：为何 w98ui/w98-classic/style98 三套并存、通用的是否应收进一套；riotui.js 含业务内容为何称可复用。
+- 收敛：w98-classic.css 删除（基座段并入 w98ui.css ① 基座：字体/变量/元素默认/工具条，工具条取 w98-classic 与 style98 覆盖的合并终态，.toolbar button 去掉 padding 以维持与 .w98-btn 的原有胜负关系）；style98.css 纯化为页面排版层（业务）：壳规则（html:has/body 基础）移入 w98ui 基座、.toolbar 覆盖块移入基座；index.html 删除 w98-classic link 与 cssW98 media 开关；app.js applyUiStyle/探针 cb98 同步改为只认 data-ui 与 link 存在性。
+- 最终分层：通用=w98ui.css（①基座②组件③窗口级）+w98ui.js（控件工厂/页签/窗口 chrome/riotMount 集成引擎）；业务=index.html/app.js/style98.css/riotui.js（选项页标签源码与钩子）。
+- 验证（无探针同条件 vs 第112轮基线 capClean）：p0/p1/p4 diff=0；p3 仅 6x6=32 像素稀疏 AA 差（删除按钮 × 字形边缘，跨启动亚像素级）；p2 为桌面窗口列表噪声；web 主题（uiClassic=0）门控正确（字体/ accent 回归 web 值，无 classic 泄漏），随后恢复 uiClassic=1。
+- 遗留：p3 的 32 像素 AA 差未定位到合并因果（同进程内稳定、跨启动存在），视觉上不可见，记录备查。

@@ -113,6 +113,45 @@
         if (sync) sync();
     }
 
+    /* riot 集成（通用、业务无关）：编译注册标签源码并挂载到宿主元素。
+       标签源码（模板+<script> export default）由业务层提供。 */
+    function riotMount(tagName, tagSource, host, props) {
+        var R = global.riot;
+        if (!R || !R.compileFromString || !R.inject || !R.mount) return "nori";
+        var old = host.children[0];
+        if (old) host.removeChild(old);
+        var el = document.createElement(tagName);
+        host.appendChild(el);
+        try {
+            if (global.__riotMounted) {
+                try { R.unregister(tagName); } catch (e0) { global.__riotMounted = false; }
+            }
+            var res = R.compileFromString(tagSource);
+            var done = function (r) {
+                try {
+                    R.inject(r.code, tagName);
+                    global.__riotMounted = true;
+                    R.mount(el, props);
+                    global.__riotDbg2 = "mounted kids=" + el.childElementCount
+                        + " html=" + el.innerHTML.substring(0, 70);
+                } catch (e2) {
+                    global.__riotErr = (global.__riotErr || "") + " inject/mount:" + e2.message;
+                    global.__riotDbg2 = "mountfail " + el.innerHTML.substring(0, 70);
+                }
+            };
+            if (res && typeof res.then === "function") {
+                res.then(done, function (e1) {
+                    global.__riotErr = (global.__riotErr || "") + " compile:" + e1.message;
+                });
+            } else {
+                done(res);
+            }
+        } catch (e1) {
+            global.__riotErr = (global.__riotErr || "") + " outer:" + e1.message;
+        }
+        return "ok";
+    }
+
     global.W98 = {
         CLS: CLS,
         el: el,
@@ -125,6 +164,7 @@
         listItem: listItem,
         setTabActive: setTabActive,
         setWindowActive: setWindowActive,
-        initWindowChrome: initWindowChrome
+        initWindowChrome: initWindowChrome,
+        riotMount: riotMount
     };
 })(window);

@@ -108,8 +108,6 @@
     function applyUiStyle() {
         var cls = (BOOT && BOOT.options && BOOT.options.uiClassic) ? "classic" : "web";
         document.body.setAttribute("data-ui", cls);
-        var cssW98 = document.getElementById("cssW98");
-        if (cssW98) cssW98.media = (cls === "classic") ? "all" : "none";
         resetColWidthsUi();
         __reflow();
     }
@@ -1762,7 +1760,7 @@
         } catch (eO) { ovfDbg = "err:" + eO.message; }
         var cb98 = "n/a";
         try {
-            var cssW98l = $("cssW98");
+            var cssW98l = document.querySelector('link[href="w98-classic.css"]');
             var cb0 = document.querySelector("label.inline input[type=checkbox]");
             var det = "-";
             if (cb0) {
@@ -1770,7 +1768,7 @@
                 var lcs0 = getComputedStyle(cb0.parentNode);
                 det = "accent=" + ccs.accentColor + " fontFamily=" + lcs0.fontFamily.substring(0, 40);
             }
-            cb98 = "cssW98=" + (cssW98l ? cssW98l.media : "?") + " ui=" +
+            cb98 = "classicLink=" + (cssW98l ? "present" : "gone") + " ui=" +
                 document.body.getAttribute("data-ui") + " " + det;
         } catch (eC) { cb98 = "err:" + eC.message; }
         var ox = [];

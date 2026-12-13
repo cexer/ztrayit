@@ -1,21 +1,12 @@
-/* 基于 Riot 的声明式 UI（试点：选项页）
-    riot 10 UMD 不会自动注册 in-DOM 标签：这里用 compileFromString 把
-   <ztray-options> 标签源码（模板 + <script> export default）编译注册，
-   再 mount 到 #page-options 下的新元素。模板保留 {state.*} / each 声明式表达式。
-   视觉与控件规格仍在 w98ui.css / w98ui.js；vendor：vendor/riot.js。 */
+/* 选项页 riot 组件定义（业务层）：声明式模板 + 生命周期/事件钩子。
+   通用挂载引擎在 w98ui.js（W98.riotMount）；本文件只含选项页业务内容：
+   标签源码（{state.*} 表达式、each 循环、<script> export default）与
+   与 app.js 的桥接钩子（__onRiotOptionsMount / onRiotOption）。 */
 (function () {
-    var R = window.riot;
-    if (!R || !R.component || !R.mount || !R.compileFromString || !R.inject) {
+    var NAME = "ztray-options";
+    if (!window.W98 || !window.W98.riotMount || !window.riot) {
         window.RIOTUI = false;
         return;
-    }
-    var NAME = "ztray-options";
-    var mounted = false;
-
-    function esc(s) {
-        return String(s == null ? "" : s)
-            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     function tagSource() {
@@ -72,44 +63,12 @@
             + '</' + NAME + '>';
     }
 
-    function mountTo(host, T, groups, o) {
-        var old = host.children[0];
-        if (old) host.removeChild(old);
-        var el = document.createElement(NAME);
-        host.appendChild(el);
-        try {
-            if (mounted) { try { R.unregister(NAME); } catch (e0) { mounted = false; } }
-            var res = R.compileFromString(tagSource());
-            var done = function (r) {
-                try {
-                    R.inject(r.code, NAME);
-                    mounted = true;
-                    R.mount(el, { groups: groups, opts: o, L: T });
-                    window.__riotDbg2 = "mounted kids=" + el.childElementCount
-                        + " html=" + el.innerHTML.substring(0, 70);
-                } catch (e2) {
-                    window.__riotErr = (window.__riotErr || "") + " inject/mount:" + e2.message;
-                    window.__riotDbg2 = "mountfail " + el.innerHTML.substring(0, 70);
-                }
-            };
-            if (res && typeof res.then === "function") {
-                res.then(done, function (e1) {
-                    window.__riotErr = (window.__riotErr || "") + " compile:" + e1.message;
-                });
-            } else {
-                done(res);
-            }
-        } catch (e1) {
-            window.__riotErr = (window.__riotErr || "") + " outer:" + e1.message;
+    window.riotui = {
+        show: function (T, groups, o) {
+            var host = document.getElementById("page-options");
+            if (!host) return;
+            window.W98.riotMount(NAME, tagSource(), host, { groups: groups, opts: o, L: T });
         }
-    }
-
-    function show(T, groups, o) {
-        var host = document.getElementById("page-options");
-        if (!host) return;
-        mountTo(host, T, groups, o);
-    }
-
-    window.riotui = { show: show };
+    };
     window.RIOTUI = true;
 })();

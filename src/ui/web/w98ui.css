@@ -1,8 +1,122 @@
-/* ZTrayIt Win98 通用控件组件库（可复用）
-   每个 .w98-* 类 = 一个自包含控件（bevel/字形/尺寸/状态态全套），
-   页面与 app.js 只负责挂类 + 排版，不再细调控件实现。
-   全部规则以 body[data-ui="classic"] 门控，web 主题不受影响。
-   视觉语言：wieslawsoltes/Win98 styles/classic.css（MIT）4 层 inset bevel。 */
+/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
+    三段：① 基座（字体/变量/元素默认/工具条，原 w98-classic.css 并入）
+         ② 组件 .w98-*（自包含控件：bevel/字形/尺寸/状态态全套）
+         ③ 窗口级（外框/失焦态/滚动条/选区）
+    页面与 app.js 只负责挂类 + 排版（排版在 style98.css，属业务层）。
+    全部规则以 body[data-ui="classic"] 门控，web 主题不受影响。
+    视觉语言：wieslawsoltes/Win98 styles/classic.css（MIT）4 层 inset bevel。 */
+
+/* ---------- ① 基座 ---------- */
+@font-face{font-family:'MS Sans Serif';src:url('../assets/ms_sans_serif.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'MS Sans Serif';src:url('../assets/ms_sans_serif_bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{--surface:#c0c0c0;--desktop:#008080;--text:#000;--highlight:#fff;--light:#dfdfdf;--shadow:#808080;--dark:#000;--navy:#000080;--title-end:#1084d0;--selection:#000080;--font:'MS Sans Serif',Tahoma,Arial,sans-serif;--ui-font-size:11px;--taskbar-height:28px}
+html:has(body[data-ui="classic"]) {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #008080;
+}
+body[data-ui="classic"] {
+    box-sizing: border-box;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #c0c0c0;
+    color: #000;
+    font-family: var(--font);
+    font-size: var(--ui-font-size);
+    font-weight: 400;
+    -webkit-font-smoothing: none;
+    user-select: none;
+}
+body[data-ui="classic"] * { box-sizing: border-box; }
+body[data-ui="classic"] button,
+body[data-ui="classic"] input,
+body[data-ui="classic"] select,
+body[data-ui="classic"] textarea { font: inherit; color: inherit; border-radius: 0; }
+body[data-ui="classic"] button { cursor: default; background: var(--surface); }
+body[data-ui="classic"] button:disabled { color: var(--shadow); text-shadow: 1px 1px #fff; }
+body[data-ui="classic"] button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+body[data-ui="classic"] button img { pointer-events: none; }
+body[data-ui="classic"] [hidden] { display: none !important; }
+body[data-ui="classic"] a { color: #00f; }
+body[data-ui="classic"] .system-icon {
+    display: inline-block;
+    vertical-align: middle;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+body[data-ui="classic"] input,
+body[data-ui="classic"] textarea { user-select: text; background: white; }
+body[data-ui="classic"] input[type=text],
+body[data-ui="classic"] input:not([type]),
+body[data-ui="classic"] input[type=number],
+body[data-ui="classic"] input[type=search],
+body[data-ui="classic"] input[type=password],
+body[data-ui="classic"] select { min-height: 22px; padding: 2px 4px; }
+body[data-ui="classic"] input[type=checkbox],
+body[data-ui="classic"] input[type=radio] { accent-color: #000; vertical-align: middle; margin: 0 5px 0 0; }
+body[data-ui="classic"] input[type=range] { accent-color: var(--surface); padding: 0; }
+body[data-ui="classic"] select {
+    border: 1px solid var(--shadow);
+    box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--light);
+    background: #fff;
+    padding: 2px 3px;
+}
+body[data-ui="classic"] textarea { resize: none; }
+body[data-ui="classic"] label { cursor: default; }
+body[data-ui="classic"] fieldset {
+    border: 1px solid var(--shadow);
+    box-shadow: 1px 1px var(--highlight), inset 1px 1px var(--highlight);
+    padding: 12px;
+    margin: 5px 0 10px;
+}
+body[data-ui="classic"] legend { padding: 0 4px; }
+body[data-ui="classic"] hr {
+    border: 0;
+    border-top: 1px solid var(--shadow);
+    border-bottom: 1px solid var(--highlight);
+    margin: 5px 0;
+}
+/* 工具条（原 w98-classic .toolbar 与 style98 覆盖的合并终态） */
+body[data-ui="classic"] .toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    gap: 4px;
+    margin-bottom: 4px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+}
+body[data-ui="classic"] .toolbar label.inline {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+}
+body[data-ui="classic"] .toolbar button {
+    border: 0;
+    min-width: 24px;
+    min-height: 23px;
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+}
+body[data-ui="classic"] .toolbar button:hover { box-shadow: inset -1px -1px #808080, inset 1px 1px #fff; }
+body[data-ui="classic"] .toolbar button:active { box-shadow: inset -1px -1px #fff, inset 1px 1px #808080; }
+@media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition: none !important; }
+}
+
+/* ---------- ② 组件 ---------- */
 
 /* 标题栏（navy 渐变条） */
 body[data-ui="classic"] .w98-titlebar {
@@ -272,7 +386,7 @@ body[data-ui="classic"] .w98-statusbar {
     box-shadow: inset 0 1px #808080;
 }
 
-/* ---------- 窗口级组件：外框 / 焦点失焦态 / 滚动条 / 选区 ---------- */
+/* ---------- ③ 窗口级组件：外框 / 焦点失焦态 / 滚动条 / 选区 ---------- */
 /* 窗口外框固定层：上/左 1px #dfdfdf + 内 1px 白，下/右 1px 黑 + 内 1px 灰 */
 body[data-ui="classic"].w98-windowframe::before {
     content: "";
