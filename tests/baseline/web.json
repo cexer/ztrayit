@@ -7,7 +7,7 @@
         545
       ],
       "pageScroll": [
-        733,
+        749,
         545
       ],
       "tabstripBox": [
@@ -17,8 +17,8 @@
       "thBox": null,
       "tableBox": null,
       "scanBox": [
-        656,
-        21
+        702,
+        27
       ],
       "closeBtnBox": [
         46,
@@ -36,7 +36,7 @@
         "borderTopWidth": "0px"
       },
       "scan": {
-        "borderTopWidth": "2px",
+        "borderTopWidth": "1px",
         "backgroundColor": "rgb(255, 255, 255)"
       }
     },
@@ -89,7 +89,7 @@
         "borderTopWidth": "0px"
       },
       "scan": {
-        "borderTopWidth": "2px",
+        "borderTopWidth": "1px",
         "backgroundColor": "rgb(255, 255, 255)"
       }
     },
@@ -142,7 +142,7 @@
         "borderTopWidth": "0px"
       },
       "scan": {
-        "borderTopWidth": "2px",
+        "borderTopWidth": "1px",
         "backgroundColor": "rgb(255, 255, 255)"
       }
     },
@@ -182,7 +182,7 @@
         "borderTopWidth": "0px"
       },
       "scan": {
-        "borderTopWidth": "2px",
+        "borderTopWidth": "1px",
         "backgroundColor": "rgb(255, 255, 255)"
       }
     },
@@ -222,7 +222,7 @@
         "borderTopWidth": "0px"
       },
       "scan": {
-        "borderTopWidth": "2px",
+        "borderTopWidth": "1px",
         "backgroundColor": "rgb(255, 255, 255)"
       }
     }
@@ -236,7 +236,7 @@
         608
       ],
       "pageScroll": [
-        733,
+        749,
         608
       ],
       "tabstripBox": [
@@ -246,8 +246,8 @@
       "thBox": null,
       "tableBox": null,
       "scanBox": [
-        776,
-        21
+        822,
+        27
       ],
       "closeBtnBox": [
         46,
@@ -265,7 +265,7 @@
         "borderTopWidth": "0px"
       },
       "scan": {
-        "borderTopWidth": "2px",
+        "borderTopWidth": "1px",
         "backgroundColor": "rgb(255, 255, 255)"
       }
     },
@@ -318,7 +318,7 @@
         "borderTopWidth": "0px"
       },
       "scan": {
-        "borderTopWidth": "2px",
+        "borderTopWidth": "1px",
         "backgroundColor": "rgb(255, 255, 255)"
       }
     }

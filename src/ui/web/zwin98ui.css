@@ -543,6 +543,21 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 .zwin98-formfield > zwin98-select, .zwin98-formfield > zwin98-iconcell,
 .zwin98-formfield > zwin98-slider, .zwin98-formfield > zwin98-rangeval { flex: 1 1 auto; min-width: 0; }
 .zwin98-formfield select, .zwin98-formfield input[type="text"], .zwin98-formfield input[type="number"] { flex: 1 1 auto; min-width: 0; }
+/* 统一 field 样式（套件契约）：formfield 内真实控件恢复原输入/选择基线（padding 5/8、font 13、边框）。 */
+.zwin98-formfield zwin98-select > select, .zwin98-formfield zwin98-input > input,
+.zwin98-formfield zwin98-select > input, .zwin98-formfield zwin98-input > select,
+.zwin98-formfield > select, .zwin98-formfield > input[type="text"], .zwin98-formfield > input[type="number"] {
+    padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 5px; font-size: 13px; background: #fff; box-sizing: border-box;
+}
+/* 自适应共享标签列（套件契约）：formgrid 内 formfield/formrow 以 display:contents 参与共享网格，
+   标签列宽按组内最宽标签自适应共用，替代固定 150px；业务不逐字段写像素补丁。 */
+.zwin98-formgrid > .zwin98-formfield, .zwin98-formgrid > .zwin98-formrow { display: contents; }
+/* display:contents 会丢弃 formfield/formrow 原有 6px 上外边距；以 formgrid 顶距补偿，保持首行 y 与历史一致。 */
+.zwin98-formgrid:has(> .zwin98-formfield), .zwin98-formgrid:has(> .zwin98-formrow) { padding-top: 6px; }
+.zwin98-formgrid > .zwin98-formfield > label, .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
+.zwin98-formgrid > .zwin98-formfield > zwin98-input, .zwin98-formgrid > .zwin98-formfield > zwin98-select,
+.zwin98-formgrid > .zwin98-formfield > zwin98-iconcell, .zwin98-formgrid > .zwin98-formfield > zwin98-slider,
+.zwin98-formgrid > .zwin98-formfield > input, .zwin98-formgrid > .zwin98-formfield > select { width: 100%; min-width: 0; justify-self: stretch; }
 /* 复选行内层真实 label（文案点击切换复选） */
 .zwin98-checkrow-label { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
 .zwin98-checkrow-label input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
