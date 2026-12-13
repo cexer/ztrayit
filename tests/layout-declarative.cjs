@@ -315,11 +315,12 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
             await wait(400);
             const ed = document.getElementById("profileEditor");
-            return Math.round(ed.children[2].getBoundingClientRect().height);
+            /* r198：占位盒位置归用户声明（现位于数值组与工具条之间），按标签取 */
+            return Math.round([...ed.children].find(c => c.tagName === "DIV").getBoundingClientRect().height);
         });
         await p2.setViewportSize({ width: 880, height: 850 });
         await p2.waitForTimeout(450);
-        const spacer2 = await p2.evaluate(() => Math.round(document.getElementById("profileEditor").children[2].getBoundingClientRect().height));
+        const spacer2 = await p2.evaluate(() => Math.round([...document.getElementById("profileEditor").children].find(c => c.tagName === "DIV").getBoundingClientRect().height));
         await p2.setViewportSize({ width: 880, height: 637 });
         await p2.waitForTimeout(450);
         push("spacer absorbs remainder on resize", spacer2 - spacer > 100, { spacer, spacer2 });

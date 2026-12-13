@@ -698,3 +698,8 @@
 - 套件：formfield upgrader/ensureFormfield/formgrid CE 退役；label 绑定移入控件 upgrader（bindFieldLabel：真实控件取宿主id+"-ctl" 唯一内部 id，label.for 重定向），标签点击聚焦行为保留；引擎：流式父级下布局宿主以 size 声明定高（flex-basis），未声明仍填充；CSS：formfield/formgrid 规则退役，表单行字段基线与 classic 11px 字体规则改 scope 到 .zwin98-hlayout，新增 zwin98-hlayout > label/span 垂直居中契约。
 - 门禁：layout-declarative 新增"formgrid/formfield 退役"断言；app-structure/kit-coverage 选择器改 hlayout 行；九门全过。
 - 验证：实测几何与旧网格逐列一致（标签列 88/44/71、行距 25、控件列位置不变）；build 绿；真机截图 r197 核对选项页/配置页无回归；fixture-screenshot 仍红（历史页逐带超界遗留，页集随噪声校准浮动）。
+## 第198轮（分支 declarative-layout）：用户 bin/ui 活改回merge进 src
+- 用户指摘：又被覆盖；改前应读用户文件。排查：用户在 served 副本 bin/ui/index.html 上活改（BOM；pfGroup.basic/window 88→74；pfGroup.other 108→94；占位盒移至数值组与工具条之间）；我方各轮走 src→build→bin 拷贝，src 侧从未见到这些改动（拷贝即吞）。
+- 处理：用户改动回merge进 src/ui/web/index.html（含 BOM，src 与 bin 逐字节一致）；layout-declarative 占位盒取法 children[2] 改按 DIV 标签取（位置归用户声明）；fixture-baseline 更新。
+- 流程承诺：每轮修改前先读 src 与 bin/ui 两副本现值；bin 侧用户改动先 merge 进 src 再提交，build 拷贝不再静默吞改动。
+- 验证：layout-declarative 与九门全过；build 绿；真机截图 r198 与用户 bin 版布局一致。
