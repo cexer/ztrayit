@@ -162,11 +162,11 @@
         var box = $("shellBox");
         if (box) box.style.display = SHELL_ENABLED ? "" : "none";
         if (!SHELL_ICONS.length) {
-            $("shellEmpty").style.display = "block";
+            $("shellEmpty").removeAttribute("visible");
             $("shellTable").style.display = "none";
             return;
         }
-        $("shellEmpty").style.display = "none";
+        $("shellEmpty").setAttribute("visible", "false");
         $("shellTable").style.display = "table";
         for (var i = 0; i < SHELL_ICONS.length; i++) {
             (function (s) {
@@ -198,7 +198,7 @@
     // ---------- 自定义右键菜单（屏蔽网页默认菜单） ----------
     document.addEventListener("contextmenu", function (e) {
         // 日志/关于等文本框：放行原生右键菜单（含复制）
-        if (e.target && e.target.closest && e.target.closest(".log-text"))
+        if (e.target && e.target.closest && e.target.closest("zwin98-textbox"))
             return;
         var tr = (e.target && e.target.closest) ? e.target.closest("tr") : null;
         var tbody = tr ? tr.parentElement : null;
@@ -284,7 +284,7 @@
     }
 
     function splitWidthNow() {
-        var left = document.querySelector(".split-left");
+        var left = document.querySelector("zwin98-splitleft");
         return left ? Math.round(left.getBoundingClientRect().width) : 0;
     }
 
@@ -565,8 +565,9 @@
     }
 
     function showEditor(show) {
-        $("profileEditor").className = show ? "editor" : "editor hidden";
-        $("profileEmpty").style.display = show ? "none" : "block";
+        if (show) $("profileEditor").removeAttribute("visible");
+        else $("profileEditor").setAttribute("visible", "false");
+        $("profileEmpty").setAttribute("visible", show ? "false" : "true");
         if (show) ZW98UI.fixOptSpans($("pfFlags"));
     }
 
@@ -596,19 +597,16 @@
             (function (grp) {
                 var wrap = ZW98UI.group(T(grp.label));
                 wrap.classList.add("flag-group");
-                var grid = document.createElement("div");
-                grid.className = "opt-grid";
+                var grid = document.createElement("zwin98-optgrid");
                 for (var i = 0; i < grp.keys.length; i++) {
                     (function (key) {
-                        var label = document.createElement("label");
-                        label.className = "inline";
+                        var label = document.createElement("zwin98-checkrow");
                         label.title = T("tip." + key);
                         var cb = ZW98UI.checkbox();
                         cb.checked = !!p[key];
                         cb.setAttribute("data-pf", key);
                         label.appendChild(cb);
-                        var ftxt = document.createElement("span");
-                        ftxt.className = "opt-text";
+                        var ftxt = document.createElement("zwin98-opttext");
                         ftxt.textContent = T("pf." + key);
                         label.appendChild(ftxt);
                         grid.appendChild(label);
@@ -791,7 +789,7 @@
         applyBootstrap();
         bindWindowChrome();
         ZW98UI.initContextMenuAutoHide();
-        ZW98UI.bindSplitDivider($("splitDivider"), document.querySelector(".split-left"), saveUiPrefs);
+        window.__onSplitterResize = function () { saveUiPrefs(); };
         applyUiPrefs();
         refreshLogs();
         fillLastVisible();
@@ -906,7 +904,7 @@
         var logSelect = "n/a";
         var logLayout = "n/a";
         try {
-            var lt = document.querySelector(".log-text");
+            var lt = document.querySelector("zwin98-textbox");
             logSelect = lt ? getComputedStyle(lt).userSelect : "no-el";
         } catch (e6) { logSelect = "err:" + e6.message; }
         try {
@@ -1225,7 +1223,7 @@
             var grpsG = $("optChecks").querySelectorAll("fieldset.flag-group");
             var partsG = [];
             for (var giG = 0; giG < grpsG.length && giG < 2; giG++) {
-                var contG = grpsG[giG].querySelector(".opt-grid");
+                var contG = grpsG[giG].querySelector("zwin98-optgrid");
                 var rowDivs = contG.querySelectorAll(".opt-row");
                 var rowInfo = "rows=" + rowDivs.length + " disp=" + getComputedStyle(contG).display;
                 if (rowDivs.length) rowInfo += " first=" + rowDivs[0].children.length + " fd=" + getComputedStyle(rowDivs[0]).display;
@@ -1233,7 +1231,7 @@
                     rowInfo += " cellDisp=" + getComputedStyle(rowDivs[0].children[0]).display;
                 partsG.push(rowInfo);
                 var clG = contG.getBoundingClientRect().left;
-                var labsG = contG.querySelectorAll("label.inline");
+                var labsG = contG.querySelectorAll("zwin98-checkrow");
                 var ppG = [];
                 for (var liG = 0; liG < labsG.length; liG++) {
                     var rrG = labsG[liG].getBoundingClientRect();
@@ -1252,12 +1250,12 @@
             function wideStat(sel) {
                 var root = $(sel);
                 if (!root) return "no-el";
-                var labs = root.querySelectorAll("label.inline");
+                var labs = root.querySelectorAll("zwin98-checkrow");
                 if (!labs.length) return "empty";
                 var nWide = 0, nWrap = 0;
                 for (var wi = 0; wi < labs.length; wi++) {
                     if (labs[wi].style.gridColumn) nWide++;
-                    var t = labs[wi].querySelector(".opt-text");
+                    var t = labs[wi].querySelector("zwin98-opttext");
                     if (t && (t.offsetHeight > 26 || t.getClientRects().length > 1)) nWrap++;
                 }
                 return "wide=" + nWide + " wrap=" + nWrap;
@@ -1590,8 +1588,8 @@
         SEL_PROFILE = null;
         var lis = $("profileList").querySelectorAll("li");
         for (var i = 0; i < lis.length; i++) lis[i].className = "";
-        $("profileEditor").className = "editor";
-        $("profileEmpty").style.display = "none";
+        $("profileEditor").removeAttribute("visible");
+        $("profileEmpty").setAttribute("visible", "false");
         $("pfName").value = data.appName || "";
         $("pfAppName").value = data.appName || "";
         $("pfClassPattern").value = data.className || "";

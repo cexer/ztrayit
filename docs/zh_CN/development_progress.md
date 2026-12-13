@@ -482,3 +482,11 @@
 - tabstrip 归 panel：index.html 页签条移入 zwin98-panel；套件 panel 升级把页签条留顶部、其余子元素包进 .zwin98-panel-body（承载 3D 边框/内边距）；main 改为容器；web/classic 双主题布局校验通过（classic：navy 标题栏→页签行→3D 边框内容区，页签接边框）。
 - 确认框/菜单组件化：`<zwin98-confirm id="confirmDialog" buttons="cancel|ok">` 套件生成遮罩+对话框体+消息+按钮（i18n 标签），showConfirm/hideConfirm 入套件；新增 zwin98-menuitem/zwin98-menusep 组件，showContextMenu 以组件构建条目，支持声明式菜单子元素。
 - 验证：probe upErr=none、riot 挂载 ok、contextMenuProbe/confirmProbe 通过（确认框 fixed 全屏遮罩、消息置入、2 按钮 i18n 标签）；像素 p0/p1/p3 与上一版一致（p0 ≤5 AA），p2/p4 跨启动动态噪声；web+classic 双主题截图校验。
+## 第119轮：业务标记去外观类 + visible 属性 + 图标/分栏组件化 + 通用样式下沉套件
+- 业务标记全面去外观类：index.html 不再写 class="toolbar/form-grid/inline/opt-grid/context-menu/hidden/log-text/editor/split-*" 等，改用套件自定义元素 tag（zwin98-toolbar/formgrid/formrow/checkrow/optgrid/opttext/iconcell/rangecell/rangeval/hint/empty/split/splitleft/splitright/editor/logmeta/textbox/optchecks）；语义属性保留（id/title/placeholder/label/buttons/data-tab/data-opt/icon）。
+- 显隐约定改属性：class="hidden" 全部改 visible="false"（contextMenu/confirmDialog/profileEditor/shellEmpty），套件 CSS 加 [visible="false"]{display:none!important}；app.js/ui.js 的 className/style.display 显隐改 setAttribute/removeAttribute。
+- 图标下沉：按钮/页签的 svg 字形移入套件 KIT_ICONS 映射（options/windows/activewin/profiles/logs/import/export/uninstall/refresh/folder/save/revert/browse），业务只写 icon="name"，套件升级时注入 svg；titlebar 品牌图标（运行时读资源）保留业务层。
+- 分栏组件化：split 拖拽条封装为 zwin98-splitter，套件升级自动绑定到前一兄弟（左栏）拖拽，拖拽结束回调 window.__onSplitterResize(width) 交业务持久化，业务不再调 bindSplitDivider。
+- 通用样式下沉：style.css 只留页面级排版与业务专用类（日志行色、profile 行内容、表格列、#logSection/#aboutSection/#shellBox 尺寸等）；组件结构+web 外观（标题栏内部/页签/按钮图标/窗口按钮/分组/工具条/表单/选项网格/图标与滑杆单元格/提示空态/分栏/列表框/编辑器/日志/菜单/确认框/标签/按钮基线/网格行态/拖拽手柄/页显隐）全部移入 zwin98ui.css（主题无关基线），经典主题以 body[data-ui="classic"] 覆盖；经典段选择器同步改套件类名。
+- 连带修复：经典主题注入 svg 无类名，.button-icon/.tab-ico 隐藏规则改 .zwin98-btn svg/.zwin98-tab svg；经典 .zwin98-textbox 补白底内陷（沿用旧 sunken 观感）；补 .zwin98-listbox li.selected；页签 2-5 补 icon 属性。
+- 验证：probe upErr=none、riot 挂载 ok（zwin98-optchecks/checkrow/opttext）、contextMenuProbe/confirmProbe 通过；web 像素 p1/p3=134、p0=3449（按钮图标由不显到显 + AA）、p2/p4 动态；classic p0 帮助框恢复白底内陷、整体与上一版一致。

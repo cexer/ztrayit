@@ -21,8 +21,8 @@
         check: "zwin98-check",
         slider: "zwin98-slider",
         tag: "zwin98-tag",
-        menu: "context-menu zwin98-menu",
-        menuHidden: "context-menu zwin98-menu hidden",
+        menu: "zwin98-menu",
+        menuHidden: "zwin98-menu",
         listbox: "zwin98-listbox",
         sep: "zwin98-sep",
         confirm: "zwin98-confirm",
@@ -88,6 +88,34 @@
         close: { id: "windowClose", cls: "win-close zwin98-titlebtn--close", title: "×",
             path: "M4.5 4.5l1.4-1.4L8 5.2l2.1-2.1 1.4 1.4L9.4 6.6l2.1 2.1-1.4 1.4L8 8l-2.1 2.1-1.4-1.4 2.1-2.1-1.4-1.4 2.1-2.1z" }
     };
+
+    /* 通用图标字形：业务只写 icon="name"，矢量 path 归套件管。 */
+    var KIT_ICONS = {
+        options: "M2 4h7v2H2zM11 4h3v2h-3zM2 10h3v2H2zM7 10h7v2H7z",
+        windows: "M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z",
+        activewin: "M2 3h12v2H2zM2 7h12v2H2zM2 11h8v2H2z",
+        profiles: "M2 2h7v3H2zM11 2h3v3h-3zM2 7h3v7H2zM7 7h2v7H7zM11 7h3v7h-3z",
+        logs: "M2 2h2v2H2zM6 2h8v2H6zM2 7h2v2H2zM6 7h8v2H6zM2 12h2v2H2zM6 12h8v2H6z",
+        import: "M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z",
+        export: "M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z",
+        uninstall: "M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z",
+        refresh: "M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z",
+        folder: "M2 4.5h4.5l1.2 1.8H14V13H2z",
+        save: "M6.2 12.4L2.6 8.8l1.5-1.5 2.1 2.1 5.7-5.7 1.5 1.5z",
+        revert: "M6 3a5 5 0 1 0 5 5h-2a3 3 0 1 1-3-3zM6 0.5L9.5 3 6 5.5z",
+        browse: "M2 4.5h4.5l1.2 1.8H14V13H2z"
+    };
+    function injectIcon(inner, name) {
+        if (!name || !KIT_ICONS[name] || inner.querySelector("svg")) return;
+        var NS = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("aria-hidden", "true");
+        var path = document.createElementNS(NS, "path");
+        path.setAttribute("d", KIT_ICONS[name]);
+        svg.appendChild(path);
+        inner.insertBefore(svg, inner.firstChild);
+    }
 
     function makeLegend(inner, key) {
         var lg = inner.querySelector("legend");
@@ -219,13 +247,13 @@
         } catch (e) { }
     }
 
-    defineCE("zwin98-btn", "button", "zwin98-btn", null);
+    defineCE("zwin98-btn", "button", "zwin98-btn", null, function (host, inner) { injectIcon(inner, host.getAttribute("icon")); });
     defineCE("zwin98-check", "input", "zwin98-check", "checkbox");
     defineCE("zwin98-input", "input", "zwin98-field", null);
     defineCE("zwin98-select", "select", "zwin98-field", null);
     defineCE("zwin98-slider", "input", "zwin98-slider", "range");
     defineCE("zwin98-group", "fieldset", "zwin98-group", null);
-    defineCE("zwin98-tab", "button", "tab zwin98-tab", null);
+    defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) { injectIcon(inner, host.getAttribute("icon")); });
     defineCE("zwin98-titlebtn", "button", "win-btn zwin98-titlebtn", null);
     defineCE("zwin98-tabstrip", "nav", "zwin98-tabstrip", null);
     defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
@@ -254,12 +282,51 @@
     defineCE("zwin98-editbox", "textarea", "zwin98-editbox", null);
     defineSelfCE("zwin98-listbox", "zwin98-listbox");
     defineSelfCE("zwin98-menu", "zwin98-menu");
+    defineSelfCE("zwin98-textbox", "zwin98-textbox");
+    defineSelfCE("zwin98-toolbar", "zwin98-toolbar");
+    defineSelfCE("zwin98-toolbarlabel", "zwin98-toolbarlabel");
+    defineSelfCE("zwin98-formgrid", "zwin98-formgrid");
+    defineSelfCE("zwin98-formrow", "zwin98-formrow");
+    defineSelfCE("zwin98-checkrow", "zwin98-checkrow");
+    defineSelfCE("zwin98-optgrid", "zwin98-optgrid");
+    defineSelfCE("zwin98-opttext", "zwin98-opttext");
+    defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
+    defineSelfCE("zwin98-rangecell", "zwin98-rangecell");
+    defineSelfCE("zwin98-rangeval", "zwin98-rangeval");
+    defineSelfCE("zwin98-hint", "zwin98-hint");
+    defineSelfCE("zwin98-empty", "zwin98-empty");
+    defineSelfCE("zwin98-split", "zwin98-split");
+    defineSelfCE("zwin98-splitleft", "zwin98-splitleft");
+    defineSelfCE("zwin98-splitright", "zwin98-splitright");
+    /* 分栏拖拽条：套件自动绑定到前一个兄弟（左栏）；拖拽结束回调业务
+       window.__onSplitterResize(width) 做持久化，业务无需再调 bindSplitDivider。 */
+    UPGRADERS["zwin98-splitter"] = function (host) {
+        host.classList.add("zwin98-splitter");
+        if (host.__bound) return;
+        host.__bound = true;
+        var left = host.previousElementSibling;
+        if (!left) return;
+        bindSplitDivider(host, left, function () {
+            if (global.__onSplitterResize)
+                global.__onSplitterResize(left.getBoundingClientRect().width);
+        });
+    };
+    try {
+        var SplitterC = function () { };
+        SplitterC.prototype = Object.create(HTMLElement.prototype);
+        SplitterC.prototype.constructor = SplitterC;
+        SplitterC.prototype.connectedCallback = function () { upgradeHost(this); };
+        customElements.define("zwin98-splitter", SplitterC);
+    } catch (e) { }
+    defineSelfCE("zwin98-editor", "zwin98-editor");
+    defineSelfCE("zwin98-logmeta", "zwin98-logmeta");
+    defineSelfCE("zwin98-optchecks", "zwin98-optchecks");
     defineCE("zwin98-menuitem", "button", null);
     defineCE("zwin98-menusep", "div", "zwin98-sep");
     /* 确认对话框：宿主=遮罩层（hidden 切换显隐）；对话框体/消息/按钮由套件按
        buttons 属性生成（如 buttons="cancel|ok"），业务只调 showConfirm/hideConfirm。 */
     function hideConfirmDialog(host) {
-        host.classList.add("hidden");
+        host.setAttribute("visible", "false");
         host.__confirmCallback = null;
     }
     UPGRADERS["zwin98-confirm"] = function (host) {
@@ -302,7 +369,7 @@
         if (!host.__done) upgradeHost(host);
         if (host.__msg) host.__msg.textContent = message;
         host.__confirmCallback = onOk;
-        host.classList.remove("hidden");
+        host.removeAttribute("visible");
     }
     function hideConfirm() {
         var host = document.getElementById("confirmDialog");
@@ -469,18 +536,19 @@
             })(items[i]);
         }
         m.className = CLS.menu;
+        m.removeAttribute("visible");
         var menuWidth = m.offsetWidth, menuHeight = m.offsetHeight;
         m.style.left = Math.max(4, Math.min(x, window.innerWidth - menuWidth - 4)) + "px";
         m.style.top = Math.max(4, Math.min(y, window.innerHeight - menuHeight - 4)) + "px";
     }
     function hideContextMenu() {
         var m = document.getElementById("contextMenu");
-        if (m) m.className = CLS.menuHidden;
+        if (m) m.setAttribute("visible", "false");
     }
     function initContextMenuAutoHide() {
         document.addEventListener("mousedown", function (e) {
             var m = document.getElementById("contextMenu");
-            if (m && m.className.indexOf("hidden") < 0 && !m.contains(e.target)) hideContextMenu();
+            if (m && m.getAttribute("visible") !== "false" && !m.contains(e.target)) hideContextMenu();
         });
         window.addEventListener("blur", hideContextMenu);
     }
@@ -662,7 +730,7 @@
 
     function fixOptSpans(root) {
         if (!root) return;
-        var grids = root.querySelectorAll(".opt-grid");
+        var grids = root.querySelectorAll("zwin98-optgrid");
         var G = document.body.getAttribute("data-ui") === "classic" ? 8 : 20;
         var cw = 0;
         for (var g = 0; g < grids.length; g++) {
@@ -675,10 +743,10 @@
         var wMax = 0;
         var i = 0;
         for (g = 0; g < grids.length; g++) {
-            var labels = grids[g].querySelectorAll("label.inline");
+            var labels = grids[g].querySelectorAll("zwin98-checkrow");
             var arr = [];
             for (i = 0; i < labels.length; i++) {
-                var txt0 = labels[i].querySelector(".opt-text");
+                var txt0 = labels[i].querySelector("zwin98-opttext");
                 if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
             }
             if (!arr.length) { per.push(null); continue; }

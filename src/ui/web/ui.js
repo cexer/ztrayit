@@ -38,7 +38,7 @@
 
     window.applyUiPrefs = function () {
         var prefs = (Z().boot() && Z().boot().uiPrefs) || {};
-        var left = document.querySelector(".split-left");
+        var left = document.querySelector("zwin98-splitleft");
         if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600)
             left.style.flex = "0 0 " + prefs.splitWidth + "px";
         Z().restoreColWidths($("awTable"), prefs.awColWidths);
@@ -140,20 +140,17 @@
             (function (grp) {
                 var wrap = ZW98UI.group(z.T(grp.label));
                 wrap.classList.add("flag-group");
-                var grid = document.createElement("div");
-                grid.className = "opt-grid";
+                var grid = document.createElement("zwin98-optgrid");
                 for (var i = 0; i < grp.keys.length; i++) {
                     (function (key) {
-                        var label = document.createElement("label");
-                        label.className = "inline";
+                        var label = document.createElement("zwin98-checkrow");
                         label.title = z.T("tip." + key);
                         var cb = ZW98UI.checkbox();
                         cb.checked = !!o[key];
                         cb.setAttribute("data-opt", key);
                         cb.addEventListener("change", z.onOptionChanged);
                         label.appendChild(cb);
-                        var otxt = document.createElement("span");
-                        otxt.className = "opt-text";
+                        var otxt = document.createElement("zwin98-opttext");
                         otxt.textContent = z.T("opt." + key);
                         label.appendChild(otxt);
                         grid.appendChild(label);
@@ -187,38 +184,38 @@
                 + '}'
                 + '}</script>'
                 + '<zwin98-group label="lbl.optionsSection">'
-                + '<div id="optChecks">'
+                + '<zwin98-optchecks id="optChecks">'
                 + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
-                + '<div class="opt-grid">'
-                + '<label class="inline" title={state.L("tip." + k)} each={k in g.keys}>'
+                + '<zwin98-optgrid>'
+                + '<zwin98-checkrow title={state.L("tip." + k)} each={k in g.keys}>'
                 + '<zwin98-check data-opt={k} checked={state.opts[k]} onchange={onCheck} />'
-                + '<span class="opt-text">{state.L("opt." + k)}</span>'
-                + '</label>'
-                + '</div>'
+                + '<zwin98-opttext>{state.L("opt." + k)}</zwin98-opttext>'
+                + '</zwin98-checkrow>'
+                + '</zwin98-optgrid>'
                 + '</zwin98-group>'
-                + '</div>'
+                + '</zwin98-optchecks>'
                 + '</zwin98-group>'
                 + '<zwin98-group label="lbl.runtimeSection">'
-                + '<div class="form-grid">'
+                + '<zwin98-formgrid>'
                 + '<label>{state.L("lbl.language")}</label>'
                 + '<zwin98-select id="languageSelect"></zwin98-select>'
                 + '<label>{state.L("lbl.logLevel")}</label>'
                 + '<zwin98-select id="logLevelSelect"></zwin98-select>'
                 + '<label>{state.L("lbl.scanInterval")}</label>'
                 + '<zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>'
-                + '</div>'
-                + '<div class="toolbar">'
-                + '<zwin98-btn id="buttonImportPredef"><span>{state.L("btn.importPredef")}</span></zwin98-btn>'
-                + '<zwin98-btn id="buttonExportSettings"><span>{state.L("btn.exportSettings")}</span></zwin98-btn>'
-                + '<zwin98-btn id="buttonUninstall"><span>{state.L("btn.uninstall")}</span></zwin98-btn>'
-                + '</div>'
+                + '</zwin98-formgrid>'
+                + '<zwin98-toolbar>'
+                + '<zwin98-btn id="buttonImportPredef" icon="import"><span>{state.L("btn.importPredef")}</span></zwin98-btn>'
+                + '<zwin98-btn id="buttonExportSettings" icon="export"><span>{state.L("btn.exportSettings")}</span></zwin98-btn>'
+                + '<zwin98-btn id="buttonUninstall" icon="uninstall"><span>{state.L("btn.uninstall")}</span></zwin98-btn>'
+                + '</zwin98-toolbar>'
                 + '</zwin98-group>'
                 + '<zwin98-group id="aboutSection" label="tab.about">'
-                + '<div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>'
-                + '<div class="form-row"><label>{state.L("about.authorLabel")}</label><span>{state.L("about.author")}</span></div>'
-                + '<div class="form-row"><label>{state.L("about.homeLabel")}</label><a id="aboutRepoLink" class="mono" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></div>'
-                + '<div class="form-row"><label>{state.L("about.reLabel")}</label><span>{state.L("about.re")}</span></div>'
-                + '<zwin98-sunken id="aboutHelp" class="log-text" title="about.helpText">{state.L("about.helpText")}</zwin98-sunken>'
+                + '<zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>'
+                + '<zwin98-formrow><label>{state.L("about.authorLabel")}</label><span>{state.L("about.author")}</span></zwin98-formrow>'
+                + '<zwin98-formrow><label>{state.L("about.homeLabel")}</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></zwin98-formrow>'
+                + '<zwin98-formrow><label>{state.L("about.reLabel")}</label><span>{state.L("about.re")}</span></zwin98-formrow>'
+                + '<zwin98-textbox id="aboutHelp" title="about.helpText">{state.L("about.helpText")}</zwin98-textbox>'
                 + '</zwin98-group>'
                 + '</' + NAME + '>';
         }
