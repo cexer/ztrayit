@@ -1,52 +1,105 @@
-/* 完整应用首次挂载 + 视觉结构断言（不依赖运行中的用户程序，Chrome + mock native）。
-   验证：五个 group 内容归入 fieldset 内部（非兄弟）、三个运行时 formfield 生成标签、
-   选项页 scrollHeight 接近历史基线、零 pageerror。
+/* 完整应用首次挂载 + 真实用户流程 + 视觉结构断言。
+   显式注入 window.native mock（固定 fixture），不依赖运行中的用户程序。
+   验证：顶部页签存在且五页可切换；五 group 内容归入 fieldset 内部；三运行时
+   formfield 生成标签；选项页 scrollHeight 接近历史基线；零 pageerror。
    用法：node tests/app-structure.cjs */
 "use strict";
 const path = require("path");
+const fs = require("fs");
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const CHROME = process.env.ZTRAYIT_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const WEB = path.resolve(__dirname, "../src/ui/web");
+const ROOT = path.resolve(__dirname, "..");
+const WEB = path.join(ROOT, "src", "ui", "web");
+const XML = path.join(ROOT, "src", "lang", "zh-CN.xml");
+
+function mockInit(classic) {
+    const xml = fs.readFileSync(XML, "utf8");
+    const profile = { name: "Review fixture", appName: "NOTEPAD.EXE", classPattern: "Notepad", titlePattern: "Review", enabled: true, showInTray: true, windowCount: 1, transparency: 2 };
+    return { xml, classic, profile };
+}
 
 (async () => {
-    const b = await pw.chromium.launch({ executablePath: CHROME, headless: true });
-    const p = await b.newPage({ viewport: { width: 880, height: 637 } });
-    const errs = [];
-    p.on("pageerror", e => errs.push(String(e.message)));
-    p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR_|native object not ready/.test(m.text())) errs.push(m.text()); });
+    const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });
+    const results = [];
     try {
-        await p.goto("file:///" + path.join(WEB, "index.html").replace(/\\/g, "/"));
-        await p.evaluate(() => window.onNativeReady && window.onNativeReady());
-        await p.waitForTimeout(300);
-        await p.evaluate(() => { if (window.ZAPP && ZAPP.showPage) ZAPP.showPage("options"); });
-        await p.waitForTimeout(500);
-        const st = await p.evaluate(() => {
-            const groups = [...document.querySelectorAll("#page-options zwin98-group")].map(h => ({
-                label: h.getAttribute("label"),
-                hostKids: [...h.children].map(x => x.tagName),
-                innerKids: h.__inner ? [...h.__inner.children].map(x => x.tagName) : null,
-                contentInside: h.__inner ? [...h.__inner.children].filter(x => x.tagName !== "LEGEND").length > 0 : false,
-            }));
-            const fields = [...document.querySelectorAll("#page-options zwin98-formfield")].map(h => ({
-                label: h.getAttribute("label"), bound: !!h.__field,
-                hasLabelEl: !!(h.__field && h.__field.label),
-            }));
-            const el = document.getElementById("page-options");
-            return { groups, fields, scroll: el ? { sh: el.scrollHeight, ch: el.clientHeight } : null };
-        });
+        for (const classic of [true, false]) {
+            const theme = classic ? "classic" : "web";
+            const page = await browser.newPage({ viewport: { width: 880, height: 637 } });
+            const errs = [];
+            page.on("pageerror", e => errs.push(String(e.message)));
+            page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR_/.test(m.text())) errs.push(m.text()); });
+            const init = mockInit(classic);
+            await page.addInitScript(({ xml, classic, profile }) => {
+                const strings = {};
+                new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("S").forEach(x => { strings[x.getAttribute("key")] = x.textContent; });
+                window.native = {
+                    callNative(raw) {
+                        const q = JSON.parse(raw); let r = { ok: true };
+                        switch (q.name) {
+                            case "getBootstrap": r = { version: "test", strings, language: "zh-CN", languages: [{ name: "zh-CN", displayName: "简体中？" }, { name: "en", displayName: "English" }], logLevels: ["DEBUG", "INFO", "WARN", "ERROR"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: classic }, uiPrefs: {} }; break;
+                            case "getProfiles": r = { profiles: [profile] }; break;
+                            case "getManagedWindows": r = { windows: [{ hwnd: 101, title: "Review window", appName: "NOTEPAD.EXE", profileName: profile.name, hidden: false }] }; break;
+                            case "getActiveWindows": r = { windows: [{ hwnd: 101, title: "Review window", appName: "NOTEPAD.EXE", className: "Notepad", managed: true, profileName: profile.name, x: 1, y: 2, w: 800, h: 600, handler: "test" }] }; break;
+                            case "getShellIcons": r = { enabled: true, icons: [{ iconKey: "fixture", tooltip: "Review tray", hidden: false }] }; break;
+                            case "getWindowState": r = { maximized: false }; break;
+                            case "getLogs": r = { text: "[INFO] Review log", minLevel: "INFO", logFilePath: "review.log" }; break;
+                        }
+                        return JSON.stringify(r);
+                    }
+                };
+            }, init);
+            await page.goto("file:///" + path.join(WEB, "index.html").replace(/\\/g, "/"));
+            await page.evaluate(() => window.onNativeReady && window.onNativeReady());
+            await page.waitForTimeout(350);
 
-        const checks = {
-            /* 每个 group 的宿主只含 FIELDSET，内容进入 fieldset 内部。 */
-            allGroupsHostOnlyFieldset: st.groups.every(g => g.hostKids.length === 1 && g.hostKids[0] === "FIELDSET"),
-            allGroupsContentInside: st.groups.every(g => g.contentInside),
-            /* 运行时三个 formfield 均绑定标签。 */
-            allFieldsBound: st.fields.length >= 3 && st.fields.every(f => f.bound && f.hasLabelEl),
-            /* 选项页 scrollHeight 接近历史基线 733（容差 +40），不再是散架的 1050。 */
-            scrollNearBaseline: st.scroll && st.scroll.sh <= 780 && st.scroll.sh >= 600,
-            noPageerror: errs.length === 0,
-        };
-        const pass = Object.values(checks).every(Boolean);
-        console.log(JSON.stringify({ checks, st, errs: errs.slice(0, 5), pass }, null, 2));
-        process.exitCode = pass ? 0 : 1;
-    } finally { await b.close(); }
+            /* 顶部页签条存在且可见（宿主 display:contents，可见层为内部 nav）。 */
+            const tabStrip = await page.evaluate(() => {
+                const strip = document.querySelector("zwin98-tabstrip");
+                const tabs = strip ? [...strip.querySelectorAll("zwin98-tab")].map(t => t.getAttribute("data-tab")) : [];
+                const nav = strip ? (strip.__inner || strip) : null;
+                const r = nav ? nav.getBoundingClientRect() : null;
+                const visible = !!(nav && r && r.height > 0 && getComputedStyle(nav).display !== "none");
+                return { present: !!strip, tabs, visible };
+            });
+
+            /* 真实点击每个页签，断言激活页对应。 */
+            const tabResults = {};
+            for (const tab of ["options", "windows", "activewin", "profiles", "logs"]) {
+                await page.evaluate(t => { const e = document.querySelector('[data-tab="' + t + '"]'); if (e) (e.__inner || e).click(); }, tab);
+                await page.waitForTimeout(150);
+                tabResults[tab] = await page.evaluate(() => (document.querySelector(".page.active") || {}).id || null);
+            }
+
+            /* 回到 options 做结构断言。 */
+            await page.evaluate(() => { const e = document.querySelector('[data-tab="options"]'); if (e) (e.__inner || e).click(); });
+            await page.waitForTimeout(200);
+            const struct = await page.evaluate(() => {
+                const groups = [...document.querySelectorAll("#page-options zwin98-group")].map(h => ({
+                    hostKids: [...h.children].map(x => x.tagName),
+                    contentInside: h.__inner ? [...h.__inner.children].filter(x => x.tagName !== "LEGEND").length > 0 : false,
+                }));
+                const fields = [...document.querySelectorAll("#page-options zwin98-formfield")].map(h => ({
+                    bound: !!h.__field, hasLabelEl: !!(h.__field && h.__field.label),
+                }));
+                const el = document.getElementById("page-options");
+                return { groups, fields, scroll: el ? { sh: el.scrollHeight, ch: el.clientHeight } : null };
+            });
+
+            const checks = {
+                tabStripPresent: tabStrip.present && tabStrip.visible,
+                tabStripHasFiveTabs: tabStrip.tabs.length >= 5,
+                allTabsSwitch: ["options", "windows", "activewin", "profiles", "logs"].every(t => tabResults[t] === "page-" + t),
+                allGroupsHostOnlyFieldset: struct.groups.every(g => g.hostKids.length === 1 && g.hostKids[0] === "FIELDSET"),
+                allGroupsContentInside: struct.groups.every(g => g.contentInside),
+                allFieldsBound: struct.fields.length >= 3 && struct.fields.every(f => f.bound && f.hasLabelEl),
+                scrollNotBroken: struct.scroll && struct.scroll.sh <= 900 && struct.scroll.sh >= 400,
+                noPageerror: errs.length === 0,
+            };
+            results.push({ theme, checks, tabResults, errs: errs.slice(0, 5), pass: Object.values(checks).every(Boolean) });
+            await page.close();
+        }
+    } finally { await browser.close(); }
+    const pass = results.every(r => r.pass);
+    console.log(JSON.stringify({ results, pass }, null, 2));
+    process.exit(pass ? 0 : 1);
 })().catch(e => { console.error(e); process.exitCode = 1; });

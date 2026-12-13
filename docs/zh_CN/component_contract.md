@@ -8,8 +8,18 @@
 
 所有 zwin98-* 自定义元素经统一 `registerCE(tag)` 注册：ES6 `class extends HTMLElement`
 （`constructor(){super();}` 先行）、`connectedCallback` 触发升级；并在原型上暴露公共
-接口 `value` / `checked` / `disabled`（getter/setter 代理内部真实控件）与 `focus()`。
+接口 `value` / `checked` / `disabled`（getter/setter 代理内部真实控件，连接前设值缓存回放）
+与 `focus()`（内部控件缺失时回落原生 `HTMLElement.prototype.focus`，不递归）。
 业务不穿透组件内部 DOM、不读 `__inner`。
+
+生命周期模型（round126 修正，区分三种情形）：
+- 同文档 reparent/reorder（普通搬动）：`disconnectedCallback` 不销毁内容——保留 `__inner`、`__done`、
+  监听与控件状态；`connectedCallback` 因 `__done` 已真而跳过重复升级，故不重复接线、不丢值/文案/子节点。
+- 临时/真正 detached：`disconnectedCallback` 调度延迟检查（`setTimeout(0)`）；若届时 `!isConnected`
+  则调用 `__release()` 回收 observer/监听（行委托、列宽、空态 observer、属性 observer、ResizeObserver），
+  但内容仍在；重新连接时 `connectedCallback` 调用 `__rewire()` 重连且不重复接线。
+- 显式 destroy：原型 `destroy()` 调用 `__dispose()` 做完整拆除（移除内部结构、断开全部 observer/监听、
+  复位 `__done`）。`menuController().dispose()` / `confirmController().hide()` 为控制器级清理。
 
 | 组件 | 声明属性（接口） | 发出事件 | 子节点约定 | 销毁/卸载 |
 | --- | --- | --- | --- | --- |
@@ -28,6 +38,10 @@
 
 控制器（实例化，多实例互不干扰）：`confirmController(el)`、`menuController(el)`（show/hide/autoHide/dispose）、
 `splitterController(el)`、`gridController(el)`、`selectTabIn(strip,name)`、`showPageIn(root,name)`。
+
+注：表中「销毁/卸载」列指上述生命周期模型——普通搬动保留内容与状态，确认脱离文档时 `__release`
+回收 observer/监听（内容仍在），显式 `destroy()` 才完整拆除。grid 的 `__release/__rewire` 成对释放
+行委托/列宽/空态 observer/ResizeObserver，重挂不重复接线（旧闭包不残留双触发）。
 
 ## 二、三层职责迁移表
 
@@ -89,19 +103,45 @@ __done，导致真实应用五个 group「fieldset 只有 legend、内容变成�
    回放 value/checked/disabled 到内部控件。修复「先 value=… 再 append 后值变空」。
 3. focus 回落：`focus()` 在 __inner 缺失时回落 `HTMLElement.prototype.focus.call(this)`，消除 listbox
    递归 RangeError。
-4. 真实清理：registerCE 增加 `disconnectedCallback` 调用 `__dispose`；defineCE 的 __dispose 断开属性
-   MutationObserver、移除内部结构、复位 __done/__resync；grid 的 __dispose 断开承载盒 ResizeObserver；
-   formfield 的 __dispose 移除生成标签。卸载后旧控制器不再被调用。
+4. 清理（round126 修正为区分情形，见下）：registerCE `disconnectedCallback` 不再直接破坏性拆除，
+   改为延迟检查最终连接状态；确认脱离才 `__release` 回收 observer/监听（内容保留），重挂 `__rewire`
+   重连；显式 `destroy()` 才 `__dispose` 完整拆除。
 5. 业务空安全：app.js refreshLogs 与 onAllReady 绑定块改空安全（元素未产出时不抛 null），消除首次挂载
    pageerror。
 
-证据：tests/lifecycle.cjs 8/8、tests/app-structure.cjs 5/5、tests/kit-coverage.cjs 12/12；应用内 probe
-upErr=none、riotLife err=none、domDbg grid hostKids=1；选项页 scrollHeight 738（基线 733）。
+证据（round125）：tests/lifecycle.cjs、tests/app-structure.cjs、tests/kit-coverage.cjs 全过；应用内
+probe upErr=none、riotLife err=none、domDbg grid hostKids=1；选项页 scrollHeight 738（基线 733）。
+
+### round126 修正：普通搬动不再销毁内容（P1 验收阻塞）
+
+复查发现 round125 的 `disconnectedCallback→__dispose` 过于激进：普通 DOM 搬动/重排即销毁真实内容。
+具体回归与修复：
+
+- [P1] 移动丢状态/文案：input value=initial→user-edited 后从容器 a 移到 b，value 回退 initial；button
+  文本 Save 移动后变空；group 移除再 append 内部 input 子节点消失。根因 __dispose 直接 removeChild(__inner)
+  把正文/子组件删掉，connectedCallback 再造只剩属性。修复：disconnectedCallback 非破坏性（保留 __inner/
+  __done/监听/状态），普通搬动 connectedCallback 因 __done 已真而跳过，内容/状态/文案完整保留。
+- [P1] 完整应用回归：顶部页签条消失、点 windows/activewin/profiles/logs 停留 options、每主题一次
+  「Cannot set properties of null (setting 'value')」。根因组件搬动中被销毁。修复后五页×两主题全部可
+  切换、页签条可见、零 pageerror（tests/app-structure.cjs 以显式 window.native mock + 真实点击断言）。
+- [P2] 脱离后公共接口抛错：input.remove() 后读/写 value 抛 null。修复：getter/setter 对 __inner 缺失
+  防御性回落 __pend（始终为对象，不再置 null），脱离后读写不抛错且保留最新值。
+- [P2] 旧 grid 控制器仍被调用：remove 再 append 后一次点击触发新旧两个回调。根因 __dispose 复位
+  __done 致升级重跑、tbody 行委托重复接线。修复：非破坏性 disconnect 使 __done 保持真、不重复接线；
+  grid __release/__rewire 成对释放/重连行委托、列宽、空态 observer、ResizeObserver。
+
+证据（round126）：tests/lifecycle.cjs 16/16（含 reparent 保值/文案、detached 读写不抛错且保留最新、
+group 重挂子节点不丢、grid 重挂单次触发、真脱离 __release、重挂 __rewire 单次触发）；
+tests/app-structure.cjs 两主题 8/8（页签条可见、五页可切换、group 内容归内、formfield 绑定、scroll
+不散架、零 pageerror）；tests/kit-coverage.cjs 12/12；应用内 probe upErr=none、riotLife err=none。
+复现脚本 %TEMP%\blue-ztrayit-round125-remount.cjs 四项全部转为通过。
 
 ## 六、R1–R6 逐条状态
 
-- R1 套件拥有结构/双主题/状态/交互/生命周期：部分完成。结构/双主题/状态/交互已归套件并加内容更新与
-  清理机制；生命周期的「卸载后不再调用旧控制器」已实现 __dispose，但业务侧仍持有部分实例引用。
+- R1 套件拥有结构/双主题/状态/交互/生命周期：套件层已完成。结构/双主题/状态/交互归套件；生命周期
+  经 round126 修正为区分同文档 reparent（保留内容/状态）、确认脱离（__release 回收 observer/监听、
+  内容保留）、显式 destroy()（__dispose 完整拆除）；grid/menu/confirm/splitter 控制器成对释放，重挂
+  不重复接线、旧闭包不残留。剩余：业务侧仍持有部分实例引用，应改经控制器并在卸载时置空。
 - R2 声明式 Riot UI 无 npm 构建：部分完成。Riot 后补填充经 __resync 正确归位；选项页静态模板与 Riot
   模板并存待统一（P3-09）。
 - R3 分层 zwin98ui/ui.js/app.js/znative_bridge/zi18n：部分完成。tabselect/refloatGrids/列宽持久化已迁

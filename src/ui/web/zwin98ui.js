@@ -173,16 +173,35 @@
         try {
             customElements.define(tagName, class extends HTMLElement {
                 constructor() { super(); this.__pend = {}; }
-                connectedCallback() { upgradeHost(this); }
+                connectedCallback() {
+                    this.__detached = false;
+                    if (this.__released) { if (this.__rewire) { try { this.__rewire(); } catch (e) { } } }
+                    else upgradeHost(this);
+                }
+                /* 普通 DOM 搬动/重排（reparent/reorder）不销毁内容：保留 __inner、
+                   __done、监听与状态。仅当异步检查确认已脱离文档才回收 observer/
+                   监听（__release，内容仍在）；显式 destroy() 才做完整拆除。 */
                 disconnectedCallback() {
+                    var self = this;
+                    self.__detached = true;
+                    if (self.__gcTimer) clearTimeout(self.__gcTimer);
+                    self.__gcTimer = setTimeout(function () {
+                        self.__gcTimer = null;
+                        if (self.__detached && !self.isConnected && !self.__released && self.__release) {
+                            try { self.__release(); } catch (e) { }
+                        }
+                    }, 0);
+                }
+                destroy() {
+                    this.__destroyed = true;
                     if (this.__dispose) { try { this.__dispose(); } catch (e) { } }
                 }
-                get value() { var i = this.__inner; return i ? i.value : this.__pend.value; }
-                set value(v) { var i = this.__inner; if (i) i.value = v; else this.__pend.value = v; }
-                get checked() { var i = this.__inner; return i ? i.checked : this.__pend.checked; }
-                set checked(v) { var i = this.__inner; if (i) i.checked = v; else this.__pend.checked = v; }
-                get disabled() { var i = this.__inner; return i ? i.disabled : this.__pend.disabled; }
-                set disabled(v) { var i = this.__inner; if (i) i.disabled = v; else this.__pend.disabled = v; }
+                get value() { var i = this.__inner; if (i) return i.value; return this.__pend ? this.__pend.value : undefined; }
+                set value(v) { var i = this.__inner; if (i) i.value = v; else { if (!this.__pend) this.__pend = {}; this.__pend.value = v; } }
+                get checked() { var i = this.__inner; if (i) return i.checked; return this.__pend ? this.__pend.checked : undefined; }
+                set checked(v) { var i = this.__inner; if (i) i.checked = v; else { if (!this.__pend) this.__pend = {}; this.__pend.checked = v; } }
+                get disabled() { var i = this.__inner; if (i) return i.disabled; return this.__pend ? this.__pend.disabled : undefined; }
+                set disabled(v) { var i = this.__inner; if (i) i.disabled = v; else { if (!this.__pend) this.__pend = {}; this.__pend.disabled = v; } }
                 focus() {
                     var i = this.__inner;
                     if (i && i.focus) i.focus();
@@ -213,24 +232,25 @@
             host.__inner = inner;
             if (host.hasAttribute("label")) makeLegend(inner, host.getAttribute("label"));
             if (host.hasAttribute("active")) inner.classList.add("active");
-            /* 回放连接前缓存的公共接口值。 */
+            /* 回放连接前缓存的公共接口值（保留 __pend 对象供脱离后访问）。 */
             if (host.__pend) {
                 if ("value" in host.__pend) inner.value = host.__pend.value;
                 if ("checked" in host.__pend) inner.checked = host.__pend.checked;
                 if ("disabled" in host.__pend) inner.disabled = host.__pend.disabled;
-                host.__pend = null;
             }
-            /* 内容更新/卸载清理钩子。 */
+            /* 内容更新机制：Riot/业务在升级后向宿主补写子节点时归位进内部结构。 */
             host.__resync = function () {
                 if (!host.__inner) return;
                 var ch = Array.prototype.slice.call(host.childNodes);
                 for (var i = 0; i < ch.length; i++)
                     if (ch[i] !== host.__inner) host.__inner.appendChild(ch[i]);
             };
+            /* 显式拆除（destroy）：移除内部结构与全部钩子。 */
             host.__dispose = function () {
                 if (host.__attrObs) { host.__attrObs.disconnect(); host.__attrObs = null; }
                 if (host.__inner && host.__inner.parentNode === host) host.removeChild(host.__inner);
                 host.__done = false; host.__inner = null; host.__resync = null;
+                host.__release = null; host.__rewire = null;
             };
             if (post) post(host, inner);
             var filter = FORWARD.slice();
@@ -258,7 +278,17 @@
                 }
             });
             host.__attrObs = attrObs;
-            attrObs.observe(host, { attributes: true, attributeFilter: filter.concat(["class", "label", "active"]) });
+            var attrOpts = { attributes: true, attributeFilter: filter.concat(["class", "label", "active"]) };
+            attrObs.observe(host, attrOpts);
+            /* 确认脱离时回收属性 observer（内容保留）；重挂时重连。 */
+            host.__release = function () {
+                if (host.__attrObs) host.__attrObs.disconnect();
+                host.__released = true;
+            };
+            host.__rewire = function () {
+                if (host.__attrObs) host.__attrObs.observe(host, attrOpts);
+                host.__released = false;
+            };
         };
         registerCE(tagName);
     }
@@ -355,15 +385,18 @@
         var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
         host.__grid = ctrl;
         var tbody = table.querySelector("tbody");
+        var rowHandler = null;
         if (host.hasAttribute("selectable") && tbody) {
-            tbody.addEventListener("click", function (e) {
+            rowHandler = function (e) {
                 var tr = e.target && e.target.closest ? e.target.closest("tr") : null;
                 if (!tr || tr.parentElement !== tbody) return;
                 var rows = tbody.querySelectorAll("tr");
                 for (var j = 0; j < rows.length; j++) rows[j].classList.remove("sel");
                 tr.classList.add("sel");
                 if (ctrl.onRowSelect) ctrl.onRowSelect(tr);
-            });
+            };
+            tbody.addEventListener("click", rowHandler);
+            host.__tbody = tbody; host.__rowHandler = rowHandler;
         }
         if (host.hasAttribute("resizable")) {
             fillLastColumn(table, null);
@@ -375,14 +408,11 @@
                为固定 px，观察它不会在容器变宽时再触发）。 */
             if (window.ResizeObserver) {
                 var carry = carryingNode(table) || table;
+                host.__carry = carry;
                 host.__ro = new ResizeObserver(function () { fillLastColumn(table, null); });
                 host.__ro.observe(carry);
             }
         }
-        host.__dispose = function () {
-            if (host.__ro) { host.__ro.disconnect(); host.__ro = null; }
-            host.__done = false; host.__grid = null; host.__resync = null;
-        };
         var emptySel = host.getAttribute("empty");
         if (emptySel && tbody) {
             var emptyEl = host.querySelector(emptySel) || document.querySelector(emptySel);
@@ -392,9 +422,32 @@
                 setVisible(emptyEl, !has);
                 if (has) fillLastColumn(table, null);
             };
-            new MutationObserver(sync).observe(tbody, { childList: true });
+            host.__emptyMO = new MutationObserver(sync);
+            host.__emptyMO.observe(tbody, { childList: true });
             sync();
         }
+        /* 确认脱离时回收行委托/RO/空态 observer（内容保留）；重挂时重连，
+           避免旧闭包残留导致一次点击触发新旧两个回调。 */
+        host.__release = function () {
+            if (host.__ro) host.__ro.disconnect();
+            if (host.__emptyMO) host.__emptyMO.disconnect();
+            if (host.__rowHandler && host.__tbody) host.__tbody.removeEventListener("click", host.__rowHandler);
+            host.__released = true;
+        };
+        host.__rewire = function () {
+            if (host.__ro && host.__carry) host.__ro.observe(host.__carry);
+            if (host.__emptyMO && host.__tbody) host.__emptyMO.observe(host.__tbody, { childList: true });
+            if (host.__rowHandler && host.__tbody) host.__tbody.addEventListener("click", host.__rowHandler);
+            host.__released = false;
+        };
+        /* 显式拆除（destroy）：成对释放全部资源。 */
+        host.__dispose = function () {
+            if (host.__ro) { host.__ro.disconnect(); host.__ro = null; }
+            if (host.__emptyMO) { host.__emptyMO.disconnect(); host.__emptyMO = null; }
+            if (host.__rowHandler && host.__tbody) { host.__tbody.removeEventListener("click", host.__rowHandler); host.__rowHandler = null; }
+            host.__done = false; host.__grid = null; host.__resync = null;
+            host.__release = null; host.__rewire = null;
+        };
     };
     registerCE("zwin98-grid");
     function gridController(el) {
