@@ -562,7 +562,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 .zwin98-formgrid > .zwin98-formfield > input, .zwin98-formgrid > .zwin98-formfield > select { width: 100%; min-width: 0; justify-self: stretch; }
 /* 复选行内层真实 label（文案点击切换复选） */
 .zwin98-checkrow-label { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
-.zwin98-checkrow-label input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
+.zwin98-checkrow-label input[type="checkbox"] { margin-top: 2px; margin-left: 0; flex: 0 0 auto; }
 /* 确认框标题 */
 .confirm-title { font-weight: 600; margin-bottom: 10px; color: #333; }
 /* 头部容器（通用主题/内边距/定位归套件） */
@@ -582,7 +582,7 @@ header {
 /* 选项网格 / 复选行（web） */
 .zwin98-optgrid { display: grid; gap: 10px 20px; }
 .zwin98-checkrow { align-items: flex-start; gap: 5px; cursor: pointer; align-self: start; }
-.zwin98-checkrow input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
+.zwin98-checkrow input[type="checkbox"] { margin-top: 2px; margin-left: 0; flex: 0 0 auto; }
 .zwin98-opttext { white-space: nowrap; }
 .zwin98-group.flag-group { margin: 0 0 12px; }
 
