@@ -337,6 +337,31 @@
     };
 
     /* 表单读取（视图职责）：经组件值接口读控件，返回领域对象。 */
+    /* 原生页面事件 DOM 读写归 ui：app 只编排（领域数据进、普通数据出）。 */
+    window.fillProfileFormFromWindow = function (data) {
+        var lis = $("profileList") ? $("profileList").querySelectorAll("li") : [];
+        for (var i = 0; i < lis.length; i++) lis[i].className = "";
+        if ($("profileEditor")) $("profileEditor").removeAttribute("visible");
+        if ($("profileEmpty")) $("profileEmpty").setAttribute("visible", "false");
+        var set = function (id, v) { var e = $(id); if (e) e.value = v; };
+        set("pfName", data.appName || ""); set("pfAppName", data.appName || "");
+        set("pfClassPattern", data.className || ""); set("pfTitlePattern", data.title || "");
+        set("pfIconPath", ""); set("pfComplexity", "0"); set("pfIconIndex", "0");
+        var cbs = $("pfFlags") ? $("pfFlags").querySelectorAll("input[type=checkbox]") : [];
+        for (var j = 0; j < cbs.length; j++) cbs[j].checked = false;
+        if ($("pfTransparency")) ZW98UI.setSlider($("pfTransparency"), 0);
+        if ($("pfWindowCount")) $("pfWindowCount").textContent = "0";
+    };
+    window.focusProfileAppName = function () { var e = $("pfAppName"); if (e) e.focus(); };
+    window.highlightFinderRow = function (data) {
+        var rows = document.querySelectorAll("#awRows tr");
+        for (var i = 0; i < rows.length; i++) {
+            var match = (rows[i].getAttribute("data-hwnd") === String(data.hwnd));
+            rows[i].className = match ? "picked" : "";
+            if (match) rows[i].scrollIntoView({ block: "center" });
+        }
+    };
+
     window.readProfileForm = function () {
         var val = function (id) { var e = $(id); return e ? e.value : ""; };
         var p = {
@@ -430,38 +455,49 @@
             return { label: it.label, fn: function () { zz.contextMenuAction(it); } };
         }));
     });
-    window.bindAppEvents = function () {
-        var z = Z();
-    function bindEl(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
-    bindEl("languageSelect", "change", function () { z.onLanguageChange($("languageSelect").value); });
-    bindEl("logLevelSelect", "change", function () { z.onLogLevelChange($("logLevelSelect").value); });
-    bindEl("scanInterval", "change", fireOptionChanged);
-    bindEl("buttonRefreshWindows", "click", z.refreshWindows);
-    bindEl("buttonSaveProfile", "click", function () { z.saveProfile(window.readProfileForm()); });
-        bindEl("buttonDeleteProfile", "click", z.deleteProfile);
-        bindEl("buttonRefreshLogs", "click", z.refreshLogs);
-        bindEl("autoRefreshChk", "change", z.startStopLogTimer);
-        bindEl("buttonOpenLogFolder", "click", function () { z.call("openLogFolder"); });
-        bindEl("aboutRepoLink", "click", z.onRepoLinkClick);
-        bindEl("buttonRefreshActive", "click", z.refreshActiveWindows);
-        bindEl("awSearch", "input", window.renderActiveWindows);
-        bindEl("awFinder", "change", function () { z.call("setFinderMode", { on: $("awFinder").checked }); });
-        bindEl("buttonImportPredef", "click", z.onImportPredef);
-        bindEl("buttonExportSettings", "click", z.onExportSettings);
-        bindEl("buttonUninstall", "click", z.onUninstall);
-        bindEl("buttonRevertProfile", "click", z.revertProfile);
-        bindEl("buttonBrowseIcon", "click", function () {
-            var cur = $("pfIconPath");
-            var r = z.call("chooseIconFile", { current: cur ? cur.value : "" });
-            if (r && r.ok && r.path) {
-                if (cur) cur.value = r.path;
-                var ix = $("pfIconIndex"); if (ix) ix.value = String(r.iconIndex || 0);
-                window.updateEditorButtons();
+    /* 选项/表单控件统一走文档级委托：riot 重挂后仍单一接线，每次操作恰一次、传普通值。
+       不再在 bindAppEvents 与 rebindOptionsPage 各绑一份（避免双请求）。 */
+    var __delegated = false;
+    function installDelegation() {
+        if (__delegated) return; __delegated = true;
+        document.addEventListener("change", function (e) {
+            var t = e.target; if (!t || !t.closest) return; var z = Z();
+            if (t.closest("#languageSelect")) z.onLanguageChange(t.value);
+            else if (t.closest("#logLevelSelect")) z.onLogLevelChange(t.value);
+            else if (t.closest("#scanInterval")) fireOptionChanged();
+            else if (t.closest("#awFinder")) z.call("setFinderMode", { on: t.checked });
+            else if (t.closest("#autoRefreshChk")) z.startStopLogTimer(t.checked);
+        });
+        document.addEventListener("input", function (e) {
+            var t = e.target; if (!t || !t.closest) return;
+            if (t.closest("#awSearch")) window.renderActiveWindows();
+            if (t.closest("#profileEditor")) window.updateEditorButtons();
+        });
+        document.addEventListener("click", function (e) {
+            var t = e.target; if (!t || !t.closest) return; var z = Z();
+            if (t.closest("#buttonSaveProfile")) z.saveProfile(window.readProfileForm());
+            else if (t.closest("#buttonRevertProfile")) z.revertProfile();
+            else if (t.closest("#buttonRefreshWindows")) z.refreshWindows();
+            else if (t.closest("#buttonRefreshActive")) z.refreshActiveWindows();
+            else if (t.closest("#buttonDeleteProfile")) z.deleteProfile();
+            else if (t.closest("#buttonRefreshLogs")) z.refreshLogs();
+            else if (t.closest("#buttonOpenLogFolder")) z.call("openLogFolder");
+            else if (t.closest("#aboutRepoLink")) { e.preventDefault(); z.onRepoLinkClick(t.closest("#aboutRepoLink").getAttribute("href")); }
+            else if (t.closest("#buttonImportPredef")) z.onImportPredef();
+            else if (t.closest("#buttonExportSettings")) z.onExportSettings();
+            else if (t.closest("#buttonUninstall")) z.onUninstall();
+            else if (t.closest("#buttonBrowseIcon")) {
+                var cur = $("pfIconPath");
+                var r = z.call("chooseIconFile", { current: cur ? cur.value : "" });
+                if (r && r.ok && r.path) {
+                    if (cur) cur.value = r.path;
+                    var ix = $("pfIconIndex"); if (ix) ix.value = String(r.iconIndex || 0);
+                    window.updateEditorButtons();
+                }
             }
         });
-        bindEl("profileEditor", "input", function () { window.updateEditorButtons(); });
-        bindEl("profileEditor", "change", window.updateEditorButtons);
-    };
+    }
+    window.bindAppEvents = function () { installDelegation(); };
 
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */
     window.switchTab = function (name) {
@@ -506,22 +542,9 @@
     };
 
     /* ---------- 选项页渲染编排 + riot 挂载桥接 ---------- */
+    /* 控件接线已由文档级委托统一（installDelegation）；riot 重挂无需再绑一份。 */
     function rebindOptionsPage() {
-        var z = Z();
-        var languageSelect = $("languageSelect");
-        if (languageSelect) languageSelect.addEventListener("change", z.onLanguageChange);
-        var logLevelSelect = $("logLevelSelect");
-        if (logLevelSelect) logLevelSelect.addEventListener("change", z.onLogLevelChange);
-        var scanIntervalInput = $("scanInterval");
-        if (scanIntervalInput) scanIntervalInput.addEventListener("change", fireOptionChanged);
-        var repoLink = $("aboutRepoLink");
-        if (repoLink) repoLink.addEventListener("click", z.onRepoLinkClick);
-        var importButton = $("buttonImportPredef");
-        if (importButton) importButton.addEventListener("click", z.onImportPredef);
-        var exportButton = $("buttonExportSettings");
-        if (exportButton) exportButton.addEventListener("click", z.onExportSettings);
-        var uninstallButton = $("buttonUninstall");
-        if (uninstallButton) uninstallButton.addEventListener("click", z.onUninstall);
+        installDelegation();
     }
 
     window.__onRiotOptionsMount = function () {
@@ -535,7 +558,8 @@
     };
 
     window.onRiotOption = function (key, checked) {
-        Z().onOptionChanged();
+        /* 统一普通数据入口：收集全部选项+扫描间隔后提交（不再无参调用）。 */
+        fireOptionChanged();
     };
 
     window.renderOptions = function () {

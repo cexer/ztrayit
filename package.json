@@ -1,17 +1,18 @@
-{
-  "name": "ztrayit",
-  "private": true,
-  "description": "ZTrayIt Win98 UI kit browser coverage",
-  "scripts": {
-    "test": "node tests/kit-coverage.cjs",
-    "test:lifecycle": "node tests/lifecycle.cjs",
-    "test:structure": "node tests/app-structure.cjs",
-    "test:fixture": "node tests/fixture-baseline.cjs",
-    "test:screenshot": "node tests/fixture-screenshot.cjs",
-    "test:window": "node tests/window-instance.cjs",
-    "test:all": "node tests/kit-coverage.cjs && node tests/lifecycle.cjs && node tests/app-structure.cjs && node tests/window-instance.cjs && node tests/fixture-baseline.cjs && node tests/fixture-screenshot.cjs"
-  },
-  "devDependencies": {
-    "playwright-core": "^1.40.0"
-  }
+﻿{
+    "name":  "ztrayit",
+    "private":  true,
+    "description":  "ZTrayIt Win98 UI kit browser coverage",
+    "scripts":  {
+                    "test":  "node tests/kit-coverage.cjs",
+                    "test:lifecycle":  "node tests/lifecycle.cjs",
+                    "test:structure":  "node tests/app-structure.cjs",
+                    "test:fixture":  "node tests/fixture-baseline.cjs",
+                    "test:screenshot":  "node tests/fixture-screenshot.cjs",
+                    "test:window":  "node tests/window-instance.cjs",
+                    "test:options":  "node tests/option-paths.cjs",
+                    "test:all":  "node tests/kit-coverage.cjs \u0026\u0026 node tests/lifecycle.cjs \u0026\u0026 node tests/app-structure.cjs \u0026\u0026 node tests/window-instance.cjs \u0026\u0026 node tests/option-paths.cjs \u0026\u0026 node tests/fixture-baseline.cjs \u0026\u0026 node tests/fixture-screenshot.cjs"
+                },
+    "devDependencies":  {
+                            "playwright-core":  "^1.40.0"
+                        }
 }

@@ -80,9 +80,8 @@
         }
     }
 
-    function onRepoLinkClick(e) {
-        e.preventDefault();
-        call("openUrl", { url: e.currentTarget.getAttribute("href") });
+    function onRepoLinkClick(href) {
+        call("openUrl", { url: href || "" });
     }
 
     function onImportPredef() {
@@ -352,9 +351,9 @@
         if (window.refreshLogs) window.refreshLogs();
     }
 
-    function startStopLogTimer() {
+    function startStopLogTimer(enabled) {
         if (LOG_TIMER) { clearInterval(LOG_TIMER); LOG_TIMER = null; }
-        if ($("autoRefreshChk").checked) {
+        if (enabled) {
             LOG_TIMER = setInterval(refreshLogs, 2000);
         }
     }
@@ -487,24 +486,11 @@
         if (!data) return;
         switchTab("profiles");
         SEL_PROFILE = null;
-        var lis = $("profileList").querySelectorAll("li");
-        for (var i = 0; i < lis.length; i++) lis[i].className = "";
-        $("profileEditor").removeAttribute("visible");
-        $("profileEmpty").setAttribute("visible", "false");
-        $("pfName").value = data.appName || "";
-        $("pfAppName").value = data.appName || "";
-        $("pfClassPattern").value = data.className || "";
-        $("pfTitlePattern").value = data.title || "";
-        $("pfIconPath").value = "";
-        var cbs = $("pfFlags").querySelectorAll("input[type=checkbox]");
-        for (var j = 0; j < cbs.length; j++) cbs[j].checked = false;
-        $("pfComplexity").value = 0;
-        ZW98UI.setSlider($("pfTransparency"), 0);
-        $("pfIconIndex").value = "0";
-        $("pfWindowCount").textContent = "0";
+        if (window.fillProfileFormFromWindow) window.fillProfileFormFromWindow(data);
+        else { $("pfName").value = data.appName || ""; $("pfAppName").value = data.appName || ""; }
         showEditor(true);
         snapshotForm();
-        $("pfAppName").focus();
+        if (window.focusProfileAppName) window.focusProfileAppName();
     });
 
     window.defineJsCall("onLangChanged", function (data) {
@@ -541,12 +527,7 @@
 
     window.defineJsCall("onFinderPick", function (data) {
         if (!data) return;
-        var rows = document.querySelectorAll("#awRows tr");
-        for (var i = 0; i < rows.length; i++) {
-            var match = (rows[i].getAttribute("data-hwnd") === String(data.hwnd));
-            rows[i].className = match ? "picked" : "";
-            if (match) rows[i].scrollIntoView({ block: "center" });
-        }
-        setStatus((data.title || data.className || "") + " " + (data.hwnd ? "" : ""));
+        if (window.highlightFinderRow) window.highlightFinderRow(data);
+        setStatus((data.title || data.className || ""));
     });
 })();
