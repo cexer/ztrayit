@@ -742,3 +742,9 @@
 - 开发开关封装：index.html 裸写的 ?zdev=1／probe.js document.write 块移入 znative_bridge.js 尾部 IIFE（head 引导期执行，时序不变）。
 - 门禁：app-structure header 选择器改 .zwin98-titlebar（host contents 无盒）；其余门全绿。
 - 验证：十门全绿；baseline 更新；build 绿；真机截图 r205 标题栏（图标/版本/三键）与页面布局无回归。
+## 第206轮（分支 declarative-layout）：window resizable 声明＋菜单/确认调用链答疑
+- 用户裁定：zwin98-window 支持 resizable="true|false"（默认 true），为 true 才创建八个边/角拖拽 resizer。
+- 实现：window upgrader 写 body.__resizable 开关（false 时撤除已建 resizer，兼容升级与 createWindow 先后不定）；createWindow 按开关决定 ensureResizeHandles 或空数组。运行期属性切换不支持（resizer 连线在 createWindow 闭包内），需重 boot——已告知用户。
+- 答疑（菜单项填充）：zwin98-menu 静态 markup 仅空容器；菜单项由 app.js contextMenuItems(row) 按领域状态构造 {label, action}（L151-177），ui.js contextmenu 监听（L436-447）读 tr→rowData→映射 {label, fn} 经 ZW98UI.menuController($("#contextMenu")).show(x, y, items) 渲染 declarative menuitem 节点。
+- 答疑（confirm 调用）：ui.js showConfirmMsg(msg, cb) → ZW98UI.showConfirmOn($("#confirmDialog"), msg, opts)（kit confirmController，zwin98ui.js L1283-1300）；调用点：ui.js L481 卸载确认、L517 配置删除确认（列表删除同路径）；app.js L423-424 暴露 showConfirm/hideConfirm 供领域编排。
+- 验证：window-instance/app-structure/kit-coverage/layout-declarative 全绿；默认八 resizer 在位（probe 核对）。

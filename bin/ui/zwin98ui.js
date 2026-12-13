@@ -550,6 +550,19 @@
         var baseWin = UPGRADERS["zwin98-window"];
         UPGRADERS["zwin98-window"] = function (host) {
             baseWin(host);
+            /* r206：resizable="true|false"（默认 true）——拖拽 resizer 仅在 true 时创建；
+               升级与 createWindow（boot）先后不定：false 时标记开关并撤除已建 resizer */
+            if (document.body) {
+                var resOn = (host.getAttribute("resizable") !== "false");
+                document.body.__resizable = resOn;
+                if (!resOn && document.body.__resizeHandles) {
+                    for (var ri = 0; ri < document.body.__resizeHandles.length; ri++) {
+                        var rh = document.body.__resizeHandles[ri];
+                        if (rh.parentNode) rh.parentNode.removeChild(rh);
+                    }
+                    document.body.__resizeHandles = [];
+                }
+            }
             var tb = host.querySelector("zwin98-titlebar");
             if (!tb) {
                 var icon = host.getAttribute("icon"), buttons = host.getAttribute("buttons");
@@ -1382,7 +1395,7 @@
         }
 
         root.classList.add(CLS.windowframe);
-        var handles = ensureResizeHandles(root);
+        var handles = (root.__resizable === false) ? [] : ensureResizeHandles(root);
         var listeners = [];
         var timers = [];
         function on(el, ev, fn, opt) { if (!el) return; el.addEventListener(ev, fn, opt); listeners.push([el, ev, fn, opt]); }
