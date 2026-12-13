@@ -35,7 +35,7 @@
             <zwin98-check id="awFinder" title="lbl.finder"></zwin98-check>
             <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
         </zwin98-toolbar>
-        <zwin98-hint title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-hint>
+        <zwin98-label size="web:12;classic:11" color="web:#888;classic:#808080" margin="6px 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
         <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="#awEmpty" layout="fixed">
         <zwin98-empty id="awEmpty" title="msg.noWindows">没有活动窗口</zwin98-empty>
         <zwin98-column width="36" title="col.title"></zwin98-column>
@@ -65,7 +65,7 @@
             <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
             <zwin98-column width="30" title="col.shellHidden"></zwin98-column>
             </zwin98-grid>
-            <zwin98-hint title="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</zwin98-hint>
+            <zwin98-label size="web:12;classic:11" color="web:#888;classic:#808080" margin="6px 2px" title="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</zwin98-label>
         </zwin98-group>
     </zwin98-tabpage>
 
@@ -136,7 +136,7 @@
                 <zwin98-button id="buttonRefreshLogs" icon="refresh" title="btn.refresh"></zwin98-button>
                 <zwin98-button id="buttonOpenLogFolder" icon="folder" title="btn.openLogFolder"></zwin98-button>
             </zwin98-toolbar>
-            <zwin98-hint id="logMeta" break></zwin98-hint>
+            <zwin98-label id="logMeta" wrap="break" size="web:12;classic:11" color="web:#888;classic:#808080" margin="0 2px 6px"></zwin98-label>
             <zwin98-textbox id="logText"></zwin98-textbox>
         </zwin98-group>
     </zwin98-tabpage>

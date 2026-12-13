@@ -656,7 +656,48 @@
     defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
     defineSelfCE("zwin98-rangecell", "zwin98-rangecell");
     defineSelfCE("zwin98-rangeval", "zwin98-rangeval");
-    defineSelfCE("zwin98-hint", "zwin98-hint");
+    /* 通用文本标签：字号/颜色/字体/字重/外边距经属性设置；
+       值支持主题限定语法 web:X;classic:Y（按 body[data-ui] 取值）。 */
+    function labelThemeValue(spec) {
+        if (!spec || spec.indexOf(":") < 0) return spec;
+        var theme = document.body.getAttribute("data-ui") || "web";
+        var parts = spec.split(";"), fallback = null, plain = null;
+        for (var i = 0; i < parts.length; i++) {
+            var p = parts[i], c = p.indexOf(":");
+            if (c < 0) { plain = p.trim(); continue; }
+            var t = p.slice(0, c).trim(), v = p.slice(c + 1).trim();
+            if (t === theme) return v;
+            if (t === "web" && fallback === null) fallback = v;
+        }
+        return plain !== null ? plain : (fallback !== null ? fallback : spec);
+    }
+    function applyLabelStyle(host) {
+        var st = host.style;
+        st.fontSize = st.color = st.font = st.fontWeight = st.margin = st.wordBreak = st.whiteSpace = "";
+        var size = host.getAttribute("size"), color = host.getAttribute("color");
+        var font = host.getAttribute("font"), weight = host.getAttribute("weight");
+        var margin = host.getAttribute("margin"), wrap = host.getAttribute("wrap");
+        if (size) { var sv = labelThemeValue(size); st.fontSize = /^\d+$/.test(sv) ? sv + "px" : sv; }
+        if (color) st.color = labelThemeValue(color);
+        if (font) st.font = labelThemeValue(font);
+        if (weight) st.fontWeight = labelThemeValue(weight);
+        if (margin) st.margin = labelThemeValue(margin);
+        if (wrap === "break") st.wordBreak = "break-all";
+        if (host.hasAttribute("nowrap")) st.whiteSpace = "nowrap";
+    }
+    UPGRADERS["zwin98-label"] = function (host) {
+        host.classList.add("zwin98-label");
+        applyLabelStyle(host);
+        new MutationObserver(function () { applyLabelStyle(host); }).observe(host, {
+            attributes: true,
+            attributeFilter: ["size", "color", "font", "weight", "margin", "wrap", "nowrap"]
+        });
+    };
+    registerCE("zwin98-label");
+    new MutationObserver(function () {
+        var ls = document.querySelectorAll("zwin98-label");
+        for (var i = 0; i < ls.length; i++) applyLabelStyle(ls[i]);
+    }).observe(document.body, { attributes: true, attributeFilter: ["data-ui"] });
     defineSelfCE("zwin98-empty", "zwin98-empty");
     defineSelfCE("zwin98-split", "zwin98-split");
     defineSelfCE("zwin98-splitleft", "zwin98-splitleft");

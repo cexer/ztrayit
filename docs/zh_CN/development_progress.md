@@ -526,3 +526,9 @@
 - check 行居中终配方（用户连三轮反馈后定稿）：label align-items:flex-start + line-height 14px（classic 13px）+ min-height 18px（classic 15px，与 H 行高/行位一致）；checkbox margin 1.5px 3px 3px 4px（classic 0 5px 0 0 同 H）；box 与文本 ink 中心重合（web 7 / classic 6.5），8x 放大实测中心差 ≤0.4px，web options band 7.15/7.8 ≤8 容差。
 - hint[break] 补 margin 0 2px 6px（沿用原 meta 配方）保持日志页历史几何（r158 合并收尾）。
 - 验证：test:all exit=0；fixture-baseline --update；build 绿；运行实例重启。
+
+## 第160轮：通用 zwin98-label 取代 zwin98-hint
+- 用户提议：hint 本质只是与普通文字颜色不同，不够通用；定义可设置字体/大小/颜色的通用 zwin98-label 覆盖。
+- 实现：UPGRADERS["zwin98-label"] 按属性内联外观（size 纯数字补 px、color、font、weight、margin、wrap="break"、nowrap）；值支持主题限定语法 `web:X;classic:Y`（labelThemeValue 按 body[data-ui] 取值，web 值兜底）；全局 MutationObserver 监听 body data-ui 切换重施全部 label；属性变更 observer 重施。
+- 迁移三处 hint：finderHint/shellIcons（size web:12;classic:11、color web:#888;classic:#808080、margin 6px 2px）、#logMeta（同配方 + margin 0 2px 6px + wrap="break"）。zwin98-hint CE/样式删除，display:block 名单换 label。
+- 验证：test:all exit=0；几何与 hint 配方逐像素等价（band 不变）；build 绿；运行实例重启。
