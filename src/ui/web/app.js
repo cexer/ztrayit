@@ -8,10 +8,7 @@
     var SHELL_ICONS = [];
     var SHELL_ENABLED = true;
     var SEL_PROFILE = null;
-    /* 右键菜单实例归 ui 层（DOM 宿主）创建管理；app 经 window.ensureMenuCtrl 委托。 */
-    function menu() {
-        return window.ensureMenuCtrl();
-    }
+    /* 右键菜单/窗口 chrome/排版/确认 均归 ui（composition root）；app 不持 UI 全局委托。 */
     var ACTIVE_TAB = "options";
     var LOG_TIMER = null;
 
@@ -47,7 +44,17 @@
     function call(name, args) { return window.callNative(name, args || {}); }
     /* 领域事件：app 发布普通数据变化；ui 订阅后做视图编排（app 不反向调 window.render*）。 */
     var DOMSUB = {};
-    function emitD(evt, data) { var l = DOMSUB[evt] || []; for (var i = 0; i < l.length; i++) { try { l[i](data); } catch (e) { } } }
+    window.__subErrors = [];
+    function emitD(evt, data) {
+        var l = DOMSUB[evt] || [];
+        for (var i = 0; i < l.length; i++) {
+            try { l[i](data); } catch (e) {
+                /* 订阅者错误不静默吞掉：统一上报 + 记录供测试断言。 */
+                console.error("ztrayit subscriber error [" + evt + "]", e);
+                window.__subErrors.push(evt + ": " + ((e && e.message) || e));
+            }
+        }
+    }
     function subscribeD(evt, cb) { (DOMSUB[evt] = DOMSUB[evt] || []).push(cb); }
     /* 状态栏视图已迁 ui 层；app 只提供委托入口。 */
     function setStatus(msg) { emitD("status", msg); }
@@ -101,7 +108,7 @@
         var r = call("setOptions", args);
         if (r && r.ok) {
             setStatus(T("msg.saved"));
-            applyUiStyle();
+            emitD("theme");   /* ui 订阅后 applyUiStyle（主题/排版归 ui） */
             if (BOOT) {
                 for (var k in o) { if (BOOT.options) BOOT.options[k] = o[k]; }
                 if (typeof scanIntervalMs === "number" && !isNaN(scanIntervalMs)) BOOT.scanIntervalMs = scanIntervalMs;
@@ -187,10 +194,7 @@
         if (ACTIVE_TAB === "activewin") setTimeout(refreshActiveWindows, 250);
     }
 
-    // ---------- 无边框窗口 chrome：窗口实例由 ui 层创建并注入原生适配 ----------
-    function bindWindowChrome() {
-        if (window.initWindowChrome) window.initWindowChrome();
-    }
+    // ---------- 无边框窗口 chrome：窗口实例由 ui 层（composition root）创建并注入原生适配 ----------
 
     /* 布局度量/列宽持久化（splitWidthNow/tableWidths/awColWidthsValue/saveUiPrefs/
        restoreColWidths）的 DOM 测量已移至 ui.js（window.*）；app.js 只编排调用。 */
@@ -313,9 +317,7 @@
 
     /* 日志渲染已迁 ui 层（领域数据经 Z().logs()，行级映射经 Z().logLineClass）；
        app 只提供领域数据与委托入口。 */
-    function refreshLogs() {
-        if (window.refreshLogs) window.refreshLogs();
-    }
+    function refreshLogs() { emitD("logs"); }
 
     function startStopLogTimer(enabled) {
         if (LOG_TIMER) { clearInterval(LOG_TIMER); LOG_TIMER = null; }
@@ -331,19 +333,16 @@
         window.__mmLog = [];
     }
 
-    // ---------- 启动 ----------
+    // ---------- 启动（DOM-free：只加载数据+发事件；渲染/主题/i18n-apply/排版归 ui 订阅者） ----------
     function applyBootstrap() {
-        ZI18N.init(BOOT.strings || {});
-        ZI18N.apply();
-        /* version/brandIcon DOM 归 ui 启动编排（ui 调用 applyBrand）。 */
-        applyUiStyle();
-        renderOptions();
-        renderRuntimeSelects();
-        refreshWindows();
-        refreshActiveWindows();
-        refreshProfiles(false);
-        renderAbout();
-        if (ACTIVE_TAB === "logs") refreshLogs();
+        ZI18N.init(BOOT.strings || {});   /* 纯数据 i18n 字典（不扫 DOM） */
+        emitD("i18n");                    /* ui 订阅后 ZI18N.apply（扫 DOM） */
+        emitD("theme");                   /* ui 订阅后 applyUiStyle */
+        emitD("options");                 /* ui 订阅后 renderOptions */
+        emitD("runtime");
+        refreshWindows(); refreshActiveWindows(); refreshProfiles(false);
+        emitD("about");
+        emitD("logs");
     }
 
     // ---------- 业务 API：供 ui.js 桥接/编排层调用（数据读写/原生调用/业务渲染） ----------
@@ -368,9 +367,7 @@
         onUninstall: onUninstall,
         saveUiPrefs: function () { return window.saveUiPrefs(); },
         restoreColWidths: function (t, w) { return window.restoreColWidths(t, w); },
-        /* 原生桥接：ui 层窗口实例/视图渲染经此调用领域。探针所需的 $/menu/
-           tableWidths/awColWidthsValue/fillProfileForm/showConfirm/hideConfirm 等
-           DOM 耦合表面不再暴露于 ZAPP，改由 __installProbe(ctx) 仅开发时注入。 */
+        initialize: initialize,
         call: call,
         /* ui 层视图渲染所需的领域数据/操作表面（ui 经语义组件值/事件 + 此领域 API 桥接）。 */
         shellIcons: function () { return SHELL_ICONS; },
@@ -395,8 +392,6 @@
         deleteProfileByName: function (name) { call("deleteProfile", { name: name }); },
         setShellIconHidden: function (iconKey, hidden) { call("setShellIconHidden", { iconKey: iconKey, hidden: hidden }); refreshShellOnly(); },
         logs: function (count) { return call("getLogs", { count: count || 300 }); },
-        showConfirm: function (m, cb) { return window.showConfirmMsg(m, cb); },
-        hideConfirm: function () { return window.hideConfirmMsg(); },
         subscribe: subscribeD,
         /* ui 层事件接线/视图状态所需的领域编排表面。 */
         saveProfile: saveProfile,
@@ -406,32 +401,20 @@
         formSnapshot: function () { return FORM_SNAPSHOT; },
         setFormSnapshot: setFormSnapshot,
         contextMenuItems: contextMenuItems,
-        contextMenuAction: contextMenuAction,
-        menu: menu
+        contextMenuAction: contextMenuAction
     };
 
-    window.onAllReady(function () {
+    /* app 只加载/保存数据、更新状态、发事件；启动编排由 ui（composition root）驱动：
+       ui 先注册领域订阅，再调用 initialize()（加载 bootstrap → 发事件 → ui 订阅者渲染）。 */
+    function initialize() {
         BOOT = call("getBootstrap");
         applyBootstrap();
-        bindWindowChrome();
-        menu().autoHide();
-        applyUiPrefs();
-        refreshLogs();
-        fillLastVisible();
-        /* 启动视图编排归 ui：订阅领域事件+首屏渲染+分栏器+品牌+resize。 */
-        if (window.startupOrchestrate) window.startupOrchestrate();
-
-        // tab 点击由套件组件响应并发 zwin98-tabselect，ui.js 接领域动作。
-
-        /* 事件接线已迁 ui 层（window.bindAppEvents）：经语义组件事件 + 领域 API 桥接，
-           app 只供领域编排与原生调用。空安全绑定在 ui 层处理首次挂载时序。 */
-        if (window.bindAppEvents) window.bindAppEvents();
-    });
+    }
 
     // ---------- 调试探针：实现已移至 probe.js；仅开发开关下安装并注入闭包上下文 ----------
     if (window.__ZTRAYIT_DEV && window.__installProbe) {
         window.__installProbe({
-        $: window.__uiGet, call: call, menu: menu, tableWidths: window.tableWidths,
+        $: window.__uiGet, call: call, menu: function () { return window.ensureMenuCtrl(); }, tableWidths: window.tableWidths,
         awColWidthsValue: window.awColWidthsValue, fillProfileForm: fillProfileForm,
             showConfirm: function (m, cb) { return window.showConfirmMsg(m, cb); },
             hideConfirm: function () { return window.hideConfirmMsg(); },
