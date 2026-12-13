@@ -265,6 +265,7 @@ function check(name, cond, detail) {
         check("managed row menu hides manage/config",
             awMenu.labels.some(l => l.indexOf("托管配置") === 0) &&
             !awMenu.labels.some(l => l.indexOf("托管窗口") === 0), awMenu);
+
         await clickTab(p3, "windows");
         await p3.waitForTimeout(200);
         await p3.locator("#winRows tr").first().click({ button: "right" });
@@ -278,13 +279,30 @@ function check(name, cond, detail) {
         await p3.evaluate(() => { window.__args = []; });
         await p3.evaluate(() => {
             const m = document.querySelector('zwin98-menu:not([visible="false"])');
-            const it = Array.prototype.filter.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent.indexOf("✓ 放入托盘") === 0)[0];
+            const it = Array.prototype.filter.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent.indexOf("✓") === 0 && x.textContent.indexOf("放入托盘") >= 0)[0];
             it.click();
         });
         await p3.waitForTimeout(120);
         const tog = await p3.evaluate(() => (window.__args || []).filter(a => a && a.name === "toggleProfile"));
         check("toggle value is inverted row field", tog.length === 1 && tog[0].args && tog[0].args.value === false && tog[0].args.field === "showInTray", tog);
         await p3.close();
+
+        /* 未托管行放入托盘（manageWindow）发送数值 hwnd */
+        const p4 = await boot(browser, true, [{ hwnd: 303, title: "Unmanaged window", appName: "C.EXE", className: "Cls2", profileName: "", managed: false, hidden: false, showInTray: false }]);
+        await clickTab(p4, "activewin");
+        await p4.waitForTimeout(300);
+        await p4.locator("#awRows tr").first().click({ button: "right" });
+        await p4.waitForTimeout(100);
+        await p4.evaluate(() => { window.__args = []; });
+        await p4.evaluate(() => {
+            const m = document.querySelector('zwin98-menu:not([visible="false"])');
+            const it = Array.prototype.filter.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent.indexOf("放入托盘") >= 0)[0];
+            it.click();
+        });
+        await p4.waitForTimeout(120);
+        const mw4 = await p4.evaluate(() => (window.__args || []).filter(a => a && a.name === "manageWindow"));
+        check("unmanaged place-in-tray sends numeric hwnd", mw4.length === 1 && mw4[0].args && mw4[0].args.hwnd === 303, mw4);
+        await p4.close();
     } finally {
         await browser.close();
     }

@@ -783,3 +783,9 @@
 - 勾前置：菜单 check 命中改 "✓ 文本"（原 "文本 ✓"）。
 - 托管高亮：style.css tr.managed 加 :not(.sel)，classic 由 #fff 改 #eef7f0（与 modern 同绿）；选中行 sel 规则不再被 managed 白底覆盖（修白字白底不可见）。
 - 门槛：profiles-state 勾前置断言更新；七门全绿；probe 核实 managed 绿底/managed+sel  navy；native build 绿；截图 r211（活动窗口页托管行绿底可见）。
+## 第212轮（分支 declarative-layout）：菜单勾独立槽位 + hwnd 数值化修复菜单无反应
+- 勾不占文本空间：菜单项渲染改独立勾选槽 <span class="zw-menu-check">（固定 12px 列，恒在文本左侧；无勾时空槽，文本位置不随勾选移动）；menuItemsFromHost 输出 check 布尔，标签保持纯文本。
+- 活动窗口右键"放入托盘/托管窗口"无反应根因：rowFromTr 读 data-hwnd 得字符串，native floatValue 对非 number 返回默认 0 → manageWindow/configWindow 收到 hwnd=0 全哑。修：menuItemsFromHost hwnd 转数值（isFinite 守卫）；manageWindow/configWindow/windowAction 全链路恢复。
+- menuitem 内层 button class="null" 修正为 ""。
+- 门槛：profiles-state 新增未托管行放入托盘发送数值 hwnd 断言（p4）；勾槽断言更新；七门全绿。
+- 验证：probe 核对勾选槽结构（✓ 在独立 span、文本恒定左对齐槽后）；build 绿；截图 r212。

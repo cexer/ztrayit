@@ -1,4 +1,4 @@
-﻿/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
+/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
     三段：① 基座（字体/变量/元素默认/工具条）
          ② 组件 .zwin98-*（自包含控件）+ 自定义元素宿主（zwin98-* tag）
          ③ 窗口级（外框/失焦态/滚动条/选区）
@@ -431,6 +431,8 @@ body[ui="classic"] .zwin98-menu {
 }
 body[ui="classic"] .zwin98-menu button { padding: 2px 10px 2px 28px; font-size: 11px; min-height: 22px; box-shadow: none; }
 body[ui="classic"] .zwin98-menu button:hover { background: #000080; color: #fff; }
+/* r212: menu check gutter - fixed-width column left of all item text; check never shifts text */
+.zwin98-menu button .zw-menu-check { display: inline-block; width: 12px; margin-right: 2px; text-align: center; }
 body[ui="classic"] .zwin98-sep {
     height: 2px;
     margin: 3px 2px;

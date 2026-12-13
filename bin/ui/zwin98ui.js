@@ -263,14 +263,16 @@
             var title = k.getAttribute("title") || "";
             var label = window.T ? window.T(title) : title;
             var chk = k.getAttribute("check");
-            if (chk && evalWhen(chk, row)) label = "✓ " + label;
+            var hasChk = !!(chk && evalWhen(chk, row));
             var item = {
                 table: row ? row.table : "", action: k.getAttribute("cmd") || k.getAttribute("data-cmd") || "",
-                hwnd: row ? row.hwnd : undefined, profile: row ? row.profile : undefined,
+                check: hasChk,
+                hwnd: row && row.hwnd !== undefined && row.hwnd !== null && row.hwnd !== "" && isFinite(Number(row.hwnd)) ? Number(row.hwnd) : undefined, profile: row ? row.profile : undefined,
                 iconKey: row ? row.iconKey : undefined, value: val, hidden: val
             };
             out.push({
                 label: label,
+                check: hasChk,
                 fn: (function (menuEl, itemObj, rowObj) {
                     return function () {
                         var d = { table: rowObj.table, cmd: itemObj.action, item: itemObj, row: rowObj };
@@ -1339,7 +1341,7 @@
     registerCE("zwin98-splitter");
 
     /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
-    defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
+    defineCE("zwin98-menuitem", "button", "", null, function (host, inner) {
         if (!inner.textContent && !inner.firstElementChild) {
             inner.textContent = host.getAttribute("title") || host.getAttribute("label") || "";
         }
@@ -1708,7 +1710,13 @@
                 var node = it.sep
                     ? document.createElement("zwin98-menusep")
                     : document.createElement("zwin98-menuitem");
-                if (!it.sep) node.textContent = it.label;
+                if (!it.sep) {
+                    var ckSpan = document.createElement("span");
+                    ckSpan.className = "zw-menu-check";
+                    ckSpan.textContent = it.check ? "✓" : "";
+                    node.appendChild(ckSpan);
+                    node.appendChild(document.createTextNode(it.label || ""));
+                }
                 m.appendChild(node);
                 upgradeHost(node);
                 if (it.sep) node.addEventListener("click", function () { });
@@ -1750,7 +1758,13 @@
                 var node = it.sep
                     ? document.createElement("zwin98-menusep")
                     : document.createElement("zwin98-menuitem");
-                if (!it.sep) node.textContent = it.label;
+                if (!it.sep) {
+                    var ckSpan = document.createElement("span");
+                    ckSpan.className = "zw-menu-check";
+                    ckSpan.textContent = it.check ? "✓" : "";
+                    node.appendChild(ckSpan);
+                    node.appendChild(document.createTextNode(it.label || ""));
+                }
                 m.appendChild(node);
                 upgradeHost(node);
                 if (it.sep) node.addEventListener("click", function () { });
