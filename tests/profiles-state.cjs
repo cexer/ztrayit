@@ -168,6 +168,28 @@ function check(name, cond, detail) {
             const del = await editorState(page);
             check(tag + ": deleting current cleans form/dirty", del.selected === null && del.profiles.length === 0 && del.pfName === "" && del.pfAppName === "" && del.saveDisabled === true, del);
             check(tag + ": deleted-current empty state equals fresh", del.editorVisible === classic && del.emptyVisible === true && del.mode === "empty", del);
+
+            /* 首挂未选中的空态直接列表删除（有剩余行 / 删最后一行）：仍 empty、提示可见 */
+            await page.evaluate(() => {
+                window.__profs = [
+                    { name: "Seed", appName: "NOTEPAD.EXE", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0, windowCount: 0 },
+                    { name: "Other", appName: "OTHER.EXE", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0, windowCount: 0 },
+                ];
+                ZAPP.refreshProfiles(false);
+            });
+            await page.waitForTimeout(80);
+            await page.locator("#profileList li .profile-del").first().click();
+            await clickConfirm(page, true);
+            const delEmpty = await editorState(page);
+            check(tag + ": empty-mode list delete keeps empty (rows remain)",
+                delEmpty.mode === "empty" && delEmpty.selected === null && delEmpty.profiles.length === 1 &&
+                delEmpty.emptyVisible === true && delEmpty.editorVisible === classic && delEmpty.pfName === "", delEmpty);
+            await page.locator("#profileList li .profile-del").first().click();
+            await clickConfirm(page, true);
+            const delLast = await editorState(page);
+            check(tag + ": empty-mode delete last row keeps empty + hint",
+                delLast.mode === "empty" && delLast.selected === null && delLast.profiles.length === 0 &&
+                delLast.emptyVisible === true && delLast.editorVisible === classic && delLast.pfName === "", delLast);
             await page.close();
         }
 

@@ -527,20 +527,22 @@
     };
     window.hideConfirmMsg = function () { ZW98UI.hideConfirmOn($("confirmDialog")); };
     /* 统一删除入口：UI 负责确认，确认后调纯领域删除（app.deleteProfile）。
-       取消/失败不改选择与草稿；删除当前选中项成功后清理编辑态/表单/脏态，
-       使空态与同主题全新启动一致；删除其它项时保留当前选择/草稿。 */
+       编辑模式以逻辑状态（__profilesMode：选中/草稿）为准，不以 DOM 可见性推断
+       （classic 空态本就显示空编辑器）。取消/失败不改选择与草稿；
+       删除当前项成功后清理编辑态/表单/脏态，使空态与同主题全新启动一致；
+       删除其它项时恢复原逻辑模式或重新协调空态（保留选择/草稿）。 */
     window.requestProfileDelete = function (name) {
         var z = Z();
         var nm = name || z.selProfile();
         if (!nm) return;
         var wasSel = z.selProfile();
-        var pe = $("profileEditor");
-        var wasVisible = !!pe && pe.getBoundingClientRect().height > 0;
+        var wasEditing = window.__profilesMode === "editing";
         window.showConfirmMsg(z.T("msg.confirmDelete"), function () {
             var r = z.deleteProfile(nm);
             if (!r || !r.ok) return;
             if (wasSel === nm) { window.fillProfileForm({}); z.snapshotForm(); }
-            else if (wasVisible) { window.showEditor(true); }
+            else if (wasEditing) { window.showEditor(true); }
+            else { window.reconcileProfilesEmpty(); }
         });
     };
     window.setupSplitter = function () {
