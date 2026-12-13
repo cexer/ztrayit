@@ -288,6 +288,17 @@ body[ui="classic"] .zwin98-panel-body {
     overflow: hidden;
     overflow-x: hidden;
     padding: 4px;
+    display: flex;
+    flex-direction: column;
+}
+/* 主区几何契约（r182 自业务 style.css 收回） */
+body[ui="classic"] main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0 8px 8px;
 }
 /* 页激活面（tabpage 状态外观归套件：active 属性同步见 zwin98ui.js selectTabIn/showPageIn） */
 body[ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
@@ -298,13 +309,22 @@ body[ui="classic"] .zwin98-group {
     background: transparent;
     border: 1px solid #808080;
     box-shadow: 1px 1px #fff, inset 1px 1px #fff;
+    /* 组内纵向 flex 契约（r182 自组件内联写入收回 CSS）；宿主 contents 时不受影响 */
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
 }
 body[ui="classic"] .zwin98-group > legend {
     color: #000;
     font-weight: normal;
     padding: 0 4px;
     background: #c0c0c0;
+    margin: 0 4px 4px;
 }
+/* 组内 size="fill" 子控件充满剩余（声明属性经 CSS 转化） */
+body[ui="classic"] .zwin98-group > [size="fill"] { flex: 1 1 auto; min-height: 0; }
 /* 下沉容器（通用 3D 内陷框：bevel+白面，只读容器/预格式化文本用） */
 body[ui="classic"] .zwin98-sunken {
     background: #fff;
@@ -334,6 +354,9 @@ body[ui="classic"] .zwin98-listbox tr.sel:hover,
 body[ui="classic"] .zwin98-listbox li.selected { background: #000080; color: #fff; }
 /* grid 宿主 classic 外观（原 listbox 经典配方：内陷边框 + 1px 内边距） */
 body[ui="classic"] zwin98-grid { padding: 1px; overflow-x: hidden; border-radius: 0; border: 1px solid #808080; box-shadow: inset 1px 1px #000; }
+/* 表格满宽+固定布局契约（r182 自业务 CSS !important 收回；声明列宽复位归套件 JS） */
+body[ui="classic"] table.zwin98-grid { width: 100%; table-layout: fixed; max-width: 100%; }
+body[ui="classic"] zwin98-grid { max-width: 100%; }
 body[ui="classic"] zwin98-grid tr.sel,
 body[ui="classic"] zwin98-grid tr.sel:hover { background: #000080; color: #fff; }
 /* 列表网格表（表头 bevel、行 hover/选中/托管/拾取态） */
@@ -349,7 +372,7 @@ body[ui="classic"] .zwin98-grid th {
 }
 body[ui="classic"] .zwin98-grid th:last-child,
 body[ui="classic"] .zwin98-grid td:last-child { border-right: 0; }
-body[ui="classic"] .zwin98-grid td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }
+body[ui="classic"] .zwin98-grid td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body[ui="classic"] .zwin98-grid tr:hover { background: #ececec; }
 body[ui="classic"] .zwin98-listbox .zwin98-button--icon {
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
@@ -435,6 +458,7 @@ body[ui="classic"] .zwin98-statusbar {
     border-top: 1px solid #fff;
     box-shadow: inset 0 1px #808080;
 }
+body[ui="classic"] .zwin98-statusbar span { padding: 0 4px; }
 
 body[ui="classic"] header {
     position: relative;
@@ -521,8 +545,8 @@ zwin98-rangecell { display: flex; }
 zwin98-split { display: flex; }
 zwin98-splitleft { display: flex; flex-direction: column; }
 zwin98-splitright { display: flex; flex-direction: column; }
-/* 复选区逻辑容器（r165 退役 optchecks 组件）：裸 div + id 作 DOM 作用域，布局中性 */
-#pfFlags { display: contents; }
+/* 复选区容器（r182）：zwin98-vlayout 布局宿主自持盒（spacing 声明驱动组间距），
+   r165 的 display:contents 逻辑容器契约退役 */
 
 /* 标题栏内部：品牌文字 / 版本 / 图标 */
 .zwin98-titlebar { display: block; font-weight: 600; font-size: 15px; }
@@ -559,6 +583,8 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 /* 工具条（web） */
 .zwin98-toolbar { align-items: center; gap: 10px; margin-bottom: 10px; flex: 0 0 auto; }
 body[ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
+/* 工具条对齐声明（markup align 属性经 CSS 转化） */
+body[ui="classic"] .zwin98-toolbar[align="end"] { justify-content: flex-end; }
 .zwin98-toolbarlabel { font-weight: 600; color: #444; margin-right: 4px; }
 .zwin98-formgrid + .zwin98-toolbar { margin-top: 10px; }
 

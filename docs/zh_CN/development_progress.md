@@ -632,3 +632,13 @@
 - ③常显滚动条源：壳层 .zwin98-panel-body 与 .page.active 的 overflow auto/y:auto 在亚像素溢出时常显滚动条；滚动职责本属内部滚动区（editor/listbox/grid/textbox）。修：壳层 overflow hidden（gate 断言）。
 - 门禁：layout-declarative 增加 pf 组间距 8px 与壳层 overflow hidden 断言；mock 增加一条 profile 使编辑器可见。
 - 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机配置页组间距/无滚动条、选项页无回归截图核对（r181）。
+
+## 第182轮（分支 declarative-layout）：排版全归 markup 声明（业务 CSS/JS 零排版代码）
+- 用户裁定：所有排版由 markup 声明实现；声明可转化为 CSS（套件），但不允许直接的 CSS 排版代码；JS 同理。
+- 编辑器升格为布局宿主：LAYOUT_TAGS += ZWIN98-EDITOR；defineBoxLayout("zwin98-editor")（CE 注册即升级，取代 defineSelfCE 单类注册＋包装补回外观类）；tablayout resyncAll 选择器加 editor。markup：editor spacing="8"、#pfFlags 改 zwin98-vlayout spacing="8"、页脚沉底改 <div size="fill">  spacer、工具条 align="end"、aboutHelp size="fill"。
+- 套件契约收回 CSS/组件：组内纵向 flex 与 fill 子控件（.zwin98-group 规则＋[size="fill"] 子规则）、legend margin 4px、工具条 align 属性选择器、grid td 截断、table 满宽/固定布局、statusbar span padding、main/panel-body 几何——全部自 style.css/ui.js 内联写入收回 zwin98ui.css/组件。
+- 列宽声明复位归套件：grid 构建留档 data-col-decl；classic 下 fillLastColumn 先按声明复位列宽（取代业务 CSS !important）；setColWidths 归套件导出，ui.js 只转发。
+- ui.js 显隐改 visible 属性（shellBox/footerBar），消除 style.display 拼装。
+- #pfFlags 的 display:contents 旧契约退役（vlayout 宿主自持盒）。
+- 门禁：layout-declarative 增加 style.css 排版属性扫描、业务 JS .style 写扫描、editor/pfFlags/aboutHelp 声明断言。
+- 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机配置页（间距/沉底/右对齐）与选项页（about 填充）截图核对（r182）。

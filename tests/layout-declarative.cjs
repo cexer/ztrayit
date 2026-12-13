@@ -152,6 +152,28 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const gapOk = gaps.fs.length === 3 && gaps.fs[1][0] - gaps.fs[0][1] === 8 && gaps.fs[2][0] - gaps.fs[1][1] === 8;
         push("pf group vertical spacing 8px", gapOk, gaps);
         push("shell scroll hidden (inner regions own scroll)", gaps.ovPanel === "hidden" && gaps.ovPage === "hidden", gaps);
+
+        /* r182 裁定：排版全部由 markup 声明；业务 CSS/JS 不持排版代码 */
+        const fsx = require("fs");
+        const styleCss = fsx.readFileSync(path.join(ROOT, "src", "ui", "web", "style.css"), "utf8");
+        const LAYOUT_PROP = /(^|[;{\s,])(margin|padding|flex|display|position|overflow|width|height|min-height|max-height|min-width|max-width|top|left|bottom|right|gap|justify-content|align-items|align-content|table-layout|text-overflow|white-space|box-sizing)\s*:/m;
+        const styleHits = [];
+        styleCss.split(/\r?\n/).forEach((ln, i) => { if (LAYOUT_PROP.test(ln)) styleHits.push(i + 1); });
+        push("style.css free of layout code", styleHits.length === 0, styleHits);
+        const jsHits = [];
+        ["ui.js", "app.js", "zi18n.js"].forEach(f => {
+            fsx.readFileSync(path.join(ROOT, "src", "ui", "web", f), "utf8").split(/\r?\n/).forEach((ln, i) => {
+                if (/\.style\.\w+\s*=/.test(ln)) jsHits.push(f + ":" + (i + 1));
+            });
+        });
+        push("business js free of layout writes", jsHits.length === 0, jsHits);
+        const decls = await p2.evaluate(() => {
+            const at = id => { const e = document.getElementById(id); return e ? e.getAttribute("spacing") : null; };
+            const tg = document.getElementById("pfFlags");
+            const ah = document.getElementById("aboutHelp");
+            return { ed: at("profileEditor"), pfTag: tg ? tg.tagName : null, pf: tg ? tg.getAttribute("spacing") : null, help: ah ? ah.getAttribute("size") : null };
+        });
+        push("markup-declared editor/pfFlags/about layout", decls.ed === "8" && decls.pfTag === "ZWIN98-VLAYOUT" && decls.pf === "8" && decls.help === "fill", decls);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

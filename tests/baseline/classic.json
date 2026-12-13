@@ -4,11 +4,11 @@
       "activePage": "page-options",
       "pageBox": [
         854,
-        548
+        555
       ],
       "pageScroll": [
-        548,
-        548
+        555,
+        555
       ],
       "tabstripBox": [
         862,
@@ -44,18 +44,18 @@
       "activePage": "page-windows",
       "pageBox": [
         854,
-        548
+        555
       ],
       "pageScroll": [
-        548,
-        548
+        555,
+        555
       ],
       "tabstripBox": [
         862,
         27
       ],
       "thBox": [
-        170,
+        272,
         17
       ],
       "tableBox": [
@@ -97,18 +97,18 @@
       "activePage": "page-activewin",
       "pageBox": [
         854,
-        548
+        555
       ],
       "pageScroll": [
-        548,
-        548
+        555,
+        555
       ],
       "tabstripBox": [
         862,
         27
       ],
       "thBox": [
-        170,
+        306,
         17
       ],
       "tableBox": [
@@ -150,11 +150,11 @@
       "activePage": "page-profiles",
       "pageBox": [
         854,
-        548
+        555
       ],
       "pageScroll": [
-        548,
-        548
+        605,
+        555
       ],
       "tabstripBox": [
         862,
@@ -172,7 +172,7 @@
       ],
       "editorBox": [
         548,
-        528
+        535
       ],
       "editorVisible": true,
       "th": null,
@@ -190,11 +190,11 @@
       "activePage": "page-logs",
       "pageBox": [
         854,
-        548
+        555
       ],
       "pageScroll": [
-        548,
-        548
+        555,
+        555
       ],
       "tabstripBox": [
         862,
@@ -233,11 +233,11 @@
       "activePage": "page-options",
       "pageBox": [
         974,
-        611
+        618
       ],
       "pageScroll": [
-        611,
-        611
+        618,
+        618
       ],
       "tabstripBox": [
         982,
@@ -273,18 +273,18 @@
       "activePage": "page-windows",
       "pageBox": [
         974,
-        611
+        618
       ],
       "pageScroll": [
-        611,
-        611
+        618,
+        618
       ],
       "tabstripBox": [
         982,
         27
       ],
       "thBox": [
-        194,
+        310,
         17
       ],
       "tableBox": [

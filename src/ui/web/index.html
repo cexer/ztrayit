@@ -78,7 +78,7 @@
                         <zwin98-formrow><label title="about.authorLabel">about.authorLabel</label><span title="about.author">about.author</span></zwin98-formrow>
                         <zwin98-formrow><label title="about.homeLabel">about.homeLabel</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit" title="about.home">about.home</a></zwin98-formrow>
                         <zwin98-formrow><label title="about.reLabel">about.reLabel</label><span title="about.re">about.re</span></zwin98-formrow>
-                        <zwin98-textbox id="aboutHelp" title="about.helpText">about.helpText</zwin98-textbox>
+                        <zwin98-textbox id="aboutHelp" size="fill" title="about.helpText">about.helpText</zwin98-textbox>
                     </zwin98-group>
                 </zwin98-vlayout>
             </zwin98-tabpage>
@@ -136,7 +136,7 @@
                     </zwin98-vlayout>
                     <zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
                     <zwin98-vlayout spacing="8" size="fill">
-                        <zwin98-editor id="profileEditor" size="fill">
+                        <zwin98-editor id="profileEditor" size="fill" spacing="8">
                             <zwin98-group label="pfSection.basic">
                                 <zwin98-formgrid>
                                     <zwin98-formfield label="pf.name">
@@ -160,7 +160,7 @@
                                     </zwin98-formfield>
                                 </zwin98-formgrid>
                             </zwin98-group>
-                            <div id="pfFlags">
+                            <zwin98-vlayout id="pfFlags" spacing="8">
                                 <zwin98-group class="flag-group" label="pfGroup.basic">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                         <zwin98-check data-pf="enabled" title="pf.enabled"></zwin98-check>
@@ -198,7 +198,8 @@
                                         <zwin98-check data-pf="iconFromProfile" title="pf.iconFromProfile"></zwin98-check>
                                     </zwin98-tilelayout>
                                 </zwin98-group>
-                            </div>
+                            </zwin98-vlayout>
+                            <div size="fill"></div>
                             <zwin98-group label="pfSection.numeric">
                                 <zwin98-formgrid>
                                     <zwin98-formrow><label title="pf.windowCount">托管窗口数</label><span id="pfWindowCount">-</span></zwin98-formrow>
@@ -211,7 +212,7 @@
                                     </zwin98-formfield>
                                 </zwin98-formgrid>
                             </zwin98-group>
-                            <zwin98-toolbar>
+                            <zwin98-toolbar align="end">
                                 <zwin98-button id="buttonSaveProfile" icon="save" title="btn.saveProfile"></zwin98-button>
                                 <zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
                                 <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile"></zwin98-button>

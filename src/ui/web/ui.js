@@ -42,15 +42,10 @@
             shellColWidths: window.tableWidths($("shellTable"))
         });
     };
+    /* 列宽几何归套件（r182 裁定）：业务层只转发声明/保存值 */
     window.restoreColWidths = function (t, widthsStr) {
         if (!t || !widthsStr) return;
-        var cols = t.querySelectorAll("colgroup col"); var ths = t.querySelectorAll("thead th");
-        var arr = String(widthsStr).split(",");
-        if (arr.length !== cols.length || arr.length !== ths.length) return;
-        for (var i = 0; i < arr.length; i++) if (!(parseInt(arr[i], 10) >= 40)) return;
-        var sum = 0;
-        for (var j = 0; j < arr.length; j++) { cols[j].style.width = parseInt(arr[j], 10) + "px"; sum += parseInt(arr[j], 10); }
-        t.style.tableLayout = "fixed"; t.style.width = sum + "px"; t.setAttribute("data-col-custom", "1");
+        ZW98UI.setColWidths(t, widthsStr);
     };
 
     window.fillLastVisible = function () {
@@ -166,7 +161,7 @@
         if (!tbody) return;
         tbody.innerHTML = "";
         var box = $("shellBox");
-        if (box) box.style.display = z.shellEnabled() ? "" : "none";
+        if (box) { if (z.shellEnabled()) box.removeAttribute("visible"); else box.setAttribute("visible", "false"); }
         var icons = z.shellIcons() || [];
         if (!icons.length) return;
         for (var i = 0; i < icons.length; i++) {
@@ -382,7 +377,8 @@
     /* ---------- 视图状态（自 app.js 迁入）：状态栏/编辑器可见性/按钮脏态。 ---------- */
     window.setStatus = function (msg) {
         var s = $("status"); if (s) s.textContent = msg || "";
-        var fb = $("footerBar"); if (fb) fb.style.display = msg ? "" : "none";
+        var fb = $("footerBar");
+        if (fb) { if (msg) fb.removeAttribute("visible"); else fb.setAttribute("visible", "false"); }
     };
     window.showEditor = function (show) {
         var pe = $("profileEditor"); if (!pe) return;

@@ -453,11 +453,8 @@
         inner.style.left = "";
         inner.style.height = "";
         inner.style.width = "";
-        inner.style.flex = "1 1 auto";
-        inner.style.minHeight = "0";
-        inner.style.display = "flex";
-        inner.style.flexDirection = "column";
-        inner.style.alignItems = "stretch";
+        /* 组内纵向 flex 与 fill 子控件契约归套件 CSS（.zwin98-group 规则），
+           业务/桥接层不写内联排版（r182 裁定） */
         /* 升级前引擎可能已对旧子盒写入内联几何：清除以免污染内容测量 */
         for (var i = 0; i < inner.children.length; i++) {
             inner.children[i].style.position = "";
@@ -563,6 +560,8 @@
             table.insertBefore(cg, table.firstChild);
             table.insertBefore(head, cg.nextSibling);
         }
+        /* 声明留档：classic 主题重排时按声明列宽复位（取代业务 CSS !important） */
+        if (colSpec) table.setAttribute("data-col-decl", colSpec);
         if (host.__grid) return;
         var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
         host.__grid = ctrl;
@@ -764,7 +763,7 @@
         if (o.length === 3) return [o[0], o[1], o[2], o[1]];
         return o;
     }
-    var LAYOUT_TAGS = { "ZWIN98-VLAYOUT": 1, "ZWIN98-HLAYOUT": 1, "ZWIN98-TABLAYOUT": 1 };
+    var LAYOUT_TAGS = { "ZWIN98-VLAYOUT": 1, "ZWIN98-HLAYOUT": 1, "ZWIN98-TABLAYOUT": 1, "ZWIN98-EDITOR": 1 };
     /* 嵌套布局的内容主轴尺寸（duilib EstimateSize 的递归等价）：
        布局宿主＝子项内容递归和/最大＋spacing＋padding；fill 计 0（余量后均分）；
        百分比以宿主当前主轴为基数；非布局元素取流式测量值。 */
@@ -1020,7 +1019,7 @@
             /* 显示当帧同步重排页内布局宿主：切页不经过旧几何→新几何的两帧抖动 */
             if (idx >= 0 && kids[idx]) {
                 var resyncAll = function () {
-                    var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout");
+                    var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout, zwin98-editor");
                     for (var q = 0; q < ls.length; q++)
                         if (ls[q].__resync) ls[q].__resync();
                 };
@@ -1077,7 +1076,17 @@
         return el.__splitter || null;
     }
     registerCE("zwin98-splitter");
-    defineSelfCE("zwin98-editor", "zwin98-editor");
+    /* 编辑器亦为布局宿主（r182）：组间距/页脚沉底由 spacing/size 声明驱动；
+       CE 定义即走 defineBoxLayout（registerCE 时既有元素立即升级），
+       外观类 zwin98-editor 由包装补回（取代原 defineSelfCE 单类注册） */
+    defineBoxLayout("zwin98-editor", true);
+    (function () {
+        var base = UPGRADERS["zwin98-editor"];
+        UPGRADERS["zwin98-editor"] = function (host) {
+            host.classList.add("zwin98-editor");
+            base(host);
+        };
+    })();
     /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
     defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
         if (!inner.textContent && !inner.firstElementChild) {
@@ -1600,9 +1609,39 @@
             if (t) fillLastColumn(t, null);
         }
     }
+    /* 按 data-col-decl 声明复位列宽（清保存的内联宽）：classic 下忽略用户拖拽
+       保存值，保持声明列宽满宽不溢出（原业务 CSS !important 职责归套件）。 */
+    function applyDeclaredCols(table) {
+        var spec = table.getAttribute("data-col-decl");
+        if (!spec) return;
+        var parts = spec.split("|");
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        for (var i = 0; i < parts.length && i < cols.length; i++)
+            cols[i].style.width = (parts[i].split("@")[1] || "10") + "%";
+        for (var j = 0; j < ths.length; j++) ths[j].style.width = "";
+        table.style.width = "";
+        table.removeAttribute("data-col-custom");
+    }
+    function setColWidths(table, widthsStr) {
+        if (!table || !widthsStr) return false;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        var arr = String(widthsStr).split(",");
+        if (arr.length !== cols.length || arr.length !== ths.length) return false;
+        var sum = 0;
+        for (var i = 0; i < arr.length; i++) if (!(parseInt(arr[i], 10) >= 40)) return false;
+        for (var j = 0; j < arr.length; j++) { cols[j].style.width = parseInt(arr[j], 10) + "px"; sum += parseInt(arr[j], 10); }
+        table.style.tableLayout = "fixed";
+        table.style.width = sum + "px";
+        table.setAttribute("data-col-custom", "1");
+        return true;
+    }
     function fillLastColumn(table, onEnd) {
         if (!table || !table.offsetParent) return;
         if (table.getAttribute("data-dragging") === "1") return;
+        if (document.body.getAttribute("ui") === "classic" &&
+            table.getAttribute("data-col-custom") === "1") applyDeclaredCols(table);
         var cols = table.querySelectorAll("colgroup col");
         var ths = table.querySelectorAll("thead th");
         if (cols.length < 2 || ths.length !== cols.length) return;
@@ -1865,6 +1904,8 @@
         bindSplitDivider: bindSplitDivider,
         bindRowSelect: bindRowSelect,
         resetColWidths: resetColWidths,
+        setColWidths: setColWidths,
+        applyDeclaredCols: applyDeclaredCols,
         applyTheme: applyTheme, contentMain: contentMain, measureMain: measureMain,
         showPage: showPage,
         confirmController: confirmController,
