@@ -616,3 +616,11 @@
 - 修复：splice 事故恢复 defineBoxLayout/tablayout/splitter/splitterController/buildConfirmButtons/menuitem/menusep 等被误删区块（自 HEAD 回插）。
 - index.html 全文件按 4 空格级别重排缩进；按钮标签回 title 宿主声明（门禁 buttonLabelsFromHostTitle 与 noRawButtonSpan）。
 - 验证：layout-declarative/label-click/option-paths/app-structure/profiles-state PASS；fixture-baseline --update；test:all 仅 fixture-screenshot band 超差（遗留＋行距设计差）；build 绿；真机选项页/配置页截图核对（r179b）。
+
+## 第180轮（分支 declarative-layout）：tilelayout 列数宽度驱动（colwidth 取代 columns）
+- 用户裁定：复选网格不设固定列数；markup 只声明每列宽度（colwidth），列数按容器当前宽度实时计算，窗口变宽/变窄自动增减列。
+- zwin98-tilelayout 改造：colwidth(px) + colgap → cols = max(1, floor((w+colgap)/(colwidth+colgap)))；轨道 minmax(0,1fr) 均分余量；ResizeObserver 随宽度变化重算；columns 显式声明时仍优先（兼容）。
+- 踩坑：固定 px 轨道的 min-content 经 fieldset 内禀 min-width 把组盒撑破 50% 分栏（750px 宽、5 列串到右半）——改 minmax(0,1fr) 轨道后组盒收回 420px。
+- markup：5 处 tilelayout columns="2" → colwidth="140"。
+- 门禁：layout-declarative 增加宽度驱动断言（colwidth 声明＋列数＝按实测宽度公式＋视口 880→520 列数随变）。
+- 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留＋本轮列数设计差，options 带值回到 r179 基线）；build 绿；真机选项页 2 列/配置页 4 列（890 宽）截图核对（r180b）。

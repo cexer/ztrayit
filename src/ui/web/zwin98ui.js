@@ -678,22 +678,33 @@
         host.__syncLabel = sync;
     };
     registerCE("zwin98-checkrow");
-    /* TileLayout（duilib CTileLayoutUI 语义）：固定列数网格排布，行/列间距与列数由 markup 声明 */
+    /* TileLayout：行/列间距由 markup 声明；列数不固定——colwidth 声明每列
+       目标宽度（px），列数按容器当前宽度实时计算（宽度变化经 ResizeObserver
+       重算）；轨道用 minmax(0,1fr) 均分余量，避免固定 px 轨道经 fieldset 的
+       min-content 内禀宽度把组盒撑破 50% 分栏。columns 显式声明时优先。 */
     UPGRADERS["zwin98-tilelayout"] = function (host) {
         host.classList.add("zwin98-tilelayout");
         var apply = function () {
-            var c = parseInt(host.getAttribute("columns"), 10) || 2;
             var rg = host.getAttribute("rowgap"), cg = host.getAttribute("colgap");
+            var cgpx = parseInt(cg, 10) || 0;
+            var fixed = parseInt(host.getAttribute("columns"), 10) || 0;
+            var cw = parseInt(host.getAttribute("colwidth"), 10) || 0;
+            var w = host.clientWidth;
+            var cols = fixed > 0 ? fixed
+                : (cw > 0 && w > 0 ? Math.max(1, Math.floor((w + cgpx) / (cw + cgpx))) : 2);
             host.style.display = "grid";
-            host.style.gridTemplateColumns = "repeat(" + c + ", minmax(0, 1fr))";
+            host.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
             host.style.alignItems = "start";
             if (rg) host.style.rowGap = rg + "px";
             if (cg) host.style.columnGap = cg + "px";
         };
         apply();
         new MutationObserver(apply).observe(host, {
-            attributes: true, attributeFilter: ["columns", "rowgap", "colgap"]
+            attributes: true, attributeFilter: ["columns", "colwidth", "rowgap", "colgap"]
         });
+        if (host.__tileRO) host.__tileRO.disconnect();
+        host.__tileRO = new ResizeObserver(apply);
+        host.__tileRO.observe(host);
     };
     registerCE("zwin98-tilelayout");
     defineSelfCE("zwin98-opttext", "zwin98-opttext");

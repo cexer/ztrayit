@@ -108,6 +108,34 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         push("select-then-back options flag groups", det.fs && det.fs[1] > 60 && det.checks === 15, det);
         push("tilelayout declarative rowgap", det.rowGap === "6px", det);
         push("static pfFlags markup declared", det.pfTiles === 3 && det.pfChecks === 25, det);
+
+        /* r180 宽度驱动列数：markup 只声明 colwidth（每列宽度），列数按容器
+           当前宽度实时计算；视口变窄后列数随之减少 */
+        const tiles = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const grab = sel => Array.prototype.map.call(document.querySelectorAll(sel), t => ({
+                cw: t.getAttribute("colwidth"), w: t.clientWidth,
+                cols: getComputedStyle(t).gridTemplateColumns.split(" ").length
+            }));
+            window.switchTab("profiles"); await wait(350);
+            const pf = grab("#pfFlags .zwin98-tilelayout");
+            window.switchTab("options"); await wait(350);
+            return { pf, ok: grab("#optChecks .zwin98-tilelayout") };
+        });
+        const allTiles = tiles.pf.concat(tiles.ok);
+        const colsOk = t => t.cw === "140" && t.w > 0 && t.cols === Math.max(1, Math.floor((t.w + 8) / (parseInt(t.cw, 10) + 8)));
+        push("tilelayout width-driven columns", allTiles.length === 5 && allTiles.every(colsOk), tiles);
+        await p2.setViewportSize({ width: 520, height: 637 });
+        const narrow = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            window.switchTab("profiles"); await wait(450);
+            return Array.prototype.map.call(document.querySelectorAll("#pfFlags .zwin98-tilelayout"), t => ({
+                w: t.clientWidth, cols: getComputedStyle(t).gridTemplateColumns.split(" ").length
+            }));
+        });
+        push("tilelayout columns follow width change", narrow.length === 3 && narrow.every(t => t.cols === Math.max(1, Math.floor((t.w + 8) / 148))), narrow);
+        await p2.setViewportSize({ width: 880, height: 637 });
+        await p2.waitForTimeout(300);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);
