@@ -163,10 +163,8 @@ function mockInit(classic) {
                 allFieldsBound: struct.fields.length >= 3 && struct.fields.every(f => f.bound && f.hasLabelEl),
                 scrollNotBroken: struct.scroll && struct.scroll.sh <= 900 && struct.scroll.sh >= 400,
                 /* 具体几何断言：小边框/页签接缝（非大区域百分比）。
-                   web＝页签行并入标题栏行（与 header 重叠，单行）；classic＝header 下相邻第二行。 */
-                seamHeaderTabstrip: theme === "web"
-                    ? (geom.tabstripTop !== null && geom.tabstripTop < geom.headerBottom && geom.tabstripBottom > geom.headerTop)
-                    : (geom.tabstripTop !== null && geom.headerBottom !== null && Math.abs(geom.tabstripTop - geom.headerBottom) <= 2),
+                   单主题 win98：header 下相邻第二行（接缝 ≤2px）。 */
+                seamHeaderTabstrip: geom.tabstripTop !== null && geom.headerBottom !== null && Math.abs(geom.tabstripTop - geom.headerBottom) <= 2,
                 bodyBorderOnePx: geom.bodyBorderTop === "1px",
                 winControlsWithinHeader: geom.winControlsRight !== null && geom.headerRight !== null && geom.winControlsRight <= geom.headerRight + 1,
                 /* 真实坐标交互保留（覆盖层不截走标题栏拖动/页签/系统按钮）。 */

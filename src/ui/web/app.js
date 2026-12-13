@@ -17,12 +17,12 @@
         "useProfileNameAsTooltip", "showWindowHandler", "shiftInsteadOfCtrl",
         "selfTrayIcon", "runAtStartup", "groupIcons", "disableQuickMinimize",
         "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing",
-        "shellIconsRemoval", "closeToTray", "uiClassic"
+        "shellIconsRemoval", "closeToTray"
     ];
 
     var OPT_GROUPS = [
         { label: "pfGroup.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
-        { label: "optGroup.winOther", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray", "uiClassic"] }
+        { label: "optGroup.winOther", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray"] }
     ];
 
     var PROFILE_FLAG_KEYS = [

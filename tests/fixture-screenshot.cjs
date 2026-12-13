@@ -25,7 +25,7 @@ const ARGV = process.argv;
 const UPDATE_HIST = ARGV.indexOf("--update-historical") >= 0;
 const SELFTEST_ONLY = ARGV.indexOf("--selftest") >= 0;
 const PAGES = ["options", "windows", "activewin", "profiles", "logs"];
-const THEMES = [{ classic: true, name: "classic" }, { classic: false, name: "web" }];
+const THEMES = [{ classic: true, name: "classic" }];
 const VIEW = { width: 880, height: 637 };
 const TOL = 24;            /* 单通道容差（0-255），抗字体抗锯齿微差 */
 const BANDS = 6;           /* 内容/整页分带数 */

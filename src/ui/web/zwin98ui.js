@@ -656,32 +656,19 @@
     defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
     defineSelfCE("zwin98-rangecell", "zwin98-rangecell");
     defineSelfCE("zwin98-rangeval", "zwin98-rangeval");
-    /* 通用文本标签：字号/颜色/字体/字重/外边距经属性设置；
-       值支持主题限定语法 web:X;classic:Y（按 body[data-ui] 取值）。 */
-    function labelThemeValue(spec) {
-        if (!spec || spec.indexOf(":") < 0) return spec;
-        var theme = document.body.getAttribute("data-ui") || "web";
-        var parts = spec.split(";"), fallback = null, plain = null;
-        for (var i = 0; i < parts.length; i++) {
-            var p = parts[i], c = p.indexOf(":");
-            if (c < 0) { plain = p.trim(); continue; }
-            var t = p.slice(0, c).trim(), v = p.slice(c + 1).trim();
-            if (t === theme) return v;
-            if (t === "web" && fallback === null) fallback = v;
-        }
-        return plain !== null ? plain : (fallback !== null ? fallback : spec);
-    }
+    /* 通用文本标签：字号/颜色/字体/字重/外边距经属性设置（单主题 win98，
+       纯数字 size 自动补 px）；wrap="break"/nowrap 为换行修饰。 */
     function applyLabelStyle(host) {
         var st = host.style;
         st.fontSize = st.color = st.font = st.fontWeight = st.margin = st.wordBreak = st.whiteSpace = "";
         var size = host.getAttribute("size"), color = host.getAttribute("color");
         var font = host.getAttribute("font"), weight = host.getAttribute("weight");
         var margin = host.getAttribute("margin"), wrap = host.getAttribute("wrap");
-        if (size) { var sv = labelThemeValue(size); st.fontSize = /^\d+$/.test(sv) ? sv + "px" : sv; }
-        if (color) st.color = labelThemeValue(color);
-        if (font) st.font = labelThemeValue(font);
-        if (weight) st.fontWeight = labelThemeValue(weight);
-        if (margin) st.margin = labelThemeValue(margin);
+        if (size) st.fontSize = /^\d+$/.test(size) ? size + "px" : size;
+        if (color) st.color = color;
+        if (font) st.font = font;
+        if (weight) st.fontWeight = weight;
+        if (margin) st.margin = margin;
         if (wrap === "break") st.wordBreak = "break-all";
         if (host.hasAttribute("nowrap")) st.whiteSpace = "nowrap";
     }
@@ -694,10 +681,6 @@
         });
     };
     registerCE("zwin98-label");
-    new MutationObserver(function () {
-        var ls = document.querySelectorAll("zwin98-label");
-        for (var i = 0; i < ls.length; i++) applyLabelStyle(ls[i]);
-    }).observe(document.body, { attributes: true, attributeFilter: ["data-ui"] });
     defineSelfCE("zwin98-empty", "zwin98-empty");
     defineSelfCE("zwin98-split", "zwin98-split");
     defineSelfCE("zwin98-splitleft", "zwin98-splitleft");
@@ -1406,8 +1389,9 @@
     }
     registerCE("zwin98-formfield");
 
-    function applyTheme(uiClassic) {
-        document.body.setAttribute("data-ui", uiClassic ? "classic" : "web");
+    /* 单主题：win98 即唯一主题（用户裁定 2026-12-13：整套 UI 不需要 web） */
+    function applyTheme() {
+        document.body.setAttribute("data-ui", "classic");
     }
 
     function setAttr(el, n, on) {
@@ -1475,7 +1459,7 @@
     function fixOptSpans(root) {
         if (!root) return;
         var grids = root.querySelectorAll("zwin98-optgrid");
-        var G = document.body.getAttribute("data-ui") === "classic" ? 8 : 20;
+        var G = 8;
         var cw = 0;
         for (var g = 0; g < grids.length; g++) {
             var p = grids[g].parentNode;

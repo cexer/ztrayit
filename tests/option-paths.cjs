@@ -89,40 +89,12 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
             let sv = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "saveProfile"));
             push(tag + "-saveprofile-plain-data", sv.length === 1 && sv[0].args.profile && sv[0].args.profile.name === "Review fixture", sv);
 
-            /* 主题同步两方向（真实 checkbox→模型→主题）+ 订阅者在事件中读到新状态（发布顺序）。 */
-            await page.evaluate(() => {
-                window.__themeReads = [];
-                window.ZAPP.subscribe("theme", function () {
-                    var b = window.ZAPP.boot();
-                    window.__themeReads.push(!!(b && b.options && b.options.uiClassic));
-                });
-            });
-            const themeState = () => page.evaluate(() => {
-                const c = document.querySelector('#optChecks input[data-opt="uiClassic"]');
-                const b = window.ZAPP.boot();
-                return {
-                    checked: c ? c.checked : null,
-                    model: !!(b && b.options && b.options.uiClassic),
-                    theme: document.body.getAttribute("data-ui"),
-                    reads: (window.__themeReads || []).slice(),
-                };
-            });
-            const t0 = await themeState();
-            await page.evaluate(() => { const c = document.querySelector('#optChecks input[data-opt="uiClassic"]'); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
-            await page.waitForTimeout(150);
-            const t1 = await themeState();
-            await page.evaluate(() => { const c = document.querySelector('#optChecks input[data-opt="uiClassic"]'); c.checked = false; c.dispatchEvent(new Event("change", { bubbles: true })); });
-            await page.waitForTimeout(150);
-            const t2 = await themeState();
-            push(tag + "-theme-sync-two-direction",
-                t0.checked === false && t0.model === false && t0.theme === "web" &&
-                t1.checked === true && t1.model === true && t1.theme === "classic" &&
-                t2.checked === false && t2.model === false && t2.theme === "web",
-                { t0, t1, t2 });
-            push(tag + "-theme-subscriber-reads-new-state",
-                t1.reads.length >= 1 && t1.reads[t1.reads.length - 1] === true &&
-                t2.reads.length >= 2 && t2.reads[t2.reads.length - 1] === false,
-                { t1reads: t1.reads, t2reads: t2.reads });
+            /* 单主题 win98：无 uiClassic 复选框，body 恒为 classic（用户裁定）。 */
+            const t0 = await page.evaluate(() => ({
+                checked: (document.querySelector('#optChecks input[data-opt="uiClassic"]') || {}).checked ?? null,
+                theme: document.body.getAttribute("data-ui"),
+            }));
+            push(tag + "-win98-single-theme", t0.checked === null && t0.theme === "classic", { t0 });
 
             push(tag + "-no-pageerror", errs.length === 0, errs.slice(0, 4));
             await page.close();

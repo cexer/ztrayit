@@ -178,7 +178,7 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
             const classic = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
             return { cls, changed: web !== classic };
         });
-        push('dual-theme-standalone', themes.cls === 'classic' && themes.changed, themes);
+        push('win98-single-theme', themes.cls === 'classic' && !themes.changed, themes);
 
         const confirm = await page.evaluate(() => window.__demo.confirm());
         push('confirm-declarative', confirm.title === 'Declared title' && confirm.msg === 'Declared body'

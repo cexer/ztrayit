@@ -91,11 +91,7 @@ const clickConfirm = async (page, ok) => {
     await page.waitForTimeout(80);
 };
 
-const toggleTheme = async (page) => {
-    await clickTab(page, "options");
-    await page.locator('#optChecks input[data-opt="uiClassic"]').click();
-    await clickTab(page, "profiles");
-};
+
 
 let failed = 0;
 function check(name, cond, detail) {
@@ -107,32 +103,22 @@ function check(name, cond, detail) {
 (async () => {
     const browser = await pw.chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
     try {
-        for (const classic of [false, true]) {
+        for (const classic of [true]) {
             const tag = classic ? "classic" : "web";
             const page = await boot(browser, classic);
             await clickTab(page, "profiles");
             const fresh = await editorState(page);
             check(tag + ": fresh empty state", fresh.editorVisible === classic && fresh.emptyVisible === true && fresh.pfName === "", fresh);
-            await toggleTheme(page);
-            const sw = await editorState(page);
-            check(tag + ": theme switch matches fresh other theme", sw.editorVisible === !classic && sw.emptyVisible === true, sw);
-            await toggleTheme(page);
-            const sw2 = await editorState(page);
-            check(tag + ": theme switch back matches fresh", sw2.editorVisible === classic && sw2.emptyVisible === true, sw2);
 
             await page.locator("#profileList .profile-main").first().click();
             await page.waitForTimeout(80);
             const sel = await editorState(page);
             check(tag + ": select shows editor + filled form", sel.editorVisible === true && sel.selected === "Seed" && sel.pfName === "Seed", sel);
-            await toggleTheme(page);
-            const selSw = await editorState(page);
-            check(tag + ": selected survives theme switch", selSw.editorVisible === true && selSw.selected === "Seed" && selSw.pfName === "Seed" && selSw.saveDisabled === sel.saveDisabled, selSw);
 
             await page.locator("#pfName input").fill("draftX");
             await page.waitForTimeout(50);
-            await toggleTheme(page);
             const draft = await editorState(page);
-            check(tag + ": draft survives theme switch", draft.editorVisible === true && draft.pfName === "draftX", draft);
+            check(tag + ": draft persists", draft.editorVisible === true && draft.pfName === "draftX", draft);
 
             /* 删除入口：取消保留 */
             await page.locator("#profileList li .profile-del").first().click();

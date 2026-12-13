@@ -83,7 +83,7 @@ async function capturePage(page, tab) {
     const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });
     const report = {};
     try {
-        for (const classic of [true, false]) {
+        for (const classic of [true]) {
             const theme = classic ? "classic" : "web";
             const page = await browser.newPage({ viewport: { width: 880, height: 637 } });
             const errs = [];

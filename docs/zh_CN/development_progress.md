@@ -532,3 +532,12 @@
 - 实现：UPGRADERS["zwin98-label"] 按属性内联外观（size 纯数字补 px、color、font、weight、margin、wrap="break"、nowrap）；值支持主题限定语法 `web:X;classic:Y`（labelThemeValue 按 body[data-ui] 取值，web 值兜底）；全局 MutationObserver 监听 body data-ui 切换重施全部 label；属性变更 observer 重施。
 - 迁移三处 hint：finderHint/shellIcons（size web:12;classic:11、color web:#888;classic:#808080、margin 6px 2px）、#logMeta（同配方 + margin 0 2px 6px + wrap="break"）。zwin98-hint CE/样式删除，display:block 名单换 label。
 - 验证：test:all exit=0；几何与 hint 配方逐像素等价（band 不变）；build 绿；运行实例重启。
+
+## 第161轮：单主题 win98（取消 web 主题）
+- 用户裁定：win98 即 classic，整套 UI 不需要 web 主题。
+- zwin98ui.js：applyTheme() 恒置 classic（无参）；optgrid 沟槽 G 恒 8；zwin98-label 去掉主题限定语法（labelThemeValue/body observer 删除，属性纯值）。
+- ui.js：applyUiStyle 调 applyTheme() 无参；三处 data-ui==="classic" 条件分支转无条件（resetColWidthsUi ×2、editor visible）。
+- app.js：uiClassic 退出 OPTION_KEYS 与 winOther 组（选项页复选框消失）；C++ 配置键保留（settings.xml 兼容，UI 不再读）。
+- index.html：三处 label 改纯 win98 配方（size 11 / #808080 / margin）。
+- 测试单主题化：fixture-screenshot THEMES 仅 classic；fixture-baseline 循环仅 true（web.json 删除）；kit-coverage dual-theme-standalone → win98-single-theme（断言恒 classic 且样式稳定）；app-structure seamHeaderTabstrip 去 web 分支；option-paths 主题同步双探针 → win98-single-theme；profiles-state 去 toggleTheme 与切主题探针（单循环 classic）。
+- 验证：test:all exit=0（failures []，classic options band2 6.58→7.12 为复选框移除残差，仍 ≤8）；build 绿；运行实例重启；真机截图确认单主题渲染。

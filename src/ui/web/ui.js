@@ -68,7 +68,7 @@
 
     window.applyUiStyle = function () {
         var b = Z().boot();
-        ZW98UI.applyTheme(b && b.options && b.options.uiClassic);
+        ZW98UI.applyTheme();
         window.resetColWidthsUi();
         window.__reflow();
     };
@@ -89,7 +89,7 @@
             var gc = gh ? ZW98UI.gridController(gh) : null;
             if (gc) gc.onResize = function () { window.saveUiPrefs(); window.fillLastVisible(); };
         }
-        if (document.body.getAttribute("data-ui") === "classic") window.resetColWidthsUi();
+        window.resetColWidthsUi();
     };
 
     /* 套件页签组件自响应点击并发事件；业务只接领域动作。 */
@@ -183,9 +183,8 @@
                 tbody.appendChild(tr);
             })(icons[i]);
         }
-        /* 经典模式下列宽跟随容器：清除历史内联宽并重算。 */
-        if (document.body.getAttribute("data-ui") === "classic")
-            window.resetColWidthsUi();
+        /* 列宽跟随容器：清除历史内联宽并重算。 */
+        window.resetColWidthsUi();
     };
 
     /* ---------- 视图渲染/表单读写（自 app.js 迁入）：经语义组件值/事件 + 领域 API 桥接。
@@ -422,8 +421,7 @@
             return;
         }
         pemp.setAttribute("visible", "true");
-        var classic = document.body.getAttribute("data-ui") === "classic";
-        if (classic) pe.removeAttribute("visible"); else pe.setAttribute("visible", "false");
+        pe.removeAttribute("visible");
     };
     window.updateEditorButtons = function () {
         var dirty = JSON.stringify(window.readProfileForm()) !== Z().formSnapshot();
