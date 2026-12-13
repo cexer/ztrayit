@@ -29,34 +29,36 @@
 <main class="w98-panel">
     <!-- 选项页 -->
     <section id="page-options" class="page active">
-        <fieldset class="w98-group">
-            <legend data-i18n="lbl.optionsSection">全局选项</legend>
-            <div id="optChecks"></div>
-        </fieldset>
-        <fieldset class="w98-group">
-            <legend data-i18n="lbl.runtimeSection">运行时</legend>
-            <div class="form-grid">
-                <label data-i18n="lbl.language">界面语言</label>
-                <select id="languageSelect" class="w98-field"></select>
-                <label data-i18n="lbl.logLevel">日志级别</label>
-                <select id="logLevelSelect" class="w98-field"></select>
-                <label data-i18n="lbl.scanInterval">扫描间隔（毫秒）</label>
-                <input type="number" id="scanInterval" class="w98-field" min="500" max="60000" step="500">
-            </div>
-            <div class="toolbar">
-                <button id="btnImportPredef" class="w98-btn"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z"/></svg><span data-i18n="btn.importPredef">导入预定义窗口配置</span></button>
-                <button id="btnExportSettings" class="w98-btn"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z"/></svg><span data-i18n="btn.exportSettings">导出设置</span></button>
-                <button id="btnUninstall" class="w98-btn"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span data-i18n="btn.uninstall">卸载</span></button>
-            </div>
-        </fieldset>
-        <fieldset id="aboutSection" class="w98-group">
-            <legend data-i18n="tab.about">关于</legend>
-            <div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>
-            <div class="form-row"><label data-i18n="about.authorLabel">作者</label><span data-i18n="about.author">Igor Nys（原版）/ 黄药丸</span></div>
-            <div class="form-row"><label data-i18n="about.homeLabel">主页</label><a id="aboutRepoLink" class="mono" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></div>
-            <div class="form-row"><label data-i18n="about.reLabel">逆向参考</label><span data-i18n="about.re">TrayIt! 4.6.5.5 逆向与资源复用</span></div>
-            <pre id="aboutHelp" class="log-text w98-sunken" data-i18n="about.helpText">帮助文本</pre>
-        </fieldset>
+        <ztray-options>
+            <fieldset class="w98-group">
+                <legend data-i18n="lbl.optionsSection">全局选项</legend>
+                <div id="optChecks"></div>
+            </fieldset>
+            <fieldset class="w98-group">
+                <legend data-i18n="lbl.runtimeSection">运行时</legend>
+                <div class="form-grid">
+                    <label data-i18n="lbl.language">界面语言</label>
+                    <select id="languageSelect" class="w98-field"></select>
+                    <label data-i18n="lbl.logLevel">日志级别</label>
+                    <select id="logLevelSelect" class="w98-field"></select>
+                    <label data-i18n="lbl.scanInterval">扫描间隔（毫秒）</label>
+                    <input type="number" id="scanInterval" class="w98-field" min="500" max="60000" step="500">
+                </div>
+                <div class="toolbar">
+                    <button id="btnImportPredef" class="w98-btn"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z"/></svg><span data-i18n="btn.importPredef">导入预定义窗口配置</span></button>
+                    <button id="btnExportSettings" class="w98-btn"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z"/></svg><span data-i18n="btn.exportSettings">导出设置</span></button>
+                    <button id="btnUninstall" class="w98-btn"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span data-i18n="btn.uninstall">卸载</span></button>
+                </div>
+            </fieldset>
+            <fieldset id="aboutSection" class="w98-group">
+                <legend data-i18n="tab.about">关于</legend>
+                <div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>
+                <div class="form-row"><label data-i18n="about.authorLabel">作者</label><span data-i18n="about.author">cexer@qq.com（重实现）；原版 TrayIt! 作者 Igor Nys</span></div>
+                <div class="form-row"><label data-i18n="about.homeLabel">主页</label><a id="aboutRepoLink" class="mono" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></div>
+                <div class="form-row"><label data-i18n="about.reLabel">逆向依据</label><span data-i18n="about.re">TrayIt! 4.6.5.5 反编译 + 资源解析（见 docs/zh_CN/feature_traceability.md）</span></div>
+                <pre id="aboutHelp" class="log-text w98-sunken" data-i18n="about.helpText">帮助文本</pre>
+            </fieldset>
+        </ztray-options>
     </section>
 
     <!-- 活动窗口页 -->
@@ -228,7 +230,9 @@
 <div class="window-resize-handle" data-edge="bottomLeft"></div>
 <div class="window-resize-handle" data-edge="bottomRight"></div>
 
+<script src="vendor/riot.js"></script>
 <script src="w98ui.js"></script>
+<script src="riotui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -523,3 +523,13 @@
 - 修复：.w98-tab 改 flex 居中（align-items/justify-content center、padding 0 9px）；按下态 padding 与常态一致（0 9px）零位移；选中标签 padding 6px 9px 对称，文本中心与未选中一致。
 - 验证：文本 ink 行中心 33.5/34.5（盒中心 34/33.5）；stash 二分：capO=capR（第102轮无视觉影响）、capR vs capN 仅页签带 y25-47 差异（即居中修复本身）。
 - 追加探针：layoutProbe（main/footer/pre/body 几何）便于后续布局排查。
+
+## 第111轮：Riot.js 页内声明式 UI 试点（选项页）
+- 用户要求：先推送第100-103轮组件化成果（c7f8743），再基于 Riot 另封装一版页内声明式 UI。
+- 引入 src/ui/web/vendor/riot.js（riot+compiler UMD v10.1.7，1,006,698 B，全局 riot）；新增 src/ui/web/riotui.js。
+- riot 10 UMD 关键事实：in-DOM 自定义元素不会被自动注册（mount 只查注册表，component() 仅返回工厂不注册）；元素内 <script> 浏览器不执行、其静态标记只作 slot；正确无构建流程 = compileFromString(标签源码) → inject(code, tagName) 注册 → mount(元素, props)。
+- 试点实现：riotui.js 内维护 <ztray-options> 标签源码串（声明式模板：{state.*} 表达式、each 循环、<script> export default 生命周期/事件），编译注册后挂到 #page-options 新元素，props={groups, opts, L}；重挂前先 unregister。
+- 表达式修正：T 为函数，模板须用调用式 {state.L("key")}（对象下标式渲染为空）。
+- 兜底：index.html 的 <ztray-options> 内静态标记恢复第103轮纯文本版（data-i18n），riot 缺失时页面仍按旧路径渲染；style98.css 的 display:contents 透传规则对两条路径同时生效。
+- 验证：同会话 A/B（临时移除 vendor 截静态基线 capBase2 vs riot capRiot4）p0/p1 diff=0；p2/p3/p4 差异为跨启动桌面状态噪声（riot3 vs riot4 同样有差异）；p0 另与第103轮基线 capN_p0 diff=0。
+- 探针：新增 cbToggle（合成点击首复选框验证 onCheck→setOptions 链路，b=false m=true a=false status=已保存）与 riotDbg2（挂载结果）；optionChecks=16、groups=2、languageOptions=2、logLevelOptions=6，无 probeErr。

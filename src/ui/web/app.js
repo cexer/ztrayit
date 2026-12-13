@@ -227,7 +227,78 @@
             }).join(" | ") + "]";
     }
 
+    function onLanguageChange() {
+        var r = call("setLanguage", { language: this.value });
+        if (r && r.ok) setStatus(T("msg.saved"));
+    }
+
+    function onLogLevelChange() {
+        var r = call("setLogLevel", { level: this.value });
+        if (r && r.ok) {
+            setStatus(T("msg.saved"));
+            if (BOOT) BOOT.logLevel = r.minLevel || this.value;
+        }
+    }
+
+    function onRepoLinkClick(e) {
+        e.preventDefault();
+        call("openUrl", { url: e.currentTarget.getAttribute("href") });
+    }
+
+    function onImportPredef() {
+        var r = call("importPredefined", {});
+        var msg = T("msg.imported");
+        setStatus(msg.replace("%d", String((r && r.imported) || 0)));
+        refreshProfiles(true);
+    }
+
+    function onExportSettings() {
+        var r = call("exportSettings", {});
+        setStatus((r && r.ok) ? T("msg.exported") : T("msg.loadFailed"));
+    }
+
+    function onUninstall() {
+        showConfirm(T("msg.confirmUninstall"), function () {
+            var r = call("uninstall", {});
+            setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
+        });
+    }
+
+    /* riot 重挂后对新节点补绑与填充（元素每次挂载都是新的，不会重复绑定） */
+    function rebindOptionsPage() {
+        var ls = $("languageSelect");
+        if (ls) ls.addEventListener("change", onLanguageChange);
+        var lv = $("logLevelSelect");
+        if (lv) lv.addEventListener("change", onLogLevelChange);
+        var si = $("scanInterval");
+        if (si) si.addEventListener("change", onOptionChanged);
+        var rl = $("aboutRepoLink");
+        if (rl) rl.addEventListener("click", onRepoLinkClick);
+        var bi = $("btnImportPredef");
+        if (bi) bi.addEventListener("click", onImportPredef);
+        var be = $("btnExportSettings");
+        if (be) be.addEventListener("click", onExportSettings);
+        var bu = $("btnUninstall");
+        if (bu) bu.addEventListener("click", onUninstall);
+    }
+
+    window.__onRiotOptionsMount = function () {
+        renderRuntimeSelects();
+        if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
+        fixOptSpans($("optChecks"));
+        renderAbout();
+        rebindOptionsPage();
+    };
+
+    window.onRiotOption = function (key, checked) {
+        onOptionChanged();
+    };
+
     function renderOptions() {
+        if (window.RIOTUI && window.riotui) {
+            window.riotui.show(T, OPT_GROUPS, (BOOT && BOOT.options) || {});
+            return;
+        }
         var box = $("optChecks");
         box.innerHTML = "";
         var o = (BOOT && BOOT.options) || {};
@@ -886,7 +957,8 @@
 
     // ---------- 关于页 ----------
     function renderAbout() {
-        $("aboutVersion").textContent = BOOT ? (BOOT.version || "") : "";
+        var av = $("aboutVersion");
+        if (av) av.textContent = BOOT ? (BOOT.version || "") : "";
     }
 
     // ---------- Profile 页 ----------
@@ -1194,18 +1266,9 @@
             })(tabs[i]);
         }
 
-        $("languageSelect").addEventListener("change", function () {
-            var r = call("setLanguage", { language: this.value });
-            if (r && r.ok) setStatus(T("msg.saved"));
-        });
+        $("languageSelect").addEventListener("change", onLanguageChange);
 
-        $("logLevelSelect").addEventListener("change", function () {
-            var r = call("setLogLevel", { level: this.value });
-            if (r && r.ok) {
-                setStatus(T("msg.saved"));
-                if (BOOT) BOOT.logLevel = r.minLevel || this.value;
-            }
-        });
+        $("logLevelSelect").addEventListener("change", onLogLevelChange);
 
         $("scanInterval").addEventListener("change", onOptionChanged);
         $("btnRefreshWindows").addEventListener("click", refreshWindows);
@@ -1215,32 +1278,16 @@
         $("autoRefreshChk").addEventListener("change", startStopLogTimer);
         $("btnOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
         var repoLink = $("aboutRepoLink");
-        if (repoLink) repoLink.addEventListener("click", function (e) {
-            e.preventDefault();
-            call("openUrl", { url: repoLink.getAttribute("href") });
-        });
+        if (repoLink) repoLink.addEventListener("click", onRepoLinkClick);
 
         $("btnRefreshAW").addEventListener("click", refreshActiveWindows);
         $("awSearch").addEventListener("input", renderActiveWindows);
         $("awFinder").addEventListener("change", function () {
             call("setFinderMode", { on: this.checked });
         });
-        $("btnImportPredef").addEventListener("click", function () {
-            var r = call("importPredefined", {});
-            var msg = T("msg.imported");
-            setStatus(msg.replace("%d", String((r && r.imported) || 0)));
-            refreshProfiles(true);
-        });
-        $("btnExportSettings").addEventListener("click", function () {
-            var r = call("exportSettings", {});
-            setStatus((r && r.ok) ? T("msg.exported") : T("msg.loadFailed"));
-        });
-        $("btnUninstall").addEventListener("click", function () {
-            showConfirm(T("msg.confirmUninstall"), function () {
-                var r = call("uninstall", {});
-                setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
-            });
-        });
+        $("btnImportPredef").addEventListener("click", onImportPredef);
+        $("btnExportSettings").addEventListener("click", onExportSettings);
+        $("btnUninstall").addEventListener("click", onUninstall);
         $("btnRevertProfile").addEventListener("click", revertProfile);
         $("btnBrowseIcon").addEventListener("click", function () {
             var r = call("chooseIconFile", { current: $("pfIconPath").value });
@@ -1265,7 +1312,19 @@
     });
 
     // ---------- 调试探针（原生 WM_APP+13 触发，验证页面真实渲染状态） ----------
+    window.__jsErr = "";
+    window.addEventListener("error", function (e) {
+        window.__jsErr += " [" + e.message + "@" + e.lineno + "]";
+    });
     window.__probe = function () {
+        try {
+            return __probeInner();
+        } catch (e) {
+            var st = String((e && e.stack) || "").split("\n");
+            return { probeErr: String((e && e.message) || e), at: st[1] || st[2] || "?", jsErr: window.__jsErr };
+        }
+    };
+    function __probeInner() {
         var _prevTab = ACTIVE_TAB;
         window.__mdLog = [];
         window.__switchLog = [];
@@ -1832,6 +1891,11 @@
                     return arr.join("|");
                 } catch (eh) { return "err"; }
             })(),
+            riotDbg: (window.riot && window.riot.version ? "riot" + window.riot.version : "nori")
+                + " RIOTUI=" + (window.RIOTUI ? 1 : 0)
+                + " kids=" + ($("page-options") ? $("page-options").children.length : -1)
+                + " err=" + (window.__riotErr || "none")
+                + " | " + (window.__riotDbg2 || "none"),
             layoutProbe: (function () {
                 try {
                     var mn = document.querySelector("main");
@@ -1855,6 +1919,19 @@
                     hideCtxMenu();
                     return r;
                 } catch (eh) { return "err"; }
+            })(),
+            cbToggle: (function () {
+                try {
+                    var cb0 = document.querySelector("#optChecks input[data-opt]");
+                    if (!cb0) return "no-el";
+                    var b = cb0.checked;
+                    cb0.click();
+                    var m = cb0.checked;
+                    cb0.click();
+                    var st = document.getElementById("status");
+                    return "b=" + b + " m=" + m + " a=" + cb0.checked
+                        + " status=" + (st ? st.textContent : "?");
+                } catch (eh) { return "err:" + eh.message; }
             })(),
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
         };

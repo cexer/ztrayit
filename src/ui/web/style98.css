@@ -47,6 +47,11 @@ body[data-ui="classic"] #page-options.active {
 }
 body[data-ui="classic"] #page-options > fieldset:first-of-type { display: contents; }
 body[data-ui="classic"] #page-options > fieldset:first-of-type > legend { display: none; }
+/* riot in-DOM 组件 <ztray-options> 透传网格：定位规则穿过元素生效 */
+body[data-ui="classic"] #page-options > ztray-options { display: contents; }
+body[data-ui="classic"] #page-options > ztray-options > fieldset:first-of-type { display: contents; }
+body[data-ui="classic"] #page-options > ztray-options > fieldset:first-of-type > legend { display: none; }
+body[data-ui="classic"] #page-options > ztray-options > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 1 / span 2; }
 body[data-ui="classic"] #optChecks { display: contents; }
 body[data-ui="classic"] #optChecks > fieldset:nth-child(1) { grid-column: 1; grid-row: 1; }
 body[data-ui="classic"] #optChecks > fieldset:nth-child(2) { grid-column: 1; grid-row: 2; }
