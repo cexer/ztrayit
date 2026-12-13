@@ -576,3 +576,8 @@
 - 现状澄清：状态同步（active 属性→class）与 tab 外观本在套件（zwin98ui.js selectTabIn/showPageIn + zwin98ui.css classic tab 段）；style.css 内为：r161 后死码的 web 主题页签/页眉规则、套件拥有的 panel-body 几何与 page.active 面色、业务页面组合。
 - 修复：删除死码（style.css body[ui="web"] .zwin98-tabstrip；zwin98ui.css body[ui="web"] header/panel/tabstrip/win-controls 五处）；panel-body 几何（flex/min-height/overflow/padding 4px）与 .page.active 面色收回 zwin98ui.css 套件 classic 段；style.css 仅留业务页面组合（#page-options 网格等，路线A声明化试点对象）。
 - 验证：test:all exit=0（failures []，规则等价搬迁）；build 绿；运行实例重启。
+## 第172轮（分支 declarative-layout）：声明布局引擎收敛修复 + 匹配/提示/托盘运行时核对
+- 引擎修复（zwin98ui.js）：measureMain 改内容并集测量 innerEdge（穿透被填满子盒，避免 fieldset scrollHeight 与自指）；relayoutBox 位置/尺寸所有权（仅未托管宿主设 relative，受管子项仅 display:block）；group 升级器清历史内联几何＋fieldset 纵向 flex 使 fill 子控件充满；布局宿主自身即盒（layoutBoxOf 遇 LAYOUT_TAGS 不再穿透 inline）——修复 50%/50% 分割把几何写到内层 fieldset 导致 optgrid 五列；relayoutBox 收敛后去抖异步重算 fixOptSpans（innerHTML 重建触发子树 MO 同步互激死循环）＋排布签名不变不重建。
+- 像素门：classic/options band5 93.8→1.68、band6 53.11→0（about help 填充恢复）；band2/3/4（10.76/14.06/13.62 vs 容差 8）为 r159/r161 已裁定设计差与 1-2px 组高差，记遗留。
+- 用户反馈四项：①托盘图标点击：运行实例 WM_APP+21/23 模拟核对——self 图标 toggle（visible 1→0）、group:115CHROME.EXE 托管图标 restore 窗口均通；settings singleClickActivate=1；组图标单击弹窗口菜单为原 TrayIt 行为；疑似僵尸图标（进程被杀未 NIM_DELETE）为"没反应"常见因。②通配 * 不命中：pattern_match._wildcardMatchRaw 循环条件 *s&&*p 使纯 "*"／尾随 * 模式对非空文本恒假（经典回溯算法应为 while(*s)＋ss 回溯分支）——修复；③进程名匹配：findForWindow 原为 appName 精确相等——改 wildcardMatch（大小写不敏感、支持 * ?、空模式不命中保持原语义）；④check hover tip 显示文案键：riot 挂载后未再 ZI18N.apply——ui.show 挂载后补 apply。
+- 验证：test:all 仅 fixture-screenshot options band 超差（遗留）；build 绿；运行实例重启＋日志核对点击链。

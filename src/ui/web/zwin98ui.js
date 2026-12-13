@@ -444,9 +444,19 @@
         syncSliderOutput(el, inner);
     }
     defineCE("zwin98-group", "fieldset", "zwin98-group", null, function (host, inner) {
-        /* 组件内填充：宿主盒（布局引擎给定或内容高）内 fieldset 充满 */
+        /* 组件内填充：宿主保持 contents（引擎几何落 fieldset）；fieldset 内纵向
+           flex 使 fill 子控件（textbox 等）填满剩余（历史形态） */
+        /* 清除历史架构遗留的内联几何（引擎曾直接放置 fieldset） */
+        inner.style.position = "";
+        inner.style.top = "";
+        inner.style.left = "";
+        inner.style.height = "";
+        inner.style.width = "";
         inner.style.flex = "1 1 auto";
         inner.style.minHeight = "0";
+        inner.style.display = "flex";
+        inner.style.flexDirection = "column";
+        inner.style.alignItems = "stretch";
         /* 升级前引擎可能已对旧子盒写入内联几何：清除以免污染内容测量 */
         for (var i = 0; i < inner.children.length; i++) {
             inner.children[i].style.position = "";
@@ -731,14 +741,38 @@
        百分比以宿主当前主轴为基数；非布局元素取流式测量值。 */
     /* 宿主可能为 inline/contents 无盒（如 zwin98-group 宿主）：清掉内联几何后
        回退测首元素子盒的内容尺寸（防自增强：上一轮内联高污染本轮测量）。 */
+    /* 内容边缘＝子项 rect 并集；被宿主填满（fill）的子盒递归穿透取其内容，
+       避免"引擎给定高＝内容高"的自指（duilib EstimateSize＝内容测量） */
+    function innerEdge(e, vertical, offset) {
+        var er = e.getBoundingClientRect();
+        var edge = 0;
+        for (var i = 0; i < e.children.length; i++) {
+            var ch = e.children[i];
+            if (ch.style.display === "none") continue;
+            var b = ch.getBoundingClientRect();
+            var fills = vertical
+                ? Math.abs(b.height - er.height) < 2
+                : Math.abs(b.width - er.width) < 2;
+            var v;
+            var ccs = getComputedStyle(ch);
+            var extra = vertical ? (parseFloat(ccs.marginBottom) || 0) : (parseFloat(ccs.marginRight) || 0);
+            if (fills && ch.children.length) {
+                v = offset + (vertical ? b.top - er.top : b.left - er.left) + innerEdge(ch, vertical, 0);
+            } else {
+                v = offset + (vertical ? b.bottom - er.top : b.right - er.left) + extra;
+            }
+            if (v > edge) edge = v;
+        }
+        return edge;
+    }
     function measureMain(el, vertical) {
         var e = layoutBoxOf(el);
         var cs = getComputedStyle(e);
-        /* scrollHeight 不受内联几何污染（内容尺寸），补回边框得盒尺寸 */
-        var v = vertical ? e.scrollHeight : e.scrollWidth;
-        v += vertical ? (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)
-            : (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
-        return v;
+        var edge = innerEdge(e, vertical, 0);
+        edge += vertical ? (parseFloat(cs.paddingBottom) || 0) : (parseFloat(cs.paddingRight) || 0);
+        var out = Math.max(0, Math.round(edge));
+        if (window.__mdbg) window.__mdbg.push([String(e.className).slice(0, 14), vertical, out]);
+        return out;
     }
     function contentMain(el, vertical, avail) {
         if (!LAYOUT_TAGS[el.tagName]) return measureMain(el, vertical);
@@ -759,10 +793,13 @@
         for (i = 0; i < kids.length; i++) {
             var sz = kids[i].getAttribute("size");
             var v;
-            if (sz === "fill") v = 0;
-            else if (sz && sz.slice(-1) === "%") {
+            /* size 声明的目标轴＝本宿主主轴：请求轴＝宿主主轴时才参与估算；
+               交叉轴内容递归测量（duilib EstimateSize 语义） */
+            var sizeApplies = vertical === elVert;
+            if (sizeApplies && sz === "fill") v = 0;
+            else if (sizeApplies && sz && sz.slice(-1) === "%") {
                 v = Math.max(0, Math.round((main - sp * (kids.length - 1)) * parseFloat(sz) / 100));
-            } else if (sz) v = parseInt(sz, 10) || 0;
+            } else if (sizeApplies && sz) v = parseInt(sz, 10) || 0;
             else v = contentMain(kids[i], vertical, avail);
             if (along) sum += v; else if (v > mx) mx = v;
         }
@@ -770,10 +807,17 @@
             : sum + sp * (kids.length - 1) + pd[1] + pd[3]);
         return vertical ? mx + pd[0] + pd[2] : mx + pd[1] + pd[3];
     }
-    /* display:contents 子宿主无盒：几何落点＝contents 链首元素子盒 */
+    /* 无盒子宿主（contents／未升级的 inline 自定义元素）：几何落点＝链首元素子盒 */
     function layoutBoxOf(el) {
         var e = el, guard = 0;
-        while (e && guard++ < 4 && getComputedStyle(e).display === "contents" && e.firstElementChild) e = e.firstElementChild;
+        while (e && guard++ < 4) {
+            /* 布局宿主自身即盒（即使尚未升级、display 仍为 inline）：
+               穿透会让 50%/50% 分割把几何写到内层 fieldset 上 */
+            if (LAYOUT_TAGS[e.tagName]) break;
+            var d = getComputedStyle(e).display;
+            if ((d === "contents" || d === "inline") && e.firstElementChild) e = e.firstElementChild;
+            else break;
+        }
         return e || el;
     }
     function relayoutBox(host, vertical) {
@@ -782,11 +826,16 @@
         for (var q = 0; q < kids.length; q++) if (!kids[q].__layoutHidden) vis.push(kids[q]);
         var spacing = parseInt(host.getAttribute("spacing"), 10) || 0;
         var pad = layoutPadding(host);
-        /* 流式父级下宿主自身充满父内容盒（duilib 中容器矩形由父布局给予） */
+        /* 流式父级下宿主自身充满父内容盒（duilib 中容器矩形由父布局给予）；
+           布局父级管理时 position/尺寸归父级写入，自身只保证成盒（display） */
+        var par = host.parentElement;
+        var managed = par && LAYOUT_TAGS[par.tagName];
         host.style.display = "block";
-        host.style.flex = "1 1 auto";
-        host.style.minHeight = "0";
-        host.style.position = "relative";
+        if (!managed) {
+            host.style.flex = "1 1 auto";
+            host.style.minHeight = "0";
+            host.style.position = "relative";
+        }
         var main = vertical ? (host.clientHeight - pad[0] - pad[2]) : (host.clientWidth - pad[1] - pad[3]);
         var meas = [];
         var i;
@@ -837,6 +886,7 @@
                 s = sizes[i];
             }
             kc.__layoutManaged = true;
+            if (window.__pdbg) window.__pdbg.push([host.tagName + "#" + (host.id || ""), String(kc.tagName) + "#" + (kc.id || String(kc.className).slice(0, 10)), kc.style.top, kc.style.height, s, vertical]);
             var box = layoutBoxOf(kc);
             if (vertical) {
                 box.style.position = "absolute";
@@ -851,7 +901,27 @@
                 box.style.height = "100%";
                 box.style.width = s + "px";
             }
+            /* box＝宿主本身时（contents 穿透不成立），更深一层的引擎几何必为
+               历史遗留（如 fieldset 被直接放置过），清除以交还 flex 填充 */
+            if (box === kc) {
+                for (var d0 = 0; d0 < kc.children.length; d0++) {
+                    kc.children[d0].style.position = "";
+                    kc.children[d0].style.top = "";
+                    kc.children[d0].style.left = "";
+                    kc.children[d0].style.width = "";
+                    kc.children[d0].style.height = "";
+                }
+            }
             cursor += s + spacing;
+        }
+        /* 收敛后重算 optgrid 列宽（列数依赖宿主实宽，早期测量会错列） */
+        /* 收敛后异步重算 optgrid 列宽（列数依赖宿主实宽；去抖避免与子树 MO 同步互激） */
+        if (typeof fixOptSpans === "function" && !host.__fixOptPending) {
+            host.__fixOptPending = true;
+            setTimeout(function () {
+                host.__fixOptPending = false;
+                fixOptSpans(host.ownerDocument || document);
+            }, 60);
         }
     }
     function defineBoxLayout(tag, vertical) {
@@ -871,6 +941,9 @@
                 sig = s2;
             };
             host.__resync = run;
+            /* 迟到填充（riot 分帧挂载子项内容）后的补测趟 */
+            setTimeout(run, 300);
+            setTimeout(run, 800);
             /* 宿主与全部子项皆观测：嵌套布局先于父级收敛时父级需重测（子项尺寸变化触发） */
             if (!host.__layoutRO) {
                 host.__layoutRO = new ResizeObserver(run);
@@ -889,6 +962,8 @@
                 attributes: true, attributeFilter: ["spacing", "padding"],
                 childList: true
             });
+            /* 子树结构变化（riot 分帧填充深层内容）触发重测 */
+            new MutationObserver(run).observe(host, { childList: true, subtree: true });
             run();
         };
         registerCE(tag);
@@ -1781,13 +1856,21 @@
         }
         for (g = 0; g < grids.length; g++) {
             var grid = grids[g];
+            var rowsG2 = rowsAll[g];
+            /* 排布签名不变则不重建（innerHTML 重建触发子树 MO → 重排循环） */
+            var sig = "";
+            if (rowsG2)
+                for (var rS = 0; rS < rowsG2.length; rS++)
+                    for (var cS = 0; cS < rowsG2[rS].length; cS++)
+                        sig += (rowsG2[rS][cS].el.id || String(cS)) + ",";
+            if (grid.__fixSig === sig && grid.style.gridTemplateColumns) continue;
+            grid.__fixSig = sig;
             grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(0, 1fr))";
             var inMap = {};
             var cbsOld = grid.querySelectorAll("input[type=checkbox]");
             for (var c0 = 0; c0 < cbsOld.length; c0++)
                 if (cbsOld[c0].id) inMap[cbsOld[c0].id] = cbsOld[c0];
             grid.innerHTML = "";
-            var rowsG2 = rowsAll[g];
             if (!rowsG2) continue;
             for (var r9 = 0; r9 < rowsG2.length; r9++) {
                 var col2 = 1;

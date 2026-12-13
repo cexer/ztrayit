@@ -749,6 +749,9 @@
                 window.ZW98UI.riotMount(NAME, tagSource(), host, { groups: groups, opts: o, L: T });
                 var riotHost = host.querySelector(NAME);
                 if (riotHost) riotHost.style.display = "contents"; /* 透传：排版归 vlayout 声明 */
+                /* 挂载后再扫 DOM：kit 升级生成的标签 span（title=键）需翻译，
+                   否则 hover tip 显示原始文案键 */
+                if (window.ZI18N) window.ZI18N.apply();
             }
         };
         window.RIOTUI = true;
