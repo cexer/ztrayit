@@ -50,10 +50,9 @@
         return (e && e.__inner) ? e.__inner : e;
     }
     function call(name, args) { return window.callNative(name, args || {}); }
+    /* 状态栏视图已迁 ui 层；app 只提供委托入口。 */
     function setStatus(msg) {
-        $("status").textContent = msg || "";
-        var fb = $("footerBar");
-        if (fb) fb.style.display = msg ? "" : "none";
+        if (window.setStatus) window.setStatus(msg);
     }
 
     // 窗口尺寸变化后重排网格/列宽/编辑器，保证滚动条状态即时正确
@@ -337,11 +336,9 @@
         if (!keepForm) snapshotForm();
     }
 
+    /* 编辑器可见性视图已迁 ui 层；app 只提供委托入口。 */
     function showEditor(show) {
-        if (show) $("profileEditor").removeAttribute("visible");
-        else $("profileEditor").setAttribute("visible", "false");
-        $("profileEmpty").setAttribute("visible", show ? "false" : "true");
-        if (show) ZW98UI.fixOptSpans($("pfFlags"));
+        if (window.showEditor) window.showEditor(show);
     }
 
     /* Profile 表单读写已迁 ui 层（经组件值接口）；app 只提供领域数据与委托入口。 */
@@ -376,12 +373,9 @@
         updateEditorButtons();
     }
 
+    /* 按钮脏态视图已迁 ui 层；app 只提供委托入口与 FORM_SNAPSHOT 领域状态。 */
     function updateEditorButtons() {
-        var dirty = JSON.stringify(readProfileForm()) !== FORM_SNAPSHOT;
-        var sv = $("buttonSaveProfile");
-        var rv = $("buttonRevertProfile");
-        if (sv) sv.disabled = !dirty;
-        if (rv) rv.disabled = !dirty;
+        if (window.updateEditorButtons) window.updateEditorButtons();
     }
 
     function revertProfile() {
@@ -511,7 +505,13 @@
         setShellIconHidden: function (iconKey, hidden) { call("setShellIconHidden", { iconKey: iconKey, hidden: hidden }); refreshShellOnly(); },
         logs: function (count) { return call("getLogs", { count: count || 300 }); },
         showConfirm: showConfirm,
-        hideConfirm: hideConfirm
+        hideConfirm: hideConfirm,
+        /* ui 层事件接线/视图状态所需的领域编排表面。 */
+        saveProfile: saveProfile,
+        deleteProfile: deleteProfile,
+        revertProfile: revertProfile,
+        startStopLogTimer: startStopLogTimer,
+        formSnapshot: function () { return FORM_SNAPSHOT; }
     };
 
     window.onAllReady(function () {
@@ -534,40 +534,9 @@
 
         // tab 点击由套件组件响应并发 zwin98-tabselect，ui.js 接领域动作。
 
-        /* 元素可能尚未由页面构建产出（首次挂载时序）；空安全绑定避免 null 异常。 */
-        function bindEl(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
-
-        bindEl("languageSelect", "change", onLanguageChange);
-        bindEl("logLevelSelect", "change", onLogLevelChange);
-        bindEl("scanInterval", "change", onOptionChanged);
-        bindEl("buttonRefreshWindows", "click", refreshWindows);
-        bindEl("buttonSaveProfile", "click", saveProfile);
-        bindEl("buttonDeleteProfile", "click", deleteProfile);
-        bindEl("buttonRefreshLogs", "click", refreshLogs);
-        bindEl("autoRefreshChk", "change", startStopLogTimer);
-        bindEl("buttonOpenLogFolder", "click", function () { call("openLogFolder"); });
-        bindEl("aboutRepoLink", "click", onRepoLinkClick);
-        bindEl("buttonRefreshActive", "click", refreshActiveWindows);
-        bindEl("awSearch", "input", renderActiveWindows);
-        bindEl("awFinder", "change", function () {
-            call("setFinderMode", { on: this.checked });
-        });
-        bindEl("buttonImportPredef", "click", onImportPredef);
-        bindEl("buttonExportSettings", "click", onExportSettings);
-        bindEl("buttonUninstall", "click", onUninstall);
-        bindEl("buttonRevertProfile", "click", revertProfile);
-        bindEl("buttonBrowseIcon", "click", function () {
-            var r = call("chooseIconFile", { current: $("pfIconPath").value });
-            if (r && r.ok && r.path) {
-                $("pfIconPath").value = r.path;
-                $("pfIconIndex").value = String(r.iconIndex || 0);
-                updateEditorButtons();
-            }
-        });
-        bindEl("profileEditor", "input", function () {
-            updateEditorButtons();
-        });
-        bindEl("profileEditor", "change", updateEditorButtons);
+        /* 事件接线已迁 ui 层（window.bindAppEvents）：经语义组件事件 + 领域 API 桥接，
+           app 只供领域编排与原生调用。空安全绑定在 ui 层处理首次挂载时序。 */
+        if (window.bindAppEvents) window.bindAppEvents();
     });
 
     // ---------- 调试探针：实现已移至 probe.js；仅开发开关下安装并注入闭包上下文 ----------

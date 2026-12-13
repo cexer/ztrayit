@@ -337,6 +337,59 @@
         if (meta) meta.textContent = z.T("lbl.minLevel") + ": " + (r.minLevel || "-") + "    " + z.T("lbl.logFile") + ": " + (r.logFilePath || "-");
     };
 
+    /* ---------- 视图状态（自 app.js 迁入）：状态栏/编辑器可见性/按钮脏态。 ---------- */
+    window.setStatus = function (msg) {
+        var s = $("status"); if (s) s.textContent = msg || "";
+        var fb = $("footerBar"); if (fb) fb.style.display = msg ? "" : "none";
+    };
+    window.showEditor = function (show) {
+        var pe = $("profileEditor"); if (!pe) return;
+        if (show) pe.removeAttribute("visible"); else pe.setAttribute("visible", "false");
+        var pemp = $("profileEmpty"); if (pemp) pemp.setAttribute("visible", show ? "false" : "true");
+        if (show) ZW98UI.fixOptSpans($("pfFlags"));
+    };
+    window.updateEditorButtons = function () {
+        var dirty = JSON.stringify(window.readProfileForm()) !== Z().formSnapshot();
+        var sv = $("buttonSaveProfile"), rv = $("buttonRevertProfile");
+        if (sv) sv.disabled = !dirty;
+        if (rv) rv.disabled = !dirty;
+    };
+
+    /* ---------- 应用事件接线（自 app.js onAllReady 迁入）：经语义组件事件 + 领域 API 桥接，
+       app 只供领域编排（ZAPP.saveProfile 等）与原生调用（Z().call）。 ---------- */
+    window.bindAppEvents = function () {
+        var z = Z();
+        function bindEl(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
+        bindEl("languageSelect", "change", z.onLanguageChange);
+        bindEl("logLevelSelect", "change", z.onLogLevelChange);
+        bindEl("scanInterval", "change", z.onOptionChanged);
+        bindEl("buttonRefreshWindows", "click", z.refreshWindows);
+        bindEl("buttonSaveProfile", "click", z.saveProfile);
+        bindEl("buttonDeleteProfile", "click", z.deleteProfile);
+        bindEl("buttonRefreshLogs", "click", z.refreshLogs);
+        bindEl("autoRefreshChk", "change", z.startStopLogTimer);
+        bindEl("buttonOpenLogFolder", "click", function () { z.call("openLogFolder"); });
+        bindEl("aboutRepoLink", "click", z.onRepoLinkClick);
+        bindEl("buttonRefreshActive", "click", z.refreshActiveWindows);
+        bindEl("awSearch", "input", window.renderActiveWindows);
+        bindEl("awFinder", "change", function () { z.call("setFinderMode", { on: this.checked }); });
+        bindEl("buttonImportPredef", "click", z.onImportPredef);
+        bindEl("buttonExportSettings", "click", z.onExportSettings);
+        bindEl("buttonUninstall", "click", z.onUninstall);
+        bindEl("buttonRevertProfile", "click", z.revertProfile);
+        bindEl("buttonBrowseIcon", "click", function () {
+            var cur = $("pfIconPath");
+            var r = z.call("chooseIconFile", { current: cur ? cur.value : "" });
+            if (r && r.ok && r.path) {
+                if (cur) cur.value = r.path;
+                var ix = $("pfIconIndex"); if (ix) ix.value = String(r.iconIndex || 0);
+                window.updateEditorButtons();
+            }
+        });
+        bindEl("profileEditor", "input", function () { window.updateEditorButtons(); });
+        bindEl("profileEditor", "change", window.updateEditorButtons);
+    };
+
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */
     window.switchTab = function (name) {
         Z().setActiveTab(name);
