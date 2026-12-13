@@ -1,4 +1,4 @@
-﻿/* P2-08 历史整窗截图对照（重构前后外观一致性验收，round130 修正算法与验收方式）。
+/* P2-08 历史整窗截图对照（重构前后外观一致性验收，round130 修正算法与验收方式）。
    主验收＝原始同坐标逐带比较（s=0，精算，每带均须满足有界容差）；垂直配准仅作辅助定位报告，
    不把漂移抹掉后判相同。差异算法固定坐标定义、越界计为差异；合成图自校验（相同/平移/缺失边框/
    底部裁切）在每次对照前自动运行。变体以公共属性声明（layout/variant），组件维护 modifier class。
@@ -12,7 +12,7 @@ const execSync = require("child_process").execSync;
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const CHROME = process.env.ZTRAYIT_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const ROOT = path.resolve(__dirname, "..");
-const CUR_WEB = path.join(ROOT, "src", "ui", "web");
+const CUR_WEB = path.join(ROOT, "bin", "ui");
 const HIST_WEB = path.join(ROOT, "tmp", "hist-014ef75", "src", "ui", "web");
 const XML_CUR = path.join(ROOT, "src", "lang", "zh-CN.xml");
 const XML_HIST = path.join(ROOT, "tmp", "hist-014ef75", "src", "lang", "zh-CN.xml");
@@ -135,7 +135,7 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
                 const fields = await page.evaluate(() => {
                     const ed = document.getElementById("profileEditor");
                     const v = id => { const e = document.getElementById(id); return e ? (e.value !== undefined ? e.value : e.textContent.trim()) : null; };
-                    const flags = document.getElementById("pfFlags");
+                    const flags = document.getElementById("pfFlags") || document.getElementById("profileEditor");
                     const keys = flags ? Array.prototype.map.call(flags.querySelectorAll("input[type=checkbox]"), c => (c.name || c.id || c.getAttribute("data-key") || "?") + "=" + (c.checked ? "1" : "0")) : [];
                     return {
                         editorVisible: ed ? (!ed.classList.contains("hidden") && getComputedStyle(ed).display !== "none") : false,

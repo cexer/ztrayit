@@ -1,4 +1,4 @@
-﻿/* ZTrayIt kit browser coverage. Reproducible: relative paths, configurable
+/* ZTrayIt kit browser coverage. Reproducible: relative paths, configurable
    browser (ZTRAYIT_CHROME), playwright resolved from project node_modules or
    ZTRAYIT_PLAYWRIGHT. try/finally always closes the browser. */
 const path = require('path');
@@ -12,7 +12,7 @@ function loadPW() {
     return require('playwright-core');
 }
 const CHROME = process.env.ZTRAYIT_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
+const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
 
 (async () => {
     const { chromium } = loadPW();

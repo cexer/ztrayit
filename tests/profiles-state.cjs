@@ -1,4 +1,4 @@
-﻿/* Profile 空态派生 + TAB 按下几何 + 删除入口/确认 + 右键菜单门槛：
+/* Profile 空态派生 + TAB 按下几何 + 删除入口/确认 + 右键菜单门槛：
    1) 空态呈现 = 「当前主题 + 编辑模式」派生：双向切主题后与同主题全新启动一致；
       选中/草稿切换主题保持编辑器可见且表单内容/脏态原样（不重置）。
    2) classic TAB 只有选中/未选中两态：按下不改变几何。
@@ -12,7 +12,7 @@ let pw;
 try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const ROOT = __dirname + "/..";
 const XML = fs.readFileSync(path.join(ROOT, "src", "lang", "zh-CN.xml"), "utf8");
-const URL = "file:///" + path.join(ROOT, "src", "ui", "web", "index.html").replace(/\\/g, "/");
+const URL = "file:///" + path.join(ROOT, "bin", "ui", "index.html").replace(/\\/g, "/");
 
 const SEED = { name: "Seed", appName: "NOTEPAD.EXE", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0, windowCount: 0 };
 const OTHER = { name: "Other", appName: "OTHER.EXE", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0, windowCount: 0 };

@@ -1,7 +1,8 @@
 # 构建中间产物
 build/
-# 输出目录
-bin/
+# 输出目录（bin/ui 为 web 资源唯一维护副本，r199 裁定）
+bin/*
+!bin/ui/
 # VS 用户文件
 .vs/
 *.user

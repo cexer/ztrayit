@@ -1,4 +1,4 @@
-﻿/* 复选行原生 label 所有权门槛：完整应用两主题、首挂 + Riot 重挂后，
+/* 复选行原生 label 所有权门槛：完整应用两主题、首挂 + Riot 重挂后，
    文案真实坐标点击恰一次切换/保存；disabled 不变；空格单次 change。 */
 const fs = require("fs");
 const path = require("path");
@@ -6,7 +6,7 @@ let pw;
 try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const ROOT = __dirname + "/..";
 const XML = fs.readFileSync(path.join(ROOT, "src", "lang", "zh-CN.xml"), "utf8");
-const URL = "file:///" + path.join(ROOT, "src", "ui", "web", "index.html").replace(/\\/g, "/");
+const URL = "file:///" + path.join(ROOT, "bin", "ui", "index.html").replace(/\\/g, "/");
 
 function initMock(classic) {
     return {

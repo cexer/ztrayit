@@ -1,4 +1,4 @@
-/* 桥接/编排层（业务 ↔ 组件）：把 app.js 的业务能力（window.ZAPP）与 zwin98ui 套件
+﻿/* 桥接/编排层（业务 ↔ 组件）：把 app.js 的业务能力（window.ZAPP）与 zwin98ui 套件
    （ZW98UI.*）编排起来。本层只做"调用哪个组件/何时重排/页签切换映射"，不含业务数据
    逻辑，也不含组件内部机制。riot 选项页声明式模板亦在此（业务标签源码）。 */
 (function () {
@@ -302,7 +302,7 @@
         tip("pfClassPattern", "tip.pf.classPattern"); tip("pfTitlePattern", "tip.pf.titlePattern");
         tip("pfIconPath", "tip.pf.iconPath"); tip("pfComplexity", "tip.pf.complexity");
         tip("pfTransparency", "tip.pf.transparency");
-        var box = $("pfFlags");
+        var box = $("pfFlags") || $("profileEditor");
         if (!box) return;
         /* 静态 markup 单一来源：仅填动态勾选状态 */
         var cbs = box.querySelectorAll("input[data-pf]");
@@ -321,7 +321,7 @@
         set("pfName", data.appName || ""); set("pfAppName", data.appName || "");
         set("pfClassPattern", data.className || ""); set("pfTitlePattern", data.title || "");
         set("pfIconPath", ""); set("pfComplexity", "0"); set("pfIconIndex", "0");
-        var cbs = $("pfFlags") ? $("pfFlags").querySelectorAll("input[type=checkbox]") : [];
+        var cbsBox = $("pfFlags") || $("profileEditor"); var cbs = cbsBox ? cbsBox.querySelectorAll("input[type=checkbox]") : [];
         for (var j = 0; j < cbs.length; j++) cbs[j].checked = false;
         if ($("pfTransparency")) ZW98UI.setSlider($("pfTransparency"), 0);
         if ($("pfWindowCount")) $("pfWindowCount").textContent = "0";
@@ -348,7 +348,7 @@
             complexity: parseInt(val("pfComplexity"), 10) || 0,
             transparency: parseInt(val("pfTransparency"), 10) || 0
         };
-        var cbs = document.querySelectorAll("#pfFlags input[data-pf]");
+        var cbs = document.querySelectorAll("#profileEditor input[data-pf]");
         for (var i = 0; i < cbs.length; i++) p[cbs[i].getAttribute("data-pf")] = cbs[i].checked;
         return p;
     };

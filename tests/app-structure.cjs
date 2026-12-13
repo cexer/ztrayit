@@ -1,4 +1,4 @@
-﻿/* 完整应用首次挂载 + 真实用户流程 + 视觉结构断言。
+/* 完整应用首次挂载 + 真实用户流程 + 视觉结构断言。
    显式注入 window.native mock（固定 fixture），不依赖运行中的用户程序。
    验证：顶部页签存在且五页可切换；五 group 内容归入 fieldset 内部；三运行时
    formfield 生成标签；选项页 scrollHeight 接近历史基线；零 pageerror。
@@ -9,7 +9,7 @@ const fs = require("fs");
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const CHROME = process.env.ZTRAYIT_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const ROOT = path.resolve(__dirname, "..");
-const WEB = path.join(ROOT, "src", "ui", "web");
+const WEB = path.join(ROOT, "bin", "ui");
 const XML = path.join(ROOT, "src", "lang", "zh-CN.xml");
 
 function mockInit(classic) {

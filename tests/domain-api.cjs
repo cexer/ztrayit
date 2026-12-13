@@ -41,7 +41,7 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
                 }
             };
         }, { xml: XML });
-        await page.goto("file:///" + path.join(ROOT, "src", "ui", "web", "index.html").replace(/\\/g, "/"));
+        await page.goto("file:///" + path.join(ROOT, "bin", "ui", "index.html").replace(/\\/g, "/"));
         await page.evaluate(() => window.onNativeReady());
         await page.waitForTimeout(400);
 

@@ -703,3 +703,10 @@
 - 处理：用户改动回merge进 src/ui/web/index.html（含 BOM，src 与 bin 逐字节一致）；layout-declarative 占位盒取法 children[2] 改按 DIV 标签取（位置归用户声明）；fixture-baseline 更新。
 - 流程承诺：每轮修改前先读 src 与 bin/ui 两副本现值；bin 侧用户改动先 merge 进 src 再提交，build 拷贝不再静默吞改动。
 - 验证：layout-declarative 与九门全过；build 绿；真机截图 r198 与用户 bin 版布局一致。
+## 第199轮（分支 declarative-layout）：web 资源唯一副本迁至 bin/ui
+- 用户裁定：ui/web 资源不在 src 维护，bin 里放一份即可。src/ui/web 12 文件 git mv 至 bin/ui（含 vendor/riot.js）；src/ui/web 目录删除。
+- .gitignore：bin/ 改 bin/* + !bin/ui/（bin/ui 入跟踪，bin 其余产物仍忽略）。build.bat 删除 src\ui\web→bin\ui 拷贝行（该拷贝即历轮吞用户活改的根源）；lang/std 拷贝保留。
+- 用户 bin 侧活改并入（r198 教训延续）：pfFlags 中间 vlayout 退役（复选组直挂编辑器，组尺寸 74/74/94 保留）、注释再简化（窗口编辑页/基本信息/核心功能等身份化短注释）、个别缩进——以用户 bin 版本为 canonical 入 git；ui.js 勾选填充与读取回退到 #profileEditor（$pfFlags 缺失不再早退）；layout-declarative 复选组选择器改 tilelayout 回溯、pfFlags 包裹退役断言；fixture-screenshot 旗标读取回退。
+- 清理：bin/ui/tmp_kit.js（无引用旧套件草稿）移 tmp/tmp_kit.js.bak 备份。
+- 测试路径全改 bin/ui（12 个测试文件）；fixture-screenshot HIST_WEB 保持 tmp/hist-014ef75/src/ui/web。
+- 验证：layout-declarative 与九门全过；fixture-baseline 更新（pageScroll 598→560）；build 绿（拷贝行移除后 bin/ui 即源）；真机截图 r199 与用户版布局一致（勾选填充经回退正常）。

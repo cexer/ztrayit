@@ -1,4 +1,4 @@
-﻿/* 选项/表单操作链路验收：真实完整应用，操作 → 原生请求 payload/次数 → 状态断言。
+/* 选项/表单操作链路验收：真实完整应用，操作 → 原生请求 payload/次数 → 状态断言。
    覆盖语言、日志级别、复选框、扫描间隔、保存配置；首次挂载与 riot 重挂后都测；
    确保每次操作恰一次请求、参数为普通值（非 Event/undefined）。 */
 "use strict";
@@ -41,7 +41,7 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
                     }
                 };
             }, { xml: XML });
-            await page.goto("file:///" + path.join(ROOT, "src", "ui", "web", "index.html").replace(/\\/g, "/"));
+            await page.goto("file:///" + path.join(ROOT, "bin", "ui", "index.html").replace(/\\/g, "/"));
             await page.evaluate(() => window.onNativeReady());
             await page.waitForTimeout(400);
             if (remount) { await page.evaluate(() => window.renderOptions()); await page.waitForTimeout(300); }

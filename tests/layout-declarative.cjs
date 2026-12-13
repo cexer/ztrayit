@@ -1,9 +1,9 @@
-﻿/* r171 声明布局门禁：zwin98-vlayout/hlayout/tablayout 复现 duilib SetPos 语义
+/* r171 声明布局门禁：zwin98-vlayout/hlayout/tablayout 复现 duilib SetPos 语义
    （固定/百分比/剩余均分+末子取余、spacing、交叉轴拉伸、tab 选中可见）。 */
 const pw = require("playwright-core");
 const path = require("path");
 const ROOT = path.join(__dirname, "..");
-const WEB = path.join(ROOT, "src", "ui", "web");
+const WEB = path.join(ROOT, "bin", "ui");
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="zwin98ui.css"></head>
 <body data-ui="classic">
@@ -118,11 +118,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             window.switchTab("options"); await wait(350);
             const e = document.querySelector("#optChecks fieldset");
             const r = e ? e.getBoundingClientRect() : null;
-            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#optChecks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#optChecks .zwin98-tilelayout")).rowGap, pfTiles: document.querySelectorAll("#pfFlags .zwin98-tilelayout").length, pfChecks: document.querySelectorAll("#pfFlags input[data-pf]").length };
+            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#optChecks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#optChecks .zwin98-tilelayout")).rowGap, pfTiles: document.querySelectorAll("#profileEditor .zwin98-tilelayout").length, pfChecks: document.querySelectorAll("#profileEditor input[data-pf]").length };
         });
         push("select-then-back options flag groups", det.fs && det.fs[1] > 60 && det.checks === 15, det);
         push("tilelayout declarative rowgap", det.rowGap === "6px", det);
-        push("static pfFlags markup declared", det.pfTiles === 3 && det.pfChecks === 25, det);
+        push("static pf group markup declared", det.pfTiles === 3 && det.pfChecks === 25, det);
 
         /* r180 宽度驱动列数：markup 只声明 colwidth（每列宽度），列数按容器
            当前宽度实时计算；视口变窄后列数随之减少 */
@@ -133,7 +133,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
                 cols: getComputedStyle(t).gridTemplateColumns.split(" ").length
             }));
             window.switchTab("profiles"); await wait(350);
-            const pf = grab("#pfFlags .zwin98-tilelayout");
+            const pf = grab("#profileEditor .zwin98-tilelayout");
             window.switchTab("options"); await wait(350);
             return { pf, ok: grab("#optChecks .zwin98-tilelayout") };
         });
@@ -144,7 +144,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const narrow = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(450);
-            return Array.prototype.map.call(document.querySelectorAll("#pfFlags .zwin98-tilelayout"), t => ({
+            return Array.prototype.map.call(document.querySelectorAll("#profileEditor .zwin98-tilelayout"), t => ({
                 w: t.clientWidth, cols: getComputedStyle(t).gridTemplateColumns.split(" ").length
             }));
         });
@@ -157,7 +157,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const gaps = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(400);
-            const fs = Array.prototype.map.call(document.querySelectorAll("#pfFlags fieldset"), f => {
+            /* r199：pfFlags 包裹退役后复选组直挂编辑器，按 tilelayout 回溯取三组 */
+            const fs = Array.prototype.map.call(document.querySelectorAll("#profileEditor .zwin98-tilelayout"), t => t.closest("fieldset")).map(f => {
                 const r = f.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.bottom)];
             });
             const pb = document.querySelector(".zwin98-panel-body");
@@ -170,21 +171,21 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 
         /* r182 裁定：排版全部由 markup 声明；业务 CSS/JS 不持排版代码 */
         const fsx = require("fs");
-        const styleCss = fsx.readFileSync(path.join(ROOT, "src", "ui", "web", "style.css"), "utf8");
+        const styleCss = fsx.readFileSync(path.join(ROOT, "bin", "ui", "style.css"), "utf8");
         const LAYOUT_PROP = /(^|[;{\s,])(margin|padding|flex|display|position|overflow|width|height|min-height|max-height|min-width|max-width|top|left|bottom|right|gap|justify-content|align-items|align-content|table-layout|text-overflow|white-space|box-sizing)\s*:/m;
         const styleHits = [];
         styleCss.split(/\r?\n/).forEach((ln, i) => { if (LAYOUT_PROP.test(ln)) styleHits.push(i + 1); });
         push("style.css free of layout code", styleHits.length === 0, styleHits);
         const jsHits = [];
         ["ui.js", "app.js", "zi18n.js"].forEach(f => {
-            fsx.readFileSync(path.join(ROOT, "src", "ui", "web", f), "utf8").split(/\r?\n/).forEach((ln, i) => {
+            fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").split(/\r?\n/).forEach((ln, i) => {
                 if (/\.style\.\w+\s*=/.test(ln)) jsHits.push(f + ":" + (i + 1));
             });
         });
         push("business js free of layout writes", jsHits.length === 0, jsHits);
         /* r188 业务 markup 无 class：排版/语义全部走属性声明（class 仅套件内部使用） */
         const classHits = [];
-        fsx.readFileSync(path.join(ROOT, "src", "ui", "web", "index.html"), "utf8").split(/\r?\n/).forEach((ln, i) => {
+        fsx.readFileSync(path.join(ROOT, "bin", "ui", "index.html"), "utf8").split(/\r?\n/).forEach((ln, i) => {
             if (/class="/.test(ln)) classHits.push(i + 1);
         });
         push("business markup class-free (semantic attrs only)", classHits.length === 0, classHits);
@@ -194,13 +195,14 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             const ah = document.getElementById("aboutHelp");
             return { ed: at("profileEditor"), pfTag: tg ? tg.tagName : null, pf: tg ? tg.getAttribute("spacing") : null, help: ah ? ah.getAttribute("size") : null };
         });
-        push("markup-declared editor/pfFlags/about layout", decls.ed === "8" && decls.pfTag === "ZWIN98-VLAYOUT" && decls.pf === "8" && decls.help === null, decls);
+        /* r199：用户退役 pfFlags 中间 vlayout（复选组直挂编辑器），断言对齐 */
+        push("markup-declared editor layout (pfFlags wrapper retired)", decls.ed === "8" && decls.pfTag === null && decls.pf === null && decls.help === null, decls);
         /* r196 裁定：size="fill" 冗余声明退役（未声明默认 fill） */
-        const fillHits = (fsx.readFileSync(path.join(ROOT, "src", "ui", "web", "index.html"), "utf8").match(/size="fill"/g) || []).length;
+        const fillHits = (fsx.readFileSync(path.join(ROOT, "bin", "ui", "index.html"), "utf8").match(/size="fill"/g) || []).length;
         push("size=fill redundant declarations retired (default fill)", fillHits === 0, fillHits);
         /* r197 裁定：formgrid/formfield 组件退役，表单行以 h/v layout 组合表达 */
         const retiredHits = ["index.html", "demo.html"].reduce((n, f) =>
-            n + (fsx.readFileSync(path.join(ROOT, "src", "ui", "web", f), "utf8").match(/zwin98-form(grid|field)/g) || []).length, 0);
+            n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zwin98-form(grid|field)/g) || []).length, 0);
         push("formgrid/formfield retired (h/v layout combos)", retiredHits === 0, retiredHits);
 
         /* r183 等分剩余裁定：hlayout 内设 % 者按声明、未设者均分剩余（扣 spacing） */

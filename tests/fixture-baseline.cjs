@@ -1,4 +1,4 @@
-﻿/* P2-08 当前结构快照防回归（非历史像素对照；历史整窗截图对照见 fixture-screenshot.cjs）。
+/* P2-08 当前结构快照防回归（非历史像素对照；历史整窗截图对照见 fixture-screenshot.cjs）。
    显式 window.native mock 固定 fixture。采样修正：活动页真实渲染盒（非 display:contents
    宿主）、内部真实控件盒、活动页作用域 th/table、profiles 选中配置并展开编辑器、
    page.mouse 真实按下/释放产生 :active、窗口实例 setActive 焦点失焦状态、独立 errorCount=0。
@@ -10,7 +10,7 @@ const fs = require("fs");
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const CHROME = process.env.ZTRAYIT_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const ROOT = path.resolve(__dirname, "..");
-const WEB = path.join(ROOT, "src", "ui", "web");
+const WEB = path.join(ROOT, "bin", "ui");
 const XML = path.join(ROOT, "src", "lang", "zh-CN.xml");
 const BASE = path.join(__dirname, "baseline");
 const UPDATE = process.argv.indexOf("--update") >= 0;
