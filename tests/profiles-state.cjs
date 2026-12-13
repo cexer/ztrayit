@@ -5,7 +5,8 @@
    3) 删除统一入口：列表 × 与编辑器删除按钮均走 UI 确认，确认后调纯领域删除；
       取消/失败保留选择与草稿；删除当前项清理表单/脏态（classic 空态与全新启动一致）；
       删除其它项保留当前选择/草稿。
-   4) 生产 contextmenu 入口真实开菜单（visible 非 false、items>0）且菜单动作发出领域请求。 */
+   4) 生产 contextmenu 入口真实开菜单（visible 非 false、items>0）且菜单动作发出领域请求；
+   5) 声明式菜单条件：visible 条件过滤项（managed 行隐藏管理/配置项）、check 加勾、value 取行字段反值。 */
 const fs = require("fs");
 const path = require("path");
 let pw;
@@ -16,18 +17,22 @@ const URL = "file:///" + path.join(ROOT, "bin", "ui", "index.html").replace(/\\/
 
 const SEED = { name: "Seed", appName: "NOTEPAD.EXE", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0, windowCount: 0 };
 const OTHER = { name: "Other", appName: "OTHER.EXE", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0, windowCount: 0 };
-const WIN = { hwnd: 101, title: "Review window", appName: "A.EXE", profileName: "Seed", hidden: false };
+const WIN = { hwnd: 101, title: "Review window", appName: "A.EXE", profileName: "Seed", hidden: false, showInTray: true };
+const AWROW = { hwnd: 202, title: "Aw window", appName: "B.EXE", className: "Cls", profileName: "Seed", managed: true, hidden: false, showInTray: true };
 
-const INIT = ({ classic, xml, seed, other, win }) => {
+const INIT = ({ classic, xml, seed, other, win, aw }) => {
     const strings = {};
     new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("S").forEach(x => { strings[x.getAttribute("key")] = x.textContent; });
     window.__profs = [seed, other];
     window.__delFail = false;
     window.__calls = [];
+    window.__args = [];
+    window.__aw = aw || [];
     window.native = {
         callNative(raw) {
             const q = JSON.parse(raw);
             window.__calls.push(q.name);
+            window.__args.push(q);
             if (q.name === "getBootstrap") return JSON.stringify({ version: "t", strings, options: { uiClassic: classic, singleClickActivate: false }, languages: ["zh-CN"], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, uiPrefs: {} });
             if (q.name === "getWindowState") return JSON.stringify({ maximized: false });
             if (q.name === "getProfiles") return JSON.stringify({ profiles: window.__profs.slice() });
@@ -37,7 +42,7 @@ const INIT = ({ classic, xml, seed, other, win }) => {
                 return JSON.stringify({ ok: true });
             }
             if (q.name === "getManagedWindows") return JSON.stringify({ windows: [win] });
-            if (q.name === "getActiveWindows") return JSON.stringify({ windows: [] });
+            if (q.name === "getActiveWindows") return JSON.stringify({ windows: window.__aw });
             if (q.name === "getShellIcons") return JSON.stringify({ enabled: true, icons: [] });
             if (q.name === "getLogs") return JSON.stringify({ text: "", minLevel: "INFO", logFilePath: "" });
             return JSON.stringify({ ok: true });
@@ -45,10 +50,10 @@ const INIT = ({ classic, xml, seed, other, win }) => {
     };
 };
 
-async function boot(browser, classic) {
+async function boot(browser, classic, aw) {
     const page = await browser.newPage({ viewport: { width: 880, height: 637 } });
     page.on("pageerror", e => { console.log("PAGEERROR " + e.message); process.exitCode = 1; });
-    await page.addInitScript(INIT, { classic, xml: XML, seed: SEED, other: OTHER, win: WIN });
+    await page.addInitScript(INIT, { classic, xml: XML, seed: SEED, other: OTHER, win: WIN, aw: aw || [] });
     await page.goto(URL);
     await page.evaluate(() => window.onNativeReady());
     await page.waitForTimeout(250);
@@ -231,6 +236,39 @@ function check(name, cond, detail) {
         const acted = await p2.evaluate(() => window.__calls);
         check("contextmenu action issues domain request", acted.indexOf("windowAction") >= 0, acted);
         await p2.close();
+
+        /* 声明式菜单条件：managed 行隐藏管理/配置项、托盘状态加勾、toggle 值取行字段反值 */
+        const p3 = await boot(browser, true, [AWROW]);
+        await clickTab(p3, "activewin");
+        await p3.locator("#awRows tr").first().click({ button: "right" });
+        await p3.waitForTimeout(80);
+        const awMenu = await p3.evaluate(() => {
+            const m = document.querySelector('zwin98-menu:not([visible="false"])');
+            return { labels: Array.prototype.map.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent) };
+        });
+        check("managed row menu hides manage/config",
+            awMenu.labels.some(l => l.indexOf("托管配置") === 0) &&
+            !awMenu.labels.some(l => l.indexOf("托管窗口") === 0), awMenu);
+        await clickTab(p3, "windows");
+        await p3.waitForTimeout(200);
+        await p3.locator("#winRows tr").first().click({ button: "right" });
+        await p3.waitForTimeout(80);
+        const winMenu = await p3.evaluate(() => {
+            const m = document.querySelector('zwin98-menu:not([visible="false"])');
+            return { labels: Array.prototype.map.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent) };
+        });
+        check("tray item marked with check suffix",
+            winMenu.labels.some(l => l.indexOf("放入托盘") === 0 && l.indexOf("✓") >= 0), winMenu);
+        await p3.evaluate(() => { window.__args = []; });
+        await p3.evaluate(() => {
+            const m = document.querySelector('zwin98-menu:not([visible="false"])');
+            const it = Array.prototype.filter.call(m.querySelectorAll("zwin98-menuitem"), x => x.textContent.indexOf("放入托盘") === 0)[0];
+            it.click();
+        });
+        await p3.waitForTimeout(120);
+        const tog = await p3.evaluate(() => (window.__args || []).filter(a => a && a.name === "toggleProfile"));
+        check("toggle value is inverted row field", tog.length === 1 && tog[0].args && tog[0].args.value === false && tog[0].args.field === "showInTray", tog);
+        await p3.close();
     } finally {
         await browser.close();
     }

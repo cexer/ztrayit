@@ -296,27 +296,27 @@
     <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>
     </zwin98-window>
 
-    <!-- Declarative right-click menus: same list same menu, when filters items, cmd/invert conditions declared, callbacks registered at JS call time -->
+    <!-- Declarative right-click menus: same list same menu, visible filters items, cmd/value conditions declared, callbacks registered at JS call time -->
     <zwin98-menu id="menuAwRows" visible="false">
         <zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
         <zwin98-menuitem title="btn.minimizeWin" cmd="minimize"></zwin98-menuitem>
         <zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
         <zwin98-menusep></zwin98-menusep>
-        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" when="row.managed&&row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.manageWin" cmd="manageWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.configWin" cmd="configWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" visible="row.managed&&row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.manageWin" cmd="manageWindow" visible="!row.managed||!row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.configWin" cmd="configWindow" visible="!row.managed||!row.profile"></zwin98-menuitem>
     </zwin98-menu>
     <zwin98-menu id="menuWinRows" visible="false">
         <zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.hideWin" cmd="hide" when="!row.hidden"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.hideWin" cmd="hide" visible="!row.hidden"></zwin98-menuitem>
         <zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
-        <zwin98-menusep when="row.profile"></zwin98-menusep>
-        <zwin98-menuitem title="btn.showInTray" cmd="toggleShowTray" invert="showTray" check="row.showTray" when="row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" when="row.profile"></zwin98-menuitem>
+        <zwin98-menusep visible="row.profile"></zwin98-menusep>
+        <zwin98-menuitem title="btn.showInTray" cmd="toggleShowTray" value="!row.showTray" check="row.showTray" visible="row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" visible="row.profile"></zwin98-menuitem>
     </zwin98-menu>
     <zwin98-menu id="menuShellRows" visible="false">
-        <zwin98-menuitem title="btn.showIcon" cmd="toggleShellIcon" invert="hidden" when="row.iconKey&&row.hidden"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.hideIcon" cmd="toggleShellIcon" invert="hidden" when="row.iconKey&&!row.hidden"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.showIcon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&row.hidden"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.hideIcon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&!row.hidden"></zwin98-menuitem>
     </zwin98-menu>
 
     <!-- 声明式确认框：按钮/消息文本/响应回调全属性声明；触发走 confirm= 属性 -->

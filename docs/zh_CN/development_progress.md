@@ -760,3 +760,10 @@
 - 确认框按钮子结点化：<zwin98-confirm> 根只留 visible/message；按钮由子结点 <zwin98-button for="ok|cancel" label=键 onclick=响应回调> 定义；套件捕获子结点声明建按钮、show 时按 label 键重译；根 buttons/oklabel/cancellabel/onok/oncancel 属性退役（buttons 属性路径保留供 demo/legacy）。
 - 回调移至 JS 调用时传递：菜单 onselect 属性退役；新增 ZW98UI.contextMenuSelect(菜单id或"*", fn) 注册，ui.js 组合期注册三菜单→onMenuRowSelect；确认响应经子按钮 onclick= 命中的窗口回调（detail {trigger, dialog}）。
 - 验证：七门全绿；probe 核对声明菜单（三项＋selectFn 注册）、卸载确认（子按钮文案/取消隐藏）；profiles-state 覆盖删除确认全链路；baseline 更新；build 绿。
+## 第209轮（分支 declarative-layout）：when→visible、invert 并入 value 表达式、|| 求值修复
+- when 更名 visible（menuitem/menusep），兼容 true/false 字面量、! 取反、row.x、&& 与 ||；when 保留为回退读名。
+- invert 退役：并入通用 value= 表达式属性（同 grammar，单术语），toggle 项改 value="!row.showTray"／value="!row.hidden"；check 仍为加勾条件。
+- 求值器重写：evalTermVal/evalAndGroup/evalWhen（|| 组→&& 组→术语），修复此前 || 被静默忽略导致 awRows 管理/配置项恒显的潜在 bug。
+- 行载荷属性命名修正：data-iconkey→data-icon-key、data-showtray→data-show-tray（rowFromTr 驼峰化后与表达式 row.iconKey/row.showTray 对齐）。
+- 门槛：profiles-state 新增第5项断言（managed 行菜单隐藏托管窗口、winRows 托盘项加勾、toggle 值取反 false）；WIN 补 showInTray。
+- 验证：七门全绿；baseline 更新；build 绿；截图 r209。

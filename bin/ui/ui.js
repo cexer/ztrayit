@@ -169,7 +169,7 @@
         for (var i = 0; i < icons.length; i++) {
             (function (s) {
                 var tr = document.createElement("tr");
-                tr.setAttribute("data-iconkey", s.iconKey || "");
+                tr.setAttribute("data-icon-key", s.iconKey || "");
                 tr.setAttribute("data-hidden", s.hidden ? "1" : "0");
                 tr.appendChild(uiCell(s.tooltip || s.iconKey));
                 var td = document.createElement("td");
@@ -204,7 +204,7 @@
                 tr.setAttribute("data-hwnd", String(w.hwnd));
                 tr.setAttribute("data-profile", w.profileName || "");
                 tr.setAttribute("data-hidden", w.hidden ? "1" : "0");
-                tr.setAttribute("data-showtray", w.showInTray ? "1" : "0");
+                tr.setAttribute("data-show-tray", w.showInTray ? "1" : "0");
                 tr.appendChild(ZW98UI.iconCell(w.icon, w.title || ""));
                 tr.appendChild(ZW98UI.gridCell(w.appName || ""));
                 tr.appendChild(ZW98UI.gridCell(w.profileName || ""));

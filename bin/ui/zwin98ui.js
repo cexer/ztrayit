@@ -208,7 +208,7 @@
     }
 
     /* ---------- r207 声明式右键菜单/确认框：触发与响应全走属性声明，
-       套件只做过滤/拼装/触发；响应回调为 cmd/invert declarations + JS registered callbacks / child button onclick 声明的窗口函数 ---------- */
+       套件只做过滤/拼装/触发；响应回调为 cmd/value/visible declarations + JS registered callbacks / child button onclick 声明的窗口函数 ---------- */
     function rowFromTr(tr) {
         if (!tr) return null;
         var tbody = tr.parentElement;
@@ -223,18 +223,31 @@
         }
         return row;
     }
+    function evalTermVal(t, row) {
+        t = String(t).replace(/^\s+|\s+$/g, "");
+        var neg = t.charAt(0) === "!";
+        if (neg) t = t.slice(1).replace(/^\s+|\s+$/g, "");
+        var v;
+        if (/^true$/i.test(t)) v = true;
+        else if (/^false$/i.test(t)) v = false;
+        else {
+            var m = /^row\.([A-Za-z0-9_]+)$/.exec(t);
+            v = m && row ? row[m[1]] : undefined;
+        }
+        return neg ? !v : v;
+    }
+    function evalAndGroup(g, row) {
+        var terms = String(g).split("&&");
+        for (var i = 0; i < terms.length; i++)
+            if (!evalTermVal(terms[i], row)) return false;
+        return true;
+    }
     function evalWhen(expr, row) {
         if (!expr) return true;
-        var terms = String(expr).split("&&");
-        for (var i = 0; i < terms.length; i++) {
-            var t = terms[i].replace(/^\s+|\s+$/g, "");
-            var neg = t.charAt(0) === "!";
-            if (neg) t = t.slice(1);
-            var m = /^row\.([A-Za-z0-9_]+)$/.exec(t);
-            var v = m && row ? row[m[1]] : undefined;
-            if (neg ? !!v : !v) return false;
-        }
-        return true;
+        var ors = String(expr).split("||");
+        for (var i = 0; i < ors.length; i++)
+            if (evalAndGroup(ors[i], row)) return true;
+        return false;
     }
     function menuItemsFromHost(menu, row) {
         var out = [];
@@ -243,10 +256,10 @@
             var k = kids[i];
             var tg = (k.tagName || "").toLowerCase();
             if (tg !== "zwin98-menuitem" && tg !== "zwin98-menusep") continue;
-            if (!evalWhen(k.getAttribute("when"), row)) continue;
+            if (!evalWhen(k.getAttribute("visible") || k.getAttribute("when"), row)) continue;
             if (tg === "zwin98-menusep") { out.push({ sep: true }); continue; }
-            var inv = k.getAttribute("invert") || k.getAttribute("data-invert");
-            var val = inv && row ? !row[inv] : undefined;
+            var valExpr = k.getAttribute("value");
+            var val = valExpr ? evalTermVal(valExpr, row) : undefined;
             var title = k.getAttribute("title") || "";
             var label = window.T ? window.T(title) : title;
             var chk = k.getAttribute("check");
