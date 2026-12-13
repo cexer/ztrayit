@@ -205,6 +205,22 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const splitBase = split.hlW - split.sp;
         const splitA = Math.round(splitBase * 0.7);
         push("hlayout percent + unset equal-share remainder", split.aW === splitA && split.bW === splitBase - splitA, split);
+
+        /* r186 padding 共用声明：组件宿主写 padding 属性即转化内盒内边距，移除即还原 */
+        const padt = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const b = document.querySelector("#page-options zwin98-button");
+            const box = b.__inner || b;
+            const before = getComputedStyle(box).paddingTop + "/" + getComputedStyle(box).paddingLeft;
+            b.setAttribute("padding", "7px 9px");
+            await wait(80);
+            const after = getComputedStyle(box).paddingTop + "/" + getComputedStyle(box).paddingLeft;
+            b.removeAttribute("padding");
+            await wait(80);
+            const back = getComputedStyle(box).paddingTop + "/" + getComputedStyle(box).paddingLeft;
+            return { before, after, back };
+        });
+        push("padding attribute shared across components", padt.after === "7px/9px" && padt.back === padt.before, padt);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

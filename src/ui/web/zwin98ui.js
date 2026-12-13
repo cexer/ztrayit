@@ -162,6 +162,17 @@
         return lg;
     }
 
+    /* r186 裁定：padding 为全体 UI 组件共用的 markup 声明属性（1-4 值，纯数字
+       补 px）；转化层写入组件内盒（host.__inner，无内盒即宿主自身）；MO 变更即效。
+       布局宿主的 padding 属性同时供引擎剩余池扣减（layoutPadding 同值）。 */
+    function applyPaddingAttr(host) {
+        var box = host.__inner || host;
+        var v = host.getAttribute("padding");
+        if (v === null) { box.style.padding = ""; return; }
+        box.style.padding = v.split(/\s+/).map(function (x) {
+            return /^\d+(\.\d+)?$/.test(x) ? x + "px" : x;
+        }).join(" ");
+    }
     function upgradeHost(host) {
         var fn = UPGRADERS[host.tagName.toLowerCase()];
         if (fn && !host.__done) {
@@ -170,6 +181,11 @@
                 fn(host);
             } catch (e) {
                 global.__upErr = (global.__upErr || "") + " " + host.tagName + ":" + e.message;
+            }
+            applyPaddingAttr(host);
+            if (!host.__padMO) {
+                host.__padMO = new MutationObserver(function () { applyPaddingAttr(host); });
+                host.__padMO.observe(host, { attributes: true, attributeFilter: ["padding"] });
             }
         }
     }
@@ -454,10 +470,8 @@
         inner.style.height = "";
         inner.style.width = "";
         /* 组内纵向 flex 与 fill 子控件契约归套件 CSS（.zwin98-group 规则），
-           业务/桥接层不写内联排版（r182 裁定）；
-           pad 属性＝组内边距声明（未声明取套件默认 6px 8px 8px，r185） */
-        var pad = host.getAttribute("pad");
-        inner.style.padding = pad ? (/^\d+$/.test(pad) ? pad + "px" : pad) : "";
+           业务/桥接层不写内联排版（r182 裁定）；内边距声明走通用 padding 属性
+           （r186，upgradeHost 统一转化，未声明取套件默认 6px 8px 8px） */
         /* 升级前引擎可能已对旧子盒写入内联几何：清除以免污染内容测量 */
         for (var i = 0; i < inner.children.length; i++) {
             inner.children[i].style.position = "";
