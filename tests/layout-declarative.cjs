@@ -71,7 +71,22 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         }, { xml: XML });
         await p2.goto("file:///" + WEB.replace(/\\/g, "/") + "/index.html");
         await p2.evaluate(() => window.onNativeReady());
-        await p2.waitForTimeout(700);
+        /* r184 启动收敛：不切页签，首屏布局宿主即须收敛（hlayout 两列各就各位）；
+           竞态自愈轮询等待，2s 上限 */
+        await p2.waitForFunction(() => {
+            const hl = document.querySelector("#optLayout > zwin98-hlayout");
+            if (!hl) return false;
+            const rt = hl.children[1];
+            return !!rt && !!rt.style.position;
+        }, { timeout: 2000 });
+        const boot = await p2.evaluate(() => {
+            const hl = document.querySelector("#optLayout > zwin98-hlayout");
+            const a = hl.children[0].getBoundingClientRect();
+            const b2 = hl.children[1].getBoundingClientRect();
+            return { ax: Math.round(a.x), aw: Math.round(a.width), bx: Math.round(b2.x), bw: Math.round(b2.width) };
+        });
+        push("boot layout converged without tab switch", boot.bx > boot.ax + boot.aw - 2 && boot.bw > 100 && boot.aw > 100, boot);
+        await p2.waitForTimeout(200);
         const cycle = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             const rect = sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.height)]; };

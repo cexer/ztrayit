@@ -3,6 +3,8 @@
    逻辑，也不含组件内部机制。riot 选项页声明式模板亦在此（业务标签源码）。 */
 (function () {
     var NAME = "ztrayit-options";
+    /* r184 启动门：首帧布局收敛前隐藏面板内容（见 onAllReady 内 settleLayout） */
+    document.body.classList.add("booting");
 
     function $(id) {
         var e = document.getElementById(id);
@@ -556,6 +558,44 @@
         guard(function () { window.applyUiPrefs(); });
         guard(function () { window.fillLastVisible(); });
         guard(function () { window.__reflow(); });
+        /* r184 启动收敛：首帧布局未收敛前隐藏面板内容（防静态流乱版外露）；
+           收敛后扫全部布局宿主再放行 */
+        var settleLayout = function () {
+            var ls = document.querySelectorAll("zwin98-vlayout, zwin98-hlayout, zwin98-tablayout, zwin98-editor");
+            for (var i = 0; i < ls.length; i++) if (ls[i].__resync) ls[i].__resync();
+        };
+        settleLayout();   /* 同步收敛首屏（首帧即布局态） */
+        /* 放行条件＝全部布局宿主的管理子盒落几何（防启动竞态残态外露）；
+           100ms 轮询、2s 上限兜底放行 */
+        var layoutConverged = function () {
+            var hs = document.querySelectorAll("zwin98-vlayout, zwin98-hlayout, zwin98-editor");
+            for (var i = 0; i < hs.length; i++) {
+                var cs = hs[i].children;
+                for (var j = 0; j < cs.length; j++) {
+                    var c = cs[j];
+                    if ((c.tagName || "").toUpperCase() === "SCRIPT") continue;
+                    /* 隐藏页/隐藏子盒（rect 零）不参与收敛判定 */
+                    var cr = c.getBoundingClientRect();
+                    if (!cr.width && !cr.height) continue;
+                    if (!c.style.position) return false;
+                }
+            }
+            return true;
+        };
+        var bootTries = 0;
+        var bootRelease = function () {
+            settleLayout();
+            if (layoutConverged() || ++bootTries > 20) {
+                document.body.classList.remove("booting");
+                return;
+            }
+            setTimeout(bootRelease, 100);
+        };
+        requestAnimationFrame(function () {
+            requestAnimationFrame(bootRelease);
+        });
+        setTimeout(settleLayout, 300);
+        setTimeout(settleLayout, 800);
         window.addEventListener("resize", function () {
             setTimeout(function () {
                 window.__reflow();

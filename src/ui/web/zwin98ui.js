@@ -454,7 +454,10 @@
         inner.style.height = "";
         inner.style.width = "";
         /* 组内纵向 flex 与 fill 子控件契约归套件 CSS（.zwin98-group 规则），
-           业务/桥接层不写内联排版（r182 裁定） */
+           业务/桥接层不写内联排版（r182 裁定）；
+           pad 属性＝组内边距声明（未声明取套件默认 6px 8px 8px，r185） */
+        var pad = host.getAttribute("pad");
+        inner.style.padding = pad ? (/^\d+$/.test(pad) ? pad + "px" : pad) : "";
         /* 升级前引擎可能已对旧子盒写入内联几何：清除以免污染内容测量 */
         for (var i = 0; i < inner.children.length; i++) {
             inner.children[i].style.position = "";
@@ -918,6 +921,10 @@
         }
         var cursor = vertical ? pad[0] : pad[3];
         var trailing = vertical ? pad[2] : pad[1];
+        host.__layTrace = host.__layTrace || [];
+        var tr = { n: host.__layTrace.length, sz: sizes.map(function (x) { return x === null ? "null" : x; }), hid: kids.map(function (k) { return !!k.__layoutHidden; }) };
+        host.__layTrace.push(tr);
+        if (host.__layTrace.length > 12) host.__layTrace.shift();
         for (i = 0; i < kids.length; i++) {
             var kc = kids[i];
             if (sizes[i] === null) { kc.style.display = "none"; continue; }
@@ -956,6 +963,15 @@
                 }
             }
         }
+        tr.end = kids.map(function (k) { return k.style.left + "|" + k.style.width; }).join(",");
+        /* 自愈：本趟若有管理子盒未落几何（测量清除后未及摆位即中断），
+           标记待补趟（run 侧限次重试），防静态流残态外露 */
+        var unplaced = 0;
+        for (i = 0; i < kids.length; i++) {
+            if (sizes[i] === null) continue;
+            if (!layoutBoxOf(kids[i]).style.position) unplaced++;
+        }
+        if (unplaced) host.__layRetryPending = true;
     }
     /* 确认框控制器：title/正文/按钮声明来自宿主属性与文本，升级后收进内部节点 */
     function defineBoxLayout(tag, vertical) {
@@ -963,7 +979,8 @@
             host.classList.add(vertical ? "zwin98-vlayout" : "zwin98-hlayout");
             var sig = "";
             var run = function () {
-                relayoutBox(host, vertical);
+                try { relayoutBox(host, vertical); }
+                catch (e) { host.__layErr = String(e && e.stack || e); }
                 /* 收敛助推：跨宿主链式布局需多趟稳定（签名变化即再跑，上限 5 趟） */
                 var kids = layoutKids(host);
                 var s2 = "";
@@ -973,6 +990,11 @@
                 }
                 if (s2 !== sig && (run.__n = (run.__n || 0) + 1) < 5) setTimeout(run, 0);
                 sig = s2;
+                /* 补趟：上一趟管理子盒未落几何（见 relayoutBox 尾自愈标记） */
+                if (host.__layRetryPending) {
+                    host.__layRetryPending = false;
+                    if ((run.__r = (run.__r || 0) + 1) < 10) setTimeout(run, 0);
+                }
             };
             host.__resync = run;
             /* 迟到填充（riot 分帧挂载子项内容）后的补测趟 */

@@ -745,6 +745,8 @@ input, select, textarea { user-select: text; }
 
 /* 页切换显隐 */
 .page { display: none; }
+/* r184 启动门：布局宿主首帧收敛前隐藏面板内容，防静态流乱版外露 */
+body.booting .zwin98-panel-body { visibility: hidden; }
 .page.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: hidden; }
 
 /* visible 属性显隐约定：业务只写 visible="false"，不再用 class="hidden" */

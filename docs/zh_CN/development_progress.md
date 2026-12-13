@@ -650,3 +650,12 @@
 - markup 声明补全（内容紧绑成员显式设尺寸）：optLayout>hlayout size="230"；optChecks size="70%"；右 vlayout 去 size（unset→30%）；optChecks 两组 size="90"；pfFlags size="296"＋三组 88/88/108；editor basic/numeric/toolbar size="150"/"90"/"30"；shellBox size="64"。
 - 门禁：layout-declarative 增加 hlayout 百分比＋未设均分剩余断言（optChecks=base*0.7、右列=base-左列）。
 - 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留＋本轮 70/30 设计差）；build 绿；真机选项页 70/30 分栏与配置页截图核对（r183）。
+
+## 第184/185轮（分支 declarative-layout）：启动乱版收敛门＋markup 注释＋group pad 声明
+- 用户报"启动是乱的"：首屏布局宿主收敛前静态流乱版外露（竞态：测量清除后未及摆位即被打断）。
+- 收敛门：ui.js 启动加 body.booting（面板内容 visibility hidden）；onAllReady 内同步 settleLayout 扫全部布局宿主＋rAF×2 起 100ms 轮询，收敛判定＝各布局宿主可见子盒均落几何（隐藏页/隐藏子盒 rect 零跳过），2s 上限兜底放行。
+- 引擎自愈：relayoutBox 尾检未落几何的管理子盒置 __layRetryPending，run 侧限次补趟（≤10）；__layTrace/__layErr 诊断通道。
+- 门禁：layout-declarative 增加"不切页签启动收敛"断言（waitForFunction 2s 上限）。
+- 第184轮用户第二请求：index.html 每个 page/layout/group/tilelayout 补中文注释（声明词汇表：spacing/size/fill/未设均分/pad/colwidth/rowgap/colgap/align 与手动调整方法）。
+- 第185轮用户问"group 未声明 padding 为何有四周 padding"：源为套件组件契约 CSS（zwin98ui.css .zwin98-group padding 6px 8px 8px＋legend），属声明→CSS 转化层；补 pad 属性声明面：group 宿主 pad 属性覆盖内边距（纯数字补 px），未声明取套件默认。
+- 验证：layout-declarative 连续 3 过；test:all 全过（含 fixture-screenshot）；build 绿；启动门时序核对（60ms hidden→150ms visible 收敛）；真机选项页截图无回归（r185）。

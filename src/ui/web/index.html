@@ -22,12 +22,26 @@
         </zwin98-tabstrip>
 
         <!-- 选项页：静态 UI 全部直接声明于 markup；JS 仅填动态数据
-             （勾选状态/下拉选项/列表行/版本号），排版声明见 vlayout/hlayout/tilelayout。 -->
+             （勾选状态/下拉选项/列表行/版本号），排版声明见 vlayout/hlayout/tilelayout。
+             声明词汇（r182/r183 裁定，全部排版只认 markup 声明）：
+               vlayout/hlayout   纵/横布局宿主；spacing＝子盒间距 px；padding 属性＝内边距
+                                 （未声明时取套件计算值，亦从剩余池扣除）；
+               子盒 size 属性    N＝固定 px；N%＝百分比；fill＝与未声明者均分剩余；
+                                 未声明＝与 fill 一起均分剩余（剩余池再扣主轴 margin）；
+               group  size      组盒高度 px；pad 属性可覆盖套件默认内边距（6px 8px 8px）；
+               tilelayout        colwidth＝每列宽 px；rowgap/colgap＝行/列间距；
+                                 列数＝floor((容器宽+colgap)/(colwidth+colgap)) 实时计算；
+               tablayout/tabpage 页签容器/页；选中页 .page.active 充满宿主。
+             手动调整：改上述属性即改排版；几何由套件引擎写内联样式，CSS 只管外观。 -->
         <zwin98-tablayout>
+            <!-- 选项页纵向两区：上＝双栏设置区（hlayout），下＝关于区（fill 占剩余） -->
             <zwin98-tabpage id="page-options" active bind="options">
                 <zwin98-vlayout id="optLayout" spacing="8">
+                    <!-- 双栏：间距 14；高 230（固定声明） -->
                     <zwin98-hlayout spacing="14" size="230">
+                        <!-- 左栏 70% 宽：内含两个复选组（各高 90） -->
                         <zwin98-vlayout id="optChecks" spacing="8" size="70%">
+                            <!-- 核心功能组：8 条复选，2 列网格（列宽 140） -->
                             <zwin98-group class="flag-group" label="pfGroup.basic" size="90">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="singleClickActivate" title="opt.singleClickActivate"></zwin98-check>
@@ -40,6 +54,7 @@
                                     <zwin98-check opt="groupIcons" title="opt.groupIcons"></zwin98-check>
                                 </zwin98-tilelayout>
                             </zwin98-group>
+                            <!-- 窗口与其他组：7 条复选，2 列网格 -->
                             <zwin98-group class="flag-group" label="optGroup.winOther" size="90">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="showWindowHandler" title="opt.showWindowHandler"></zwin98-check>
@@ -52,6 +67,7 @@
                                 </zwin98-tilelayout>
                             </zwin98-group>
                         </zwin98-vlayout>
+                        <!-- 右栏：不设 size＝均分剩余（约 30% 减 spacing）；运行时组 fill 充满 -->
                         <zwin98-vlayout>
                             <zwin98-group label="lbl.runtimeSection" size="fill">
                                 <zwin98-formgrid>
@@ -73,6 +89,7 @@
                             </zwin98-group>
                         </zwin98-vlayout>
                     </zwin98-hlayout>
+                    <!-- 关于区：fill 占 optLayout 剩余高度；help 文本框 size=fill 充满组内剩余 -->
                     <zwin98-group id="aboutSection" label="tab.about" size="fill">
                         <zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>
                         <zwin98-formrow><label title="about.authorLabel">about.authorLabel</label><span title="about.author">about.author</span></zwin98-formrow>
@@ -85,6 +102,7 @@
 
             <!-- 活动窗口页：纯声明排版（vlayout spacing 6；间距归声明，组件 margin 归零） -->
             <zwin98-tabpage id="page-activewin" bind="activewin">
+                <!-- 纵向：工具条 23 / 提示标签（size 声明高）/ 表格 fill -->
                 <zwin98-vlayout spacing="6">
                     <zwin98-toolbar size="23">
                         <zwin98-input type="text" id="awSearch" placeholder="lbl.search" style="width:220px"></zwin98-input>
@@ -105,6 +123,7 @@
 
             <!-- 托管窗口页：纯声明排版（vlayout spacing 6；主表 fill、壳表组内容高） -->
             <zwin98-tabpage id="page-windows" bind="windows">
+                <!-- 纵向：工具条 23 / 主表 fill / 壳表组 64（空态内容高） -->
                 <zwin98-vlayout spacing="6">
                     <zwin98-toolbar size="23">
                         <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
@@ -130,12 +149,15 @@
 
             <!-- Profile 页：纯声明排版（hlayout 左列 300px / 分隔条 6px / 右列 fill） -->
             <zwin98-tabpage id="page-profiles" bind="profiles">
+                <!-- 三列：左列表列（固定 300，拖分隔条改写 size 声明）/ 分隔条 6 / 右编辑器 fill -->
                 <zwin98-hlayout>
                     <zwin98-vlayout id="splitLeftCol" size="300">
                         <zwin98-listbox id="profileList" size="fill"></zwin98-listbox>
                     </zwin98-vlayout>
                     <zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
                     <zwin98-vlayout spacing="8" size="fill">
+                        <!-- 编辑器＝布局宿主＋滚动区：spacing 8 为各组间距；
+                             fill 占位盒把工具条沉底；工具条 align="end" 右对齐 -->
                         <zwin98-editor id="profileEditor" size="fill" spacing="8">
                             <zwin98-group label="pfSection.basic" size="150">
                                 <zwin98-formgrid>
@@ -160,6 +182,7 @@
                                     </zwin98-formfield>
                                 </zwin98-formgrid>
                             </zwin98-group>
+                            <!-- 复选区容器：高 296 固定；内三组各 88/88/108（内容紧绑显式声明） -->
                             <zwin98-vlayout id="pfFlags" spacing="8" size="296">
                                 <zwin98-group class="flag-group" label="pfGroup.basic" size="88">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
@@ -199,6 +222,7 @@
                                     </zwin98-tilelayout>
                                 </zwin98-group>
                             </zwin98-vlayout>
+                            <!-- fill 占位盒：吸收剩余高度使工具条沉底（内容超高时自动归零） -->
                             <div size="fill"></div>
                             <zwin98-group label="pfSection.numeric" size="90">
                                 <zwin98-formgrid>
@@ -225,6 +249,7 @@
 
             <!-- 日志页（独立 TAB）：纯声明排版（vlayout 单子 fill） -->
             <zwin98-tabpage id="page-logs" bind="logs">
+                <!-- 单子 fill：日志组充满整页；组内 textbox fill 滚动 -->
                 <zwin98-vlayout>
                     <zwin98-group id="logSection" label="logs.recent" size="fill">
                         <zwin98-toolbar>
