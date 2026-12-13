@@ -102,6 +102,53 @@
         }
     };
 
+    /* 关于页版本号写入（视图职责）：从领域数据 Z().boot() 取，app 只供数据。 */
+    window.renderAbout = function () {
+        var av = $("aboutVersion");
+        var b = Z().boot();
+        if (av) av.textContent = b ? (b.version || "") : "";
+    };
+
+    /* 通用单元格视图助手（套件无关的纯 DOM 构建，归 ui 层）。 */
+    function uiCell(text) {
+        var td = document.createElement("td");
+        td.textContent = text;
+        td.className = "clip";
+        return td;
+    }
+
+    /* 托盘图标列表渲染（视图职责）：从领域数据 Z().shellIcons()/shellEnabled() 构建，
+       变更经 Z().call/refreshShellOnly 回到领域层；app 只留委托入口。 */
+    window.renderShellIcons = function () {
+        var z = Z();
+        var tbody = $("shellRows");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        var box = $("shellBox");
+        if (box) box.style.display = z.shellEnabled() ? "" : "none";
+        var icons = z.shellIcons() || [];
+        if (!icons.length) return;
+        for (var i = 0; i < icons.length; i++) {
+            (function (s) {
+                var tr = document.createElement("tr");
+                tr.appendChild(uiCell(s.tooltip || s.iconKey));
+                var td = document.createElement("td");
+                var cb = ZW98UI.checkbox();
+                cb.checked = !!s.hidden;
+                cb.addEventListener("change", function () {
+                    z.call("setShellIconHidden", { iconKey: s.iconKey, hidden: cb.checked });
+                    z.refreshShellOnly();
+                });
+                td.appendChild(cb);
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            })(icons[i]);
+        }
+        /* 经典模式下列宽跟随容器：清除历史内联宽并重算。 */
+        if (document.body.getAttribute("data-ui") === "classic")
+            window.resetColWidthsUi();
+    };
+
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */
     window.switchTab = function (name) {
         Z().setActiveTab(name);

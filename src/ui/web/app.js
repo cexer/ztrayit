@@ -142,32 +142,9 @@
         renderShellIcons();
     }
 
+    /* 托盘图标列表的 DOM 构建已迁 ui 层（视图职责）；app 只提供领域数据与委托入口。 */
     function renderShellIcons() {
-        var tbody = $("shellRows");
-        if (!tbody) return;
-        tbody.innerHTML = "";
-        var box = $("shellBox");
-        if (box) box.style.display = SHELL_ENABLED ? "" : "none";
-        if (!SHELL_ICONS.length) return;
-        for (var i = 0; i < SHELL_ICONS.length; i++) {
-            (function (s) {
-                var tr = document.createElement("tr");
-                tr.appendChild(cell(s.tooltip || s.iconKey));
-                var td = document.createElement("td");
-                var cb = ZW98UI.checkbox();
-                cb.checked = !!s.hidden;
-                cb.addEventListener("change", function () {
-                    call("setShellIconHidden", { iconKey: s.iconKey, hidden: cb.checked });
-                    refreshShellOnly();
-                });
-                td.appendChild(cb);
-                tr.appendChild(td);
-                tbody.appendChild(tr);
-            })(SHELL_ICONS[i]);
-        }
-        // 经典模式下列宽跟随容器：清除历史内联宽并重算，避免表宽超出被裁切
-        if (document.body.getAttribute("data-ui") === "classic")
-            resetColWidthsUi();
+        if (window.renderShellIcons) window.renderShellIcons();
     }
 
     function refreshShellOnly() {
@@ -451,9 +428,9 @@
     }
 
     // ---------- 关于页 ----------
+    /* 关于页版本号的 DOM 写入已迁 ui 层；app 只提供领域数据与委托入口。 */
     function renderAbout() {
-        var av = $("aboutVersion");
-        if (av) av.textContent = BOOT ? (BOOT.version || "") : "";
+        if (window.renderAbout) window.renderAbout();
     }
 
     // ---------- Profile 页 ----------
@@ -743,7 +720,11 @@
         saveProfile: saveProfile,
         showConfirm: showConfirm,
         hideConfirm: hideConfirm,
-        deleteProfile: deleteProfile
+        deleteProfile: deleteProfile,
+        /* ui 层视图渲染所需的领域数据/操作表面。 */
+        shellIcons: function () { return SHELL_ICONS; },
+        shellEnabled: function () { return SHELL_ENABLED; },
+        refreshShellOnly: refreshShellOnly
     };
 
     window.onAllReady(function () {

@@ -48,8 +48,8 @@
 | 层 | 职责 | 已迁移内容 | 剩余 |
 | --- | --- | --- | --- |
 | zwin98ui（套件） | 结构/双主题外观/状态/交互/生命周期；SVG 字形；空态/截断/列宽/行选/菜单/分栏/窗口手柄 | 构造器与生命周期统一；value/checked/disabled/focus 公共接口；ID 唯一（FORWARD 去 id）；声明式 tab 点击与 tabselect 事件；menuitem 文本回落；grid 声明接线；表单字段 label 关联；i18n 原键保存；窗口实例 createWindow（边框/焦点/拖动/缩放/系统按钮/最大化恢复字形，按类查找、root 作用域、destroy 回收）；通用表格基线/工具类收回并作用域化 | style.css 残留 classic 主题特例进一步归套件（P2-06 收尾） |
-| ui.js（桥接/模板） | 业务界面模板、页面布局、控件事件→业务动作、窗口 chrome 原生适配注入 | zwin98-tabselect 监听→switchTab；fillLastVisible→refloatGrids；列宽持久化经 gridController；窗口实例 window.initWindowChrome（经 Z().call 注入原生适配）；renderRuntimeSelects（运行时下拉 DOM 构建，从 Z().boot() 取数据）；riot 选项页声明式模板为结构单一来源 | renderWindows/renderActiveWindows/renderShellIcons/renderProfileList/renderAbout/fillProfileForm/readProfileForm/refreshLogs 的视图职责尚未全部迁入（P1-02） |
-| app.js（数据/领域） | 数据模型、查询/保存/领域操作、持久化 | tab 点击绑定移除；empty-cell 假行移除；逐表 fillLastColumn/bindColumnResize/bindRowSelect 移除；GLYPH_MAX/RESTORE+syncWindowGlyph 移入套件；renderRuntimeSelects 改委托；__probe/__probeInner/__jsErr（约 756 行）移出至 probe.js | 仍含 render* 视图 DOM 构建与 $() 解包 __inner（P1-02/P1-03） |
+| ui.js（桥接/模板） | 业务界面模板、页面布局、控件事件→业务动作、窗口 chrome 原生适配注入 | zwin98-tabselect 监听→switchTab；fillLastVisible→refloatGrids；列宽持久化经 gridController；窗口实例 window.initWindowChrome（经 Z().call 注入原生适配）；renderRuntimeSelects/renderShellIcons/renderAbout（视图 DOM 构建，从 Z().boot()/shellIcons()/shellEnabled() 取领域数据）；riot 选项页声明式模板为结构单一来源 | renderWindows/renderActiveWindows/renderProfileList/fillProfileForm/readProfileForm/refreshLogs 的视图职责尚未全部迁入（P1-02） |
+| app.js（数据/领域） | 数据模型、查询/保存/领域操作、持久化 | tab 点击绑定移除；empty-cell 假行移除；逐表 fillLastColumn/bindColumnResize/bindRowSelect 移除；GLYPH_MAX/RESTORE+syncWindowGlyph 移入套件；renderRuntimeSelects/renderShellIcons/renderAbout 改委托；__probe/__probeInner/__jsErr（约 756 行）移出至 probe.js | 仍含 render* 视图 DOM 构建与 $() 解包 __inner（P1-02/P1-03） |
 | probe.js（调试探针，非产品业务层） | 原生 WM_APP+13 触发的渲染状态探针 + 测试日志机制 | 从 app.js 移出；经公共 API window.ZAPP 驱动真实应用，不触达组件内部 DOM/类 | — |
 | zi18n | 通用翻译机制 | apply 保存原始键（__ziKey/__ziPh），换表再 apply 仍按原键翻译 | — |
 | znative_bridge | 通信 | 不变 | — |
@@ -58,11 +58,13 @@
 
 - P1-01 构造器根基：已完成。registerCE 用 ES6 class（super() 先行）+ 统一 connectedCallback；
   证据：工作树 contract 复核 errorCount=0（基线 a78d51f 为 8）；coverage no-pageerror-or-console-error pass。
-- P1-02 三层边界：部分完成。已删 app.js 的 tab 绑定、empty-cell 假行、逐表 bind*/fillLastColumn；
-  ui.js 接管 tabselect/refloatGrids/列宽持久化；round127 起 renderRuntimeSelects（运行时下拉 DOM 构建）
-  迁 ui.js（app 只留委托入口，从 Z().boot() 取数据），establishing render→ui 迁移范式。剩余：
-  renderWindows/renderActiveWindows/renderProfileList/renderShellIcons/renderAbout/fillProfileForm/
-  readProfileForm/refreshLogs 的视图职责整体迁入 ui.js、app.js 纯化为数据/领域输入输出。
+- P1-02 三层边界：部分完成（迁移范式已确立并多函数落地）。已删 app.js 的 tab 绑定、empty-cell 假行、
+  逐表 bind*/fillLastColumn；ui.js 接管 tabselect/refloatGrids/列宽持久化/窗口 chrome 原生适配注入；
+  renderRuntimeSelects（运行时下拉）、renderShellIcons（托盘图标列表）、renderAbout（关于页版本号）
+  的 DOM 构建已迁 ui.js（app 只留委托入口，从 Z().boot()/shellIcons()/shellEnabled() 取领域数据）。
+  证据：headless 运行时下拉正确填充、shellRows 2 行、aboutVersion=9.9.9。剩余：renderWindows/
+  renderActiveWindows/renderProfileList/fillProfileForm/readProfileForm/refreshLogs 的视图职责整体迁入
+  ui.js、app.js 纯化为数据/领域输入输出。
 - P1-03 公共契约：部分完成。值/状态接口（value/checked/disabled/focus，含连接前缓存回放）与 ID 唯一
   已在套件实现并经 contract 复核（host.value 读写代理内部控件、duplicateId=false、menuText="Delete"）；
   但业务侧 $() 仍解包 __inner / 操作内部 DOM，尚未全面改用宿主公共接口，故记部分完成。剩余：业务渲染/
@@ -180,11 +182,12 @@ probe 分开报告）：
 - P2-08（完成，Chrome/mock 证据）：tests/fixture-baseline.cjs 固定 fixture 五页×两主题结构性指标对
   稳定基线逐项比较（首次加载/缩放后/焦点与按下状态），输出差异清单、有差异 exitCode=1，纳入
   test:all；真实 WebView2 验收另由应用内 probe 报告。证据：基线确定性 compare totalDiffs=0。
-- P1-02/P1-03（部分完成）：renderRuntimeSelects（运行时下拉 DOM 构建）迁 ui.js（app 留委托入口，
-  从 Z().boot() 取数据），确立 render→ui 迁移范式；证据 headless 运行时下拉正确填充
-  （zh-CN/en、DEBUG/INFO/WARN、scanInterval=3000）。剩余 renderWindows/renderActiveWindows/
-  renderProfileList/renderShellIcons/renderAbout/fillProfileForm/readProfileForm/refreshLogs 视图职责
-  迁入 ui.js，业务 $() 解包 __inner 改走宿主公共接口。
+- P1-02/P1-03（部分完成）：renderRuntimeSelects（运行时下拉）、renderShellIcons（托盘图标列表）、
+  renderAbout（关于页版本号）的 DOM 构建迁 ui.js（app 留委托入口，从 Z().boot()/shellIcons()/
+  shellEnabled() 取领域数据），确立并多函数落地 render→ui 迁移范式；证据 headless 运行时下拉正确
+  填充（zh-CN/en、DEBUG/INFO/WARN、scanInterval=3000）、shellRows 2 行、aboutVersion=9.9.9。剩余
+  renderWindows/renderActiveWindows/renderProfileList/fillProfileForm/readProfileForm/refreshLogs 视图
+  职责迁入 ui.js，业务 $() 解包 __inner 改走宿主公共接口。
 
 回归：npm run test:all 四套全过（kit-coverage 12/12、lifecycle 16/16、app-structure 两主题 8/8、
 fixture totalDiffs=0）；应用内 probe upErr=none、riotLife err=none、tbar=done、domDbg grid hostKids=1。
