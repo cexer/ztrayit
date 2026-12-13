@@ -754,7 +754,12 @@
     }
     function layoutPadding(host) {
         var p = host.getAttribute("padding");
-        if (!p) return [0, 0, 0, 0];
+        if (!p) {
+            /* r183：未声明 padding 属性时取计算值（套件 CSS 内边距同样扣减） */
+            var cs = getComputedStyle(host);
+            return [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingLeft) || 0,
+                parseFloat(cs.paddingBottom) || 0, parseFloat(cs.paddingRight) || 0];
+        }
         var v = p.split(/\s+/);
         var o = [];
         for (var i = 0; i < v.length; i++) o.push(parseInt(v[i], 10) || 0);
@@ -878,45 +883,46 @@
             k.style.left = k.style.top = k.style.width = k.style.height = "";
             meas.push(LAYOUT_TAGS[k.tagName] ? contentMain(k, vertical, main) : measureMain(k, vertical));
         }
-        var sizes = [], fillIdx = [], fixedTotal = 0;
+        /* r183 裁定：成员尺寸不必全设——设了（px/%）按声明走；未设与 fill
+           同为剩余声明者，均分剩余（末位取尽余数，duilib cyExpand 语义推广）；
+           剩余池扣除成员主轴 margin（padding 经宿主 pad 扣减） */
+        var sizes = [], claimIdx = [], usedTotal = 0, mt = [], mb = [];
+        for (i = 0; i < kids.length; i++) {
+            var kcs = getComputedStyle(kids[i]);
+            mt.push(vertical ? (parseFloat(kcs.marginTop) || 0) : (parseFloat(kcs.marginLeft) || 0));
+            mb.push(vertical ? (parseFloat(kcs.marginBottom) || 0) : (parseFloat(kcs.marginRight) || 0));
+        }
         for (i = 0; i < kids.length; i++) {
             if (meas[i] === null) { sizes.push(null); continue; }
             var sz = kids[i].getAttribute("size");
-            if (sz === "fill") { sizes.push("fill"); fillIdx.push(i); continue; }
+            if (sz === "fill" || !sz) { sizes.push("claim"); claimIdx.push(i); continue; }
             var v;
-            if (sz && sz.slice(-1) === "%") {
+            if (sz.slice(-1) === "%") {
                 v = Math.max(0, Math.round((main - spacing * (vis.length - 1)) * parseFloat(sz) / 100));
-            } else if (sz) {
-                v = parseInt(sz, 10) || 0;
             } else {
-                v = meas[i];
+                v = parseInt(sz, 10) || 0;
             }
             sizes.push(v);
-            fixedTotal += v;
+            usedTotal += v + mt[i] + mb[i];
         }
-        var expand = 0;
-        if (fillIdx.length) {
-            expand = Math.max(0, Math.floor((main - spacing * (vis.length - 1) - fixedTotal) / fillIdx.length));
+        if (claimIdx.length) {
+            var marginSum = 0;
+            for (i = 0; i < kids.length; i++) if (meas[i] !== null) marginSum += mt[i] + mb[i];
+            var R = Math.max(0, main - spacing * (vis.length - 1) - usedTotal - marginSum);
+            var nC = claimIdx.length;
+            var share = Math.floor(R / nC);
+            for (i = 0; i < nC; i++) {
+                var fp = i === nC - 1 ? R - share * (nC - 1) : share;
+                sizes[claimIdx[i]] = Math.max(0, fp - mt[claimIdx[i]] - mb[claimIdx[i]]);
+            }
         }
         var cursor = vertical ? pad[0] : pad[3];
         var trailing = vertical ? pad[2] : pad[1];
         for (i = 0; i < kids.length; i++) {
             var kc = kids[i];
             if (sizes[i] === null) { kc.style.display = "none"; continue; }
-            var s;
-            if (sizes[i] === "fill") {
-                if (i === fillIdx[fillIdx.length - 1]) {
-                    var rest = 0;
-                    for (var j = i + 1; j < kids.length; j++) {
-                        if (sizes[j] !== null && sizes[j] !== "fill") rest += sizes[j] + spacing;
-                    }
-                    s = Math.max(0, main - cursor - trailing - rest);
-                } else {
-                    s = expand;
-                }
-            } else {
-                s = sizes[i];
-            }
+            cursor += mt[i];
+            var s = sizes[i];
             kc.__layoutManaged = true;
             if (window.__pdbg) window.__pdbg.push([host.tagName + "#" + (host.id || ""), String(kc.tagName) + "#" + (kc.id || String(kc.className).slice(0, 10)), kc.style.top, kc.style.height, s, vertical]);
             var box = layoutBoxOf(kc);
@@ -935,7 +941,7 @@
                 box.style.height = "100%";
                 box.style.width = s + "px";
             }
-            cursor += s + spacing;
+            cursor += s + mb[i] + spacing;
             /* box＝宿主本身时（contents 穿透不成立），更深一层的引擎几何必为
                历史遗留（如 fieldset 被直接放置过），清除以交还 flex 填充 */
             if (box === kc) {

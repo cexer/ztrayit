@@ -642,3 +642,11 @@
 - #pfFlags 的 display:contents 旧契约退役（vlayout 宿主自持盒）。
 - 门禁：layout-declarative 增加 style.css 排版属性扫描、业务 JS .style 写扫描、editor/pfFlags/aboutHelp 声明断言。
 - 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机配置页（间距/沉底/右对齐）与选项页（about 填充）截图核对（r182）。
+
+## 第183轮（分支 declarative-layout）：h/v layout 未设尺寸成员均分剩余（含 padding/margin 扣减）
+- 用户裁定：h/v layout 内不要求设定所有成员尺寸——设了（px/%）按声明走；未设（与 fill 同）均分剩余；示例 optChecks 70% → 右 vlayout 30% 减 spacing；补充：剩余池还须扣除 padding/margin。
+- 引擎 relayoutBox：成员三分类——声明 px/%＝固定；未设/fill＝剩余声明者；剩余池 R = main - padding(属性或计算值) - spacing*(n-1) - Σ固定(含主轴 margin) - Σ全部成员主轴 margin；声明者均分 R（末位取尽余数），盒尺寸＝份额减自身 margin；光标推进含 margin。
+- layoutPadding：无 padding 属性时取计算值（套件 CSS 内边距同样扣减）。
+- markup 声明补全（内容紧绑成员显式设尺寸）：optLayout>hlayout size="230"；optChecks size="70%"；右 vlayout 去 size（unset→30%）；optChecks 两组 size="90"；pfFlags size="296"＋三组 88/88/108；editor basic/numeric/toolbar size="150"/"90"/"30"；shellBox size="64"。
+- 门禁：layout-declarative 增加 hlayout 百分比＋未设均分剩余断言（optChecks=base*0.7、右列=base-左列）。
+- 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留＋本轮 70/30 设计差）；build 绿；真机选项页 70/30 分栏与配置页截图核对（r183）。

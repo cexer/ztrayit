@@ -174,6 +174,22 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             return { ed: at("profileEditor"), pfTag: tg ? tg.tagName : null, pf: tg ? tg.getAttribute("spacing") : null, help: ah ? ah.getAttribute("size") : null };
         });
         push("markup-declared editor/pfFlags/about layout", decls.ed === "8" && decls.pfTag === "ZWIN98-VLAYOUT" && decls.pf === "8" && decls.help === "fill", decls);
+
+        /* r183 等分剩余裁定：hlayout 内设 % 者按声明、未设者均分剩余（扣 spacing） */
+        const split = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            window.switchTab("options"); await wait(450);
+            const hl = document.querySelector("#optLayout > zwin98-hlayout");
+            const a = document.getElementById("optChecks");
+            const b2 = hl.children[1];
+            return {
+                hlW: hl.clientWidth, sp: parseInt(hl.getAttribute("spacing"), 10) || 0,
+                aW: Math.round(a.getBoundingClientRect().width), bW: Math.round(b2.getBoundingClientRect().width)
+            };
+        });
+        const splitBase = split.hlW - split.sp;
+        const splitA = Math.round(splitBase * 0.7);
+        push("hlayout percent + unset equal-share remainder", split.aW === splitA && split.bW === splitBase - splitA, split);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

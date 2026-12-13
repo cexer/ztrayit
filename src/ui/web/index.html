@@ -26,9 +26,9 @@
         <zwin98-tablayout>
             <zwin98-tabpage id="page-options" active bind="options">
                 <zwin98-vlayout id="optLayout" spacing="8">
-                    <zwin98-hlayout spacing="14">
-                        <zwin98-vlayout id="optChecks" spacing="8" size="50%">
-                            <zwin98-group class="flag-group" label="pfGroup.basic">
+                    <zwin98-hlayout spacing="14" size="230">
+                        <zwin98-vlayout id="optChecks" spacing="8" size="70%">
+                            <zwin98-group class="flag-group" label="pfGroup.basic" size="90">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="singleClickActivate" title="opt.singleClickActivate"></zwin98-check>
                                     <zwin98-check opt="minimizeWhenForeground" title="opt.minimizeWhenForeground"></zwin98-check>
@@ -40,7 +40,7 @@
                                     <zwin98-check opt="groupIcons" title="opt.groupIcons"></zwin98-check>
                                 </zwin98-tilelayout>
                             </zwin98-group>
-                            <zwin98-group class="flag-group" label="optGroup.winOther">
+                            <zwin98-group class="flag-group" label="optGroup.winOther" size="90">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="showWindowHandler" title="opt.showWindowHandler"></zwin98-check>
                                     <zwin98-check opt="windowAttributesMenu" title="opt.windowAttributesMenu"></zwin98-check>
@@ -52,7 +52,7 @@
                                 </zwin98-tilelayout>
                             </zwin98-group>
                         </zwin98-vlayout>
-                        <zwin98-vlayout size="50%">
+                        <zwin98-vlayout>
                             <zwin98-group label="lbl.runtimeSection" size="fill">
                                 <zwin98-formgrid>
                                     <zwin98-formfield label="lbl.language" text="lbl.language">
@@ -117,7 +117,7 @@
                         <zwin98-column width="14" title="col.state"></zwin98-column>
                         <zwin98-column width="20" title="col.actions"></zwin98-column>
                     </zwin98-grid>
-                    <zwin98-group id="shellBox" label="lbl.shellIconsList">
+                    <zwin98-group id="shellBox" label="lbl.shellIconsList" size="64">
                         <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="#shellEmpty">
                             <zwin98-empty id="shellEmpty" title="msg.noShellIcons" visible="false">没有托盘图标</zwin98-empty>
                             <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
@@ -137,7 +137,7 @@
                     <zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
                     <zwin98-vlayout spacing="8" size="fill">
                         <zwin98-editor id="profileEditor" size="fill" spacing="8">
-                            <zwin98-group label="pfSection.basic">
+                            <zwin98-group label="pfSection.basic" size="150">
                                 <zwin98-formgrid>
                                     <zwin98-formfield label="pf.name">
                                         <zwin98-input type="text" id="pfName"></zwin98-input>
@@ -160,8 +160,8 @@
                                     </zwin98-formfield>
                                 </zwin98-formgrid>
                             </zwin98-group>
-                            <zwin98-vlayout id="pfFlags" spacing="8">
-                                <zwin98-group class="flag-group" label="pfGroup.basic">
+                            <zwin98-vlayout id="pfFlags" spacing="8" size="296">
+                                <zwin98-group class="flag-group" label="pfGroup.basic" size="88">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                         <zwin98-check data-pf="enabled" title="pf.enabled"></zwin98-check>
                                         <zwin98-check data-pf="showInTray" title="pf.showInTray"></zwin98-check>
@@ -172,7 +172,7 @@
                                         <zwin98-check data-pf="transparencyEnabled" title="pf.transparencyEnabled"></zwin98-check>
                                     </zwin98-tilelayout>
                                 </zwin98-group>
-                                <zwin98-group class="flag-group" label="pfGroup.window">
+                                <zwin98-group class="flag-group" label="pfGroup.window" size="88">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                         <zwin98-check data-pf="setAttrsOnStart" title="pf.setAttrsOnStart"></zwin98-check>
                                         <zwin98-check data-pf="topmost" title="pf.topmost"></zwin98-check>
@@ -184,7 +184,7 @@
                                         <zwin98-check data-pf="statusMonitorFallback" title="pf.statusMonitorFallback"></zwin98-check>
                                     </zwin98-tilelayout>
                                 </zwin98-group>
-                                <zwin98-group class="flag-group" label="pfGroup.other">
+                                <zwin98-group class="flag-group" label="pfGroup.other" size="108">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                         <zwin98-check data-pf="titleMatch" title="pf.titleMatch"></zwin98-check>
                                         <zwin98-check data-pf="classMatch" title="pf.classMatch"></zwin98-check>
@@ -200,7 +200,7 @@
                                 </zwin98-group>
                             </zwin98-vlayout>
                             <div size="fill"></div>
-                            <zwin98-group label="pfSection.numeric">
+                            <zwin98-group label="pfSection.numeric" size="90">
                                 <zwin98-formgrid>
                                     <zwin98-formrow><label title="pf.windowCount">托管窗口数</label><span id="pfWindowCount">-</span></zwin98-formrow>
                                     <zwin98-formfield label="pf.complexity">
@@ -212,7 +212,7 @@
                                     </zwin98-formfield>
                                 </zwin98-formgrid>
                             </zwin98-group>
-                            <zwin98-toolbar align="end">
+                            <zwin98-toolbar align="end" size="30">
                                 <zwin98-button id="buttonSaveProfile" icon="save" title="btn.saveProfile"></zwin98-button>
                                 <zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
                                 <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile"></zwin98-button>
