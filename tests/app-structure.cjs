@@ -32,9 +32,10 @@ function mockInit(classic) {
             await page.addInitScript(({ xml, classic, profile }) => {
                 const strings = {};
                 new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("S").forEach(x => { strings[x.getAttribute("key")] = x.textContent; });
+                window.__calls = [];
                 window.native = {
                     callNative(raw) {
-                        const q = JSON.parse(raw); let r = { ok: true };
+                        const q = JSON.parse(raw); window.__calls.push(q); let r = { ok: true };
                         switch (q.name) {
                             case "getBootstrap": r = { version: "test", strings, language: "zh-CN", languages: [{ name: "zh-CN", displayName: "简体中？" }, { name: "en", displayName: "English" }], logLevels: ["DEBUG", "INFO", "WARN", "ERROR"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: classic }, uiPrefs: {} }; break;
                             case "getProfiles": r = { profiles: [profile] }; break;
@@ -95,6 +96,18 @@ function mockInit(classic) {
                 };
             });
 
+            /* 两主题真实坐标交互：标题栏拖动命中/页签选择/系统按钮（非重叠断言，证明交互保留）。 */
+            await page.evaluate(() => { window.__calls = []; });
+            const hr = await page.evaluate(() => { const r = document.querySelector("header").getBoundingClientRect(); return { x: 50, y: r.y + r.height / 2 }; });
+            await page.mouse.move(hr.x, hr.y); await page.mouse.down(); await page.mouse.up();
+            const dragN = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "windowCommand" && q.args && q.args.command === "dragMove").length);
+            await page.evaluate(() => { const t = document.querySelector('[data-tab="windows"]'); (t.__inner || t).click(); });
+            await page.waitForTimeout(150);
+            const tabActive = await page.evaluate(() => { const p = document.getElementById("page-windows"); return !!p && (p.classList.contains("active") || getComputedStyle(p).display !== "none"); });
+            await page.evaluate(() => { window.__calls = []; });
+            await page.locator(".zwin98-titlebtn--close button").click();
+            const closeN = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "windowCommand" && q.args && q.args.command === "close").length);
+
             const checks = {
                 tabStripPresent: tabStrip.present && tabStrip.visible,
                 tabStripHasFiveTabs: tabStrip.tabs.length >= 5,
@@ -110,6 +123,10 @@ function mockInit(classic) {
                     : (geom.tabstripTop !== null && geom.headerBottom !== null && Math.abs(geom.tabstripTop - geom.headerBottom) <= 2),
                 bodyBorderOnePx: geom.bodyBorderTop === "1px",
                 winControlsWithinHeader: geom.winControlsRight !== null && geom.headerRight !== null && geom.winControlsRight <= geom.headerRight + 1,
+                /* 真实坐标交互保留（覆盖层不截走标题栏拖动/页签/系统按钮）。 */
+                titlebarDragHit: dragN >= 1,
+                tabSelectWorks: tabActive,
+                sysBtnCloseWorks: closeN >= 1,
                 noPageerror: errs.length === 0,
             };
             results.push({ theme, checks, tabResults, errs: errs.slice(0, 5), pass: Object.values(checks).every(Boolean) });
