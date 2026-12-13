@@ -8,6 +8,7 @@
         var e = document.getElementById(id);
         return (e && e.__inner) ? e.__inner : e;
     }
+    window.__uiGet = $;   /* 供探针注入表面使用；业务 app 不再持 $/__inner。 */
     function Z() { return window.ZAPP; }
 
     /* ---------- 排版编排 ---------- */
@@ -497,6 +498,24 @@
             }
         });
     }
+    /* 菜单/确认对话框/分栏器实例归 ui 层（DOM 宿主）创建管理；app 只编排。 */
+    window.__menuCtrl = null;
+    window.ensureMenuCtrl = function () {
+        if (!window.__menuCtrl) window.__menuCtrl = ZW98UI.menuController($("contextMenu"));
+        return window.__menuCtrl;
+    };
+    window.showConfirmMsg = function (msg, cb) {
+        ZW98UI.showConfirmOn($("confirmDialog"), msg, {
+            labels: { ok: Z().T("btn.ok"), cancel: Z().T("btn.cancel") },
+            onResult: function (nm) { if (nm === "ok" && cb) cb(); }
+        });
+    };
+    window.hideConfirmMsg = function () { ZW98UI.hideConfirmOn($("confirmDialog")); };
+    window.setupSplitter = function () {
+        var c = ZW98UI.splitterController($("splitDivider"));
+        if (c) c.onResize = function () { window.saveUiPrefs(); };
+        return c;
+    };
     window.bindAppEvents = function () { installDelegation(); };
 
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */

@@ -8,11 +8,9 @@
     var SHELL_ICONS = [];
     var SHELL_ENABLED = true;
     var SEL_PROFILE = null;
-    /* 右键菜单走套件实例（外部点击/失焦关闭按实例管理）。 */
-    var MENU = null;
+    /* 右键菜单实例归 ui 层（DOM 宿主）创建管理；app 经 window.ensureMenuCtrl 委托。 */
     function menu() {
-        if (!MENU) MENU = ZW98UI.menuController($("contextMenu"));
-        return MENU;
+        return window.ensureMenuCtrl();
     }
     var ACTIVE_TAB = "options";
     var LOG_TIMER = null;
@@ -45,10 +43,7 @@
         { label: "pfGroup.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
     ];
 
-    function $(id) {
-        var e = document.getElementById(id);
-        return (e && e.__inner) ? e.__inner : e;
-    }
+    /* app 不再持 $/__inner：DOM 读取归 ui（window.__uiGet 仅供探针注入表面）。 */
     function call(name, args) { return window.callNative(name, args || {}); }
     /* 状态栏视图已迁 ui 层；app 只提供委托入口。 */
     function setStatus(msg) {
@@ -310,14 +305,12 @@
         snapshotForm();
     }
 
+    /* 确认对话框 DOM 归 ui 层；app 只编排（消息+回调为普通数据）。 */
     function showConfirm(msg, cb) {
-        ZW98UI.showConfirmOn($("confirmDialog"), msg, {
-            labels: { ok: T("btn.ok"), cancel: T("btn.cancel") },
-            onResult: function (nm) { if (nm === "ok" && cb) cb(); }
-        });
+        window.showConfirmMsg(msg, cb);
     }
     function hideConfirm() {
-        ZW98UI.hideConfirmOn($("confirmDialog"));
+        window.hideConfirmMsg();
     }
 
     function deleteProfile() {
@@ -448,16 +441,14 @@
         applyBootstrap();
         bindWindowChrome();
         menu().autoHide();
-        var splitCtrl = ZW98UI.splitterController($("splitDivider"));
-        if (splitCtrl) splitCtrl.onResize = function () { window.saveUiPrefs(); };
+        if (window.setupSplitter) window.setupSplitter();
         applyUiPrefs();
         refreshLogs();
         fillLastVisible();
         window.addEventListener("resize", function () {
             setTimeout(function () {
                 fillLastVisible();
-                ZW98UI.fixOptSpans($("optChecks"));
-                ZW98UI.fixOptSpans($("pfFlags"));
+                if (window.__reflow) window.__reflow();
             }, 150);
         });
 
@@ -471,7 +462,7 @@
     // ---------- 调试探针：实现已移至 probe.js；仅开发开关下安装并注入闭包上下文 ----------
     if (window.__ZTRAYIT_DEV && window.__installProbe) {
         window.__installProbe({
-        $: $, call: call, menu: menu, tableWidths: window.tableWidths,
+        $: window.__uiGet, call: call, menu: menu, tableWidths: window.tableWidths,
         awColWidthsValue: window.awColWidthsValue, fillProfileForm: fillProfileForm,
             showConfirm: showConfirm, hideConfirm: hideConfirm,
             activeTab: function () { return ACTIVE_TAB; },
@@ -487,7 +478,6 @@
         switchTab("profiles");
         SEL_PROFILE = null;
         if (window.fillProfileFormFromWindow) window.fillProfileFormFromWindow(data);
-        else { $("pfName").value = data.appName || ""; $("pfAppName").value = data.appName || ""; }
         showEditor(true);
         snapshotForm();
         if (window.focusProfileAppName) window.focusProfileAppName();
