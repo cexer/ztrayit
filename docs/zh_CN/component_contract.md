@@ -261,40 +261,54 @@ fixture totalDiffs=0）；应用内 probe upErr=none、riotLife err=none、tbar=
 defineSelfCE 系（display:contents 包装）无内部结构故无需清理。业务侧若长期持有控制器引用，应在卸载时
 置空（grid/menu/confirm/splitter 控制器提供 dispose/hide）。
 
-## 八、round148 外观残差与证据边界（open 清单，保留）
+## 八、round149 外观残差与证据边界（open 清单，保留）
 
 门槛语义：`tests/fixture-screenshot.cjs pass=true` 指 12 份采集（10 page×theme + 2 profiles 空态）的
 raw 同坐标逐带差异全部 ≤ bandTolPct（8%，噪声标定 max(8, 2×噪声)，当前同版噪声 0）；**不等于原始逐带
 差异清零、不等于像素完全一致**。仍有实际图像差异，逐份保留如下（open，不从残差清单删除）：
 
-| 采集 | rawBandDiffPct（带0-5） | chrome 带 |
-|---|---|---|
-| classic/options | [2.15,0.31,0,1.28,0,0] | 3.28 |
-| classic/windows | [2.19,0,0,0,0,0] | 3.35 |
-| classic/activewin | [2.91,0,0,0,0,0] | 4.45 |
-| classic/profiles | [4.68,2.08,0,0,0,0.11] | 5.21 |
-| classic/profiles 空态 | [3.37,1.36,1.63,1.18,0,0] | - |
-| classic/logs | [2.75,0,0,0,0,0] | 3.24 |
-| web/options | [3.84,0,0,0.41,0.29,0.91] | 5.88 |
-| web/windows | [3.82,0,0,0,0,0] | 5.84 |
-| web/activewin | [4.7,0,0,0,0,0] | 6.54 |
-| web/profiles | [3.83,0.46,0.29,0,0,0] | 5.85 |
-| web/profiles 空态 | [6.59,4.61,4.78,5.01,2.14,1.35] | - |
-| web/logs | [4.54,0.1,0,0,0,0] | 5.87 |
+| 采集 | rawBandDiffPct（带0-5，带高 106px 自 y0） |
+|---|---|
+| classic/options | [0.71,0.05,0,1.28,0,0] |
+| classic/windows | [0.71,0,0,0,0,0] |
+| classic/activewin | [1.5,0,0,0,0,0] |
+| classic/profiles | [2.47,0.17,0,0,0,0.05] |
+| classic/profiles 空态 | [1.74,0.17,1.63,1.18,0,0] |
+| classic/logs | [1.34,0,0,0,0,0] |
+| web/options | [0.17,0,0,0.41,0.29,0.91] |
+| web/windows | [0.17,0,0,0,0,0] |
+| web/activewin | [1.03,0,0,0,0,0] |
+| web/profiles | [0.17,0.46,0.29,0,0,0] |
+| web/profiles 空态 | [0.17,0,0,0,0,0] |
+| web/logs | [0.87,0.1,0,0,0,0] |
 
-残差原因分类（均 open，继续按原外观保持要求收尾）：
+round149 已关闭项（均附实测因果证据，非归因假设）：
 
-1. chrome 带（0-70px 标题栏/页签行）3.24-6.54%：Win98 chrome 复刻与历史 WebView2 渲染的 AA/1px 级偏移。
-2. ±1px 字形度量：自动宽度网格列内 CJK/Latin 混排文案在历史 WebView2 与当前 Chrome 间渲染 ±1px 差，
-   列原点累计 ±1px 偏移（options 复选行文案、配置行标签等）；属渲染器差异，无法以 CSS 归零。
-3. ±1-2px 亚像素：输入框边框行、分组边线行、文本行的 AA 差（classic/profiles 4.68、web/activewin 4.7、
-   web/logs 4.54 等）。
-4. web/profiles 空态 max 6.59%：空态编辑器行位残差（web 主题）；未单独关闭，列为 open。
+1. web 页签行左偏：历史 active 页签蓝区左缘 x131、当前 x121（像素实测）→ tabstrip margin-left 120→130；
+   web b0 3.82-4.7 → 0.17-1.03。
+2. classic 页签文本行下移：当前 flex 居中 14px 行盒（字形 y29-39）vs 历史静态 padding 3/9/6 顶置行盒
+   （字形 y26-37）→ classic 页签盒模型改回历史盒模型；classic b0 2.15-2.91 → 0.71-1.5。
+3. classic 输入/下拉文字字号：当前套件 13px vs 历史 11px（"Review fixture" 墨迹跨度 78 vs 66px 实测）→
+   classic 套件 input/select 11px；classic/profiles b1 4.68→0.17、options b1 0.31→0.05。
+4. web/profiles 空态：历史空态行为按主题分（classic 显示空编辑器+空态提示共存；web 隐藏编辑器仅留提示）→
+   首挂按主题应用空态编辑器可见性；6.59→0.17。
+5. round148 残差原因 2「±1px 字形度量属渲染器差异」被证伪：同一 Chrome 159.0.8154.58 下运行 014ef75
+   worktree 代码，opt-text x74 w130、input x53 与当前代码完全一致；checkrow 列 ±1 实为修复前空 label 前导
+   间隙，修复后该组行像素差 0。非渲染器差异。
+
+剩余 open（继续按原外观保持要求收尾，附当前实测值）：
+
+1. classic b0 残差（options/windows 0.71、activewin 1.5、logs 1.34、profiles 2.47）：标题栏文本行 y4-17
+   （48/行）、面板/工具条顶行 y51-69（32-94/行）、编辑器首输入框顶边框行 y74-78（40-297/行单行）的
+   ±1px 线位/字形放置差；未归因到单一控件，列为 open。
+2. classic/profiles 空态 b2/b3（1.63/1.18）与 classic/options b3（1.28）：特定文本/线行亚像素差；open。
+3. web 系统按钮字形行 y19-30（7-23/行）±1px；open。
+4. web/options b5 0.91、web/logs b0 0.87、web/profiles b1/b2 0.46/0.29：亚像素；open。
 
 证据保留：逐页 before/after/diff/noise-diff 图在 tmp/shots-review/（`node tests/fixture-screenshot.cjs`
-可重生成；tmp 在 gitignore，不入库）；round148 状态库内副本 docs/images/residual-round148/
-（10 页 before/after/diff + 2 空态 diff，共 32 张）；历史基线 tests/shots/historical/（含 manifest）；
-复现脚本 %TEMP%\blue-ztrayit-round147-*.cjs。
+可重生成；tmp 在 gitignore，不入库）；库内副本 docs/images/residual-round148/ 随每轮刷新（round149 状态）；
+历史基线 tests/shots/historical/（含 manifest）；复现脚本 %TEMP%\blue-ztrayit-round147-*.cjs 与
+tmp/histprobe.cjs（历史 worktree 代码在当前 Chrome 下的盒模型测量）。
 
 证据边界（不混同）：
 

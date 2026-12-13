@@ -60,6 +60,16 @@ body[data-ui="classic"] input[type=number],
 body[data-ui="classic"] input[type=search],
 body[data-ui="classic"] input[type=password],
 body[data-ui="classic"] select { min-height: 22px; padding: 2px 4px; }
+/* classic 输入/下拉文字 11px（历史 style98 覆盖）；套件 formfield 13px 需被压过 */
+body[data-ui="classic"] .zwin98-formfield zwin98-input > input,
+body[data-ui="classic"] .zwin98-formfield zwin98-select > select,
+body[data-ui="classic"] .zwin98-formgrid zwin98-input > input,
+body[data-ui="classic"] .zwin98-formgrid zwin98-select > select,
+body[data-ui="classic"] .zwin98-formfield > input,
+body[data-ui="classic"] .zwin98-formfield > select,
+body[data-ui="classic"] .zwin98-iconcell zwin98-input > input {
+    font-size: 11px;
+}
 body[data-ui="classic"] input[type=text],
 body[data-ui="classic"] input:not([type]),
 body[data-ui="classic"] input[type=number],
@@ -221,12 +231,9 @@ body[data-ui="classic"] .zwin98-tab {
     border-radius: 3px 3px 0 0;
     background: #c0c0c0;
     color: #000;
-    /* flex 垂直/水平居中：文本在标签盒内真正居中，按下态不再位移抖动 */
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    /* 历史盒模型：静态 padding 3/9/6 + 行盒顶置，文本行在标签内不居中漂移 */
     min-height: 23px;
-    padding: 0 9px;
+    padding: 3px 9px 6px;
     line-height: 14px;
     font-size: 11px;
     box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
@@ -247,8 +254,8 @@ body[data-ui="classic"] .zwin98-tab::before {
 }
 body[data-ui="classic"] .zwin98-tab.active {
     z-index: 2;
-    /* 对称 padding：flex 居中后文本中心与未选中标签一致；盒高 26 仍盖分隔线行 */
-    padding: 6px 9px;
+    /* 历史 active：底 padding 加深 + 负 margin 压住分隔线行，文本行位不变 */
+    padding: 3px 9px 10px;
     margin-top: -2px;
     margin-bottom: -1px;
     font-weight: normal;
@@ -256,7 +263,7 @@ body[data-ui="classic"] .zwin98-tab.active {
 }
 body[data-ui="classic"] .zwin98-tab:active:not(:disabled) {
     box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
-    padding: 0 9px;
+    padding: 3px 9px 6px;
 }
 body[data-ui="classic"] .zwin98-tab svg { display: none; }
 
@@ -517,7 +524,7 @@ body[data-ui="web"] header { height: 46px; box-sizing: border-box; }
 body[data-ui="web"] .zwin98-panel { margin-top: -37.5px; }
 /* 覆盖层命中契约：页签行盒仅占页签区（margin-left 起、宽随内容），品牌/标题/空白标题栏区
    仍命中标题栏（可拖动）；页签与系统按钮按自身行为响应。 */
-body[data-ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: flex-start; margin-left: 120px; width: fit-content; padding: 0 0 8.5px 0; }
+body[data-ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: flex-start; margin-left: 130px; width: fit-content; padding: 0 0 8.5px 0; }
 body[data-ui="web"] header .win-controls, body[data-ui="web"] .win-controls { z-index: 3; }
 .zwin98-tab svg { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
 

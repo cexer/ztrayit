@@ -287,6 +287,16 @@
                 ul.appendChild(li);
             })(profs[i]);
         }
+        /* 首挂空态与历史一致：空态提示常显；编辑器可见性按主题（classic 空编辑器可见，
+           web 隐藏仅留提示）。仅首挂应用一次，后续选择/删除走 showEditor。 */
+        if (!window.__profilesInitApplied) {
+            window.__profilesInitApplied = true;
+            var o = (z.boot() && z.boot().options) || {};
+            var pe = $("profileEditor");
+            var pemp = $("profileEmpty");
+            if (pemp) pemp.setAttribute("visible", "true");
+            if (pe) { if (o.uiClassic) pe.removeAttribute("visible"); else pe.setAttribute("visible", "false"); }
+        }
     };
 
     /* 表单写入（视图职责）：经组件值接口写控件；领域数据由 app 提供。 */
