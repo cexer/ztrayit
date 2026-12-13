@@ -79,9 +79,11 @@ function mockInit(classic) {
                     hostKids: [...h.children].map(x => x.tagName),
                     contentInside: h.__inner ? [...h.__inner.children].filter(x => x.tagName !== "LEGEND").length > 0 : false,
                 }));
-                const fields = [...document.querySelectorAll("#page-options zwin98-formfield")].map(h => ({
-                    bound: !!h.__field, hasLabelEl: !!(h.__field && h.__field.label),
-                }));
+                /* r197：formfield 退役——表单行 label[for] 经套件重定向真实控件 */
+                const fields = [...document.querySelectorAll("#page-options zwin98-hlayout > label")].map(l => {
+                    const t = document.getElementById(l.htmlFor);
+                    return { bound: !!t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName), hasLabelEl: l.textContent.length > 0 };
+                });
                 const el = document.getElementById("page-options");
                 return { groups, fields, scroll: el ? { sh: el.scrollHeight, ch: el.clientHeight } : null };
             });

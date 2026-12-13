@@ -67,17 +67,20 @@
                         <!-- 右栏：运行时设置（语言/日志级别/扫描间隔/工具条） -->
                         <zwin98-vlayout>
                             <zwin98-group label="lbl.runtimeSection">
-                                <zwin98-formgrid>
-                                    <zwin98-formfield label="lbl.language" text="lbl.language">
+                                <zwin98-vlayout spacing="3" size="72">
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="lbl.language" for="languageSelect" size="88"></label>
                                         <zwin98-select id="languageSelect"></zwin98-select>
-                                    </zwin98-formfield>
-                                    <zwin98-formfield label="lbl.logLevel" text="lbl.logLevel">
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="lbl.logLevel" for="logLevelSelect" size="88"></label>
                                         <zwin98-select id="logLevelSelect"></zwin98-select>
-                                    </zwin98-formfield>
-                                    <zwin98-formfield label="lbl.scanInterval" text="lbl.scanInterval">
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="lbl.scanInterval" for="scanInterval" size="88"></label>
                                         <zwin98-input type="number" id="scanInterval" min="500" max="60000" step="100"></zwin98-input>
-                                    </zwin98-formfield>
-                                </zwin98-formgrid>
+                                    </zwin98-hlayout>
+                                </zwin98-vlayout>
                                 <zwin98-toolbar>
                                     <zwin98-button id="buttonImportPredef" icon="import" title="btn.importPredef"></zwin98-button>
                                     <zwin98-button id="buttonExportSettings" icon="export" title="btn.exportSettings"></zwin98-button>
@@ -158,27 +161,32 @@
                         <zwin98-editor id="profileEditor" spacing="8">
                             <!-- 基本信息组：名称/进程名/类名/标题/图标文件 -->
                             <zwin98-group label="pfSection.basic" size="150" padding="0 ? ? ?">
-                                <zwin98-formgrid>
-                                    <zwin98-formfield label="pf.name">
+                                <zwin98-vlayout spacing="3" size="122">
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="pf.name" for="pfName" size="44"></label>
                                         <zwin98-input type="text" id="pfName"></zwin98-input>
-                                    </zwin98-formfield>
-                                    <zwin98-formfield label="pf.appName">
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="pf.appName" for="pfAppName" size="44"></label>
                                         <zwin98-input type="text" id="pfAppName" placeholder="NOTEPAD.EXE"></zwin98-input>
-                                    </zwin98-formfield>
-                                    <zwin98-formfield label="pf.classPattern">
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="pf.classPattern" for="pfClassPattern" size="44"></label>
                                         <zwin98-input type="text" id="pfClassPattern"></zwin98-input>
-                                    </zwin98-formfield>
-                                    <zwin98-formfield label="pf.titlePattern">
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="pf.titlePattern" for="pfTitlePattern" size="44"></label>
                                         <zwin98-input type="text" id="pfTitlePattern"></zwin98-input>
-                                    </zwin98-formfield>
-                                    <zwin98-formfield label="pf.iconPath">
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="pf.iconPath" for="pfIconPath" size="44"></label>
                                         <zwin98-iconcell>
                                             <zwin98-input type="text" id="pfIconPath" placeholder="pf.iconPathHint"></zwin98-input>
                                             <input type="hidden" id="pfIconIndex" value="0">
                                             <zwin98-button id="buttonBrowseIcon" icon="browse" title="btn.browseIcon"></zwin98-button>
                                         </zwin98-iconcell>
-                                    </zwin98-formfield>
-                                </zwin98-formgrid>
+                                    </zwin98-hlayout>
+                                </zwin98-vlayout>
                             </zwin98-group>
                             <!-- 复选区容器：核心功能/窗口属性/匹配与其他三个复选组 -->
                             <zwin98-vlayout id="pfFlags" spacing="8" size="296">
@@ -223,16 +231,23 @@
                             <!-- 占位盒：使页脚按钮行沉底 -->
                             <div></div>
                             <zwin98-group label="pfSection.numeric" size="90">
-                                <zwin98-formgrid>
-                                    <zwin98-formrow><label title="pf.windowCount">托管窗口数</label><span id="pfWindowCount">-</span></zwin98-formrow>
-                                    <zwin98-formfield label="pf.complexity">
+                                <zwin98-vlayout spacing="3" size="65">
+                                    <zwin98-hlayout spacing="6" size="15">
+                                        <label title="pf.windowCount" size="71">托管窗口数</label>
+                                        <span id="pfWindowCount">-</span>
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="pf.complexity" for="pfComplexity" size="71"></label>
                                         <zwin98-input type="number" id="pfComplexity" min="0" max="999"></zwin98-input>
-                                    </zwin98-formfield>
-                                    <zwin98-formfield label="pf.transparency">
-                                        <zwin98-slider id="pfTransparency" output="pfTransparencyVal" min="0" max="9" step="1"></zwin98-slider>
-                                        <zwin98-label id="pfTransparencyVal" color="#444">0</zwin98-label>
-                                    </zwin98-formfield>
-                                </zwin98-formgrid>
+                                    </zwin98-hlayout>
+                                    <zwin98-hlayout spacing="6" size="22">
+                                        <label title="pf.transparency" for="pfTransparency" size="71"></label>
+                                        <zwin98-rangecell>
+                                            <zwin98-slider id="pfTransparency" output="pfTransparencyVal" min="0" max="9" step="1"></zwin98-slider>
+                                            <zwin98-label id="pfTransparencyVal" color="#444">0</zwin98-label>
+                                        </zwin98-rangecell>
+                                    </zwin98-hlayout>
+                                </zwin98-vlayout>
                             </zwin98-group>
                             <zwin98-toolbar align="end" size="30">
                                 <zwin98-button id="buttonSaveProfile" icon="save" title="btn.saveProfile"></zwin98-button>

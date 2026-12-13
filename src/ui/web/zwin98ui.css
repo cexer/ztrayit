@@ -60,13 +60,11 @@ body[ui="classic"] input[type=number],
 body[ui="classic"] input[type=search],
 body[ui="classic"] input[type=password],
 body[ui="classic"] select { min-height: 22px; padding: 2px 4px; }
-/* classic 输入/下拉文字 11px（历史 style98 覆盖）；套件 formfield 13px 需被压过 */
-body[ui="classic"] .zwin98-formfield zwin98-input > input,
-body[ui="classic"] .zwin98-formfield zwin98-select > select,
-body[ui="classic"] .zwin98-formgrid zwin98-input > input,
-body[ui="classic"] .zwin98-formgrid zwin98-select > select,
-body[ui="classic"] .zwin98-formfield > input,
-body[ui="classic"] .zwin98-formfield > select,
+/* classic 输入/下拉文字 11px（历史 style98 覆盖）；套件表单行 13px 需被压过 */
+body[ui="classic"] .zwin98-hlayout zwin98-input > input,
+body[ui="classic"] .zwin98-hlayout zwin98-select > select,
+body[ui="classic"] .zwin98-hlayout > input,
+body[ui="classic"] .zwin98-hlayout > select,
 body[ui="classic"] .zwin98-iconcell zwin98-input > input {
     font-size: 11px;
 }
@@ -468,16 +466,10 @@ body[ui="classic"] header {
     border-bottom: 0;
     flex-shrink: 0;
 }
-body[ui="classic"] .zwin98-formfield { margin: 2px 0; gap: 6px; }
-body[ui="classic"] .zwin98-formfield > label { flex: 0 0 110px; color: #000; }
-body[ui="classic"] .zwin98-formgrid > .zwin98-formfield > label,
-body[ui="classic"] .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
     body[ui="classic"] .zwin98-checkrow-label { gap: 0; line-height: 13px; min-height: 15px; }
 body[ui="classic"] .confirm-title { color: #000; }
 /* 经典主题组件外观（归属套件，业务 CSS 不再重复） */
 body[ui="classic"] .zwin98-formrow label { flex: 0 0 110px; color: #000; }
-body[ui="classic"] .zwin98-formgrid label { color: #000; }
-body[ui="classic"] .zwin98-formgrid { column-gap: 6px; row-gap: 3px; }
 body[ui="classic"] .zwin98-formrow { margin: 2px 0; gap: 6px; }
 body[ui="classic"] .zwin98-checkrow { gap: 0; }
     body[ui="classic"] .zwin98-checkrow input[type="checkbox"] { margin: 0 5px 0 0; }
@@ -534,8 +526,11 @@ body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-button { display: none
 zwin98-textbox, zwin98-toolbarlabel, zwin98-label, zwin98-empty,
     zwin98-splitter, zwin98-editor { display: block; }
 zwin98-toolbar { display: flex; }
-zwin98-formgrid { display: grid; }
 zwin98-formrow { display: flex; }
+/* 表单行（r197：h/v layout 组合契约）：label/span 行内垂直居中；
+   label 宽度由 markup size 声明（引擎落几何），for 绑定由套件重定向真实控件 */
+zwin98-hlayout > label { display: flex; align-items: center; color: #000; cursor: pointer; white-space: nowrap; }
+zwin98-hlayout > span { display: flex; align-items: center; }
     zwin98-checkrow { display: inline-flex; }
     zwin98-check.zwin98-checkrow { display: inline-flex; }
 zwin98-opttext { display: inline; }
@@ -586,34 +581,18 @@ body[ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
 /* 工具条对齐声明（markup align 属性经 CSS 转化） */
 body[ui="classic"] .zwin98-toolbar[align="end"] { justify-content: flex-end; }
 .zwin98-toolbarlabel { font-weight: 600; color: #444; margin-right: 4px; }
-.zwin98-formgrid + .zwin98-toolbar { margin-top: 10px; }
+zwin98-vlayout + .zwin98-toolbar { margin-top: 10px; }
 
-/* 表单网格 / 行（web） */
-.zwin98-formgrid { grid-template-columns: max-content 1fr; column-gap: 10px; row-gap: 8px; align-items: center; }
-.zwin98-formgrid input, .zwin98-formgrid select { width: 100%; justify-self: stretch; }
+/* 表单行（web 基线） */
 .zwin98-formrow { align-items: center; gap: 10px; margin: 6px 0; }
 .zwin98-formrow label { flex: 0 0 150px; color: #444; text-align: left; }
-/* 字段组合：label 与控件同行 + 真实关联；点击标签聚焦控件 */
-.zwin98-formfield { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
-.zwin98-formfield > label { flex: 0 0 150px; color: #444; text-align: left; cursor: pointer; }
-.zwin98-formfield > input, .zwin98-formfield > select, .zwin98-formfield > zwin98-input,
-.zwin98-formfield > zwin98-select, .zwin98-formfield > zwin98-iconcell,
-.zwin98-formfield > zwin98-slider { flex: 1 1 auto; min-width: 0; }
-.zwin98-formfield select, .zwin98-formfield input[type="text"], .zwin98-formfield input[type="number"] { flex: 1 1 auto; min-width: 0; }
-/* 统一 field 样式（套件契约）：formfield 内真实控件恢复原输入/选择基线（padding 5/8、font 13、边框）。
+/* 统一 field 样式（套件契约）：表单行内真实控件输入/选择基线（padding 5/8、font 13、边框）。
    r163 用户裁定：输入类控件一律方角（win98 沉框）。 */
-.zwin98-formfield zwin98-select > select, .zwin98-formfield zwin98-input > input,
-.zwin98-formfield zwin98-select > input, .zwin98-formfield zwin98-input > select,
-.zwin98-formfield > select, .zwin98-formfield > input[type="text"], .zwin98-formfield > input[type="number"] {
+.zwin98-hlayout zwin98-select > select, .zwin98-hlayout zwin98-input > input,
+.zwin98-hlayout zwin98-select > input, .zwin98-hlayout zwin98-input > select,
+.zwin98-hlayout > select, .zwin98-hlayout > input[type="text"], .zwin98-hlayout > input[type="number"] {
     padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 0; font-size: 13px; background: #fff; box-sizing: border-box;
 }
-/* 自适应共享标签列（套件契约）：formgrid 内 formfield/formrow 以 display:contents 参与共享网格，
-   标签列宽按组内最宽标签自适应共用，替代固定 150px；业务不逐字段写像素补丁。 */
-.zwin98-formgrid > .zwin98-formfield, .zwin98-formgrid > .zwin98-formrow { display: contents; }
-.zwin98-formgrid > .zwin98-formfield > label, .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
-.zwin98-formgrid > .zwin98-formfield > zwin98-input, .zwin98-formgrid > .zwin98-formfield > zwin98-select,
-.zwin98-formgrid > .zwin98-formfield > zwin98-iconcell, .zwin98-formgrid > .zwin98-formfield > zwin98-slider,
-.zwin98-formgrid > .zwin98-formfield > input, .zwin98-formgrid > .zwin98-formfield > select { width: 100%; min-width: 0; justify-self: stretch; }
 /* 复选行内层真实 label（文案点击切换复选） */
 .zwin98-checkrow-label { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; line-height: 14px; min-height: 18px; }
 .zwin98-checkrow > label.zwin98-checkrow-label:empty { display: none; }

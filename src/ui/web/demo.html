@@ -19,13 +19,17 @@
         <zwin98-toolbar>
             <zwin98-button id="toggleEmpty" icon="refresh"><span>toggle empty</span></zwin98-button>
             <zwin98-checkrow><zwin98-check id="chk1"></zwin98-check><zwin98-opttext>click me</zwin98-opttext></zwin98-checkrow>
-            <zwin98-formfield label="Demo field">
+            <zwin98-hlayout spacing="6" size="22">
+                <label for="demoInput">Demo field</label>
                 <zwin98-input type="text" id="demoInput"></zwin98-input>
-            </zwin98-formfield>
-            <zwin98-formfield label="Demo slider">
-                <zwin98-slider id="demoSlider" output="demoOut" min="0" max="9" step="1"></zwin98-slider>
-                <zwin98-label id="demoOut" color="#444">0</zwin98-label>
-            </zwin98-formfield>
+            </zwin98-hlayout>
+            <zwin98-hlayout spacing="6" size="22">
+                <label for="demoSlider">Demo slider</label>
+                <zwin98-rangecell>
+                    <zwin98-slider id="demoSlider" output="demoOut" min="0" max="9" step="1"></zwin98-slider>
+                    <zwin98-label id="demoOut" color="#444">0</zwin98-label>
+                </zwin98-rangecell>
+            </zwin98-hlayout>
         </zwin98-toolbar>
         <zwin98-listbox id="demoList">
             <zwin98-empty id="demoEmpty">no rows</zwin98-empty>

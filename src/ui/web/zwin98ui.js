@@ -458,10 +458,24 @@
             host.__titleObs.observe(host, { attributes: true, attributeFilter: ["title"] });
         }
     });
-    defineCE("zwin98-input", "input", "zwin98-field", null);
-    defineCE("zwin98-select", "select", "zwin98-field", null);
+    /* r197：标签绑定归控件升级（formfield 组件退役）：markup 声明
+       <label for="宿主id">，升级时真实控件取唯一内部 id（宿主id+"-ctl"），
+       label.for 重定向到真实控件，标签点击聚焦控件的行为保留。 */
+    var ffSeq = 0;
+    function bindFieldLabel(host, inner) {
+        if (!host.id) return;
+        var want = host.id + "-ctl";
+        var ex = document.getElementById(want);
+        if (ex && ex !== inner) want = "ff" + (++ffSeq);
+        inner.id = want;
+        var labs = document.querySelectorAll('label[for="' + host.id + '"]');
+        for (var i = 0; i < labs.length; i++) labs[i].setAttribute("for", inner.id);
+    }
+    defineCE("zwin98-input", "input", "zwin98-field", null, function (host, inner) { bindFieldLabel(host, inner); });
+    defineCE("zwin98-select", "select", "zwin98-field", null, function (host, inner) { bindFieldLabel(host, inner); });
     /* 滑杆：可选 output 关联数值显示（id），程序设值与用户 input 都同步该显示。 */
     defineCE("zwin98-slider", "input", "zwin98-slider", "range", function (host, inner) {
+        bindFieldLabel(host, inner);
         inner.addEventListener("input", function () { syncSliderOutput(host, inner); });
     });
     function syncSliderOutput(host, inner) {
@@ -686,7 +700,6 @@
     defineSelfCE("zwin98-textbox", "zwin98-textbox");
     defineSelfCE("zwin98-toolbar", "zwin98-toolbar");
     defineSelfCE("zwin98-toolbarlabel", "zwin98-toolbarlabel");
-    defineSelfCE("zwin98-formgrid", "zwin98-formgrid");
     defineSelfCE("zwin98-formrow", "zwin98-formrow");
     /* 复选行：包一层真实 <label> 关联复选框，文案点击/空格/禁用与原生一致，
        且只触发一次 change。Riot 挂载可能晚于 upgrade：用同步+观察器把后到子节点
@@ -899,7 +912,10 @@
         var managed = par && LAYOUT_TAGS[par.tagName];
         host.style.display = "block";
         if (!managed) {
-            host.style.flex = "1 1 auto";
+            /* r197：流式父级（fieldset 等）下布局宿主以 size 声明定高
+               （flex-basis），未声明仍填充父内容盒 */
+            var szF = parseInt(host.getAttribute("size"), 10);
+            host.style.flex = (szF > 0) ? "0 0 " + szF + "px" : "1 1 auto";
             host.style.minHeight = "0";
             host.style.position = "relative";
         }
@@ -1817,64 +1833,12 @@
         setVisible(tableHost, show);
         setVisible(emptyEl, !show);
     }
-    /* 字段组合：label 与控件真实关联（for/id），标签点击聚焦控件。 */
-    var ffSeq = 0;
-    /* 字段组合：保留宿主 id；给真实控件唯一内部 id，label.for 指向真实
-       input/select/textarea（而非自定义元素宿主），标签点击可聚焦控件。 */
-    function ensureFormfield(host) {
-        if (host.__field) return;
-        var cand = host.querySelectorAll("input, select, textarea, zwin98-input, zwin98-select, zwin98-slider");
-        var ctl = null, hostEl = null;
-        for (var i = 0; i < cand.length; i++) {
-            if (!cand[i].__done) upgradeHost(cand[i]);
-            var real = cand[i].__inner || cand[i];
-            var t = (real.tagName || "").toUpperCase();
-            if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") { ctl = real; hostEl = cand[i]; break; }
-        }
-        if (!ctl) return;
-        /* 内部 id 唯一且不与宿主 id 重复；碰撞时退全局序号（即使原 input 有 id 也修复）。 */
-        var base = (hostEl && hostEl.id) || host.id || "";
-        var want = (base ? base : "ff") + "-ctl";
-        var existing = document.getElementById(want);
-        if (existing && existing !== ctl) want = "ff" + (++ffSeq);
-        ctl.id = want;
-        var key = host.getAttribute("label") || "";
-        var label = document.createElement("label");
-        label.setAttribute("for", ctl.id);
-        label.setAttribute("title", key);
-        label.textContent = host.getAttribute("text") || key;
-        host.insertBefore(label, host.firstChild);
-        /* slider+label（数值显示）归入单一 rangecell（同历史 range-cell）：formfield 在
-           formgrid 内 display:contents 时子项共享网格列，slider 与数值分占
-           两格会把数值挤到下一行；包进 rangecell 后同格同行。 */
-        var sl = host.querySelector("zwin98-slider");
-        if (sl && !host.querySelector("zwin98-rangecell")) {
-            var rv = sl.nextElementSibling;
-            if (rv && rv.tagName === "ZWIN98-LABEL") {
-                var cell = document.createElement("zwin98-rangecell");
-                host.insertBefore(cell, sl);
-                cell.appendChild(sl);
-                cell.appendChild(rv);
-            }
-        }
-        host.__field = { control: ctl, label: label };
-    }
-    UPGRADERS["zwin98-formfield"] = function (host) {
-        host.classList.add("zwin98-formfield");
-        ensureFormfield(host);
-        host.__resync = function () { ensureFormfield(host); };
-        host.__dispose = function () {
-            if (host.__field && host.__field.label.parentNode === host)
-                host.removeChild(host.__field.label);
-            host.__done = false; host.__field = null; host.__resync = null;
-        };
-    };
     function hashStr(s) {
         var h = 0;
         for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
         return h;
     }
-    registerCE("zwin98-formfield");
+
 
     /* 单主题：win98 即唯一主题（用户裁定 2026-12-13：整套 UI 不需要 web） */
     function applyTheme() {

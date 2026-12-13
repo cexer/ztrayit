@@ -692,3 +692,9 @@
 - 引擎三修：① display:none 子盒（visible=false 等）不再参与排布与 spacing 计数（否则隐藏成员均分剩余，占位盒永 0）；② relayoutBox 的 null 分支对 visible 属性隐藏子盒不再写内联 display:none（内联 none 压过 CSS，visible 恢复后永隐——profiles-state 空态三红即此因），仅 tablayout 隐藏保留内联 none；③ 落位后同步级联子宿主重排（top-down），子盒以刚写入的新几何测量主轴，消除跨宿主 RO 次序残态/空窗；已托管子盒保留上一趟几何（仅未托管者清除），消除"清除后本趟未及重摆"的空白态。
 - 门禁：layout-declarative 新增"无 size=fill 冗余声明"与"占位盒随窗高吸收剩余"断言（选中配置后视口 637→850 占位盒高度增长）；markup-declared 断言改期望 aboutHelp 未声明。
 - 验证：layout-declarative／profiles-state／fixture-baseline 等九门全过；build 绿；真机截图核对（r196：配置页占位盒吸收剩余、日志页无回归）；fixture-screenshot 仍红（profiles/logs 等逐带超界为前轮遗留待修项：HEAD 红六页、本轮红三页，容差随同版噪声校准浮动）。
+## 第197轮（分支 declarative-layout）：formgrid/formfield 组件退役
+- 用户裁定：zwin98-formgrid、zwin98-formfield 组件删除，表单行以 h/v layout 组合包裹表达。
+- markup：三处 formgrid 改 `<zwin98-vlayout spacing="3" size="…">`＋每行 `<zwin98-hlayout spacing="6" size="22">`；行内 `<label title=键 for=控件id size="N">`（标签列宽取旧网格 max-content 列实测值 88/44/71）；托管窗口数行 label+span（行高 15）；透明度行 slider+数值包 zwin98-rangecell；图标行控件包 zwin98-iconcell；demo.html 同步。
+- 套件：formfield upgrader/ensureFormfield/formgrid CE 退役；label 绑定移入控件 upgrader（bindFieldLabel：真实控件取宿主id+"-ctl" 唯一内部 id，label.for 重定向），标签点击聚焦行为保留；引擎：流式父级下布局宿主以 size 声明定高（flex-basis），未声明仍填充；CSS：formfield/formgrid 规则退役，表单行字段基线与 classic 11px 字体规则改 scope 到 .zwin98-hlayout，新增 zwin98-hlayout > label/span 垂直居中契约。
+- 门禁：layout-declarative 新增"formgrid/formfield 退役"断言；app-structure/kit-coverage 选择器改 hlayout 行；九门全过。
+- 验证：实测几何与旧网格逐列一致（标签列 88/44/71、行距 25、控件列位置不变）；build 绿；真机截图 r197 核对选项页/配置页无回归；fixture-screenshot 仍红（历史页逐带超界遗留，页集随噪声校准浮动）。

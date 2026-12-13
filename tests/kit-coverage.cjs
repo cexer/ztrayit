@@ -32,18 +32,20 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
         await page.waitForTimeout(150);
 
         const form = await page.evaluate(() => {
+            /* r197：formfield 退役——h/v layout 组合行 + markup label[for] 绑定 */
             const mk = (id, tag) => {
-                const ff = document.createElement('zwin98-formfield');
-                ff.setAttribute('label', 'L' + id);
-                ff.innerHTML = '<zwin98-' + tag + ' id="' + id + '"></zwin98-' + tag + '>';
-                document.body.appendChild(ff);
-                ZW98UI.upgrade(ff);
-                return ff;
+                const row = document.createElement('zwin98-hlayout');
+                row.innerHTML = '<label for="' + id + '">L' + id + '</label>'
+                    + '<zwin98-' + tag + ' id="' + id + '"></zwin98-' + tag + '>';
+                document.body.appendChild(row);
+                ZW98UI.upgrade(row);
+                ZW98UI.upgrade(row.querySelector('zwin98-' + tag));
+                return row;
             };
             const a = mk('ta', 'input'), b = mk('tb', 'select');
-            const res = [a, b].map(ff => {
-                const l = ff.querySelector('label');
-                const host = ff.querySelector('zwin98-input, zwin98-select');
+            const res = [a, b].map(row => {
+                const l = row.querySelector('label');
+                const host = row.querySelector('zwin98-input, zwin98-select');
                 const ctl = host.__inner;
                 l.click();
                 return { for: l.htmlFor, control: l.control ? l.control.tagName : null, focused: document.activeElement === ctl, dup: host.id === ctl.id };
@@ -51,7 +53,7 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
             a.remove(); b.remove();
             return res;
         });
-        push('formfield-two-kit-fields', form[0].control === 'INPUT' && form[0].focused && !form[0].dup
+        push('formrow-two-kit-fields', form[0].control === 'INPUT' && form[0].focused && !form[0].dup
             && form[1].control === 'SELECT' && form[1].focused && !form[1].dup, form);
 
         const nested = await page.evaluate(() => {

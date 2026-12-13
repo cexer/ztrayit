@@ -198,6 +198,10 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         /* r196 裁定：size="fill" 冗余声明退役（未声明默认 fill） */
         const fillHits = (fsx.readFileSync(path.join(ROOT, "src", "ui", "web", "index.html"), "utf8").match(/size="fill"/g) || []).length;
         push("size=fill redundant declarations retired (default fill)", fillHits === 0, fillHits);
+        /* r197 裁定：formgrid/formfield 组件退役，表单行以 h/v layout 组合表达 */
+        const retiredHits = ["index.html", "demo.html"].reduce((n, f) =>
+            n + (fsx.readFileSync(path.join(ROOT, "src", "ui", "web", f), "utf8").match(/zwin98-form(grid|field)/g) || []).length, 0);
+        push("formgrid/formfield retired (h/v layout combos)", retiredHits === 0, retiredHits);
 
         /* r183 等分剩余裁定：hlayout 内设 % 者按声明、未设者均分剩余（扣 spacing） */
         const split = await p2.evaluate(async () => {
