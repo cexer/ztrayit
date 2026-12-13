@@ -997,9 +997,15 @@
             host.__sel = idx;
             /* 显示当帧同步重排页内布局宿主：切页不经过旧几何→新几何的两帧抖动 */
             if (idx >= 0 && kids[idx]) {
-                var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout");
-                for (var q = 0; q < ls.length; q++)
-                    if (ls[q].__resync) ls[q].__resync();
+                var resyncAll = function () {
+                    var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout");
+                    for (var q = 0; q < ls.length; q++)
+                        if (ls[q].__resync) ls[q].__resync();
+                };
+                resyncAll();
+                /* 自愈兜底：异步竞态（原生刷新/重挂）若留下塌缩几何，显示后补一次重排 */
+                if (host.__healT) clearTimeout(host.__healT);
+                host.__healT = setTimeout(resyncAll, 300);
             }
         };
         host.__select = function (name) {

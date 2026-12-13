@@ -75,18 +75,18 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const cycle = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             const rect = sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.height)]; };
-            const snap = () => ({
-                list: rect("#profileList"),
-                fs0: rect("#optChecks fieldset"),
-                checks: document.querySelectorAll("#optChecks input[type=checkbox]").length,
-                grid: rect("#page-options .zwin98-grid, #optChecks .zwin98-optgrid")
-            });
+            const clickTab = name => {
+                const h = document.querySelector('zwin98-tab[bind="' + name + '"]');
+                const t = h && (h.querySelector("button") || h);
+                if (t) t.click();
+            };
             const out = [];
-            for (let k = 0; k < 3; k++) {
-                window.switchTab("profiles"); await wait(250); out.push(["p" + k, rect("#profileList")]);
-                window.switchTab("options"); await wait(250); out.push(["o" + k, rect("#optChecks fieldset"), document.querySelectorAll("#optChecks input[type=checkbox]").length]);
+            for (let k = 0; k < 4; k++) {
+                clickTab("profiles"); await wait(200); out.push(["p" + k, rect("#profileList")]);
+                clickTab("options"); await wait(200); out.push(["o" + k, rect("#optChecks fieldset"), document.querySelectorAll("#optChecks input[type=checkbox]").length]);
+                clickTab("logs"); await wait(150); clickTab("options"); await wait(200); out.push(["o2-" + k, rect("#optChecks fieldset"), document.querySelectorAll("#optChecks input[type=checkbox]").length]);
             }
-            return { out, end: snap() };
+            return { out };
         });
         const listOk = cycle.out.filter(x => x[0][0] === "p").every(x => x[1] && x[1][1] > 400);
         const fsOk = cycle.out.filter(x => x[0][0] === "o").every(x => x[1] && x[1][1] > 60 && x[2] === 15);
