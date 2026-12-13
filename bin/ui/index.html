@@ -296,32 +296,38 @@
     <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>
     </zwin98-window>
 
-    <!-- 声明式右键菜单：不同列表不同菜单；菜单项 when 条件过滤、onselect 响应回调 -->
-    <zwin98-menu id="menuAwRows" visible="false" onselect="onMenuRowSelect">
-        <zwin98-menuitem title="btn.restore" data-cmd="restore"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.minimizeWin" data-cmd="minimize"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.closeWin" data-cmd="close"></zwin98-menuitem>
+    <!-- Declarative right-click menus: same list same menu, when filters items, cmd/invert conditions declared, callbacks registered at JS call time -->
+    <zwin98-menu id="menuAwRows" visible="false">
+        <zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.minimizeWin" cmd="minimize"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
         <zwin98-menusep></zwin98-menusep>
-        <zwin98-menuitem title="btn.editProfile" data-cmd="openProfile" when="row.managed&&row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.manageWin" data-cmd="manageWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.configWin" data-cmd="configWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" when="row.managed&&row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.manageWin" cmd="manageWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.configWin" cmd="configWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
     </zwin98-menu>
-    <zwin98-menu id="menuWinRows" visible="false" onselect="onMenuRowSelect">
-        <zwin98-menuitem title="btn.restore" data-cmd="restore"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.hideWin" data-cmd="hide" when="!row.hidden"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.closeWin" data-cmd="close"></zwin98-menuitem>
+    <zwin98-menu id="menuWinRows" visible="false">
+        <zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.hideWin" cmd="hide" when="!row.hidden"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
         <zwin98-menusep when="row.profile"></zwin98-menusep>
-        <zwin98-menuitem title="btn.showInTray" data-cmd="toggleShowTray" data-invert="showTray" check="row.showTray" when="row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.editProfile" data-cmd="openProfile" when="row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.showInTray" cmd="toggleShowTray" invert="showTray" check="row.showTray" when="row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" when="row.profile"></zwin98-menuitem>
     </zwin98-menu>
-    <zwin98-menu id="menuShellRows" visible="false" onselect="onMenuRowSelect">
-        <zwin98-menuitem title="btn.showIcon" data-cmd="toggleShellIcon" data-invert="hidden" when="row.iconKey&&row.hidden"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.hideIcon" data-cmd="toggleShellIcon" data-invert="hidden" when="row.iconKey&&!row.hidden"></zwin98-menuitem>
+    <zwin98-menu id="menuShellRows" visible="false">
+        <zwin98-menuitem title="btn.showIcon" cmd="toggleShellIcon" invert="hidden" when="row.iconKey&&row.hidden"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.hideIcon" cmd="toggleShellIcon" invert="hidden" when="row.iconKey&&!row.hidden"></zwin98-menuitem>
     </zwin98-menu>
 
     <!-- 声明式确认框：按钮/消息文本/响应回调全属性声明；触发走 confirm= 属性 -->
-    <zwin98-confirm id="confirmDeleteProfile" visible="false" buttons="ok|cancel" message="msg.confirmDelete" oklabel="btn.ok" cancellabel="btn.cancel" onok="onConfirmDeleteOk"></zwin98-confirm>
-    <zwin98-confirm id="confirmUninstall" visible="false" buttons="ok|cancel" message="msg.confirmUninstall" oklabel="btn.ok" cancellabel="btn.cancel" onok="onConfirmUninstallOk"></zwin98-confirm>
+	<zwin98-confirm id="confirmDeleteProfile" visible="false" message="msg.confirmDelete">
+	    <zwin98-button for="ok" onclick="onConfirmDeleteOk" label="btn.ok"></zwin98-button>
+	    <zwin98-button for="cancel" label="btn.cancel"></zwin98-button>
+	</zwin98-confirm>
+	<zwin98-confirm id="confirmUninstall" visible="false" message="msg.confirmUninstall">
+	    <zwin98-button for="ok" onclick="onConfirmUninstallOk" label="btn.ok"></zwin98-button>
+	    <zwin98-button for="cancel" label="btn.cancel"></zwin98-button>
+	</zwin98-confirm>
 
     <script src="zi18n.js"></script>
     <script src="zwin98ui.js"></script>

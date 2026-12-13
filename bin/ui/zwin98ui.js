@@ -208,7 +208,7 @@
     }
 
     /* ---------- r207 声明式右键菜单/确认框：触发与响应全走属性声明，
-       套件只做过滤/拼装/触发；响应回调为 onselect/onok/oncancel 声明的窗口函数 ---------- */
+       套件只做过滤/拼装/触发；响应回调为 cmd/invert declarations + JS registered callbacks / child button onclick 声明的窗口函数 ---------- */
     function rowFromTr(tr) {
         if (!tr) return null;
         var tbody = tr.parentElement;
@@ -245,14 +245,14 @@
             if (tg !== "zwin98-menuitem" && tg !== "zwin98-menusep") continue;
             if (!evalWhen(k.getAttribute("when"), row)) continue;
             if (tg === "zwin98-menusep") { out.push({ sep: true }); continue; }
-            var inv = k.getAttribute("data-invert");
+            var inv = k.getAttribute("invert") || k.getAttribute("data-invert");
             var val = inv && row ? !row[inv] : undefined;
             var title = k.getAttribute("title") || "";
             var label = window.T ? window.T(title) : title;
             var chk = k.getAttribute("check");
             if (chk && evalWhen(chk, row)) label += " ✓";
             var item = {
-                table: row ? row.table : "", action: k.getAttribute("data-cmd") || "",
+                table: row ? row.table : "", action: k.getAttribute("cmd") || k.getAttribute("data-cmd") || "",
                 hwnd: row ? row.hwnd : undefined, profile: row ? row.profile : undefined,
                 iconKey: row ? row.iconKey : undefined, value: val, hidden: val
             };
@@ -260,8 +260,11 @@
                 label: label,
                 fn: (function (menuEl, itemObj, rowObj) {
                     return function () {
-                        var h = menuEl.getAttribute("onselect");
-                        if (h && window[h]) window[h]({ table: rowObj.table, cmd: itemObj.action, item: itemObj, row: rowObj });
+                        var d = { table: rowObj.table, cmd: itemObj.action, item: itemObj, row: rowObj };
+                        var h = menuEl.__menuSelect;
+                        if (typeof h === "function") { h(d); return; }
+                        var hn = menuEl.getAttribute("onselect");
+                        if (hn && window[hn]) window[hn](d);
                     };
                 })(menu, item, row)
             });
@@ -282,21 +285,19 @@
             if (c) c.show(e.clientX, e.clientY, menuItemsFromHost(menu, row));
         });
     }
+    function contextMenuSelect(sel, fn) {
+        var menus;
+        if (sel === null || sel === undefined || sel === "*") menus = document.querySelectorAll("zwin98-menu");
+        else if (typeof sel === "string") menus = [document.getElementById(sel)];
+        else menus = [sel];
+        for (var i = 0; i < menus.length; i++) if (menus[i]) menus[i].__menuSelect = fn;
+    }
     /* 确认框声明式触发：元素 confirm="确认框id"；onok/oncancel 为窗口响应函数 */
     function openConfirmDecl(el, trigger) {
         var c = confirmController(el);
         if (!c) return;
         var T = window.T || function (x) { return x; };
-        var okl = el.getAttribute("oklabel"), call = el.getAttribute("cancellabel");
-        var labels = {};
-        if (okl) labels.ok = T(okl);
-        if (call) labels.cancel = T(call);
-        if (okl || call) c.setLabels(labels);
-        c.onResult = function (nm) {
-            c.hide();
-            var h = nm === "ok" ? el.getAttribute("onok") : el.getAttribute("oncancel");
-            if (h && window[h]) window[h]({ trigger: trigger, dialog: el });
-        };
+        c.__trigger = trigger;
         var msgAttr = el.getAttribute("message");
         c.show(msgAttr ? T(msgAttr) : undefined);
     }
@@ -1351,10 +1352,35 @@
             })(name);
         }
     }
+    function buildConfirmButtonsDecl(ctrl, decls) {
+        ctrl.btnRow.innerHTML = "";
+        ctrl.btnEls = {};
+        ctrl.declBtns = decls;
+        for (var i = 0; i < decls.length; i++) {
+            (function (d) {
+                var b = document.createElement("button");
+                b.setAttribute("data-btn", d.sem);
+                var T = window.T || function (x) { return x; };
+                b.textContent = d.label ? T(d.label) : d.sem;
+                b.addEventListener("click", function () {
+                    ctrl.hide();
+                    var h = d.onclick && window[d.onclick];
+                    if (h) { h({ trigger: ctrl.__trigger || null, dialog: ctrl.host }); return; }
+                    if (ctrl.onResult) ctrl.onResult(d.sem);
+                });
+                ctrl.btnRow.appendChild(b);
+                ctrl.btnEls[d.sem] = b;
+            })(decls[i]);
+        }
+    }
     UPGRADERS["zwin98-confirm"] = function (host) {
         host.classList.add("confirm-mask");
         var declTitle = host.getAttribute("title") || "";
         var declBody = (host.textContent || "").replace(/^\s+|\s+$/g, "");
+        var declBtns = [];
+        var ck = host.querySelectorAll(":scope > zwin98-button");
+        for (var ci = 0; ci < ck.length; ci++)
+            declBtns.push({ sem: ck[ci].getAttribute("for") || "", label: ck[ci].getAttribute("label") || "", onclick: ck[ci].getAttribute("onclick") || "" });
         while (host.firstChild) host.removeChild(host.firstChild);
         var box = document.createElement("div");
         box.className = "confirm-box zwin98-confirm";
@@ -1388,12 +1414,20 @@
                     ctrl.titleEl.textContent = t;
                     ctrl.titleEl.style.display = "";
                 } else ctrl.titleEl.style.display = "none";
+                if (ctrl.declBtns) {
+                    var Tl = window.T || function (x) { return x; };
+                    for (var li = 0; li < ctrl.declBtns.length; li++) {
+                        var dl = ctrl.declBtns[li];
+                        if (dl.label && ctrl.btnEls[dl.sem]) ctrl.btnEls[dl.sem].textContent = Tl(dl.label);
+                    }
+                }
                 host.removeAttribute("visible");
             },
             hide: function () { host.setAttribute("visible", "false"); }
         };
         host.__confirm = ctrl;
-        buildConfirmButtons(ctrl, host.getAttribute("buttons"));
+        if (declBtns.length) buildConfirmButtonsDecl(ctrl, declBtns);
+        else buildConfirmButtons(ctrl, host.getAttribute("buttons"));
     };
     function confirmController(el) {
         if (!el) return null;
@@ -2091,6 +2125,7 @@
         riotMount: riotMount,
         showContextMenu: showContextMenu,
         hideContextMenu: hideContextMenu,
+        contextMenuSelect: contextMenuSelect,
         initContextMenuAutoHide: initContextMenuAutoHide,
         bindColumnResize: bindColumnResize,
         fillLastColumn: fillLastColumn,

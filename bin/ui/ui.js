@@ -424,8 +424,11 @@
     function fireOptionChanged() { var z = Z(); var d = collectOptionData(); z.onOptionChanged(d.o, d.si); }
     window.syncFormSnapshot = function () { Z().setFormSnapshot(JSON.stringify(window.readProfileForm())); };
     /* r207：右键菜单声明式——套件按 contextmenu= 触发并按 when 过滤声明项；
-       ui 只提供纯响应回调（onselect/onok/oncancel 声明的窗口函数）。 */
+       ui 只提供纯响应回调（contextMenuSelect registration and child button onclick 声明的窗口函数）。 */
     window.onMenuRowSelect = function (d) { Z().contextMenuAction(d.item); };
+    ZW98UI.contextMenuSelect("menuAwRows", window.onMenuRowSelect);
+    ZW98UI.contextMenuSelect("menuWinRows", window.onMenuRowSelect);
+    ZW98UI.contextMenuSelect("menuShellRows", window.onMenuRowSelect);
     window.onConfirmUninstallOk = function () { Z().onUninstall(); };
     window.onConfirmDeleteOk = function (d) {
         var z = Z();

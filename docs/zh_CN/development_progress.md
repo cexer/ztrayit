@@ -755,3 +755,8 @@
 - 业务 JS 纯响应化：ui.js 删 readRowData/全局 contextmenu 监听/requestProfileDelete/委托分支；新增 onMenuRowSelect/onConfirmDeleteOk/onConfirmUninstallOk；showConfirmMsg/hideConfirmMsg 保留（domain-api 面）重指向 confirmDeleteProfile。
 - 测试：profiles-state 选择器改"任一可见菜单/确认框"；probe 旧 id 引用更新。
 - 验证：八门全绿；probe 核对声明式菜单（winRows 三项）与确认框消息（i18n 键生效）；baseline 更新；build 绿。
+## 第208轮（分支 declarative-layout）：菜单/确认框声明收敛（用户四点裁定）
+- data- 收敛：menuitem 声明改裸属性 cmd=／invert=（套件读裸名优先、data-* 保留回退）；tr 行载荷仍 data-*（HTML 惯例）。
+- 确认框按钮子结点化：<zwin98-confirm> 根只留 visible/message；按钮由子结点 <zwin98-button for="ok|cancel" label=键 onclick=响应回调> 定义；套件捕获子结点声明建按钮、show 时按 label 键重译；根 buttons/oklabel/cancellabel/onok/oncancel 属性退役（buttons 属性路径保留供 demo/legacy）。
+- 回调移至 JS 调用时传递：菜单 onselect 属性退役；新增 ZW98UI.contextMenuSelect(菜单id或"*", fn) 注册，ui.js 组合期注册三菜单→onMenuRowSelect；确认响应经子按钮 onclick= 命中的窗口回调（detail {trigger, dialog}）。
+- 验证：七门全绿；probe 核对声明菜单（三项＋selectFn 注册）、卸载确认（子按钮文案/取消隐藏）；profiles-state 覆盖删除确认全链路；baseline 更新；build 绿。
