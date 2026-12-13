@@ -59,6 +59,28 @@
     }
     function listItem(selected) { return el("li", selected ? "selected" : null); }
 
+    /* 通用网格单元格（套件拥有）：clip 截断单元格 / 图标+文本单元格。
+       业务与桥接层经此构建行内容，不再各自内联 td.clip / img.icon16 细节。 */
+    function gridCell(text) {
+        var td = document.createElement("td");
+        td.textContent = (text == null ? "" : String(text));
+        td.className = "clip";
+        return td;
+    }
+    function iconCell(iconSrc, text) {
+        var td = document.createElement("td");
+        td.className = "clip";
+        if (iconSrc) {
+            var im = document.createElement("img");
+            im.className = "icon16";
+            im.src = iconSrc;
+            td.appendChild(im);
+            td.appendChild(document.createTextNode(" "));
+        }
+        td.appendChild(document.createTextNode(text == null ? "" : String(text)));
+        return td;
+    }
+
     /* 页签选中态切换（保留组件类） */
     function setTabActive(tabs, name) {
         for (var i = 0; i < tabs.length; i++)
@@ -1367,6 +1389,8 @@
         sep: sep,
         listbox: listbox,
         listItem: listItem,
+        gridCell: gridCell,
+        iconCell: iconCell,
         setTabActive: setTabActive,
     setWindowActive: setWindowActive,
     initWindowChrome: initWindowChrome,

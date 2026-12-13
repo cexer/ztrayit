@@ -281,92 +281,10 @@
         table.setAttribute("data-col-custom", "1");
     }
 
+    /* 托管窗口列表的 DOM 构建已迁 ui 层（视图职责）；app 只提供领域数据与委托入口。
+       通用单元格（td.clip / img.icon16）归套件 ZW98UI.gridCell/iconCell。 */
     function renderWindows() {
-        var tbody = $("winRows");
-        window.__wrDbg = "tbody=" + (tbody ? "y" : "n")
-            + " hosts=" + document.querySelectorAll("zwin98-grid").length
-            + " hostKids=" + (function () {
-                var h = document.querySelector("zwin98-grid");
-                return h ? h.childElementCount : -1;
-            })()
-            + " inBody=" + (document.body.innerHTML.indexOf("winRows") >= 0)
-            + " allIds=" + document.querySelectorAll("[id]").length
-            + " tbls=" + document.querySelectorAll("zwin98-grid table").length
-            + " tbodys=" + document.querySelectorAll("tbody").length
-            + " theads=" + document.querySelectorAll("thead").length
-            + " snip=" + (function () {
-                var d = document.createElement("div");
-                d.innerHTML = "<table><thead><tr><th><span>x</span></th></tr></thead><tbody id=\"snipTbody\"></tbody></table>";
-                return "kids=" + d.childElementCount + " tbody=" + (d.querySelector("#snipTbody") ? "y" : "n")
-                    + " tbl=" + (d.firstElementChild ? d.firstElementChild.tagName : "-");
-            })()
-            + " snip2=" + (function () {
-                var src = "<zwin98-grid><colgroup><col></colgroup><thead><tr><th><span>x</span></th></tr></thead><tbody id=\"snip2Tb\"></tbody></zwin98-grid>";
-                var d = document.createElement("div");
-                d.innerHTML = src;
-                var before = "kids=" + d.firstElementChild.childElementCount;
-                d.innerHTML = src;
-                document.body.appendChild(d);
-                var after = "kids=" + d.firstElementChild.childElementCount
-                    + " tb=" + (d.querySelector("#snip2Tb") ? "y" : "n");
-                d.parentNode.removeChild(d);
-                return before + " detached / " + after + " attached";
-            })()
-            + " first=" + (function () {
-                var h = document.querySelector("zwin98-grid");
-                return h ? h.outerHTML.substring(0, 500) : "?";
-            })();
-        tbody.innerHTML = "";
-        ZW98UI.setVisible($("winScroll"), true);
-        if (!WINDOWS.length) return;
-        for (var i = 0; i < WINDOWS.length; i++) {
-            (function (w) {
-                var tr = document.createElement("tr");
-                tr.setAttribute("data-hwnd", String(w.hwnd));
-                tr.setAttribute("data-profile", w.profileName || "");
-                tr.setAttribute("data-hidden", w.hidden ? "1" : "0");
-                tr.setAttribute("data-showtray", w.showInTray ? "1" : "0");
-                var wtd = document.createElement("td");
-                wtd.className = "clip";
-                if (w.icon) {
-                    var wim = document.createElement("img");
-                    wim.className = "icon16";
-                    wim.src = w.icon;
-                    wtd.appendChild(wim);
-                    wtd.appendChild(document.createTextNode(" "));
-                }
-                wtd.appendChild(document.createTextNode(w.title || ""));
-                tr.appendChild(wtd);
-                tr.appendChild(cell(w.appName || ""));
-                tr.appendChild(cell(w.profileName || ""));
-
-                var stateTd = document.createElement("td");
-                stateTd.appendChild(document.createTextNode(w.hidden ? T("st.hidden") : T("st.visible")));
-                if (w.temporary) {
-                    var tag = ZW98UI.tag(T("st.temporary"));
-                    stateTd.appendChild(document.createTextNode(" "));
-                    stateTd.appendChild(tag);
-                }
-                tr.appendChild(stateTd);
-
-                var actTd = document.createElement("td");
-                var btn = ZW98UI.button(T("btn.restore"));
-                btn.addEventListener("click", function () {
-                    call("restoreWindow", { hwnd: w.hwnd });
-                    refreshWindows();
-                });
-                actTd.appendChild(btn);
-                tr.appendChild(actTd);
-                tbody.appendChild(tr);
-            })(WINDOWS[i]);
-        }
-    }
-
-    function cell(text) {
-        var td = document.createElement("td");
-        td.textContent = text;
-        td.className = "clip";
-        return td;
+        if (window.renderWindows) window.renderWindows();
     }
 
     // ---------- 活动窗口页 ----------
@@ -378,43 +296,9 @@
         renderActiveWindows();
     }
 
+    /* 活动窗口列表的 DOM 构建已迁 ui 层；app 只提供领域数据与委托入口。 */
     function renderActiveWindows() {
-        var filter = ($("awSearch").value || "").toLowerCase();
-        var tbody = $("awRows");
-        tbody.innerHTML = "";
-        var shown = 0;
-        for (var i = 0; i < ACTIVE_WINDOWS.length; i++) {
-            var w = ACTIVE_WINDOWS[i];
-            var hay = ((w.title || "") + " " + (w.className || "") + " " + (w.appName || "")).toLowerCase();
-            if (filter && hay.indexOf(filter) < 0) continue;
-            shown++;
-            (function (w) {
-                var tr = document.createElement("tr");
-                tr.setAttribute("data-hwnd", String(w.hwnd));
-                tr.setAttribute("data-app", w.appName || "");
-                tr.setAttribute("data-class", w.className || "");
-                tr.setAttribute("data-title", w.title || "");
-                tr.setAttribute("data-managed", w.managed ? "1" : "0");
-                tr.setAttribute("data-profile", w.profileName || "");
-                if (w.managed) tr.className = "managed";
-                var ttd = document.createElement("td");
-                if (w.icon) {
-                    var im = document.createElement("img");
-                    im.className = "icon16";
-                    im.src = w.icon;
-                    ttd.appendChild(im);
-                    ttd.appendChild(document.createTextNode(" "));
-                }
-                ttd.appendChild(document.createTextNode(w.title || ""));
-                tr.appendChild(ttd);
-                tr.appendChild(cell(w.className || ""));
-                tr.appendChild(cell(w.appName || ""));
-                tr.appendChild(cell(w.x + "," + w.y + " " + w.w + "x" + w.h));
-                tr.appendChild(cell(w.handler || ""));
-                tbody.appendChild(tr);
-            })(w);
-        }
-        ZW98UI.setVisible($("awScroll"), true);
+        if (window.renderActiveWindows) window.renderActiveWindows();
     }
 
     // ---------- 关于页 ----------
@@ -431,35 +315,9 @@
         if (keepSelection && SEL_PROFILE) selectProfile(SEL_PROFILE, true);
     }
 
+    /* Profile 列表的 DOM 构建已迁 ui 层；app 只提供领域数据与委托入口。 */
     function renderProfileList() {
-        var ul = $("profileList");
-        ul.innerHTML = "";
-        for (var i = 0; i < PROFILES.length; i++) {
-            (function (p) {
-                var li = ZW98UI.listItem(p.name === SEL_PROFILE);
-
-                var main = document.createElement("div");
-                main.className = "profile-main";
-                main.textContent = p.name + "  (" + p.windowCount + ")";
-                main.addEventListener("click", function () { selectProfile(p.name); });
-                li.appendChild(main);
-
-                var del = ZW98UI.button("×");
-                del.className += " profile-del";
-                del.title = T("btn.deleteProfile");
-                del.addEventListener("click", function (ev) {
-                    ev.stopPropagation();
-                    showConfirm(T("msg.confirmDelete"), function () {
-                        call("deleteProfile", { name: p.name });
-                        if (SEL_PROFILE === p.name) { SEL_PROFILE = null; showEditor(false); }
-                        refreshProfiles(false);
-                        refreshWindows();
-                    });
-                });
-                li.appendChild(del);
-                ul.appendChild(li);
-            })(PROFILES[i]);
-        }
+        if (window.renderProfileList) window.renderProfileList();
     }
 
     function findProfile(name) {
@@ -486,69 +344,14 @@
         if (show) ZW98UI.fixOptSpans($("pfFlags"));
     }
 
+    /* Profile 表单读写已迁 ui 层（经组件值接口）；app 只提供领域数据与委托入口。 */
     function fillProfileForm(p) {
-        $("pfName").value = p.name || "";
-        $("pfAppName").value = p.appName || "";
-        $("pfClassPattern").value = p.classPattern || "";
-        $("pfTitlePattern").value = p.titlePattern || "";
-        $("pfIconPath").value = p.iconPath || "";
-        $("pfIconIndex").value = String(p.iconIndex || 0);
-        $("pfComplexity").value = p.complexity || 0;
-        var tr = p.transparency || 0;
-        ZW98UI.setSlider($("pfTransparency"), tr);
-        $("pfWindowCount").textContent = String(p.windowCount || 0);
-        $("pfName").title = T("tip.pf.name");
-        $("pfAppName").title = T("tip.pf.appName");
-        $("pfClassPattern").title = T("tip.pf.classPattern");
-        $("pfTitlePattern").title = T("tip.pf.titlePattern");
-        $("pfIconPath").title = T("tip.pf.iconPath");
-        $("pfComplexity").title = T("tip.pf.complexity");
-        $("pfTransparency").title = T("tip.pf.transparency");
-
-        var box = $("pfFlags");
-        box.innerHTML = "";
-        for (var g = 0; g < FLAG_GROUPS.length; g++) {
-            (function (grp) {
-                var wrap = ZW98UI.group(T(grp.label));
-                wrap.classList.add("flag-group");
-                var grid = document.createElement("zwin98-optgrid");
-                for (var i = 0; i < grp.keys.length; i++) {
-                    (function (key) {
-                        var label = document.createElement("zwin98-checkrow");
-                        label.title = T("tip." + key);
-                        var cb = ZW98UI.checkbox();
-                        cb.checked = !!p[key];
-                        cb.setAttribute("data-pf", key);
-                        label.appendChild(cb);
-                        var ftxt = document.createElement("zwin98-opttext");
-                        ftxt.textContent = T("pf." + key);
-                        label.appendChild(ftxt);
-                        grid.appendChild(label);
-                    })(grp.keys[i]);
-                }
-                wrap.appendChild(grid);
-                box.appendChild(wrap);
-            })(FLAG_GROUPS[g]);
-        }
-        ZW98UI.fixOptSpans(box);
+        if (window.fillProfileForm) window.fillProfileForm(p);
     }
 
     function readProfileForm() {
-        var p = {
-            name: $("pfName").value.trim(),
-            appName: $("pfAppName").value.trim().toUpperCase(),
-            classPattern: $("pfClassPattern").value.trim(),
-            titlePattern: $("pfTitlePattern").value.trim(),
-            iconPath: $("pfIconPath").value.trim(),
-            iconIndex: parseInt($("pfIconIndex").value, 10) || 0,
-            complexity: parseInt($("pfComplexity").value, 10) || 0,
-            transparency: parseInt($("pfTransparency").value, 10) || 0
-        };
-        var cbs = document.querySelectorAll("#pfFlags input[data-pf]");
-        for (var i = 0; i < cbs.length; i++) {
-            p[cbs[i].getAttribute("data-pf")] = cbs[i].checked;
-        }
-        return p;
+        if (window.readProfileForm) return window.readProfileForm();
+        return { name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0 };
     }
 
     function saveProfile() {
@@ -622,29 +425,10 @@
         }
     }
 
+    /* 日志渲染已迁 ui 层（领域数据经 Z().logs()，行级映射经 Z().logLineClass）；
+       app 只提供领域数据与委托入口。 */
     function refreshLogs() {
-        var r = call("getLogs", { count: 300 });
-        var raw = (r && r.lines) || [];
-        var lines = [];
-        for (var i = 0; i < raw.length; i++) {
-            var s = String(raw[i]).replace(/\s+$/, "");
-            if (s.length) lines.push(s);
-        }
-        var pre = $("logText");
-        if (!pre) return;
-        pre.innerHTML = "";
-        for (var j = 0; j < lines.length; j++) {
-            var span = document.createElement("span");
-            var cls = logLineClass(lines[j]);
-            if (cls) span.className = cls;
-            span.appendChild(document.createTextNode(lines[j]));
-            pre.appendChild(span);
-            if (j < lines.length - 1)
-                pre.appendChild(document.createTextNode("\n"));
-        }
-        pre.scrollTop = pre.scrollHeight;
-        $("logMeta").textContent = T("lbl.minLevel") + ": " + (r.minLevel || "-") +
-            "    " + T("lbl.logFile") + ": " + (r.logFilePath || "-");
+        if (window.refreshLogs) window.refreshLogs();
     }
 
     function startStopLogTimer() {
@@ -704,10 +488,30 @@
            tableWidths/awColWidthsValue/fillProfileForm/showConfirm/hideConfirm 等
            DOM 耦合表面不再暴露于 ZAPP，改由 __installProbe(ctx) 仅开发时注入。 */
         call: call,
-        /* ui 层视图渲染所需的领域数据/操作表面。 */
+        /* ui 层视图渲染所需的领域数据/操作表面（ui 经语义组件值/事件 + 此领域 API 桥接）。 */
         shellIcons: function () { return SHELL_ICONS; },
         shellEnabled: function () { return SHELL_ENABLED; },
-        refreshShellOnly: refreshShellOnly
+        refreshShellOnly: refreshShellOnly,
+        windows: function () { return WINDOWS; },
+        activeWindows: function () { return ACTIVE_WINDOWS; },
+        profiles: function () { return PROFILES; },
+        flagGroups: function () { return FLAG_GROUPS; },
+        selProfile: function () { return SEL_PROFILE; },
+        setSelProfile: function (n) { SEL_PROFILE = n; },
+        findProfile: findProfile,
+        selectProfile: selectProfile,
+        showEditor: showEditor,
+        snapshotForm: snapshotForm,
+        updateEditorButtons: updateEditorButtons,
+        setStatus: setStatus,
+        logLineClass: logLineClass,
+        /* 领域操作封装原生调用+刷新；ui 只提供事件参数。 */
+        restoreWindow: function (hwnd) { call("restoreWindow", { hwnd: hwnd }); refreshWindows(); },
+        deleteProfileByName: function (name) { call("deleteProfile", { name: name }); },
+        setShellIconHidden: function (iconKey, hidden) { call("setShellIconHidden", { iconKey: iconKey, hidden: hidden }); refreshShellOnly(); },
+        logs: function (count) { return call("getLogs", { count: count || 300 }); },
+        showConfirm: showConfirm,
+        hideConfirm: hideConfirm
     };
 
     window.onAllReady(function () {

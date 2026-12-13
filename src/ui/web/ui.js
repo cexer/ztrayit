@@ -149,6 +149,194 @@
             window.resetColWidthsUi();
     };
 
+    /* ---------- 视图渲染/表单读写（自 app.js 迁入）：经语义组件值/事件 + 领域 API 桥接。
+       通用单元格用套件 ZW98UI.gridCell/iconCell（非各自内联 td.clip/img.icon16）。 ---------- */
+    window.renderWindows = function () {
+        var z = Z();
+        var tbody = $("winRows");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        ZW98UI.setVisible($("winScroll"), true);
+        var wins = z.windows() || [];
+        if (!wins.length) return;
+        for (var i = 0; i < wins.length; i++) {
+            (function (w) {
+                var tr = document.createElement("tr");
+                tr.setAttribute("data-hwnd", String(w.hwnd));
+                tr.setAttribute("data-profile", w.profileName || "");
+                tr.setAttribute("data-hidden", w.hidden ? "1" : "0");
+                tr.setAttribute("data-showtray", w.showInTray ? "1" : "0");
+                tr.appendChild(ZW98UI.iconCell(w.icon, w.title || ""));
+                tr.appendChild(ZW98UI.gridCell(w.appName || ""));
+                tr.appendChild(ZW98UI.gridCell(w.profileName || ""));
+                var stateTd = document.createElement("td");
+                stateTd.appendChild(document.createTextNode(w.hidden ? z.T("st.hidden") : z.T("st.visible")));
+                if (w.temporary) { stateTd.appendChild(document.createTextNode(" ")); stateTd.appendChild(ZW98UI.tag(z.T("st.temporary"))); }
+                tr.appendChild(stateTd);
+                var actTd = document.createElement("td");
+                var btn = ZW98UI.button(z.T("btn.restore"));
+                btn.addEventListener("click", function () { z.restoreWindow(w.hwnd); });
+                actTd.appendChild(btn);
+                tr.appendChild(actTd);
+                tbody.appendChild(tr);
+            })(wins[i]);
+        }
+    };
+
+    window.renderActiveWindows = function () {
+        var z = Z();
+        var f = $("awSearch");
+        var filter = (f ? (f.value || "") : "").toLowerCase();
+        var tbody = $("awRows");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        var wins = z.activeWindows() || [];
+        for (var i = 0; i < wins.length; i++) {
+            var w = wins[i];
+            var hay = ((w.title || "") + " " + (w.className || "") + " " + (w.appName || "")).toLowerCase();
+            if (filter && hay.indexOf(filter) < 0) continue;
+            (function (w) {
+                var tr = document.createElement("tr");
+                tr.setAttribute("data-hwnd", String(w.hwnd));
+                tr.setAttribute("data-app", w.appName || "");
+                tr.setAttribute("data-class", w.className || "");
+                tr.setAttribute("data-title", w.title || "");
+                tr.setAttribute("data-managed", w.managed ? "1" : "0");
+                tr.setAttribute("data-profile", w.profileName || "");
+                if (w.managed) tr.className = "managed";
+                tr.appendChild(ZW98UI.iconCell(w.icon, w.title || ""));
+                tr.appendChild(ZW98UI.gridCell(w.className || ""));
+                tr.appendChild(ZW98UI.gridCell(w.appName || ""));
+                tr.appendChild(ZW98UI.gridCell(w.x + "," + w.y + " " + w.w + "x" + w.h));
+                tr.appendChild(ZW98UI.gridCell(w.handler || ""));
+                tbody.appendChild(tr);
+            })(w);
+        }
+        ZW98UI.setVisible($("awScroll"), true);
+    };
+
+    window.renderProfileList = function () {
+        var z = Z();
+        var ul = $("profileList");
+        if (!ul) return;
+        ul.innerHTML = "";
+        var sel = z.selProfile();
+        var profs = z.profiles() || [];
+        for (var i = 0; i < profs.length; i++) {
+            (function (p) {
+                var li = ZW98UI.listItem(p.name === sel);
+                var main = document.createElement("div");
+                main.className = "profile-main";
+                main.textContent = p.name + "  (" + p.windowCount + ")";
+                main.addEventListener("click", function () { z.selectProfile(p.name); });
+                li.appendChild(main);
+                var del = ZW98UI.button("×");
+                del.className += " profile-del";
+                del.title = z.T("btn.deleteProfile");
+                del.addEventListener("click", function (ev) {
+                    ev.stopPropagation();
+                    z.showConfirm(z.T("msg.confirmDelete"), function () {
+                        z.deleteProfileByName(p.name);
+                        if (z.selProfile() === p.name) { z.setSelProfile(null); z.showEditor(false); }
+                        z.refreshProfiles(false);
+                        z.refreshWindows();
+                    });
+                });
+                li.appendChild(del);
+                ul.appendChild(li);
+            })(profs[i]);
+        }
+    };
+
+    /* 表单写入（视图职责）：经组件值接口写控件；领域数据由 app 提供。 */
+    window.fillProfileForm = function (p) {
+        var z = Z();
+        var set = function (id, v) { var e = $(id); if (e) e.value = v; };
+        set("pfName", p.name || "");
+        set("pfAppName", p.appName || "");
+        set("pfClassPattern", p.classPattern || "");
+        set("pfTitlePattern", p.titlePattern || "");
+        set("pfIconPath", p.iconPath || "");
+        set("pfIconIndex", String(p.iconIndex || 0));
+        set("pfComplexity", p.complexity || 0);
+        var trEl = $("pfTransparency"); if (trEl) ZW98UI.setSlider(trEl, p.transparency || 0);
+        var wc = $("pfWindowCount"); if (wc) wc.textContent = String(p.windowCount || 0);
+        var tip = function (id, key) { var e = $(id); if (e) e.title = z.T(key); };
+        tip("pfName", "tip.pf.name"); tip("pfAppName", "tip.pf.appName");
+        tip("pfClassPattern", "tip.pf.classPattern"); tip("pfTitlePattern", "tip.pf.titlePattern");
+        tip("pfIconPath", "tip.pf.iconPath"); tip("pfComplexity", "tip.pf.complexity");
+        tip("pfTransparency", "tip.pf.transparency");
+        var box = $("pfFlags");
+        if (!box) return;
+        box.innerHTML = "";
+        var groups = z.flagGroups() || [];
+        for (var g = 0; g < groups.length; g++) {
+            (function (grp) {
+                var wrap = ZW98UI.group(z.T(grp.label));
+                wrap.classList.add("flag-group");
+                var grid = document.createElement("zwin98-optgrid");
+                for (var i = 0; i < grp.keys.length; i++) {
+                    (function (key) {
+                        var label = document.createElement("zwin98-checkrow");
+                        label.title = z.T("tip." + key);
+                        var cb = ZW98UI.checkbox();
+                        cb.checked = !!p[key];
+                        cb.setAttribute("data-pf", key);
+                        label.appendChild(cb);
+                        var ftxt = document.createElement("zwin98-opttext");
+                        ftxt.textContent = z.T("pf." + key);
+                        label.appendChild(ftxt);
+                        grid.appendChild(label);
+                    })(grp.keys[i]);
+                }
+                wrap.appendChild(grid);
+                box.appendChild(wrap);
+            })(groups[g]);
+        }
+        ZW98UI.fixOptSpans(box);
+    };
+
+    /* 表单读取（视图职责）：经组件值接口读控件，返回领域对象。 */
+    window.readProfileForm = function () {
+        var val = function (id) { var e = $(id); return e ? e.value : ""; };
+        var p = {
+            name: (val("pfName") || "").trim(),
+            appName: (val("pfAppName") || "").trim().toUpperCase(),
+            classPattern: (val("pfClassPattern") || "").trim(),
+            titlePattern: (val("pfTitlePattern") || "").trim(),
+            iconPath: (val("pfIconPath") || "").trim(),
+            iconIndex: parseInt(val("pfIconIndex"), 10) || 0,
+            complexity: parseInt(val("pfComplexity"), 10) || 0,
+            transparency: parseInt(val("pfTransparency"), 10) || 0
+        };
+        var cbs = document.querySelectorAll("#pfFlags input[data-pf]");
+        for (var i = 0; i < cbs.length; i++) p[cbs[i].getAttribute("data-pf")] = cbs[i].checked;
+        return p;
+    };
+
+    /* 日志渲染（视图职责）：领域数据经 Z().logs()，行级映射经 Z().logLineClass。 */
+    window.refreshLogs = function () {
+        var z = Z();
+        var r = z.logs(300) || {};
+        var raw = r.lines || [];
+        var lines = [];
+        for (var i = 0; i < raw.length; i++) { var s = String(raw[i]).replace(/\s+$/, ""); if (s.length) lines.push(s); }
+        var pre = $("logText");
+        if (!pre) return;
+        pre.innerHTML = "";
+        for (var j = 0; j < lines.length; j++) {
+            var span = document.createElement("span");
+            var cls = z.logLineClass(lines[j]);
+            if (cls) span.className = cls;
+            span.appendChild(document.createTextNode(lines[j]));
+            pre.appendChild(span);
+            if (j < lines.length - 1) pre.appendChild(document.createTextNode("\n"));
+        }
+        pre.scrollTop = pre.scrollHeight;
+        var meta = $("logMeta");
+        if (meta) meta.textContent = z.T("lbl.minLevel") + ": " + (r.minLevel || "-") + "    " + z.T("lbl.logFile") + ": " + (r.logFilePath || "-");
+    };
+
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */
     window.switchTab = function (name) {
         Z().setActiveTab(name);
