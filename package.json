@@ -3,7 +3,10 @@
   "private": true,
   "description": "ZTrayIt Win98 UI kit browser coverage",
   "scripts": {
-    "test": "node tests/kit-coverage.cjs"
+    "test": "node tests/kit-coverage.cjs",
+    "test:lifecycle": "node tests/lifecycle.cjs",
+    "test:structure": "node tests/app-structure.cjs",
+    "test:all": "node tests/kit-coverage.cjs && node tests/lifecycle.cjs && node tests/app-structure.cjs"
   },
   "devDependencies": {
     "playwright-core": "^1.40.0"

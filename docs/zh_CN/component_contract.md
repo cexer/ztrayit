@@ -46,8 +46,10 @@
 - P1-02 三层边界：部分完成。已删 app.js 的 tab 绑定、empty-cell 假行、逐表 bind*/fillLastColumn；
   ui.js 接管 tabselect/refloatGrids/列宽持久化。剩余：render* 视图职责整体迁入 ui.js、app.js 纯化为
   数据/领域输入输出（不访问 document/__inner/CSS 类）。
-- P1-03 公共契约：已完成（值/状态接口 + ID 唯一）。证据：contract 复核 host.value 读写代理内部控件、
-  duplicateId=false、menuText="Delete"。剩余：业务侧全面改用公共接口替代残留 __inner 解包。
+- P1-03 公共契约：部分完成。值/状态接口（value/checked/disabled/focus，含连接前缓存回放）与 ID 唯一
+  已在套件实现并经 contract 复核（host.value 读写代理内部控件、duplicateId=false、menuText="Delete"）；
+  但业务侧仍大量直接解包 __inner / 操作内部 DOM，尚未全面改用公共接口，故记部分完成。剩余：业务渲染/
+  读取改走公共接口。
 - P2-04 声明式行为：部分完成。tab 点击组件自响应并发 tabselect（activePage 切到 "two"）；menuitem
   title/label 即文本。剩余：菜单项动作/选项/列表行仍部分在 app.js 命令式拼装。
 - P2-05 窗口实例：剩余。initWindowChrome 仍全局查 header/固定三按钮 id；GLYPH_MAX/RESTORE 仍在 app.js。
@@ -64,6 +66,72 @@
 
 - `npm test` → tests/kit-coverage.cjs：12 项（formfield 双字段、嵌套同名隔离、checkbox 文案点击、
   slider 双路径、grid 空态/行委托/容器填充/变宽、resizer 几何+真实鼠标拖动、双主题、confirm 声明式、
-  no-pageerror）。
+  no-pageerror）。fill 探针改为轮询布局稳定，消除主题切换 reflow 抖动。
+- `npm run test:lifecycle` → tests/lifecycle.cjs：连接前设值回放、连接前后 focus 不递归、Riot 后补
+  填充归入内部、重复挂载/卸载（__dispose）。
+- `npm run test:structure` → tests/app-structure.cjs：完整应用首次挂载 + 视觉结构断言（五 group 内容
+  归入 fieldset 内部、三运行时 formfield 生成标签、选项页 scrollHeight 接近基线、零 pageerror）。
+- `npm run test:all`：上述三套依次执行。
 - src/ui/web/demo.html：独立套件双主题 demo（不载 app.js/style.css）。
 - 应用内 probe（0x800D）：upErr/riotLife/domDbg/contextMenu/confirm。
+
+## 五、round125 生命周期回归修复（P1）
+
+复查发现 ead78c5 引入的新 P1：CE `connectedCallback` 在 Riot 尚未填完子节点时即 upgrade 并永久设
+__done，导致真实应用五个 group「fieldset 只有 legend、内容变成兄弟」、三个运行时 formfield __done
+但无 __field（标签不生成）、选项页 scrollHeight 由 733 涨到 1050。修复（统一 Riot 与 CE 的 DOM 所有权，
+非一次性 setTimeout 掩盖）：
+
+1. 内容更新机制：全局 MutationObserver 在子节点加入时调用父宿主 `__resync`；defineCE 的 __resync 把
+   散落子节点收进内部结构（遍历 childNodes，跳过 inner 后 appendChild 归位）。Riot 升级后向旧宿主补写
+   的内容因此正确落入组件内部。
+2. 公共接口连接前缓存回放：registerCE 原型 setter 在 __inner 未就绪时缓存到 __pend，defineCE 升级时
+   回放 value/checked/disabled 到内部控件。修复「先 value=… 再 append 后值变空」。
+3. focus 回落：`focus()` 在 __inner 缺失时回落 `HTMLElement.prototype.focus.call(this)`，消除 listbox
+   递归 RangeError。
+4. 真实清理：registerCE 增加 `disconnectedCallback` 调用 `__dispose`；defineCE 的 __dispose 断开属性
+   MutationObserver、移除内部结构、复位 __done/__resync；grid 的 __dispose 断开承载盒 ResizeObserver；
+   formfield 的 __dispose 移除生成标签。卸载后旧控制器不再被调用。
+5. 业务空安全：app.js refreshLogs 与 onAllReady 绑定块改空安全（元素未产出时不抛 null），消除首次挂载
+   pageerror。
+
+证据：tests/lifecycle.cjs 8/8、tests/app-structure.cjs 5/5、tests/kit-coverage.cjs 12/12；应用内 probe
+upErr=none、riotLife err=none、domDbg grid hostKids=1；选项页 scrollHeight 738（基线 733）。
+
+## 六、R1–R6 逐条状态
+
+- R1 套件拥有结构/双主题/状态/交互/生命周期：部分完成。结构/双主题/状态/交互已归套件并加内容更新与
+  清理机制；生命周期的「卸载后不再调用旧控制器」已实现 __dispose，但业务侧仍持有部分实例引用。
+- R2 声明式 Riot UI 无 npm 构建：部分完成。Riot 后补填充经 __resync 正确归位；选项页静态模板与 Riot
+  模板并存待统一（P3-09）。
+- R3 分层 zwin98ui/ui.js/app.js/znative_bridge/zi18n：部分完成。tabselect/refloatGrids/列宽持久化已迁
+  ui.js；render* 视图职责仍在 app.js（P1-02）。
+- R4 组件自有内部（SVG/焦点/拖拽/菜单/表头/空态/截断）：已完成于套件层（字形、焦点回落、拖拽、菜单
+  控制器、表头、空态、截断均在 zwin98ui.js）；业务侧 __inner 解包待清理。
+- R5 固定 fixture 五页×两主题对历史基线逐项差异：部分完成。已有独立双主题 demo 与 app-structure 结构
+  断言；固定 fixture 图像回归与逐项差异说明待补（P2-08）。
+- R6 每项验收覆盖：已完成于套件（三套测试 + 应用内 probe）；业务整体首次挂载断言已纳入 test:structure。
+
+## 七、复合控件契约补充（属性/默认值/事件/插槽/卸载）
+
+下列复合控件在套件层的具体约定（默认值均为「无/未设」除非注明）：
+
+- zwin98-listbox：插槽=option/行子元素；无公共属性；事件=原生 change/click 透传；卸载=__dispose 无
+  （无持久 observer）；focus() 回落原生。
+- zwin98-group：属性 label（图例文本/i18n 键）、active；插槽=表单内容子元素（升级后由 __resync 归入
+  fieldset）；事件=无；卸载=__dispose 移除 fieldset、复位。
+- zwin98-titlebar：属性 title/icon；插槽=标题文本与 zwin98-titlebtn 子元素；事件=无（窗口按钮由窗口
+  实例处理）；卸载=__dispose 移除内部结构。
+- zwin98-panel：属性 label/active；插槽=面板体子元素；事件=无；卸载=__dispose。
+- zwin98-toolbar：插槽=工具按钮子元素；无属性；事件=原生 click 透传；卸载=__dispose。
+- zwin98-formrow：插槽=标签+控件组合；无属性；事件=无；卸载=__dispose。
+- zwin98-statusbar：插槽=状态文本/进度子元素；无属性；事件=无；卸载=__dispose。
+- zwin98-optgrid/opttext/optchecks/checkrow：选项页专用；optchecks 由 ZW98UI.fixOptSpans 处理跨度；
+  checkrow 状态 class 由套件同步；卸载=__dispose。
+- zwin98-tabpage：属性 data-page/active/label；事件=无（由 tabstrip/selectTabIn 驱动）；卸载=__dispose。
+- zwin98-titlebtn：属性变体 class（win-close/win-max/win-min/win-help）；插槽=图标字形；事件=click 透传
+  窗口实例；卸载=__dispose。
+
+注：上述「卸载=__dispose」指 registerCE.disconnectedCallback 触发；当前 defineCE 系控件均已挂 __dispose，
+defineSelfCE 系（display:contents 包装）无内部结构故无需清理。业务侧若长期持有控制器引用，应在卸载时
+置空（grid/menu/confirm/splitter 控制器提供 dispose/hide）。

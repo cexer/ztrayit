@@ -148,6 +148,8 @@
         }
     }
 
+    /* 内容更新机制：Riot/业务在升级后向宿主补写子节点时，父宿主 __resync 把
+       散落子节点收进组件内部结构（不靠一次性 setTimeout 掩盖时序）。 */
     new MutationObserver(function (muts) {
         for (var k = 0; k < muts.length; k++) {
             var added = muts[k].addedNodes;
@@ -156,6 +158,10 @@
                 if (n.nodeType !== 1) continue;
                 if (UPGRADERS[n.tagName.toLowerCase()]) upgradeHost(n);
                 scanRoot(n);
+                var par = n.parentElement;
+                if (par && par.__resync) {
+                    try { par.__resync(); } catch (e0) { }
+                }
             }
         }
     }).observe(document.documentElement, { childList: true, subtree: true });
@@ -166,15 +172,22 @@
     function registerCE(tagName) {
         try {
             customElements.define(tagName, class extends HTMLElement {
-                constructor() { super(); }
+                constructor() { super(); this.__pend = {}; }
                 connectedCallback() { upgradeHost(this); }
-                get value() { var i = this.__inner; return i ? i.value : undefined; }
-                set value(v) { var i = this.__inner; if (i) i.value = v; }
-                get checked() { var i = this.__inner; return i ? i.checked : undefined; }
-                set checked(v) { var i = this.__inner; if (i) i.checked = v; }
-                get disabled() { var i = this.__inner; return i ? i.disabled : undefined; }
-                set disabled(v) { var i = this.__inner; if (i) i.disabled = v; }
-                focus() { var i = this.__inner || this; if (i && i.focus) i.focus(); }
+                disconnectedCallback() {
+                    if (this.__dispose) { try { this.__dispose(); } catch (e) { } }
+                }
+                get value() { var i = this.__inner; return i ? i.value : this.__pend.value; }
+                set value(v) { var i = this.__inner; if (i) i.value = v; else this.__pend.value = v; }
+                get checked() { var i = this.__inner; return i ? i.checked : this.__pend.checked; }
+                set checked(v) { var i = this.__inner; if (i) i.checked = v; else this.__pend.checked = v; }
+                get disabled() { var i = this.__inner; return i ? i.disabled : this.__pend.disabled; }
+                set disabled(v) { var i = this.__inner; if (i) i.disabled = v; else this.__pend.disabled = v; }
+                focus() {
+                    var i = this.__inner;
+                    if (i && i.focus) i.focus();
+                    else HTMLElement.prototype.focus.call(this);
+                }
             });
         } catch (e) { /* 反应不触发的环境靠 observer 通路 */ }
     }
@@ -200,10 +213,29 @@
             host.__inner = inner;
             if (host.hasAttribute("label")) makeLegend(inner, host.getAttribute("label"));
             if (host.hasAttribute("active")) inner.classList.add("active");
+            /* 回放连接前缓存的公共接口值。 */
+            if (host.__pend) {
+                if ("value" in host.__pend) inner.value = host.__pend.value;
+                if ("checked" in host.__pend) inner.checked = host.__pend.checked;
+                if ("disabled" in host.__pend) inner.disabled = host.__pend.disabled;
+                host.__pend = null;
+            }
+            /* 内容更新/卸载清理钩子。 */
+            host.__resync = function () {
+                if (!host.__inner) return;
+                var ch = Array.prototype.slice.call(host.childNodes);
+                for (var i = 0; i < ch.length; i++)
+                    if (ch[i] !== host.__inner) host.__inner.appendChild(ch[i]);
+            };
+            host.__dispose = function () {
+                if (host.__attrObs) { host.__attrObs.disconnect(); host.__attrObs = null; }
+                if (host.__inner && host.__inner.parentNode === host) host.removeChild(host.__inner);
+                host.__done = false; host.__inner = null; host.__resync = null;
+            };
             if (post) post(host, inner);
             var filter = FORWARD.slice();
             if (filter.indexOf("data-opt") < 0) filter.push("data-opt", "data-tab");
-            new MutationObserver(function (recs) {
+            var attrObs = new MutationObserver(function (recs) {
                 for (var k = 0; k < recs.length; k++) {
                     var t = recs[k].target, n = recs[k].attributeName;
                     if (!n) continue;
@@ -224,7 +256,9 @@
                     if (t.hasAttribute(n)) inner.setAttribute(n, t.getAttribute(n));
                     else inner.removeAttribute(n);
                 }
-            }).observe(host, { attributes: true, attributeFilter: filter.concat(["class", "label", "active"]) });
+            });
+            host.__attrObs = attrObs;
+            attrObs.observe(host, { attributes: true, attributeFilter: filter.concat(["class", "label", "active"]) });
         };
         registerCE(tagName);
     }
@@ -341,9 +375,14 @@
                为固定 px，观察它不会在容器变宽时再触发）。 */
             if (window.ResizeObserver) {
                 var carry = carryingNode(table) || table;
-                new ResizeObserver(function () { fillLastColumn(table, null); }).observe(carry);
+                host.__ro = new ResizeObserver(function () { fillLastColumn(table, null); });
+                host.__ro.observe(carry);
             }
         }
+        host.__dispose = function () {
+            if (host.__ro) { host.__ro.disconnect(); host.__ro = null; }
+            host.__done = false; host.__grid = null; host.__resync = null;
+        };
         var emptySel = host.getAttribute("empty");
         if (emptySel && tbody) {
             var emptyEl = host.querySelector(emptySel) || document.querySelector(emptySel);
@@ -996,8 +1035,7 @@
     var ffSeq = 0;
     /* 字段组合：保留宿主 id；给真实控件唯一内部 id，label.for 指向真实
        input/select/textarea（而非自定义元素宿主），标签点击可聚焦控件。 */
-    UPGRADERS["zwin98-formfield"] = function (host) {
-        host.classList.add("zwin98-formfield");
+    function ensureFormfield(host) {
         if (host.__field) return;
         var cand = host.querySelectorAll("input, select, textarea, zwin98-input, zwin98-select, zwin98-slider");
         var ctl = null, hostEl = null;
@@ -1021,6 +1059,16 @@
         label.textContent = host.getAttribute("text") || key;
         host.insertBefore(label, host.firstChild);
         host.__field = { control: ctl, label: label };
+    }
+    UPGRADERS["zwin98-formfield"] = function (host) {
+        host.classList.add("zwin98-formfield");
+        ensureFormfield(host);
+        host.__resync = function () { ensureFormfield(host); };
+        host.__dispose = function () {
+            if (host.__field && host.__field.label.parentNode === host)
+                host.removeChild(host.__field.label);
+            host.__done = false; host.__field = null; host.__resync = null;
+        };
     };
     function hashStr(s) {
         var h = 0;

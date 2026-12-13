@@ -692,6 +692,7 @@
             if (s.length) lines.push(s);
         }
         var pre = $("logText");
+        if (!pre) return;
         pre.innerHTML = "";
         for (var j = 0; j < lines.length; j++) {
             var span = document.createElement("span");
@@ -782,30 +783,29 @@
 
         // tab 点击由套件组件响应并发 zwin98-tabselect，ui.js 接领域动作。
 
-        $("languageSelect").addEventListener("change", onLanguageChange);
+        /* 元素可能尚未由页面构建产出（首次挂载时序）；空安全绑定避免 null 异常。 */
+        function bindEl(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
 
-        $("logLevelSelect").addEventListener("change", onLogLevelChange);
-
-        $("scanInterval").addEventListener("change", onOptionChanged);
-        $("buttonRefreshWindows").addEventListener("click", refreshWindows);
-        $("buttonSaveProfile").addEventListener("click", saveProfile);
-        $("buttonDeleteProfile").addEventListener("click", deleteProfile);
-        $("buttonRefreshLogs").addEventListener("click", refreshLogs);
-        $("autoRefreshChk").addEventListener("change", startStopLogTimer);
-        $("buttonOpenLogFolder").addEventListener("click", function () { call("openLogFolder"); });
-        var repoLink = $("aboutRepoLink");
-        if (repoLink) repoLink.addEventListener("click", onRepoLinkClick);
-
-        $("buttonRefreshActive").addEventListener("click", refreshActiveWindows);
-        $("awSearch").addEventListener("input", renderActiveWindows);
-        $("awFinder").addEventListener("change", function () {
+        bindEl("languageSelect", "change", onLanguageChange);
+        bindEl("logLevelSelect", "change", onLogLevelChange);
+        bindEl("scanInterval", "change", onOptionChanged);
+        bindEl("buttonRefreshWindows", "click", refreshWindows);
+        bindEl("buttonSaveProfile", "click", saveProfile);
+        bindEl("buttonDeleteProfile", "click", deleteProfile);
+        bindEl("buttonRefreshLogs", "click", refreshLogs);
+        bindEl("autoRefreshChk", "change", startStopLogTimer);
+        bindEl("buttonOpenLogFolder", "click", function () { call("openLogFolder"); });
+        bindEl("aboutRepoLink", "click", onRepoLinkClick);
+        bindEl("buttonRefreshActive", "click", refreshActiveWindows);
+        bindEl("awSearch", "input", renderActiveWindows);
+        bindEl("awFinder", "change", function () {
             call("setFinderMode", { on: this.checked });
         });
-        $("buttonImportPredef").addEventListener("click", onImportPredef);
-        $("buttonExportSettings").addEventListener("click", onExportSettings);
-        $("buttonUninstall").addEventListener("click", onUninstall);
-        $("buttonRevertProfile").addEventListener("click", revertProfile);
-        $("buttonBrowseIcon").addEventListener("click", function () {
+        bindEl("buttonImportPredef", "click", onImportPredef);
+        bindEl("buttonExportSettings", "click", onExportSettings);
+        bindEl("buttonUninstall", "click", onUninstall);
+        bindEl("buttonRevertProfile", "click", revertProfile);
+        bindEl("buttonBrowseIcon", "click", function () {
             var r = call("chooseIconFile", { current: $("pfIconPath").value });
             if (r && r.ok && r.path) {
                 $("pfIconPath").value = r.path;
@@ -813,10 +813,10 @@
                 updateEditorButtons();
             }
         });
-        $("profileEditor").addEventListener("input", function () {
+        bindEl("profileEditor", "input", function () {
             updateEditorButtons();
         });
-        $("profileEditor").addEventListener("change", updateEditorButtons);
+        bindEl("profileEditor", "change", updateEditorButtons);
     });
 
     // ---------- 调试探针（原生 WM_APP+13 触发，验证页面真实渲染状态） ----------

@@ -105,13 +105,24 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
             && grid.rowState.sel && grid.rowState.managed, grid);
 
         const fill = await page.evaluate(async () => {
-            const tick = () => new Promise(r => setTimeout(r, 90));
+            const tick = () => new Promise(r => setTimeout(r, 60));
             const list = document.getElementById('demoList');
             const table = document.getElementById('demoTable');
             const read = () => ({ t: Math.round(table.getBoundingClientRect().width), c: list.clientWidth });
-            const web = read();
+            /* 等布局稳定：连续两次读数一致才算 settle。 */
+            const settle = async () => {
+                let prev = null, cur = read(), n = 0;
+                while (n++ < 20) {
+                    await tick();
+                    cur = read();
+                    if (prev !== null && Math.abs(cur.t - prev.t) <= 1) return cur;
+                    prev = cur.t;
+                }
+                return cur;
+            };
+            const web = await settle();
             document.getElementById('themeBtn').click(); await tick();
-            const classic = read();
+            const classic = await settle();
             document.getElementById('themeBtn').click(); await tick();
             return { web, classic };
         });
@@ -177,6 +188,8 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
 
         console.log(JSON.stringify(out, null, 2));
         const allPass = out.every(o => o.pass);
+        out.filter(o => !o.pass).forEach(o => console.log('FAILPROBE ' + o.probe + ' ' + JSON.stringify(o.extra)));
+        console.log('OUTLEN=' + out.length);
         console.log('ALL_PASS=' + allPass);
         process.exitCode = allPass ? 0 : 1;
     } finally {
