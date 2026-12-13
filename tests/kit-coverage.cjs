@@ -97,6 +97,30 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
         push('grid-auto-empty-and-row-delegation', grid.s1.tableHidden && grid.s1.emptyShown && grid.s2.tableShown && grid.s2.emptyHidden
             && grid.rowState.sel && grid.rowState.managed, grid);
 
+        const fill = await page.evaluate(async () => {
+            const tick = () => new Promise(r => setTimeout(r, 90));
+            const list = document.getElementById('demoList');
+            const table = document.getElementById('demoTable');
+            const read = () => ({ t: Math.round(table.getBoundingClientRect().width), c: list.clientWidth });
+            const web = read();
+            document.getElementById('themeBtn').click(); await tick();
+            const classic = read();
+            document.getElementById('themeBtn').click(); await tick();
+            return { web, classic };
+        });
+        const okFill = (r) => Math.abs(r.t - r.c) <= 8;
+        push('grid-fills-container-web', okFill(fill.web), fill.web);
+        push('grid-fills-container-classic', okFill(fill.classic), fill.classic);
+
+        const beforeW = await page.evaluate(() => document.getElementById('demoList').clientWidth);
+        await page.setViewportSize({ width: 1400, height: 800 });
+        await page.waitForTimeout(160);
+        const afterW = await page.evaluate(() => ({
+            c: document.getElementById('demoList').clientWidth,
+            t: Math.round(document.getElementById('demoTable').getBoundingClientRect().width)
+        }));
+        push('grid-refills-on-container-widen', afterW.c > beforeW && Math.abs(afterW.t - afterW.c) <= 8, { beforeW, afterW });
+
         const geom = await page.evaluate(() => {
             const tb = document.querySelector('#demoTable');
             const th = tb.querySelector('thead th');
@@ -105,22 +129,28 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
             return { thPos: getComputedStyle(th).position, th: { x: tr.x, y: tr.y, w: tr.width, h: tr.height }, handle: { x: hr.x, y: hr.y, h: hr.height } };
         });
         const drag = await (async () => {
-            const th = await page.evaluate(() => {
+            const edge = await page.evaluate(() => {
                 const th = document.querySelector('#demoTable thead th');
                 const r = th.getBoundingClientRect();
-                return { x: r.x + r.width, y: r.y + r.height / 2 };
+                return { x: r.x + r.width, y: r.y + r.height / 2, w: r.width };
             });
-            const before = await page.evaluate(() => document.querySelector('#demoTable colgroup col').style.width);
-            await page.mouse.move(th.x - 3, th.y);
+            await page.mouse.move(edge.x - 3, edge.y);
             await page.mouse.down();
-            await page.mouse.move(th.x + 40, th.y, { steps: 4 });
+            await page.mouse.move(edge.x + 40, edge.y, { steps: 4 });
             await page.mouse.up();
-            const after = await page.evaluate(() => document.querySelector('#demoTable colgroup col').style.width);
-            const cb = await page.evaluate(() => window.__resizeCb || 0);
-            return { before, after, cb, changed: before !== after };
+            const post = await page.evaluate(() => ({
+                widths: [...document.querySelectorAll('#demoTable thead th')].map(t => t.getBoundingClientRect().width),
+                cb: window.__resizeCb || 0
+            }));
+            return {
+                beforeW: Math.round(edge.w), afterW: Math.round(post.widths[0]),
+                widened: post.widths[0] > edge.w + 10,
+                minOk: post.widths.every(w => w >= 59),
+                cb: post.cb
+            };
         })();
         push('resizer-geometry-and-mouse-drag', geom.thPos === 'relative' && geom.handle.h <= geom.th.h + 2
-            && drag.changed && drag.cb === 1, { geom, drag });
+            && drag.widened && drag.minOk && drag.cb === 1, { geom, drag });
 
         const themes = await page.evaluate(() => {
             const tb = document.querySelector('.zwin98-titlebar');

@@ -379,16 +379,7 @@
             })();
         tbody.innerHTML = "";
         ZW98UI.setVisible($("winScroll"), true);
-        if (!WINDOWS.length) {
-            var tr0 = document.createElement("tr");
-            var td0 = document.createElement("td");
-            td0.colSpan = 5;
-            td0.className = "empty-cell";
-            td0.textContent = T("msg.noWindows");
-            tr0.appendChild(td0);
-            tbody.appendChild(tr0);
-            return;
-        }
+        if (!WINDOWS.length) return;
         for (var i = 0; i < WINDOWS.length; i++) {
             (function (w) {
                 var tr = document.createElement("tr");
@@ -485,15 +476,6 @@
             })(w);
         }
         ZW98UI.setVisible($("awScroll"), true);
-        if (!shown) {
-            var tr0 = document.createElement("tr");
-            var td0 = document.createElement("td");
-            td0.colSpan = 7;
-            td0.className = "empty-cell";
-            td0.textContent = T("msg.noActiveWindows");
-            tr0.appendChild(td0);
-            tbody.appendChild(tr0);
-        }
     }
 
     // ---------- 关于页 ----------

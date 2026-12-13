@@ -327,6 +327,12 @@
                 fillLastColumn(table, null);
                 if (ctrl.onResize) ctrl.onResize();
             });
+            /* 空转非空/隐藏转显示/容器缩放自动重排：观察承载盒（表格自身宽度
+               为固定 px，观察它不会在容器变宽时再触发）。 */
+            if (window.ResizeObserver) {
+                var carry = carryingNode(table) || table;
+                new ResizeObserver(function () { fillLastColumn(table, null); }).observe(carry);
+            }
         }
         var emptySel = host.getAttribute("empty");
         if (emptySel && tbody) {
@@ -335,6 +341,7 @@
                 var has = tbody.children.length > 0;
                 setVisible(table, has);
                 setVisible(emptyEl, !has);
+                if (has) fillLastColumn(table, null);
             };
             new MutationObserver(sync).observe(tbody, { childList: true });
             sync();
@@ -846,12 +853,13 @@
                     table.style.width = sumAll + "px";
                     return;
                 }
+                /* 拖动方向与结果一致：拖右即增宽；末列保最小宽，总宽不足由
+                   表格总宽吸收（横向溢出），不再反推首列把它压到最小值以下。 */
                 var w = startW + dx;
                 if (w < 60) w = 60;
                 if (w > 4000) w = 4000;
                 var lastW = startLastW - dx;
-                if (lastW < 60) { lastW = 60; w = startW + (startLastW - 60); }
-                if (w > 4000) w = 4000;
+                if (lastW < 60) lastW = 60;
                 var specAll2 = readSpecs(cols, ths);
                 specAll2[idx] = w;
                 specAll2[lastIdx] = lastW;
@@ -867,7 +875,7 @@
                     var sp = readSpecs(cols, ths);
                     var sumUp = 0;
                     for (var z = 0; z < sp.length; z++) sumUp += sp[z];
-                    var pwUp = table.parentNode ? table.parentNode.clientWidth : 0;
+                    var pwUp = carryingWidth(table);
                     if (pwUp > 0 && sumUp > pwUp + 2) table.setAttribute("data-overflow-ok", "1");
                     if (onEnd) onEnd();
                 }
@@ -877,13 +885,37 @@
         });
     }
 
+    /* 实际承载盒：跳过 display:contents 的宿主，取最近有布局盒的祖先。 */
+    function carryingNode(el) {
+        var n = el;
+        while (n && n.parentNode && n.parentNode.nodeType === 1) {
+            n = n.parentNode;
+            if (n === document.body) break;
+            var cs = getComputedStyle(n);
+            if (cs.display !== "contents" && n.clientWidth > 0) return n;
+        }
+        return null;
+    }
+    function carryingWidth(el) {
+        var n = carryingNode(el);
+        return n ? n.clientWidth : 0;
+    }
+    function refloatGrids(root) {
+        var hosts = (root || document).querySelectorAll("zwin98-grid");
+        for (var i = 0; i < hosts.length; i++) {
+            var g = hosts[i];
+            if (!g.__done) upgradeHost(g);
+            var t = g.querySelector("table");
+            if (t) fillLastColumn(t, null);
+        }
+    }
     function fillLastColumn(table, onEnd) {
         if (!table || !table.offsetParent) return;
         if (table.getAttribute("data-dragging") === "1") return;
         var cols = table.querySelectorAll("colgroup col");
         var ths = table.querySelectorAll("thead th");
         if (cols.length < 2 || ths.length !== cols.length) return;
-        var parentW = table.parentNode ? table.parentNode.clientWidth : 0;
+        var parentW = carryingWidth(table);
         if (parentW <= 0) return;
         var lastIdx = cols.length - 1;
         var spec = [];
@@ -1226,6 +1258,7 @@
         setVisible: setVisible,
         setGridVisible: setGridVisible,
         setSlider: setSlider,
-        gridController: gridController
+        gridController: gridController,
+        refloatGrids: refloatGrids
     };
 })(window);

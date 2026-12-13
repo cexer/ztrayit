@@ -17,9 +17,7 @@
     };
 
     window.fillLastVisible = function () {
-        ZW98UI.fillLastColumn($("awTable"), Z().saveUiPrefs);
-        ZW98UI.fillLastColumn($("winTable"), Z().saveUiPrefs);
-        ZW98UI.fillLastColumn($("shellTable"), Z().saveUiPrefs);
+        ZW98UI.refloatGrids(document);
     };
 
     window.resetColWidthsUi = function () {
