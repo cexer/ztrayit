@@ -659,3 +659,9 @@
 - 第184轮用户第二请求：index.html 每个 page/layout/group/tilelayout 补中文注释（声明词汇表：spacing/size/fill/未设均分/pad/colwidth/rowgap/colgap/align 与手动调整方法）。
 - 第185轮用户问"group 未声明 padding 为何有四周 padding"：源为套件组件契约 CSS（zwin98ui.css .zwin98-group padding 6px 8px 8px＋legend），属声明→CSS 转化层；补 pad 属性声明面：group 宿主 pad 属性覆盖内边距（纯数字补 px），未声明取套件默认。
 - 验证：layout-declarative 连续 3 过；test:all 全过（含 fixture-screenshot）；build 绿；启动门时序核对（60ms hidden→150ms visible 收敛）；真机选项页截图无回归（r185）。
+
+## 第186/187/188轮（分支 declarative-layout）：padding 共用声明／左右底对齐／flag-group 类退役
+- r186 用户裁定：属性命名用 padding（非 pad），所有 UI 组件都支持。upgradeHost 统一转化：组件内盒（host.__inner 或宿主）应用 padding 属性（1-4 值纯数字补 px），MO 变更即效；布局宿主同值供引擎剩余池扣减；group 的 pad 属性退役。门禁断言属性 set/remove 往返。
+- r187 用户报左右底部未对齐（左栏底部空带）：optChecks 两复选组改 size="fill"（均分栏高），左栏充满至 hlayout 底边与右栏同底；门禁断言末组底＝栏底＝右栏底；真机截图核对底对齐（r187）。
+- r188 用户问 class="flag-group" 为何仍需类声明：该规则（zwin98ui.css .zwin98-group.flag-group margin）作用于 contents 宿主本即死规则；类退役——五处 group 去 class，死 CSS 规则删除，probe 选择器改 zwin98-group；门禁新增"业务 markup 无 class"断言（排版/语义全走属性声明，class 仅套件内部）。
+- 验证：layout-declarative 全过（含新断言）；test:all 全过；build 绿；真机截图核对（r187）。

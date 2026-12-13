@@ -218,7 +218,7 @@ function __probeInner() {
             listScroll = ls.join(" | ");
         } catch (e12) { listScroll = "err:" + e12.message; }
         try {
-            var og = document.querySelectorAll("#optChecks fieldset.flag-group").length;
+            var og = document.querySelectorAll("#optChecks zwin98-group").length;
             var oc = document.querySelectorAll("#optChecks input[opt]").length;
             optCheck = "groups=" + og + " checks=" + oc;
         } catch (e13) { optCheck = "err:" + e13.message; }
@@ -386,7 +386,7 @@ function __probeInner() {
         try {
             var tabG = Z.activeTab();
             if (tabG !== "options") switchTab("options");
-            var grpsG = $("optChecks").querySelectorAll("fieldset.flag-group");
+            var grpsG = $("optChecks").querySelectorAll("zwin98-group");
             var partsG = [];
             for (var giG = 0; giG < grpsG.length && giG < 2; giG++) {
                 var contG = grpsG[giG].querySelector("zwin98-optgrid");

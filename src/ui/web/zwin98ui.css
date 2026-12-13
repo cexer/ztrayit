@@ -641,7 +641,6 @@ header {
 /* 网格内行顶对齐防拉伸；工具栏等 flex 行内随容器居中 */
 .zwin98-checkrow input[type="checkbox"] { margin: 1.5px 3px 3px 4px; flex: 0 0 auto; }
 .zwin98-opttext { white-space: nowrap; }
-.zwin98-group.flag-group { margin: 0 0 12px; }
 
 /* 图标 / 滑杆单元格（web） */
 .zwin98-iconcell { gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }

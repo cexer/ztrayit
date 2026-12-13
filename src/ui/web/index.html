@@ -44,7 +44,7 @@
                              使左栏充满至 hlayout 底边（与右栏底对齐，无悬空空带） -->
                         <zwin98-vlayout id="optChecks" spacing="8" size="70%">
                             <!-- 核心功能组：8 条复选，2 列网格（列宽 140） -->
-                            <zwin98-group class="flag-group" label="pfGroup.basic" size="fill">
+                            <zwin98-group label="pfGroup.basic" size="fill">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="singleClickActivate" title="opt.singleClickActivate"></zwin98-check>
                                     <zwin98-check opt="minimizeWhenForeground" title="opt.minimizeWhenForeground"></zwin98-check>
@@ -57,7 +57,7 @@
                                 </zwin98-tilelayout>
                             </zwin98-group>
                             <!-- 窗口与其他组：7 条复选，2 列网格 -->
-                            <zwin98-group class="flag-group" label="optGroup.winOther" size="fill">
+                            <zwin98-group label="optGroup.winOther" size="fill">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                     <zwin98-check opt="showWindowHandler" title="opt.showWindowHandler"></zwin98-check>
                                     <zwin98-check opt="windowAttributesMenu" title="opt.windowAttributesMenu"></zwin98-check>
@@ -186,7 +186,7 @@
                             </zwin98-group>
                             <!-- 复选区容器：高 296 固定；内三组各 88/88/108（内容紧绑显式声明） -->
                             <zwin98-vlayout id="pfFlags" spacing="8" size="296">
-                                <zwin98-group class="flag-group" label="pfGroup.basic" size="88">
+                                <zwin98-group label="pfGroup.basic" size="88">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                         <zwin98-check data-pf="enabled" title="pf.enabled"></zwin98-check>
                                         <zwin98-check data-pf="showInTray" title="pf.showInTray"></zwin98-check>
@@ -197,7 +197,7 @@
                                         <zwin98-check data-pf="transparencyEnabled" title="pf.transparencyEnabled"></zwin98-check>
                                     </zwin98-tilelayout>
                                 </zwin98-group>
-                                <zwin98-group class="flag-group" label="pfGroup.window" size="88">
+                                <zwin98-group label="pfGroup.window" size="88">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                         <zwin98-check data-pf="setAttrsOnStart" title="pf.setAttrsOnStart"></zwin98-check>
                                         <zwin98-check data-pf="topmost" title="pf.topmost"></zwin98-check>
@@ -209,7 +209,7 @@
                                         <zwin98-check data-pf="statusMonitorFallback" title="pf.statusMonitorFallback"></zwin98-check>
                                     </zwin98-tilelayout>
                                 </zwin98-group>
-                                <zwin98-group class="flag-group" label="pfGroup.other" size="108">
+                                <zwin98-group label="pfGroup.other" size="108">
                                     <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
                                         <zwin98-check data-pf="titleMatch" title="pf.titleMatch"></zwin98-check>
                                         <zwin98-check data-pf="classMatch" title="pf.classMatch"></zwin98-check>

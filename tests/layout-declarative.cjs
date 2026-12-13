@@ -182,6 +182,12 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             });
         });
         push("business js free of layout writes", jsHits.length === 0, jsHits);
+        /* r188 业务 markup 无 class：排版/语义全部走属性声明（class 仅套件内部使用） */
+        const classHits = [];
+        fsx.readFileSync(path.join(ROOT, "src", "ui", "web", "index.html"), "utf8").split(/\r?\n/).forEach((ln, i) => {
+            if (/class="/.test(ln)) classHits.push(i + 1);
+        });
+        push("business markup class-free (semantic attrs only)", classHits.length === 0, classHits);
         const decls = await p2.evaluate(() => {
             const at = id => { const e = document.getElementById(id); return e ? e.getAttribute("spacing") : null; };
             const tg = document.getElementById("pfFlags");
