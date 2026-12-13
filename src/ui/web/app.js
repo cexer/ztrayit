@@ -1,4 +1,4 @@
-﻿// trayit 主窗口逻辑：选项 / 托管窗口 / Profile 编辑器 / 日志
+// trayit 主窗口逻辑：选项 / 托管窗口 / Profile 编辑器 / 日志
 (function () {
     "use strict";
 
@@ -41,7 +41,10 @@
     ];
 
     function T(key) { return (S && S[key]) ? S[key] : key; }
-    function $(id) { return document.getElementById(id); }
+    function $(id) {
+        var e = document.getElementById(id);
+        return (e && e.__inner) ? e.__inner : e;
+    }
     function call(name, args) { return window.callNative(name, args || {}); }
     function setStatus(msg) {
         $("status").textContent = msg || "";
@@ -69,8 +72,8 @@
         fixOptSpans($("pfFlags"));
     };
 
-    // Win98 紧凑主题开关：body[data-ui=classic] 同时挂载 w98-classic.css
-    // （wieslawsoltes/Win98 视觉基础）与 style98.css 覆盖层
+    // Win98 紧凑主题开关：body[data-ui=classic] 同时挂载 zwin98ui.css
+    // （wieslawsoltes/Win98 视觉基础）与 style.css 覆盖层
     // 调试：选中 Profile 列表首项（截图验证编辑器布局用）
     window.__pickFirstProfile = function () {
         var li = $("profileList").querySelector("li");
@@ -88,7 +91,7 @@
         } catch (eR) { }
     });
 
-    // 失焦态/窗口 chrome 能力已入 w98ui.js（W98.initWindowChrome）
+    // 失焦态/窗口 chrome 能力已入 zwin98ui.js（ZW98UI.initWindowChrome）
 
     // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
     function resetColWidthsUi() {
@@ -293,8 +296,8 @@
     };
 
     function renderOptions() {
-        if (window.RIOTUI && window.riotui) {
-            window.riotui.show(T, OPT_GROUPS, (BOOT && BOOT.options) || {});
+        if (window.RIOTUI && window.ui) {
+            window.ui.show(T, OPT_GROUPS, (BOOT && BOOT.options) || {});
             return;
         }
         var box = $("optChecks");
@@ -302,7 +305,7 @@
         var o = (BOOT && BOOT.options) || {};
         for (var g = 0; g < OPT_GROUPS.length; g++) {
             (function (grp) {
-                var wrap = W98.group(T(grp.label));
+                var wrap = ZW98UI.group(T(grp.label));
                 wrap.classList.add("flag-group");
                 var grid = document.createElement("div");
                 grid.className = "opt-grid";
@@ -311,7 +314,7 @@
                         var label = document.createElement("label");
                         label.className = "inline";
                         label.title = T("tip." + key);
-                        var cb = W98.checkbox();
+                        var cb = ZW98UI.checkbox();
                         cb.checked = !!o[key];
                         cb.setAttribute("data-opt", key);
                         cb.addEventListener("change", onOptionChanged);
@@ -405,7 +408,7 @@
                 var tr = document.createElement("tr");
                 tr.appendChild(cell(s.tooltip || s.iconKey));
                 var td = document.createElement("td");
-                var cb = W98.checkbox();
+                var cb = ZW98UI.checkbox();
                 cb.checked = !!s.hidden;
                 cb.addEventListener("change", function () {
                     call("setShellIconHidden", { iconKey: s.iconKey, hidden: cb.checked });
@@ -430,7 +433,7 @@
     // ---------- 自定义右键菜单（屏蔽网页默认菜单） ----------
     function hideCtxMenu() {
         var m = $("ctxMenu");
-        if (m) m.className = W98.CLS.menuHidden;
+        if (m) m.className = ZW98UI.CLS.menuHidden;
     }
 
     function showCtxMenu(x, y, items) {
@@ -439,10 +442,10 @@
         for (var i = 0; i < items.length; i++) {
             (function (it) {
                 if (it.sep) {
-                    m.appendChild(W98.sep());
+                    m.appendChild(ZW98UI.sep());
                     return;
                 }
-                var b = W98.el("button", null, it.label);
+                var b = ZW98UI.el("button", null, it.label);
                 b.addEventListener("click", function () {
                     hideCtxMenu();
                     it.fn();
@@ -450,7 +453,7 @@
                 m.appendChild(b);
             })(items[i]);
         }
-        m.className = W98.CLS.menu;
+        m.className = ZW98UI.CLS.menu;
         var mw = m.offsetWidth;
         var mh = m.offsetHeight;
         m.style.left = Math.max(4, Math.min(x, window.innerWidth - mw - 4)) + "px";
@@ -548,7 +551,7 @@
     }
 
     function bindWindowChrome() {
-        W98.initWindowChrome({ call: call, syncGlyph: syncWindowGlyph, minSize: { w: 880, h: 637 } });
+        ZW98UI.initWindowChrome({ call: call, syncGlyph: syncWindowGlyph, minSize: { w: 880, h: 637 } });
     }
 
     function splitWidthNow() {
@@ -828,6 +831,39 @@
 
     function renderWindows() {
         var tbody = $("winRows");
+        window.__wrDbg = "tbody=" + (tbody ? "y" : "n")
+            + " hosts=" + document.querySelectorAll("zwin98-grid").length
+            + " hostKids=" + (function () {
+                var h = document.querySelector("zwin98-grid");
+                return h ? h.childElementCount : -1;
+            })()
+            + " inBody=" + (document.body.innerHTML.indexOf("winRows") >= 0)
+            + " allIds=" + document.querySelectorAll("[id]").length
+            + " tbls=" + document.querySelectorAll("zwin98-grid table").length
+            + " tbodys=" + document.querySelectorAll("tbody").length
+            + " theads=" + document.querySelectorAll("thead").length
+            + " snip=" + (function () {
+                var d = document.createElement("div");
+                d.innerHTML = "<table><thead><tr><th><span>x</span></th></tr></thead><tbody id=\"snipTbody\"></tbody></table>";
+                return "kids=" + d.childElementCount + " tbody=" + (d.querySelector("#snipTbody") ? "y" : "n")
+                    + " tbl=" + (d.firstElementChild ? d.firstElementChild.tagName : "-");
+            })()
+            + " snip2=" + (function () {
+                var src = "<zwin98-grid><colgroup><col></colgroup><thead><tr><th><span>x</span></th></tr></thead><tbody id=\"snip2Tb\"></tbody></zwin98-grid>";
+                var d = document.createElement("div");
+                d.innerHTML = src;
+                var before = "kids=" + d.firstElementChild.childElementCount;
+                d.innerHTML = src;
+                document.body.appendChild(d);
+                var after = "kids=" + d.firstElementChild.childElementCount
+                    + " tb=" + (d.querySelector("#snip2Tb") ? "y" : "n");
+                d.parentNode.removeChild(d);
+                return before + " detached / " + after + " attached";
+            })()
+            + " first=" + (function () {
+                var h = document.querySelector("zwin98-grid");
+                return h ? h.outerHTML.substring(0, 500) : "?";
+            })();
         tbody.innerHTML = "";
         $("winEmpty").style.display = "none";
         $("winTable").style.display = "table";
@@ -867,14 +903,14 @@
                 var stateTd = document.createElement("td");
                 stateTd.appendChild(document.createTextNode(w.hidden ? T("st.hidden") : T("st.visible")));
                 if (w.temporary) {
-                    var tag = W98.tag(T("st.temporary"));
+                    var tag = ZW98UI.tag(T("st.temporary"));
                     stateTd.appendChild(document.createTextNode(" "));
                     stateTd.appendChild(tag);
                 }
                 tr.appendChild(stateTd);
 
                 var actTd = document.createElement("td");
-                var btn = W98.button(T("btn.restore"));
+                var btn = ZW98UI.button(T("btn.restore"));
                 btn.addEventListener("click", function () {
                     call("restoreWindow", { hwnd: w.hwnd });
                     refreshWindows();
@@ -972,7 +1008,7 @@
         ul.innerHTML = "";
         for (var i = 0; i < PROFILES.length; i++) {
             (function (p) {
-                var li = W98.listItem(p.name === SEL_PROFILE);
+                var li = ZW98UI.listItem(p.name === SEL_PROFILE);
 
                 var main = document.createElement("div");
                 main.className = "profile-main";
@@ -980,7 +1016,7 @@
                 main.addEventListener("click", function () { selectProfile(p.name); });
                 li.appendChild(main);
 
-                var del = W98.button("×");
+                var del = ZW98UI.button("×");
                 del.className += " profile-del";
                 del.title = T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
@@ -1045,7 +1081,7 @@
         box.innerHTML = "";
         for (var g = 0; g < FLAG_GROUPS.length; g++) {
             (function (grp) {
-                var wrap = W98.group(T(grp.label));
+                var wrap = ZW98UI.group(T(grp.label));
                 wrap.classList.add("flag-group");
                 var grid = document.createElement("div");
                 grid.className = "opt-grid";
@@ -1054,7 +1090,7 @@
                         var label = document.createElement("label");
                         label.className = "inline";
                         label.title = T("tip." + key);
-                        var cb = W98.checkbox();
+                        var cb = ZW98UI.checkbox();
                         cb.checked = !!p[key];
                         cb.setAttribute("data-pf", key);
                         label.appendChild(cb);
@@ -1205,7 +1241,7 @@
         if (!window.__switchLog) window.__switchLog = [];
         window.__switchLog.push(name);
         if (window.__switchLog.length > 6) window.__switchLog.shift();
-        W98.setTabActive(document.querySelectorAll(".tab"), name);
+        ZW98UI.setTabActive(document.querySelectorAll(".tab"), name);
         var pages = document.querySelectorAll(".page");
         for (var j = 0; j < pages.length; j++) {
             pages[j].className = (pages[j].id === "page-" + name) ? "page active" : "page";
@@ -1319,7 +1355,7 @@
             return __probeInner();
         } catch (e) {
             var st = String((e && e.stack) || "").split("\n");
-            return { probeErr: String((e && e.message) || e), at: st[1] || st[2] || "?", jsErr: window.__jsErr };
+            return { probeErr: String((e && e.message) || e), at: st[1] || st[2] || "?", jsErr: window.__jsErr, dbg: window.__wrDbg };
         }
     };
     function __probeInner() {
@@ -1760,7 +1796,7 @@
         } catch (eO) { ovfDbg = "err:" + eO.message; }
         var cb98 = "n/a";
         try {
-            var cssW98l = document.querySelector('link[href="w98-classic.css"]');
+            var cssW98l = document.querySelector('link[href="zwin98ui.css"]');
             var cb0 = document.querySelector("label.inline input[type=checkbox]");
             var det = "-";
             if (cb0) {
@@ -1860,6 +1896,81 @@
             matrixTest: matrixTest,
             listScroll: listScroll,
             optCheck: optCheck,
+            chkDbg: (function () {
+                try {
+                    function innerOf(sel) {
+                        var h = document.querySelector(sel);
+                        if (!h) return "no-host";
+                        var fe = h.firstElementChild;
+                        return "done=" + (h.__done ? 1 : 0)
+                            + " same=" + (h.__inner === fe ? 1 : 0)
+                            + " hostCls=" + (h.getAttribute("class") || "-")
+                            + " innerCls=" + (h.__inner ? h.__inner.className : "-")
+                            + " fe=" + (fe ? fe.tagName : "-");
+                    }
+                    return "rects=" + (function () {
+                        function rr(el) {
+                            if (!el) return "none";
+                            var b = el.getBoundingClientRect();
+                            return el.tagName + "@" + Math.round(b.left) + "," + Math.round(b.top)
+                                + " " + Math.round(b.width) + "x" + Math.round(b.height)
+                                + " disp=" + getComputedStyle(el).display;
+                        }
+                        return "upErr=" + (window.__upErr || "none")
+                            + " footer=" + rr($("footerBar"))
+                            + " head=" + rr(document.querySelector("header"))
+                            + " strip=" + rr(document.querySelector("zwin98-tabstrip").firstElementChild)
+                            + " footIn=" + rr(document.querySelector("zwin98-statusbar").__inner)
+                            + " statusHost=" + rr(document.querySelector("zwin98-statusbar"))
+                            + " pre=" + rr($("aboutHelp"))
+                            + " main=" + rr(document.querySelector("main"))
+                            + " body=" + rr(document.body);
+                    })()
+                        + " tb2=" + (function () {
+                            var hs = document.querySelectorAll("zwin98-titlebtn");
+                            var out = [];
+                            for (var i = 0; i < hs.length; i++) {
+                                var b = hs[i].__inner;
+                                var sv = b ? b.querySelector("svg") : null;
+                                var br = b ? b.getBoundingClientRect() : null;
+                                out.push(i + ":" + (br ? Math.round(br.left) + "," + Math.round(br.top)
+                                    + " " + Math.round(br.width) + "x" + Math.round(br.height) : "-")
+                                    + " svgDisp=" + (sv ? getComputedStyle(sv).display : "-")
+                                    + " svgRect=" + (sv ? (function () {
+                                        var r = sv.getBoundingClientRect();
+                                        return Math.round(r.width) + "x" + Math.round(r.height);
+                                    })() : "-"));
+                            }
+                            return out.join(" | ");
+                        })()
+                        + " at836=" + (function () {
+                            try {
+                                var e = document.elementFromPoint(836, 10);
+                                if (!e) return "null";
+                                return e.tagName + "." + (e.getAttribute("class") || "-")
+                                    + " parent=" + e.parentElement.tagName
+                                    + "." + (e.parentElement.getAttribute("class") || "-");
+                            } catch (e2) { return "err"; }
+                        })()
+                        + " tbar=" + innerOf("zwin98-titlebar")
+                        + " tb=" + (function () {
+                            var hs = document.querySelectorAll("zwin98-titlebtn");
+                            var out = [];
+                            for (var i = 0; i < hs.length; i++) {
+                                out.push(i + ":" + (hs[i].__done ? 1 : 0)
+                                    + "/" + (hs[i].__inner ? hs[i].__inner.className : "-")
+                                    + "/" + hs[i].firstElementChild.tagName);
+                            }
+                            return out.join(" ");
+                        })()
+                        + " tab0=" + innerOf("zwin98-tab")
+                        + " scan=" + (function () {
+                            var s = $("scanInterval");
+                            return s ? s.tagName + "." + s.className + " val=" + s.value : "none";
+                        })()
+                        + " about=" + innerOf("#aboutSection zwin98-sunken, zwin98-sunken#aboutHelp");
+                } catch (e) { return "err:" + e.message; }
+            })(),
             optFit: optFit,
             colMem: colMem,
             pfRename: pfRename,
@@ -1918,6 +2029,16 @@
                     return r;
                 } catch (eh) { return "err"; }
             })(),
+            domDbg: "gridHosts=" + document.querySelectorAll("zwin98-grid").length
+                + " innerTables=" + document.querySelectorAll("zwin98-grid table").length
+                + " winRows=" + ($("winRows") ? "y" : "n")
+                + " winTblTag=" + ($("winTable") ? $("winTable").tagName : "-")
+                + " ZW98=" + (window.ZW98UI ? 1 : 0)
+                + " ce=" + (window.customElements ? 1 : 0)
+                + " hostKids=" + (function () {
+                    var h = document.querySelector("zwin98-grid");
+                    return h ? h.childElementCount : -1;
+                })(),
             cbToggle: (function () {
                 try {
                     var cb0 = document.querySelector("#optChecks input[data-opt]");

@@ -547,3 +547,12 @@
 - 最终分层：通用=w98ui.css（①基座②组件③窗口级）+w98ui.js（控件工厂/页签/窗口 chrome/riotMount 集成引擎）；业务=index.html/app.js/style98.css/riotui.js（选项页标签源码与钩子）。
 - 验证（无探针同条件 vs 第112轮基线 capClean）：p0/p1/p4 diff=0；p3 仅 6x6=32 像素稀疏 AA 差（删除按钮 × 字形边缘，跨启动亚像素级）；p2 为桌面窗口列表噪声；web 主题（uiClassic=0）门控正确（字体/ accent 回归 web 值，无 classic 泄漏），随后恢复 uiClassic=1。
 - 遗留：p3 的 32 像素 AA 差未定位到合并因果（同进程内稳定、跨启动存在），视觉上不可见，记录备查。
+
+## 第114轮：文件/类名重命名 + 自定义元素组件化封装
+- 用户指令：style98.css→style.css；riotui.js→ui.js；w98ui→zwin98ui（类名 w98→zwin98）；native_bridge→znative_bridge；ztray→ztrayit；业务标记不应再含 class="w98-xxx"，应直接组件 tag（如 <zwin98-listbox>）。
+- 文件重命名：style98.css 内容并入 style.css（经典排版段带选择器改写）；riotui.js→ui.js（全局 window.ui）；w98ui.css/js→zwin98ui.css/js（全局 ZW98UI，CLS 常量 zwin98- 前缀）；native_bridge.js→znative_bridge.js；w98-LICENSE.txt→zwin98-LICENSE.txt；riot 标签 ztray-options→ztrayit-options。
+- 组件化：index.html 与 riot 模板全部改用自定义元素 tag（zwin98-btn/check/input/select/slider/group/tab/titlebtn/tabstrip/titlebar/panel/listbox/grid/sunken/statusbar/menu/confirm），业务标记零组件类名；JS 生成路径由 ZW98UI 工厂产出带组件类的原生元素，两路径内部元素类名一致；$ 助手经 __inner 解包命中内部原生控件。
+- 关键环境事实：本 WebView2 环境 custom element 反应（connectedCallback）不触发（最小 CE 实测不回调），升级改由双通路保证：启动 scanRoot 主动升级已解析宿主 + 全局 MutationObserver 升级后续插入（riot 渲染）；connectedCallback 挂同一函数作双保险。
+- 踩坑与修复：① 宿主 tag 非 <table> 时解析器对 colgroup/thead/tbody 等 table 系子标签错置（detached 片段实测 kids=1、tbody 被 foster 出去），zwin98-grid 改为"注类型"（业务写真实 <table>，套件注组件类）；② FORWARD 列表含 "class" 在拼接 kitCls 后覆盖回宿主原值，致内部元素丢组件类——class 移出 FORWARD、observer 合并 kitCls；③ scanRoot 调用位置早于 sunken/statusbar 等 define，静态宿主漏升级（footer 丢盒致 main 高 +24、整页下移）——scanRoot 移至全部 define 之后；④ 标题按钮修饰类 ::before 同时命中宿主自身产生多余蓝框——修饰类 ::before 规则限定 button 后代；⑤ id 转发后从宿主摘除致 CSS #id 规则失配（#aboutSection 网格定位/min-height 失效）——id/style 保留宿主+内部双持有，$ 解包兜底；⑥ riot onMounted 钩子早于 observer 升级致 $("scanInterval") 命中宿主空值——钩子延后一个宏任务。
+- 验证（无探针同条件 vs 第113轮基线 capClean）：p1/p4 diff=0；p3 仅既有 32 像素 AA；p2 为桌面窗口列表噪声；p0 残差 11112 像素两处：标题栏带 y3-18（header 高度 45 vs 基线 46 的 1px 差，品牌文本/控件亚像素 AA）与 y593-597 5 行（about pre 底边 11px 高度差）；功能探针全通（optCheck 2/16、cbToggle、footer 610、main 556）。
+- 遗留：header 1px 高度差与 about pre 11px 高度差未继续下钻（视觉不可见），记录备查。

@@ -1,4 +1,4 @@
-﻿/* trayit 主窗口样式 */
+/* trayit 主窗口样式 */
 * { box-sizing: border-box; }
 html, body {
     height: 100%;
@@ -261,7 +261,7 @@ tr.sel:hover { background: #dbe7fb; }
     min-height: 0;
 }
 .editor.hidden { display: none; }
-#logSection {
+#logSection, #logSection > fieldset {
     flex: 1 1 auto;
     min-height: 160px;
     min-width: 0;
@@ -317,10 +317,10 @@ th + th { border-left: 1px solid #c9cdd6; }
     cursor: col-resize;
     z-index: 6;
 }
-    #shellBox { margin-top: 12px; }
+    #shellBox, #shellBox > fieldset { margin-top: 12px; }
     #aboutRepoLink { color: #2f6fd6; text-decoration: none; }
     #aboutRepoLink:hover { text-decoration: underline; }
-    #aboutSection { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    #aboutSection, #aboutSection > fieldset { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
     #aboutHelp { flex: 1 1 auto; min-height: 70px; margin: 8px 0 0; }
 tr.managed { background: #eef7f0; }
 tr.managed:hover { background: #e2f1e7; }
@@ -347,3 +347,127 @@ tr.managed:hover { background: #e2f1e7; }
 }
 .ctx-menu button:hover { background: #eef1f5; }
 .ctx-sep { height: 1px; background: #e3e6eb; margin: 4px 0; }
+/* ---------- 经典主题页面排版（原 style98.css 并入）：body[data-ui="classic"] 门控 ---------- */
+/* ---------- 排版 ---------- */
+body[data-ui="classic"] header {
+    position: relative;
+    display: block;
+    padding: 0;
+    background: #c0c0c0;
+    border-bottom: 0;
+    flex-shrink: 0;
+}
+body[data-ui="classic"] .version { font-size: 10px; color: #fff; }
+body[data-ui="classic"] .brand-ico { width: 14px; height: 14px; vertical-align: -2px; border-radius: 0; }
+body[data-ui="classic"] .win-controls { position: absolute; top: 3px; right: 3px; gap: 2px; }
+/* 壳表列宽百分比化：任何容器宽度下表都满宽不溢出 */
+body[data-ui="classic"] #shellTable colgroup col:nth-child(1) { width: 70% !important; }
+body[data-ui="classic"] #shellTable colgroup col:nth-child(2) { width: 30% !important; }
+
+body[data-ui="classic"] main {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overflow-x: hidden;
+    margin: 0 8px 8px;
+    padding: 4px;
+}
+body[data-ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
+/* 选项页两列网格：外层"全局选项"组 display:contents 拆包；运行时跨两行、关于通栏 */
+body[data-ui="classic"] #page-options.active {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto 1fr;
+    gap: 8px 14px;
+    align-items: stretch;
+}
+body[data-ui="classic"] #page-options > zwin98-group:first-of-type > fieldset { display: contents; }
+body[data-ui="classic"] #page-options > zwin98-group:first-of-type > fieldset > legend { display: none; }
+/* riot in-DOM 组件 <ztray-options> 透传网格：定位规则穿过元素生效 */
+body[data-ui="classic"] #page-options > ztrayit-options { display: contents; }
+body[data-ui="classic"] #page-options > ztrayit-options > zwin98-group:first-of-type > fieldset { display: contents; }
+body[data-ui="classic"] #page-options > ztrayit-options > zwin98-group:first-of-type > fieldset > legend { display: none; }
+body[data-ui="classic"] #page-options > ztrayit-options > zwin98-group:nth-of-type(2) > fieldset,
+body[data-ui="classic"] #page-options > zwin98-group:nth-of-type(2) > fieldset { grid-column: 2; grid-row: 1 / span 2; }
+body[data-ui="classic"] #optChecks { display: contents; }
+body[data-ui="classic"] #optChecks > zwin98-group:nth-child(1) > fieldset,
+body[data-ui="classic"] #optChecks > fieldset:nth-child(1) { grid-column: 1; grid-row: 1; }
+body[data-ui="classic"] #optChecks > zwin98-group:nth-child(2) > fieldset,
+body[data-ui="classic"] #optChecks > fieldset:nth-child(2) { grid-column: 1; grid-row: 2; }
+body[data-ui="classic"] #aboutSection, #aboutSection > fieldset { grid-column: 1 / span 2; grid-row: 3; }
+body[data-ui="classic"] #aboutSection pre#aboutHelp { min-height: 120px; }
+/* Profile 编辑器按钮行沉底右对齐（Win98 对话框页脚语义） */
+body[data-ui="classic"] #profileEditor { display: flex; flex-direction: column; }
+body[data-ui="classic"] #profileEditor > .toolbar:last-child {
+    margin-top: auto;
+    justify-content: flex-end;
+    padding-top: 6px;
+    position: sticky;
+    bottom: 0;
+    background: #c0c0c0;
+    z-index: 3;
+}
+/* 分组间距/内边距例外（组件默认值之外的页面级差异） */
+body[data-ui="classic"] #optChecks .flag-group { margin: 0; }
+body[data-ui="classic"] #profileEditor > fieldset,
+body[data-ui="classic"] #profileEditor > zwin98-group > fieldset,
+body[data-ui="classic"] #profileEditor > #pfFlags { margin: 0 0 8px; }
+body[data-ui="classic"] #pfFlags > fieldset.flag-group { margin: 0 0 8px; }
+body[data-ui="classic"] #pfFlags > fieldset.flag-group:last-child { margin-bottom: 0; }
+body[data-ui="classic"] #profileEditor fieldset { padding: 6px 6px 6px; }
+body[data-ui="classic"] #profileEditor .opt-grid { gap: 6px 8px; }
+body[data-ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 14px; }
+body[data-ui="classic"] .form-row label { flex: 0 0 110px; color: #000; }
+body[data-ui="classic"] .form-grid label { color: #000; }
+body[data-ui="classic"] .form-grid { column-gap: 6px; row-gap: 3px; }
+body[data-ui="classic"] .form-row { margin: 2px 0; gap: 6px; }
+body[data-ui="classic"] .opt-grid { gap: 2px 8px; }
+body[data-ui="classic"] .inline { gap: 0; }
+body[data-ui="classic"] .inline input[type="checkbox"] { margin: 0 5px 0 0; }
+/* 下沉容器内衬与溢出 */
+body[data-ui="classic"] .fill-scroll { padding: 1px; overflow-x: hidden; }
+body[data-ui="classic"] .log-text { font-size: 11px; padding: 4px 6px; }
+body[data-ui="classic"] .lg-dim { color: #808080; }
+body[data-ui="classic"] .lg-info { color: #000; }
+body[data-ui="classic"] .lg-warn { color: #cc6600; }
+body[data-ui="classic"] .lg-err { color: #cc0000; }
+body[data-ui="classic"] #shellBox table { width: 100%; table-layout: fixed; }
+body[data-ui="classic"] #shellBox td { overflow: hidden; text-overflow: ellipsis; }
+body[data-ui="classic"] #shellBox,
+body[data-ui="classic"] #shellBox > fieldset {
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
+}
+/* 经典模式字体更小、容器更窄：忽略保存的内联列宽，避免横向溢出滚动条 */
+body[data-ui="classic"] #winTable,
+body[data-ui="classic"] #awTable,
+body[data-ui="classic"] #shellTable { width: 100% !important; }
+body[data-ui="classic"] #winTable th,
+body[data-ui="classic"] #awTable th,
+body[data-ui="classic"] #shellTable th { width: auto !important; }
+body[data-ui="classic"] #status { border: 1px inset #c0c0c0; padding: 0 4px; }
+body[data-ui="classic"] .profile-list li { padding: 2px 6px; border-bottom: 0; }
+/* 配置删除按钮沿用旧 bevel（左上白而非灰）：页面级例外（提升特异性压过组件） */
+body[data-ui="classic"] .profile-list .profile-del {
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[data-ui="classic"] .editor { border: 0; border-radius: 0; background: #c0c0c0; padding: 4px; }
+body[data-ui="classic"] .split-divider:hover { background: #a0a0a0; }
+body[data-ui="classic"] .confirm-msg { color: #000; padding: 8px 8px 4px; }
+body[data-ui="classic"] .confirm-btns { padding: 4px 8px 8px; }
+body[data-ui="classic"] .hint { color: #808080; font-size: 11px; }
+body[data-ui="classic"] .empty { color: #808080; padding: 12px 4px; }
+/* Profile 左列：不用 groupbox 与标题文字，直接放列表框 */
+body[data-ui="classic"] .split-left {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+body[data-ui="classic"] .split-left > .toolbar { display: none; }
+body[data-ui="classic"] .split-left .profile-list { flex: 1 1 auto; }
+body[data-ui="classic"] .toolbar-label { color: #000; }
+body[data-ui="classic"] #aboutRepoLink { color: #00f; }
