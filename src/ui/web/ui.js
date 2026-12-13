@@ -287,16 +287,8 @@
                 ul.appendChild(li);
             })(profs[i]);
         }
-        /* 首挂空态与历史一致：空态提示常显；编辑器可见性按主题（classic 空编辑器可见，
-           web 隐藏仅留提示）。仅首挂应用一次，后续选择/删除走 showEditor。 */
-        if (!window.__profilesInitApplied) {
-            window.__profilesInitApplied = true;
-            var o = (z.boot() && z.boot().options) || {};
-            var pe = $("profileEditor");
-            var pemp = $("profileEmpty");
-            if (pemp) pemp.setAttribute("visible", "true");
-            if (pe) { if (o.uiClassic) pe.removeAttribute("visible"); else pe.setAttribute("visible", "false"); }
-        }
+        /* 空态呈现为派生状态：首挂/重挂列表时按「主题+编辑模式」协调（切主题经 theme 订阅重跑）。 */
+        window.reconcileProfilesEmpty();
     };
 
     /* 表单写入（视图职责）：经组件值接口写控件；领域数据由 app 提供。 */
@@ -352,7 +344,7 @@
     window.fillProfileFormFromWindow = function (data) {
         var lis = $("profileList") ? $("profileList").querySelectorAll("li") : [];
         for (var i = 0; i < lis.length; i++) lis[i].className = "";
-        if ($("profileEditor")) $("profileEditor").removeAttribute("visible");
+        if ($("profileEditor")) { $("profileEditor").removeAttribute("visible"); window.__profilesMode = "editing"; }
         if ($("profileEmpty")) $("profileEmpty").setAttribute("visible", "false");
         var set = function (id, v) { var e = $(id); if (e) e.value = v; };
         set("pfName", data.appName || ""); set("pfAppName", data.appName || "");
@@ -420,9 +412,27 @@
     };
     window.showEditor = function (show) {
         var pe = $("profileEditor"); if (!pe) return;
+        window.__profilesMode = show ? "editing" : "empty";
         if (show) pe.removeAttribute("visible"); else pe.setAttribute("visible", "false");
         var pemp = $("profileEmpty"); if (pemp) pemp.setAttribute("visible", show ? "false" : "true");
         if (show) ZW98UI.fixOptSpans($("pfFlags"));
+    };
+    /* 空态呈现 = 「当前主题 + 当前编辑模式」派生状态：首挂、选中/草稿/删除、切主题均重新协调。
+       编辑模式（已选中或草稿）保持编辑器可见且表单内容/脏态原样；空态 classic 显示空编辑器、
+       web 隐藏仅留提示；不重置表单。 */
+    window.reconcileProfilesEmpty = function () {
+        var z = Z();
+        var pe = $("profileEditor"), pemp = $("profileEmpty");
+        if (!pe || !pemp) return;
+        if (!window.__profilesMode) window.__profilesMode = "empty";
+        if (window.__profilesMode === "editing" || !!z.selProfile()) {
+            pemp.setAttribute("visible", "false");
+            if (pe.hasAttribute("visible")) pe.removeAttribute("visible");
+            return;
+        }
+        pemp.setAttribute("visible", "true");
+        var classic = document.body.getAttribute("data-ui") === "classic";
+        if (classic) pe.removeAttribute("visible"); else pe.setAttribute("visible", "false");
     };
     window.updateEditorButtons = function () {
         var dirty = JSON.stringify(window.readProfileForm()) !== Z().formSnapshot();
@@ -531,7 +541,7 @@
     window.onAllReady(function () {
         var z = Z();
         z.subscribe("i18n", function () { ZI18N.apply(); });
-        z.subscribe("theme", function () { window.applyUiStyle(); });
+        z.subscribe("theme", function () { window.applyUiStyle(); window.reconcileProfilesEmpty(); });
         z.subscribe("options", window.renderOptions);
         z.subscribe("logs", window.refreshLogs);
         z.subscribe("status", window.setStatus);

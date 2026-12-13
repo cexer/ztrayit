@@ -262,8 +262,8 @@ body[data-ui="classic"] .zwin98-tab.active {
     box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
 }
 body[data-ui="classic"] .zwin98-tab:active:not(:disabled) {
+    /* 按下仅斜角反馈，不动几何：TAB 只有选中/未选中两态 */
     box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
-    padding: 3px 9px 6px;
 }
 body[data-ui="classic"] .zwin98-tab svg { display: none; }
 
