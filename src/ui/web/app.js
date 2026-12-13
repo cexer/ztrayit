@@ -231,54 +231,8 @@
         if (window.initWindowChrome) window.initWindowChrome();
     }
 
-    function splitWidthNow() {
-        var left = document.querySelector("zwin98-splitleft");
-        return left ? Math.round(left.getBoundingClientRect().width) : 0;
-    }
-
-    function tableWidths(table) {
-        if (!table || !table.getAttribute("data-col-custom")) return "";
-        var cols = table.querySelectorAll("colgroup col");
-        var parts = [];
-        for (var i = 0; i < cols.length; i++) {
-            var w = parseInt(cols[i].style.width, 10);
-            if (!(w >= 40)) return "";
-            parts.push(w);
-        }
-        return parts.join(",");
-    }
-
-    function awColWidthsValue() { return tableWidths($("awTable")); }
-
-    /* 常驻 mousedown/mousemove 调试记录（__mdLog/__mmLog）属探针机制，已移至 probe.js
-       （仅开发开关下安装）；产品业务层不内含。 */
-
-    function saveUiPrefs() {
-        call("setUiPrefs", {
-            splitWidth: splitWidthNow(),
-            awColWidths: tableWidths($("awTable")),
-            winColWidths: tableWidths($("winTable")),
-            shellColWidths: tableWidths($("shellTable"))
-        });
-    }
-
-    function restoreColWidths(table, widthsStr) {
-        if (!table || !widthsStr) return;
-        var cols = table.querySelectorAll("colgroup col");
-        var ths = table.querySelectorAll("thead th");
-        var arr = String(widthsStr).split(",");
-        if (arr.length !== cols.length || arr.length !== ths.length) return;
-        for (var i = 0; i < arr.length; i++)
-            if (!(parseInt(arr[i], 10) >= 40)) return;
-        var sum = 0;
-        for (var j = 0; j < arr.length; j++) {
-            cols[j].style.width = parseInt(arr[j], 10) + "px";
-            sum += parseInt(arr[j], 10);
-        }
-        table.style.tableLayout = "fixed";
-        table.style.width = sum + "px";
-        table.setAttribute("data-col-custom", "1");
-    }
+    /* 布局度量/列宽持久化（splitWidthNow/tableWidths/awColWidthsValue/saveUiPrefs/
+       restoreColWidths）的 DOM 测量已移至 ui.js（window.*）；app.js 只编排调用。 */
 
     /* 托管窗口列表的 DOM 构建已迁 ui 层（视图职责）；app 只提供领域数据与委托入口。
        通用单元格（td.clip / img.icon16）归套件 ZW98UI.gridCell/iconCell。 */
@@ -476,8 +430,8 @@
         onImportPredef: onImportPredef,
         onExportSettings: onExportSettings,
         onUninstall: onUninstall,
-        saveUiPrefs: saveUiPrefs,
-        restoreColWidths: restoreColWidths,
+        saveUiPrefs: function () { return window.saveUiPrefs(); },
+        restoreColWidths: function (t, w) { return window.restoreColWidths(t, w); },
         /* 原生桥接：ui 层窗口实例/视图渲染经此调用领域。探针所需的 $/menu/
            tableWidths/awColWidthsValue/fillProfileForm/showConfirm/hideConfirm 等
            DOM 耦合表面不再暴露于 ZAPP，改由 __installProbe(ctx) 仅开发时注入。 */
@@ -520,7 +474,7 @@
         bindWindowChrome();
         menu().autoHide();
         var splitCtrl = ZW98UI.splitterController($("splitDivider"));
-        if (splitCtrl) splitCtrl.onResize = function () { saveUiPrefs(); };
+        if (splitCtrl) splitCtrl.onResize = function () { window.saveUiPrefs(); };
         applyUiPrefs();
         refreshLogs();
         fillLastVisible();
@@ -542,8 +496,8 @@
     // ---------- 调试探针：实现已移至 probe.js；仅开发开关下安装并注入闭包上下文 ----------
     if (window.__ZTRAYIT_DEV && window.__installProbe) {
         window.__installProbe({
-            $: $, call: call, menu: menu, tableWidths: tableWidths,
-            awColWidthsValue: awColWidthsValue, fillProfileForm: fillProfileForm,
+        $: $, call: call, menu: menu, tableWidths: window.tableWidths,
+        awColWidthsValue: window.awColWidthsValue, fillProfileForm: fillProfileForm,
             showConfirm: showConfirm, hideConfirm: hideConfirm,
             activeTab: function () { return ACTIVE_TAB; },
             boot: function () { return BOOT; }

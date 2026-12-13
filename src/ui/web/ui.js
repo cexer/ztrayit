@@ -16,6 +16,37 @@
         ZW98UI.fixOptSpans($("pfFlags"));
     };
 
+    /* ---------- 布局度量/列宽持久化（DOM 测量归本层；app.js 只编排） ---------- */
+    window.splitWidthNow = function () {
+        var left = document.querySelector("zwin98-splitleft");
+        return left ? Math.round(left.getBoundingClientRect().width) : 0;
+    };
+    window.tableWidths = function (t) {
+        if (!t || !t.getAttribute("data-col-custom")) return "";
+        var cols = t.querySelectorAll("colgroup col"); var parts = [];
+        for (var i = 0; i < cols.length; i++) { var w = parseInt(cols[i].style.width, 10); if (!(w >= 40)) return ""; parts.push(w); }
+        return parts.join(",");
+    };
+    window.awColWidthsValue = function () { return window.tableWidths($("awTable")); };
+    window.saveUiPrefs = function () {
+        Z().call("setUiPrefs", {
+            splitWidth: window.splitWidthNow(),
+            awColWidths: window.tableWidths($("awTable")),
+            winColWidths: window.tableWidths($("winTable")),
+            shellColWidths: window.tableWidths($("shellTable"))
+        });
+    };
+    window.restoreColWidths = function (t, widthsStr) {
+        if (!t || !widthsStr) return;
+        var cols = t.querySelectorAll("colgroup col"); var ths = t.querySelectorAll("thead th");
+        var arr = String(widthsStr).split(",");
+        if (arr.length !== cols.length || arr.length !== ths.length) return;
+        for (var i = 0; i < arr.length; i++) if (!(parseInt(arr[i], 10) >= 40)) return;
+        var sum = 0;
+        for (var j = 0; j < arr.length; j++) { cols[j].style.width = parseInt(arr[j], 10) + "px"; sum += parseInt(arr[j], 10); }
+        t.style.tableLayout = "fixed"; t.style.width = sum + "px"; t.setAttribute("data-col-custom", "1");
+    };
+
     window.fillLastVisible = function () {
         ZW98UI.refloatGrids(document);
     };
@@ -230,8 +261,8 @@
                 main.textContent = p.name + "  (" + p.windowCount + ")";
                 main.addEventListener("click", function () { z.selectProfile(p.name); });
                 li.appendChild(main);
-                var del = ZW98UI.button("×");
-                del.className += " profile-del zwin98-btn--icon";
+                var del = ZW98UI.button("×", { variant: "icon" });
+                del.className += " profile-del";
                 del.title = z.T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
                     ev.stopPropagation();

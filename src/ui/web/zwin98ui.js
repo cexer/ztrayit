@@ -49,7 +49,12 @@
         return c;
     }
 
-    function button(label) { return el("button", CLS.btn, label); }
+    function button(label, opts) {
+        var b = el("button", CLS.btn, label);
+        /* 工厂路径：业务传公共 variant（如 icon），组件维护 modifier class。 */
+        if (opts && opts.variant) b.classList.add("zwin98-btn--" + opts.variant);
+        return b;
+    }
     function tag(text) { return el("span", CLS.tag, text); }
     function sep() { return el("div", CLS.sep); }
 
@@ -408,10 +413,11 @@
             if ((kids[i].tagName || "").toLowerCase() === "table") { table = kids[i]; break; }
         if (!table) return;
         table.classList.add("zwin98-grid");
-        /* 宿主上的套件变体类（zwin98-grid--*）传播到内层 table，业务以变体声明形态而非手写 CSS。 */
-        var hc = host.classList;
-        for (var c = 0; c < hc.length; c++)
-            if (hc[c].indexOf("zwin98-grid--") === 0) table.classList.add(hc[c]);
+        /* 声明路径：宿主公共属性（layout/variant 等）→ 组件 modifier class；业务不写 w98/zwin98 实现类。 */
+        var lay = host.getAttribute("layout");
+        if (lay) table.classList.add("zwin98-grid--" + lay);
+        var varr = host.getAttribute("variant");
+        if (varr) table.classList.add("zwin98-grid--" + varr);
         if (host.__grid) return;
         var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
         host.__grid = ctrl;

@@ -1,5 +1,5 @@
 {
-  "baseline": "014ef75",
+  "baselineCommit": "014ef75",
   "viewport": {
     "width": 880,
     "height": 637
@@ -7,8 +7,7 @@
   "perChannelTolerance": 24,
   "bands": 6,
   "chromeTop": 70,
-  "chromeTolPct": 32,
-  "contentTolPct": 12,
+  "bandTolPct": 8,
   "fixtureProfile": {
     "name": "Review fixture",
     "appName": "NOTEPAD.EXE",
@@ -19,11 +18,13 @@
     "windowCount": 1,
     "transparency": 2
   },
+  "fontFingerprint": 165.86,
   "browser": "159.0.8154.58",
   "captured": {
     "commit": "014ef75",
     "side": "historical",
-    "generatedAt": "2026-12-13T06:56:13.968Z",
+    "generatedAt": "2026-12-13T07:01:35.994Z",
+    "fontFingerprint": 165.86,
     "pages": {
       "classic/options": {
         "activePage": {
@@ -60,8 +61,33 @@
           "editorVisible": true,
           "pfName": "Review fixture",
           "pfAppName": "NOTEPAD.EXE",
-          "flagsChecked": 2,
-          "flagsTotal": 25
+          "flagStates": [
+            "?=1",
+            "?=1",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0"
+          ]
         }
       },
       "classic/logs": {
@@ -106,8 +132,33 @@
           "editorVisible": true,
           "pfName": "Review fixture",
           "pfAppName": "NOTEPAD.EXE",
-          "flagsChecked": 2,
-          "flagsTotal": 25
+          "flagStates": [
+            "?=1",
+            "?=1",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0",
+            "?=0"
+          ]
         }
       },
       "web/logs": {

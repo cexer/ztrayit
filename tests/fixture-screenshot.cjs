@@ -1,10 +1,10 @@
-/* P2-08 历史整窗截图对照（重构前后外观一致性验收，round129 重做）。
-   对齐页面状态：五页均断言实际 activePage（找不到 tab/page 即失败）；profiles 两侧都先截未选中
-   空态，再选中同一 fixture 配置、确认字段/flags 值一致后截图。尺寸不等即失败（不再 Math.min 裁边）。
-   逐水平带（6 带）差异 + 有边界容差 BAND_TOL；去掉整页无上限豁免与无边界 EXPECTED 字符串——
-   每带必须落在容差内，超阈即失败并输出 before/after/diff 图供审阅，不以"有说明"替代"实际相同"。
-   基线记录源 commit/fixture/浏览器/viewport/容差参数（manifest.json），对照时校验一致，避免旧图状态不明。
-   用法：node tests/fixture-screenshot.cjs [--update-historical] */
+/* P2-08 历史整窗截图对照（重构前后外观一致性验收，round130 修正算法与验收方式）。
+   主验收＝原始同坐标逐带比较（s=0，精算，每带均须满足有界容差）；垂直配准仅作辅助定位报告，
+   不把漂移抹掉后判相同。差异算法固定坐标定义、越界计为差异；合成图自校验（相同/平移/缺失边框/
+   底部裁切）在每次对照前自动运行。变体以公共属性声明（layout/variant），组件维护 modifier class。
+   manifest 深校验 baseline commit/fixture/浏览器/字体指纹；profiles 逐键比对 flags 状态；
+   未选中空态单独门槛。未获认可的视觉差异如实列为待修，不为 pass 放宽阈值。
+   用法：node tests/fixture-screenshot.cjs [--update-historical] [--selftest] */
 "use strict";
 const path = require("path");
 const fs = require("fs");
@@ -21,21 +21,53 @@ const HIST_DIR = path.join(SHOTS, "historical");
 const MANIFEST = path.join(HIST_DIR, "manifest.json");
 const CUR_DIR = path.join(ROOT, "tmp", "shots-current");
 const REVIEW_DIR = path.join(ROOT, "tmp", "shots-review");
-const UPDATE_HIST = process.argv.indexOf("--update-historical") >= 0;
+const ARGV = process.argv;
+const UPDATE_HIST = ARGV.indexOf("--update-historical") >= 0;
+const SELFTEST_ONLY = ARGV.indexOf("--selftest") >= 0;
 const PAGES = ["options", "windows", "activewin", "profiles", "logs"];
 const THEMES = [{ classic: true, name: "classic" }, { classic: false, name: "web" }];
 const VIEW = { width: 880, height: 637 };
-const TOL = 24;          /* 单通道容差（0-255），抗字体抗锯齿微差 */
-const BANDS = 6;         /* 内容区分带数（报告用） */
-const CHROME_TOP = 70;   /* chrome 带下界（标题栏+页签行，px）：014ef75 页签在标题栏内、当前为独立页签行 */
-const CHROME_TOL = 32;   /* chrome 带有界容差（%）：web 主题标题栏/页签行结构变化（页签行 relocation） */
-const CONTENT_TOL = 12;  /* 内容区（垂直配准后）有界容差（%）：容纳已接受的组件化重排（riot 选项页/编辑器/日志） */
+const TOL = 24;            /* 单通道容差（0-255），抗字体抗锯齿微差 */
+const BANDS = 6;           /* 内容/整页分带数 */
+const CHROME_TOP = 70;     /* chrome 带下界（标题栏+页签行，px） */
+const BAND_TOL = 8;        /* 主验收：原始同坐标每带有界容差（%），每带均须满足 */
+const BASELINE_COMMIT = "014ef75";
 const FIXTURE_PROFILE = { name: "Review fixture", appName: "NOTEPAD.EXE", classPattern: "Notepad", titlePattern: "Review", enabled: true, showInTray: true, windowCount: 1, transparency: 2 };
 
-function mockFn(xmlPath, classic) {
-    const xml = fs.readFileSync(xmlPath, "utf8");
-    return { xml, classic, profile: FIXTURE_PROFILE };
-}
+/* 浏览器内差异核心：固定坐标定义 diffXY(x,yc,yh)＝cur[yc] vs hist[yh]，越界计为差异。
+   raw＝同坐标 s=0 精算逐带（主验收）；reg＝垂直配准（搜索最佳 shift）后精算逐带（辅助报告）。 */
+const DIFF_CORE = (da, db, w, h, tol, bands, chromeTop, shiftRange) => {
+    const at = (d, x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+    const diffXY = (x, yc, yh) => {
+        if (yh < 0 || yh >= h || yc < 0 || yc >= h) return true;   /* 越界计为差异 */
+        const p = at(da, x, yc), q = at(db, x, yh);
+        return Math.abs(p[0] - q[0]) > tol || Math.abs(p[1] - q[1]) > tol || Math.abs(p[2] - q[2]) > tol;
+    };
+    const bandIdx = y => Math.min(bands - 1, Math.floor(y / (h / bands)));
+    const pct = (d, t) => +(100 * d / t).toFixed(2);
+    /* raw 同坐标逐带（精算） */
+    const rb = new Array(bands).fill(0), rt = new Array(bands).fill(0); let rd = 0, rtt = 0;
+    for (let y = 0; y < h; y++) { const bi = bandIdx(y); for (let x = 0; x < w; x++) { rt[bi]++; rtt++; const d = diffXY(x, y, y); if (d) { rb[bi]++; rd++; } } }
+    /* chrome 带 raw（精算） */
+    let cd = 0, ct = 0; for (let y = 0; y < chromeTop && y < h; y++) { ct++; for (let x = 0; x < w; x++) if (diffXY(x, y, y)) cd++; }
+    /* 配准：搜索最佳 shift（子采样），再于最佳 shift 精算内容逐带 */
+    let bestS = 0, bestPct = 1e9;
+    for (let s = -shiftRange; s <= shiftRange; s++) {
+        let d = 0, t = 0;
+        for (let y = chromeTop; y < h; y += 2) { for (let x = 0; x < w; x += 2) { t++; if (diffXY(x, y, y + s)) d++; } }
+        const p = t ? 100 * d / t : 1e9; if (p < bestPct) { bestPct = p; bestS = s; }
+    }
+    const gb = new Array(bands).fill(0), gt = new Array(bands).fill(0); let gd = 0, gtt = 0;
+    for (let y = chromeTop; y < h; y++) { const bi = Math.min(bands - 1, Math.floor((y - chromeTop) / ((h - chromeTop) / bands))); for (let x = 0; x < w; x++) { gt[bi]++; gtt++; if (diffXY(x, y, y + bestS)) { gb[bi]++; gd++; } } }
+    return {
+        w, h,
+        rawBandDiffPct: rb.map((d, i) => rt[i] ? pct(d, rt[i]) : 0), rawOverallPct: rtt ? pct(rd, rtt) : 0,
+        chromeRawPct: ct ? pct(cd, ct) : 0,
+        bestShift: bestS, regBandDiffPct: gb.map((d, i) => gt[i] ? pct(d, gt[i]) : 0), regOverallPct: gtt ? pct(gd, gtt) : 0,
+    };
+};
+
+function mockFn(xmlPath, classic) { return { xml: fs.readFileSync(xmlPath, "utf8"), classic, profile: FIXTURE_PROFILE }; }
 const INIT = ({ xml, classic, profile }) => {
     const strings = {};
     new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("S").forEach(x => { strings[x.getAttribute("key")] = x.textContent; });
@@ -54,21 +86,26 @@ const INIT = ({ xml, classic, profile }) => {
             return JSON.stringify(r);
         }
     };
+    window.__fontFingerprint = function () {
+        const c = document.createElement("canvas").getContext("2d");
+        c.font = "12px system-ui, sans-serif";
+        return Math.round(c.measureText("ZTrayIt Review 窗口配置 0123").width * 100) / 100;
+    };
 };
 
-/* 对齐状态采集：断言 activePage；profiles 先截未选中空态再选中同一配置并记录字段值。 */
+/* 对齐状态采集：断言 activePage；profiles 先截未选中空态再选中同一配置并逐键记录 flags 状态。 */
 async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey) {
     fs.mkdirSync(outDir, { recursive: true });
-    const report = { commit, side: sideKey, generatedAt: new Date().toISOString(), pages: {} };
+    const report = { commit, side: sideKey, generatedAt: new Date().toISOString(), fontFingerprint: null, pages: {} };
     for (const th of THEMES) {
         const page = await browser.newPage({ viewport: VIEW });
         await page.addInitScript(INIT, mockFn(xmlPath, th.classic));
         await page.goto("file:///" + path.join(webRoot, "index.html").replace(/\\/g, "/"));
         await page.evaluate(() => { if (window.onNativeReady) window.onNativeReady(); else if (window.onAllReady) window.onAllReady(function () { }); });
         await page.waitForTimeout(500);
+        if (report.fontFingerprint === null) report.fontFingerprint = await page.evaluate(() => window.__fontFingerprint());
         for (const tab of PAGES) {
-            const key = th.name + "/" + tab;
-            const file = key.replace("/", "-");
+            const key = th.name + "/" + tab; const file = key.replace("/", "-");
             const clicked = await page.evaluate(t => {
                 const btn = document.querySelector('[data-tab="' + t + '"]');
                 if (!btn) return { err: "tab-not-found" };
@@ -84,13 +121,11 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
             }, tab);
             if (!active.tabActive || !active.pageActive) report.pages[key] = { activePage: active, fail: "active-page-mismatch" };
             if (tab === "profiles") {
-                /* 未选中空态 */
                 const initial = await page.evaluate(() => {
                     const ed = document.getElementById("profileEditor");
                     return { editorVisible: ed ? (!ed.classList.contains("hidden") && getComputedStyle(ed).display !== "none") : false };
                 });
                 await page.screenshot({ path: path.join(outDir, file + "-initial.png") });
-                /* 选中同一 fixture 配置 */
                 const sel = await page.evaluate(() => {
                     const el = document.querySelector("#profileList .profile-main") || document.querySelector("#profileList li");
                     if (!el) return { err: "no-profile-row" };
@@ -101,11 +136,10 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
                     const ed = document.getElementById("profileEditor");
                     const v = id => { const e = document.getElementById(id); return e ? (e.value !== undefined ? e.value : e.textContent.trim()) : null; };
                     const flags = document.getElementById("pfFlags");
+                    const keys = flags ? Array.prototype.map.call(flags.querySelectorAll("input[type=checkbox]"), c => (c.name || c.id || c.getAttribute("data-key") || "?") + "=" + (c.checked ? "1" : "0")) : [];
                     return {
                         editorVisible: ed ? (!ed.classList.contains("hidden") && getComputedStyle(ed).display !== "none") : false,
-                        pfName: v("pfName"), pfAppName: v("pfAppName"),
-                        flagsChecked: flags ? flags.querySelectorAll("input[type=checkbox]:checked").length : -1,
-                        flagsTotal: flags ? flags.querySelectorAll("input[type=checkbox]").length : -1,
+                        pfName: v("pfName"), pfAppName: v("pfAppName"), flagStates: keys,
                     };
                 });
                 await page.screenshot({ path: path.join(outDir, file + ".png") });
@@ -122,12 +156,11 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
     return report;
 }
 
-/* 浏览器 canvas：尺寸相等断言 + 逐带差异 + diff 高亮图。
-   014ef75 的页签在标题栏内、当前为独立页签行，内容整体下移约一个页签行高度；故内容区做
-   垂直平移配准（搜索最佳 shift）后再逐带比较，chrome 带（标题栏+页签行）单独按 s=0 比较有界容差。 */
-async function analyze(browser, curPath, histPath, label, chromeTop) {
+/* 真实两图比较：加载 PNG → DIFF_CORE → 附 diff 高亮图（raw s=0，内容按 bestShift 对齐仅作可视化）。 */
+async function analyze(browser, curPath, histPath, label) {
     const page = await browser.newPage();
-    const res = await page.evaluate(async ([a, b, tol, bands, cTop]) => {
+    const res = await page.evaluate(async ([a, b, tol, bands, cTop, sRange, coreSrc]) => {
+        const core = new Function("return " + coreSrc)();
         function load(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
         const [ia, ib] = await Promise.all([load(a), load(b)]);
         if (ia.width !== ib.width || ia.height !== ib.height) return { sizeMismatch: { cur: ia.width + "x" + ia.height, hist: ib.width + "x" + ib.height } };
@@ -135,102 +168,130 @@ async function analyze(browser, curPath, histPath, label, chromeTop) {
         const ca = document.createElement("canvas"); ca.width = w; ca.height = h; ca.getContext("2d").drawImage(ia, 0, 0);
         const cb = document.createElement("canvas"); cb.width = w; cb.height = h; cb.getContext("2d").drawImage(ib, 0, 0);
         const da = ca.getContext("2d").getImageData(0, 0, w, h).data, db = cb.getContext("2d").getImageData(0, 0, w, h).data;
-        const at = (d, x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
-        const diffAt = (x, y, s) => { const p = at(da, x, y), q = at(db, x, y + s); return (Math.abs(p[0] - q[0]) > tol || Math.abs(p[1] - q[1]) > tol || Math.abs(p[2] - q[2]) > tol); };
-        /* chrome 带（0..cTop）s=0 差异 */
-        let chD = 0, chT = 0;
-        for (let y = 0; y < cTop; y++) for (let x = 0; x < w; x++) { chT++; if (diffAt(x, y, 0)) chD++; }
-        const chromePct = +(100 * chD / chT).toFixed(2);
-        /* 内容区垂直平移配准：搜索最佳 shift（子采样加速） */
-        let bestS = 0, bestPct = 1e9;
-        for (let s = -50; s <= 50; s++) {
-            let d = 0, t = 0;
-            for (let y = cTop; y < h; y += 2) { const yy = y + s; if (yy < 0 || yy >= h) continue; for (let x = 0; x < w; x += 2) { t++; if (diffAt(x, yy, s)) d++; } }
-            const pct = t ? 100 * d / t : 1e9; if (pct < bestPct) { bestPct = pct; bestS = s; }
-        }
-        /* 最佳 shift 下内容逐带精确差异 */
-        const bandH = (h - cTop) / bands; const bd = new Array(bands).fill(0), bt = new Array(bands).fill(0);
-        for (let y = cTop; y < h; y++) { const bi = Math.min(bands - 1, Math.floor((y - cTop) / bandH)); const yy = y + bestS; if (yy < 0 || yy >= h) continue; for (let x = 0; x < w; x++) { bt[bi]++; if (diffAt(x, yy, bestS)) bd[bi]++; } }
-        /* diff 高亮图：chrome 带 s=0，内容带按 bestS 对齐；不同=红，相同=当前灰度 */
+        const out = core(da, db, w, h, tol, bands, cTop, sRange);
+        /* diff 高亮图：raw s=0 不同=红、相同=当前灰度 */
         const cd = document.createElement("canvas"); cd.width = w; cd.height = h; const cdx = cd.getContext("2d");
         const di = cdx.createImageData(w, h);
-        for (let y = 0; y < h; y++) {
-            const s = y < cTop ? 0 : bestS;
-            for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; const yy = y + s; if (yy < 0 || yy >= h) { di.data[i + 3] = 0; continue; } const d = diffAt(x, yy, s); if (d) { di.data[i] = 255; di.data[i + 1] = 48; di.data[i + 2] = 48; } else { const g = (da[i] + da[i + 1] + da[i + 2]) / 3; di.data[i] = g; di.data[i + 1] = g; di.data[i + 2] = g; } di.data[i + 3] = 255; }
+        const at = (d, x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4; const p = at(da, x, y), q = at(db, x, y);
+            const d = Math.abs(p[0] - q[0]) > tol || Math.abs(p[1] - q[1]) > tol || Math.abs(p[2] - q[2]) > tol;
+            if (d) { di.data[i] = 255; di.data[i + 1] = 48; di.data[i + 2] = 48; } else { const g = (p[0] + p[1] + p[2]) / 3; di.data[i] = g; di.data[i + 1] = g; di.data[i + 2] = g; }
+            di.data[i + 3] = 255;
         }
-        return { size: [w, h], chromePct, bestShift: bestS, contentPct: +bestPct.toFixed(2), bandDiffPct: bd.map((d, i) => bt[i] ? +(100 * d / bt[i]).toFixed(2) : 0), diffUrl: cd.toDataURL("image/png") };
+        out.diffUrl = cd.toDataURL("image/png");
+        return out;
     }, ["data:image/png;base64," + fs.readFileSync(curPath).toString("base64"),
-        "data:image/png;base64," + fs.readFileSync(histPath).toString("base64"), TOL, BANDS, chromeTop]);
+        "data:image/png;base64," + fs.readFileSync(histPath).toString("base64"), TOL, BANDS, CHROME_TOP, 50, DIFF_CORE.toString()]);
     await page.close();
     if (res && res.diffUrl) fs.writeFileSync(path.join(REVIEW_DIR, label + "-diff.png"), Buffer.from(res.diffUrl.split(",")[1], "base64"));
     return res;
+}
+
+/* 合成图自校验：相同/平移/缺失边框/底部裁切（越界计差异）均有明确预期。 */
+async function selftest(browser) {
+    const page = await browser.newPage();
+    const r = await page.evaluate(([tol, bands, cTopS, sRange, coreSrc]) => {
+        const core = new Function("return " + coreSrc)();
+        const w = 60, h = 140;
+        const P = (x, y) => ((x * 11 + y * 41) % 256);   /* 行差 41 > tol，保证平移唯一对齐 */
+        function mk(fn) { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; const c = fn(x, y); d[i] = c; d[i + 1] = c; d[i + 2] = c; d[i + 3] = 255; } return d; }
+        const base = mk((x, y) => P(x, y));
+        const out = {};
+        /* 1 完全相同 */
+        const a = core(base, base.slice(), w, h, tol, bands, cTopS, sRange);
+        out.identical = { rawOverall: a.rawOverallPct, regOverall: a.regOverallPct, bestShift: a.bestShift, ok: a.rawOverallPct === 0 && a.regOverallPct === 0 && a.bestShift === 0 };
+        /* 2 平移：hist[y]=base[y-8]（y>=8）→ 配准 bestShift=+8、reg 远优于 raw */
+        const shifted = mk((x, y) => (y >= 8 ? P(x, y - 8) : 255));
+        const b = core(base, shifted, w, h, tol, bands, cTopS, sRange);
+        out.shifted = { rawOverall: b.rawOverallPct, regOverall: b.regOverallPct, bestShift: b.bestShift, ok: b.rawOverallPct > 0 && b.bestShift === 8 && b.regOverallPct < b.rawOverallPct };
+        /* 3 缺失边框：hist 左列缺（白）→ raw 首带（含左列）检出差异 */
+        const noborder = mk((x, y) => (x === 0 ? 255 : P(x, y)));
+        const c = core(base, noborder, w, h, tol, bands, cTopS, sRange);
+        out.missingBorder = { rawBand: c.rawBandDiffPct, rawOverall: c.rawOverallPct, ok: c.rawOverallPct > 0 && c.rawBandDiffPct[0] > 0 };
+        /* 4 底部裁切：hist 底部 12 行裁为黑 → raw 底带差异；配准/平移不能抹掉（reg 底带仍>0） */
+        const cropped = mk((x, y) => (y >= h - 12 ? 0 : P(x, y)));
+        const d = core(base, cropped, w, h, tol, bands, cTopS, sRange);
+        out.bottomCropped = { rawBand: d.rawBandDiffPct, regBand: d.regBandDiffPct, bestShift: d.bestShift, ok: d.rawBandDiffPct[bands - 1] > 0 && d.rawOverallPct > 0 && d.regBandDiffPct[bands - 1] > 0 };
+        return out;
+    }, [2, BANDS, 40, 12, DIFF_CORE.toString()]);   /* 合成自校验用紧容差/窄平移域保证唯一对齐（验证坐标/越界/精算，非生产容差） */
+    await page.close();
+    return { allOk: Object.keys(r).every(k => r[k].ok), cases: r };
 }
 
 (async () => {
     const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });
     try {
         fs.mkdirSync(REVIEW_DIR, { recursive: true });
+        const st = await selftest(browser);
+        if (SELFTEST_ONLY) { console.log(JSON.stringify({ kind: "diff-core-selftest", allOk: st.allOk, cases: st.cases }, null, 2)); process.exitCode = st.allOk ? 0 : 1; return; }
         const curCommit = execSync("git rev-parse --short HEAD", { cwd: ROOT }).toString().trim();
         if (UPDATE_HIST) {
             if (!fs.existsSync(path.join(HIST_WEB, "index.html"))) { console.log(JSON.stringify({ fail: "historical worktree missing", expected: HIST_WEB })); process.exitCode = 1; return; }
-            const rep = await captureAligned(browser, HIST_WEB, XML_HIST, HIST_DIR, "014ef75", "historical");
-            const manifest = { baseline: "014ef75", viewport: VIEW, perChannelTolerance: TOL, bands: BANDS, chromeTop: CHROME_TOP, chromeTolPct: CHROME_TOL, contentTolPct: CONTENT_TOL, fixtureProfile: FIXTURE_PROFILE, browser: browser.version(), captured: rep };
+            const rep = await captureAligned(browser, HIST_WEB, XML_HIST, HIST_DIR, BASELINE_COMMIT, "historical");
+            const manifest = { baselineCommit: BASELINE_COMMIT, viewport: VIEW, perChannelTolerance: TOL, bands: BANDS, chromeTop: CHROME_TOP, bandTolPct: BAND_TOL, fixtureProfile: FIXTURE_PROFILE, fontFingerprint: rep.fontFingerprint, browser: browser.version(), captured: rep };
             fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2));
-            console.log(JSON.stringify({ mode: "update-historical", dir: HIST_DIR, manifest: MANIFEST, activePageFails: Object.entries(rep.pages).filter(([k, v]) => v.fail).map(([k]) => k) }, null, 2));
+            console.log(JSON.stringify({ mode: "update-historical", selftest: st.allOk, dir: HIST_DIR, manifest: MANIFEST }, null, 2));
             return;
         }
-        /* 历史基线缺失则失败（不自动通过）。 */
         const need = [];
         for (const th of THEMES) for (const p of PAGES) {
             if (!fs.existsSync(path.join(HIST_DIR, th.name + "-" + p + ".png"))) need.push(th.name + "/" + p);
             if (p === "profiles" && !fs.existsSync(path.join(HIST_DIR, th.name + "-" + p + "-initial.png"))) need.push(th.name + "/" + p + " (initial)");
         }
         if (!fs.existsSync(MANIFEST)) need.push("manifest.json");
-        if (need.length) { console.log(JSON.stringify({ fail: "missing-historical-baseline", missing: need, hint: "git worktree add tmp/hist-014ef75 014ef75 && node tests/fixture-screenshot.cjs --update-historical" }, null, 2)); process.exitCode = 1; return; }
+        if (need.length) { console.log(JSON.stringify({ fail: "missing-historical-baseline", missing: need, hint: "git worktree add tmp/hist-014ef75 " + BASELINE_COMMIT + " && node tests/fixture-screenshot.cjs --update-historical" }, null, 2)); process.exitCode = 1; return; }
         const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
-        /* provenance 校验：当前 viewport/容差/带数必须与基线记录一致，避免旧图状态不明。 */
-        const provOk = manifest.viewport && manifest.viewport.width === VIEW.width && manifest.viewport.height === VIEW.height
-            && manifest.perChannelTolerance === TOL && manifest.bands === BANDS && manifest.chromeTop === CHROME_TOP;
+        /* manifest 深校验：baseline commit / fixture / 浏览器 / 字体指纹 / 视差容差参数确实被校验。 */
+        const provIssues = [];
+        if (manifest.baselineCommit !== BASELINE_COMMIT) provIssues.push("baselineCommit=" + manifest.baselineCommit);
+        if (JSON.stringify(manifest.fixtureProfile) !== JSON.stringify(FIXTURE_PROFILE)) provIssues.push("fixtureProfile-mismatch");
+        if (manifest.browser !== browser.version()) provIssues.push("browser=" + manifest.browser + " vs " + browser.version());
+        if (manifest.viewport && (manifest.viewport.width !== VIEW.width || manifest.viewport.height !== VIEW.height)) provIssues.push("viewport");
+        if (manifest.perChannelTolerance !== TOL || manifest.bands !== BANDS || manifest.chromeTop !== CHROME_TOP) provIssues.push("params");
+        const provOk = provIssues.length === 0;
 
         const curRep = await captureAligned(browser, CUR_WEB, XML_CUR, CUR_DIR, curCommit, "current");
-        const failures = []; const items = [];
+        if (curRep.fontFingerprint !== manifest.fontFingerprint) provIssues.push("fontFingerprint");
+        const failures = []; const items = []; const todo = [];
         for (const th of THEMES) for (const p of PAGES) {
             const key = th.name + "/" + p; const file = key.replace("/", "-");
-            /* activePage 断言（两侧）。 */
             for (const [side, rep] of [["current", curRep], ["historical", manifest.captured]]) {
                 const e = rep.pages[key];
                 if (!e || e.fail === "active-page-mismatch" || e.fail === "tab-not-found") failures.push({ page: key, side, fail: (e && e.fail) || "missing" });
             }
-            /* profiles 字段/flags 对齐校验。 */
             if (p === "profiles") {
                 const cf = (curRep.pages[key] || {}).fields, hf = (manifest.captured.pages[key] || {}).fields;
                 if (!cf || !hf) failures.push({ page: key, fail: "fields-missing" });
-                else if (cf.pfName !== hf.pfName || cf.pfAppName !== hf.pfAppName || cf.flagsChecked !== hf.flagsChecked || cf.flagsTotal !== hf.flagsTotal || cf.editorVisible !== hf.editorVisible) {
+                else if (cf.pfName !== hf.pfName || cf.pfAppName !== hf.pfAppName || cf.editorVisible !== hf.editorVisible
+                    || JSON.stringify(cf.flagStates) !== JSON.stringify(hf.flagStates)) {
                     failures.push({ page: key, fail: "state-not-aligned", current: cf, historical: hf });
                 }
             }
-            /* 选中态比较（主门槛）：chrome 带 s=0 有界 + 内容区垂直配准后有界。 */
-            const a = await analyze(browser, path.join(CUR_DIR, file + ".png"), path.join(HIST_DIR, file + ".png"), file, CHROME_TOP);
+            const a = await analyze(browser, path.join(CUR_DIR, file + ".png"), path.join(HIST_DIR, file + ".png"), file);
             if (a.sizeMismatch) { failures.push({ page: key, fail: "size-mismatch", cur: a.sizeMismatch.cur, hist: a.sizeMismatch.hist }); items.push({ page: key, sizeMismatch: true }); continue; }
-            const over = [];
-            if (a.chromePct > CHROME_TOL) over.push({ region: "chrome(0-" + CHROME_TOP + "px,s=0)", diffPct: a.chromePct, tol: CHROME_TOL });
-            if (a.contentPct > CONTENT_TOL) over.push({ region: "content(registered)", diffPct: a.contentPct, tol: CONTENT_TOL });
-            items.push({ page: key, size: a.size[0] + "x" + a.size[1], chromePct: a.chromePct, bestShift: a.bestShift, contentPct: a.contentPct, bandDiffPct: a.bandDiffPct, over });
-            if (over.length) failures.push({ page: key, fail: "region-over-tolerance", over });
+            const overRaw = a.rawBandDiffPct.map((b, i) => ({ band: i + 1, diffPct: b })).filter(x => x.diffPct > BAND_TOL);
+            items.push({ page: key, size: a.w + "x" + a.h, rawBandDiffPct: a.rawBandDiffPct, rawOverallPct: a.rawOverallPct, chromeRawPct: a.chromeRawPct, overRawBands: overRaw, aux: { bestShift: a.bestShift, regOverallPct: a.regOverallPct, regBandDiffPct: a.regBandDiffPct } });
+            if (overRaw.length) { failures.push({ page: key, fail: "raw-band-over-tolerance", bandTolPct: BAND_TOL, overRawBands: overRaw }); todo.push({ page: key, issue: "原始同坐标逐带超界（外观未保持，待修）", bands: overRaw }); }
             fs.copyFileSync(path.join(HIST_DIR, file + ".png"), path.join(REVIEW_DIR, file + "-before.png"));
             fs.copyFileSync(path.join(CUR_DIR, file + ".png"), path.join(REVIEW_DIR, file + "-after.png"));
-            /* 未选中空态比较（informational：两侧初始选中行为可能不同，仅报告不门槛）。 */
             if (p === "profiles") {
-                const ini = await analyze(browser, path.join(CUR_DIR, file + "-initial.png"), path.join(HIST_DIR, file + "-initial.png"), file + "-initial", CHROME_TOP);
-                if (!ini.sizeMismatch) items.push({ page: key + " (initial/unselected)", chromePct: ini.chromePct, contentPct: ini.contentPct, bandDiffPct: ini.bandDiffPct, gated: false });
+                /* 未选中空态：单独门槛（raw 同坐标）。 */
+                const ini = await analyze(browser, path.join(CUR_DIR, file + "-initial.png"), path.join(HIST_DIR, file + "-initial.png"), file + "-initial");
+                if (!ini.sizeMismatch) {
+                    const overIni = ini.rawBandDiffPct.map((b, i) => ({ band: i + 1, diffPct: b })).filter(x => x.diffPct > BAND_TOL);
+                    items.push({ page: key + " (initial/unselected)", rawBandDiffPct: ini.rawBandDiffPct, rawOverallPct: ini.rawOverallPct, overRawBands: overIni, gated: true });
+                    if (overIni.length) failures.push({ page: key + " (initial)", fail: "raw-band-over-tolerance", overRawBands: overIni });
+                }
             }
         }
-        const pass = provOk && failures.length === 0;
+        const pass = st.allOk && provOk && failures.length === 0;
         console.log(JSON.stringify({
-            kind: "historical-screenshot-comparison", baseline: "014ef75",
-            provenance: { provOk, baselineBrowser: manifest.browser, currentCommit: curCommit, viewport: VIEW, perChannelTolerance: TOL, bands: BANDS, chromeTop: CHROME_TOP, chromeTolPct: CHROME_TOL, contentTolPct: CONTENT_TOL },
-            reviewImages: REVIEW_DIR,
-            items, failures,
+            kind: "historical-screenshot-comparison", baseline: BASELINE_COMMIT,
+            diffCoreSelftest: st.allOk,
+            provenance: { provOk, provIssues, baselineCommit: manifest.baselineCommit, baselineBrowser: manifest.browser, currentCommit: curCommit, fontFingerprint: { manifest: manifest.fontFingerprint, current: curRep.fontFingerprint }, viewport: VIEW, bandTolPct: BAND_TOL },
+            acceptance: "raw same-coordinate per-band (primary); registration auxiliary",
+            reviewImages: REVIEW_DIR, items, failures, todo,
             pass,
         }, null, 2));
         process.exitCode = pass ? 0 : 1;
