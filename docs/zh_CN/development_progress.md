@@ -710,3 +710,10 @@
 - 清理：bin/ui/tmp_kit.js（无引用旧套件草稿）移 tmp/tmp_kit.js.bak 备份。
 - 测试路径全改 bin/ui（12 个测试文件）；fixture-screenshot HIST_WEB 保持 tmp/hist-014ef75/src/ui/web。
 - 验证：layout-declarative 与九门全过；fixture-baseline 更新（pageScroll 598→560）；build 绿（拷贝行移除后 bin/ui 即源）；真机截图 r199 与用户版布局一致（勾选填充经回退正常）。
+## 第200/201轮（分支 declarative-layout）：formrow/editor 退役＋scrollbar 声明契约
+- 用户裁定：zwin98-formrow 与 zwin98-editor 组件删除（使用与库）；h/v 宿主支持各自主轴滚动，展示策略属性经三轮命名收敛定为 scrollbar="visible|auto|hide"，默认值 hide。
+- markup：关于区四行 formrow 改 vlayout(spacing 4, size 72)＋hlayout 行（label size 110／span/a fill）；#profileEditor 由 zwin98-editor 改 zwin98-vlayout spacing 8 padding 2 scrollbar auto。
+- 库：formrow CE 与 CSS 规则删除；editor 从 LAYOUT_TAGS/defineBoxLayout/包装 upgrader/resync 选择器删除；CSS 新增 scrollbar 契约（v=overflow-y／h=overflow-x，未声明默认 overflow hidden 裁剪）。
+- 用户活改并入：外层 hlayout 230/14→190/5、optChecks 70%→65%（门禁百分比期望改读声明）；用户 0:03 活改曾删 #profileEditor scrollbar 声明，按"内区 own scroll"裁定补回并在回复中说明。
+- 门禁：layout-declarative 新增 formrow/editor 退役、scrollbar 方向性（合成宿主 v=纵/h=横 可滚＋hide 裁剪）、默认 hide、profileEditor 声明断言；app-structure 绑定断言只计声明 for 的标签（关于区纯文本行无 for）；kit-coverage 检查改名 hlayout-row-label-binding。
+- 验证：十门全绿＋layout-declarative 全过；fixture-baseline 更新；build 绿；真机截图 r200 核对选项页（关于区 h/v 行）与配置页。

@@ -1,4 +1,4 @@
-/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
+﻿/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
    样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
    app.js 只调 ZW98UI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
    自定义元素（<zwin98-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件
@@ -700,7 +700,7 @@
     defineSelfCE("zwin98-textbox", "zwin98-textbox");
     defineSelfCE("zwin98-toolbar", "zwin98-toolbar");
     defineSelfCE("zwin98-toolbarlabel", "zwin98-toolbarlabel");
-    defineSelfCE("zwin98-formrow", "zwin98-formrow");
+
     /* 复选行：包一层真实 <label> 关联复选框，文案点击/空格/禁用与原生一致，
        且只触发一次 change。Riot 挂载可能晚于 upgrade：用同步+观察器把后到子节点
        归入 label，保持嵌套关联（label 内首个可标记控件即关联控件）。 */
@@ -809,7 +809,7 @@
         var num = function (x, d) { return x === null ? d : (parseFloat(x) || 0); };
         return [num(e[0], def[0]), num(e[3], def[1]), num(e[2], def[2]), num(e[1], def[3])];
     }
-    var LAYOUT_TAGS = { "ZWIN98-VLAYOUT": 1, "ZWIN98-HLAYOUT": 1, "ZWIN98-TABLAYOUT": 1, "ZWIN98-EDITOR": 1 };
+    var LAYOUT_TAGS = { "ZWIN98-VLAYOUT": 1, "ZWIN98-HLAYOUT": 1, "ZWIN98-TABLAYOUT": 1 };
     /* 嵌套布局的内容主轴尺寸（duilib EstimateSize 的递归等价）：
        布局宿主＝子项内容递归和/最大＋spacing＋padding；fill 计 0（余量后均分）；
        百分比以宿主当前主轴为基数；非布局元素取流式测量值。 */
@@ -1109,7 +1109,7 @@
             /* 显示当帧同步重排页内布局宿主：切页不经过旧几何→新几何的两帧抖动 */
             if (idx >= 0 && kids[idx]) {
                 var resyncAll = function () {
-                    var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout, zwin98-editor");
+                    var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout");
                     for (var q = 0; q < ls.length; q++)
                         if (ls[q].__resync) ls[q].__resync();
                 };
@@ -1166,17 +1166,7 @@
         return el.__splitter || null;
     }
     registerCE("zwin98-splitter");
-    /* 编辑器亦为布局宿主（r182）：组间距/页脚沉底由 spacing/size 声明驱动；
-       CE 定义即走 defineBoxLayout（registerCE 时既有元素立即升级），
-       外观类 zwin98-editor 由包装补回（取代原 defineSelfCE 单类注册） */
-    defineBoxLayout("zwin98-editor", true);
-    (function () {
-        var base = UPGRADERS["zwin98-editor"];
-        UPGRADERS["zwin98-editor"] = function (host) {
-            host.classList.add("zwin98-editor");
-            base(host);
-        };
-    })();
+
     /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
     defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
         if (!inner.textContent && !inner.firstElementChild) {

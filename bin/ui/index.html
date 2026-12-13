@@ -32,12 +32,12 @@
              手动调整：改上述属性即改排版；几何由套件引擎写内联样式，CSS 只管外观。 -->
         <zwin98-tablayout>
             <!-- 选项页纵向两区：上＝设置双栏区，下＝关于区 -->
-            <zwin98-tabpage id="page-options" active bind="options">
-                <zwin98-vlayout id="optLayout" spacing="8">
+            <zwin98-tabpage id="page-options" active bind="options" padding="2">
+                <zwin98-vlayout id="optLayout" spacing="5">
                     <!-- 双栏：左＝复选列，右＝运行时设置列 -->
-                    <zwin98-hlayout spacing="14" size="230">
+                    <zwin98-hlayout spacing="5" size="190">
                         <!-- 左栏：核心功能/窗口与其他两个复选组 -->
-                        <zwin98-vlayout id="optChecks" spacing="8" size="70%">
+                        <zwin98-vlayout id="optChecks" spacing="5" size="65%">
                             <!-- 核心功能组：托盘图标/最小化/开机等检查项 -->
                             <zwin98-group label="pfGroup.basic">
                                 <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
@@ -91,17 +91,31 @@
                     </zwin98-hlayout>
                     <!-- 关于区：版本/作者/主页/逆向依据与帮助文本 -->
                     <zwin98-group id="aboutSection" label="tab.about">
-                        <zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>
-                        <zwin98-formrow><label title="about.authorLabel">about.authorLabel</label><span title="about.author">about.author</span></zwin98-formrow>
-                        <zwin98-formrow><label title="about.homeLabel">about.homeLabel</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit" title="about.home">about.home</a></zwin98-formrow>
-                        <zwin98-formrow><label title="about.reLabel">about.reLabel</label><span title="about.re">about.re</span></zwin98-formrow>
+                        <zwin98-vlayout spacing="4" size="72">
+                            <zwin98-hlayout spacing="6" size="15">
+                                <label size="110">ZTrayIt</label>
+                                <span id="aboutVersion">-</span>
+                            </zwin98-hlayout>
+                            <zwin98-hlayout spacing="6" size="15">
+                                <label title="about.authorLabel" size="110"></label>
+                                <span title="about.author"></span>
+                            </zwin98-hlayout>
+                            <zwin98-hlayout spacing="6" size="15">
+                                <label title="about.homeLabel" size="110"></label>
+                                <a id="aboutRepoLink" href="https://github.com/cexer/ztrayit" title="about.home"></a>
+                            </zwin98-hlayout>
+                            <zwin98-hlayout spacing="6" size="15">
+                                <label title="about.reLabel" size="110"></label>
+                                <span title="about.re"></span>
+                            </zwin98-hlayout>
+                        </zwin98-vlayout>
                         <zwin98-textbox id="aboutHelp" title="about.helpText">about.helpText</zwin98-textbox>
                     </zwin98-group>
                 </zwin98-vlayout>
             </zwin98-tabpage>
 
             <!-- 活动窗口页：搜索工具条与活动窗口列表 -->
-            <zwin98-tabpage id="page-activewin" bind="activewin">
+            <zwin98-tabpage id="page-activewin" bind="activewin" padding="2">
                 <!-- 纵向：搜索工具条/提示标签/活动窗口表 -->
                 <zwin98-vlayout spacing="6">
                     <zwin98-toolbar size="23">
@@ -122,7 +136,7 @@
             </zwin98-tabpage>
 
             <!-- 托管窗口页：托管窗口主表与托盘图标壳表 -->
-            <zwin98-tabpage id="page-windows" bind="windows">
+            <zwin98-tabpage id="page-windows" bind="windows" padding="2">
                 <!-- 纵向：刷新工具条/托管窗口主表/托盘图标壳表组 -->
                 <zwin98-vlayout spacing="6">
                     <zwin98-toolbar size="23">
@@ -149,7 +163,7 @@
             </zwin98-tabpage>
 
             <!-- 窗口编辑页：配置列表与配置编辑器 -->
-            <zwin98-tabpage id="page-profiles" bind="profiles">
+            <zwin98-tabpage id="page-profiles" bind="profiles" padding="2">
                 <!-- 三列：左配置列表列/分隔条/右配置编辑器 -->
                 <zwin98-hlayout>
 	                <!-- 左侧列表 -->
@@ -159,11 +173,11 @@
                     <!-- 分隔条 -->
                     <zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
                     <!-- 右侧详情 -->
-                    <zwin98-vlayout spacing="8">
-	                    <!-- 整体包成编辑器 -->
-                        <zwin98-editor id="profileEditor" spacing="8">
+                    <zwin98-vlayout spacing="5">
+	                    <!-- 表单区：vlayout 承载 spacing/padding/scrollbar 声明 -->
+                        <zwin98-vlayout id="profileEditor" spacing="8" padding="2">
                             <!-- 基本信息 -->
-                            <zwin98-group label="pfSection.basic" size="150">
+                            <zwin98-group label="pfSection.basic" size="150" padding="0 ? ? ?">
                                 <zwin98-vlayout spacing="3" size="122">
                                     <zwin98-hlayout spacing="6" size="22">
                                         <label title="pf.name" for="pfName" size="44"></label>
@@ -232,7 +246,7 @@
                                 </zwin98-tilelayout>
                             </zwin98-group>
 							<!-- 数值 -->
-                            <zwin98-group label="pfSection.numeric" size="90">
+                            <zwin98-group label="pfSection.numeric" size="90" padding="0 ? ? ?">
                                 <zwin98-vlayout spacing="3" size="65">
                                     <zwin98-hlayout spacing="6" size="15">
                                         <label title="pf.windowCount" size="71">托管窗口数</label>
@@ -258,15 +272,14 @@
                                 <zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
                                 <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile"></zwin98-button>
                             </zwin98-toolbar>
-                        </zwin98-editor>
+                        </zwin98-vlayout>
                         <zwin98-empty id="profileEmpty" title="msg.selectProfile">请选择窗口配置</zwin98-empty>
                     </zwin98-vlayout>
                 </zwin98-hlayout>
             </zwin98-tabpage>
 
-            <!-- 日志页：日志工具条与日志文本 -->
-            <zwin98-tabpage id="page-logs" bind="logs">
-                <!-- 单子：日志组与日志文本 -->
+            <!-- 日志页 -->
+            <zwin98-tabpage id="page-logs" bind="logs" padding="2">
                 <zwin98-vlayout>
                     <zwin98-group id="logSection" label="logs.recent">
                         <zwin98-toolbar>

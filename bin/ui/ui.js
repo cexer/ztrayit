@@ -561,14 +561,14 @@
         /* r184 启动收敛：首帧布局未收敛前隐藏面板内容（防静态流乱版外露）；
            收敛后扫全部布局宿主再放行 */
         var settleLayout = function () {
-            var ls = document.querySelectorAll("zwin98-vlayout, zwin98-hlayout, zwin98-tablayout, zwin98-editor");
+            var ls = document.querySelectorAll("zwin98-vlayout, zwin98-hlayout, zwin98-tablayout");
             for (var i = 0; i < ls.length; i++) if (ls[i].__resync) ls[i].__resync();
         };
         settleLayout();   /* 同步收敛首屏（首帧即布局态） */
         /* 放行条件＝全部布局宿主的管理子盒落几何（防启动竞态残态外露）；
            100ms 轮询、2s 上限兜底放行 */
         var layoutConverged = function () {
-            var hs = document.querySelectorAll("zwin98-vlayout, zwin98-hlayout, zwin98-editor");
+            var hs = document.querySelectorAll("zwin98-vlayout, zwin98-hlayout");
             for (var i = 0; i < hs.length; i++) {
                 var cs = hs[i].children;
                 for (var j = 0; j < cs.length; j++) {

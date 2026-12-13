@@ -53,7 +53,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
             a.remove(); b.remove();
             return res;
         });
-        push('formrow-two-kit-fields', form[0].control === 'INPUT' && form[0].focused && !form[0].dup
+        push('hlayout-row-label-binding', form[0].control === 'INPUT' && form[0].focused && !form[0].dup
             && form[1].control === 'SELECT' && form[1].focused && !form[1].dup, form);
 
         const nested = await page.evaluate(() => {

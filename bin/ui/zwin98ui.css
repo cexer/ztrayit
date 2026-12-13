@@ -1,4 +1,4 @@
-/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
+﻿/* ZTrayIt Win98 通用 UI 套件（可复用、业务无关）——经典主题唯一样式入口
     三段：① 基座（字体/变量/元素默认/工具条）
          ② 组件 .zwin98-*（自包含控件）+ 自定义元素宿主（zwin98-* tag）
          ③ 窗口级（外框/失焦态/滚动条/选区）
@@ -469,8 +469,6 @@ body[ui="classic"] header {
     body[ui="classic"] .zwin98-checkrow-label { gap: 0; line-height: 13px; min-height: 15px; }
 body[ui="classic"] .confirm-title { color: #000; }
 /* 经典主题组件外观（归属套件，业务 CSS 不再重复） */
-body[ui="classic"] .zwin98-formrow label { flex: 0 0 110px; color: #000; }
-body[ui="classic"] .zwin98-formrow { margin: 2px 0; gap: 6px; }
 body[ui="classic"] .zwin98-checkrow { gap: 0; }
     body[ui="classic"] .zwin98-checkrow input[type="checkbox"] { margin: 0 5px 0 0; }
 body[ui="classic"] .zwin98-listbox { padding: 1px; overflow-x: hidden; }
@@ -483,7 +481,6 @@ body[ui="classic"] .zwin98-textbox {
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
 }
-body[ui="classic"] .zwin98-editor { border: 0; border-radius: 0; background: #c0c0c0; padding: 2px; }
 body[ui="classic"] .zwin98-splitter:hover { background: #a0a0a0; }
 body[ui="classic"] .confirm-msg { color: #000; padding: 8px 8px 4px; }
 body[ui="classic"] .confirm-btns { padding: 4px 8px 8px; }
@@ -524,13 +521,12 @@ body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-button { display: none
 
 /* 自类型宿主 display（自身即盒） */
 zwin98-textbox, zwin98-toolbarlabel, zwin98-label, zwin98-empty,
-    zwin98-splitter, zwin98-editor { display: block; }
+    zwin98-splitter { display: block; }
 zwin98-toolbar { display: flex; }
-zwin98-formrow { display: flex; }
 /* 表单行（r197：h/v layout 组合契约）：label/span 行内垂直居中；
    label 宽度由 markup size 声明（引擎落几何），for 绑定由套件重定向真实控件 */
 zwin98-hlayout > label { display: flex; align-items: center; color: #000; cursor: pointer; white-space: nowrap; }
-zwin98-hlayout > span { display: flex; align-items: center; }
+zwin98-hlayout > span, zwin98-hlayout > a { display: flex; align-items: center; }
     zwin98-checkrow { display: inline-flex; }
     zwin98-check.zwin98-checkrow { display: inline-flex; }
 zwin98-opttext { display: inline; }
@@ -584,8 +580,6 @@ body[ui="classic"] .zwin98-toolbar[align="end"] { justify-content: flex-end; }
 zwin98-vlayout + .zwin98-toolbar { margin-top: 10px; }
 
 /* 表单行（web 基线） */
-.zwin98-formrow { align-items: center; gap: 10px; margin: 6px 0; }
-.zwin98-formrow label { flex: 0 0 150px; color: #444; text-align: left; }
 /* 统一 field 样式（套件契约）：表单行内真实控件输入/选择基线（padding 5/8、font 13、边框）。
    r163 用户裁定：输入类控件一律方角（win98 沉框）。 */
 .zwin98-hlayout zwin98-select > select, .zwin98-hlayout zwin98-input > input,
@@ -613,7 +607,6 @@ header {
     flex: 0 0 auto;
 }
 .zwin98-formgrid input[type="text"], .zwin98-formgrid input[type="number"], .zwin98-formgrid select,
-.zwin98-formrow input[type="text"], .zwin98-formrow input[type="number"], .zwin98-formrow select { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 0; font-size: 13px; background: #fff; }
 
 /* 选项网格 / 复选行（web） */
 .zwin98-checkrow { align-items: center; gap: 5px; cursor: pointer; }
@@ -653,7 +646,16 @@ header {
 .zwin98-button--icon { flex: 0 0 auto; padding: 1px 8px 3px; font-size: 14px; line-height: 1; color: #888; border-radius: 4px; }
 
 /* 编辑器 / 日志（web） */
-.zwin98-editor { border: 1px solid #d8dbe2; border-radius: 8px; background: #fff; padding: 12px 14px; overflow: auto; flex: 1 1 auto; min-height: 0; }
+/* r200 裁定：scrollbar="visible|auto|hide" 滚动条出现策略声明（h/v 各自主轴方向），h/v 宿主各作用于
+   自身主轴方向（vlayout 纵向／hlayout 横向） */
+zwin98-vlayout { overflow: hidden; }
+zwin98-hlayout { overflow: hidden; }
+zwin98-vlayout[scrollbar="auto"] { overflow-y: auto; overflow-x: hidden; }
+zwin98-vlayout[scrollbar="hide"] { overflow: hidden; }
+zwin98-vlayout[scrollbar="visible"] { overflow: visible; }
+zwin98-hlayout[scrollbar="auto"] { overflow-x: auto; overflow-y: hidden; }
+zwin98-hlayout[scrollbar="hide"] { overflow: hidden; }
+zwin98-hlayout[scrollbar="visible"] { overflow: visible; }
 /* 原 .zwin98-meta / .zwin98-hint 语义并入通用 zwin98-label（属性设置外观） */
 .zwin98-textbox { background: #1e222a; color: #d5d9e0; border-radius: 8px; padding: 10px 12px; flex: 1 1 auto; min-height: 0; overflow: auto; font-family: Consolas, "Courier New", monospace; font-size: 12px; white-space: pre; margin: 0; user-select: text; }
 

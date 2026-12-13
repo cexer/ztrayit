@@ -11,6 +11,9 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <zwin98-vlayout id="pc" spacing="4" style="height:200px;width:400px"><div id="p0" size="25%">x</div><div id="p1" size="fill">y</div><div id="p2" size="fill">z</div></zwin98-vlayout>
 <zwin98-hlayout id="hl" style="width:300px;height:40px"><div id="h0" size="50">h</div><div id="h1" size="fill">i</div></zwin98-hlayout>
 <zwin98-tablayout id="tl" style="height:60px;width:200px"><div id="t0" bind="a">A</div><div id="t1" bind="b">B</div><div id="t2" bind="c">C</div></zwin98-tablayout>
+<zwin98-vlayout id="sv" scrollbar="auto" spacing="4" style="height:60px;width:200px"><div id="sv0" size="40">a</div><div id="sv1" size="40">b</div><div id="sv2" size="40">c</div></zwin98-vlayout>
+<zwin98-vlayout id="svh" scrollbar="hide" spacing="4" style="height:60px;width:200px"><div id="svh0" size="40">a</div><div id="svh1" size="40">b</div><div id="svh2" size="40">c</div></zwin98-vlayout>
+<zwin98-hlayout id="sh" scrollbar="auto" spacing="4" style="height:30px;width:120px"><div id="sh0" size="80">x</div><div id="sh1" size="80">y</div></zwin98-hlayout>
 <script src="zwin98ui.js"></script>
 </body></html>`;
 (async () => {
@@ -200,6 +203,28 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         /* r196 裁定：size="fill" 冗余声明退役（未声明默认 fill） */
         const fillHits = (fsx.readFileSync(path.join(ROOT, "bin", "ui", "index.html"), "utf8").match(/size="fill"/g) || []).length;
         push("size=fill redundant declarations retired (default fill)", fillHits === 0, fillHits);
+        /* r200 裁定：formrow/editor 组件退役（h/v layout 组合与 scroll 声明承接） */
+        const retired200 = ["index.html", "demo.html"].reduce((n, f) =>
+            n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zwin98-formrow|zwin98-editor/g) || []).length, 0);
+        push("formrow/editor retired (h/v combos + scrollbar declaration)", retired200 === 0, retired200);
+        /* r200：scroll="visible|auto|hide" 按 h/v 各自主轴方向生效（合成宿主验证） */
+        const scr = await p.evaluate(() => {
+            const sv = document.getElementById("sv"), svh = document.getElementById("svh"), sh = document.getElementById("sh");
+            const cs = el => getComputedStyle(el);
+            return {
+                svOy: cs(sv).overflowY, svCanY: sv.scrollHeight > sv.clientHeight,
+                defV: cs(document.getElementById("pc")).overflowY, defH: cs(document.getElementById("hl")).overflowX,
+                svhOy: cs(svh).overflowY,
+                shOx: cs(sh).overflowX, shCanX: sh.scrollWidth > sh.clientWidth
+            };
+        });
+        const scr2 = await p2.evaluate(() => {
+            const pe = document.getElementById("profileEditor");
+            return pe ? { oy: getComputedStyle(pe).overflowY, attr: pe.getAttribute("scrollbar") } : null;
+        });
+        push("scrollbar declaration directional per axis", scr.svOy === "auto" && scr.svCanY === true && scr.svhOy === "hidden" && scr.shOx === "auto" && scr.shCanX === true, scr);
+        push("scrollbar default hide (undeclared h/v clip main axis)", scr.defV === "hidden" && scr.defH === "hidden", scr);
+        push("scrollbar declaration on profileEditor", !!scr2 && scr2.attr === "auto" && scr2.oy === "auto", scr2);
         /* r197 裁定：formgrid/formfield 组件退役，表单行以 h/v layout 组合表达 */
         const retiredHits = ["index.html", "demo.html"].reduce((n, f) =>
             n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zwin98-form(grid|field)/g) || []).length, 0);
@@ -214,11 +239,13 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             const b2 = hl.children[1];
             return {
                 hlW: hl.clientWidth, sp: parseInt(hl.getAttribute("spacing"), 10) || 0,
+                pct: parseFloat(a.getAttribute("size")) / 100,
                 aW: Math.round(a.getBoundingClientRect().width), bW: Math.round(b2.getBoundingClientRect().width)
             };
         });
         const splitBase = split.hlW - split.sp;
-        const splitA = Math.round(splitBase * 0.7);
+        /* r200：百分比期望值改读 markup 声明（用户活改 70%→65% 后不再硬编码） */
+        const splitA = Math.round(splitBase * split.pct);
         push("hlayout percent + unset equal-share remainder", split.aW === splitA && split.bW === splitBase - splitA, split);
 
         /* r187 左右底对齐：左栏复选组 fill 充满至 hlayout 底边（与右栏同底） */

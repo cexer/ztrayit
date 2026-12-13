@@ -80,7 +80,8 @@ function mockInit(classic) {
                     contentInside: h.__inner ? [...h.__inner.children].filter(x => x.tagName !== "LEGEND").length > 0 : false,
                 }));
                 /* r197：formfield 退役——表单行 label[for] 经套件重定向真实控件 */
-                const fields = [...document.querySelectorAll("#page-options zwin98-hlayout > label")].map(l => {
+                /* r200：关于区 hlayout 行标签无 for（纯文本行），绑定断言只计声明 for 者 */
+                const fields = [...document.querySelectorAll("#page-options zwin98-hlayout > label[for]")].map(l => {
                     const t = document.getElementById(l.htmlFor);
                     return { bound: !!t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName), hasLabelEl: l.textContent.length > 0 };
                 });
