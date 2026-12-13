@@ -488,6 +488,9 @@ zwin98-optchecks { display: contents; }
 .zwin98-titlebar { display: block; font-weight: 600; font-size: 15px; }
 .zwin98-titlebar span { font-weight: 400; font-size: 11px; opacity: 0.7; }
 .zwin98-titlebar img { width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 3px; }
+/* 经典主题标题栏文字/图标特例（套件拥有，作用域化到主题）。 */
+body[data-ui="classic"] .zwin98-titlebar span { font-size: 10px; color: #fff; }
+body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertical-align: -2px; border-radius: 0; }
 
 /* 页签条容器 + 页签（web） */
 .zwin98-tabstrip { display: flex; gap: 6px; }
@@ -499,8 +502,10 @@ zwin98-optchecks { display: contents; }
 /* 按钮图标 */
 .zwin98-btn svg { width: 14px; height: 14px; fill: currentColor; margin-right: 5px; vertical-align: -2px; }
 
-/* 窗口控制按钮组（web；定位偏移在 style.css 页面层） */
+/* 窗口控制按钮组（套件拥有）：基线 + 主题特例定位（作用域化到主题，业务 CSS 只留页面布局）。 */
 .win-controls { margin-left: auto; display: flex; gap: 4px; }
+body[data-ui="web"] .win-controls { position: absolute; top: 8px; right: 14px; }
+body[data-ui="classic"] .win-controls { position: absolute; top: 3px; right: 3px; gap: 2px; }
 .win-btn { border: 0; background: transparent; color: #cfd3da; width: 46px; height: 30px; padding: 0; font-size: 16px; line-height: 30px; border-radius: 4px; user-select: none; display: flex; align-items: center; justify-content: center; }
 .win-btn:focus { outline: none; background: transparent; }
 .win-btn:hover { background: #3a4150; color: #fff; }

@@ -13,8 +13,7 @@ html, body {
 }
 body { display: flex; flex-direction: column; border: 1px solid #3a4150; }
 
-/* web 主题：系统按钮组绝对定位保持右对齐（classic 已有同名规则） */
-body[data-ui="web"] .win-controls { position: absolute; top: 8px; right: 14px; }
+/* web/classic 主题系统按钮组定位与标题栏文字/图标特例已收回套件 zwin98ui.css（作用域化到主题）。 */
 
 main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .zwin98-panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
@@ -84,9 +83,7 @@ footer {
 #aboutHelp { flex: 1 1 auto; min-height: 70px; margin: 8px 0 0; }
 
 /* ---------- 经典主题页面排版（原 style98.css 并入）：body[data-ui="classic"] 门控 ---------- */
-body[data-ui="classic"] .zwin98-titlebar span { font-size: 10px; color: #fff; }
-body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertical-align: -2px; border-radius: 0; }
-body[data-ui="classic"] .win-controls { position: absolute; top: 3px; right: 3px; gap: 2px; }
+/* 标题栏文字/图标与系统按钮组特例已收回套件 zwin98ui.css；此处只留页面排版。 */
 /* 壳表列宽百分比化：任何容器宽度下表都满宽不溢出 */
 body[data-ui="classic"] #shellTable colgroup col:nth-child(1) { width: 70% !important; }
 body[data-ui="classic"] #shellTable colgroup col:nth-child(2) { width: 30% !important; }
