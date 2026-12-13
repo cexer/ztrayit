@@ -1,0 +1,303 @@
+/* ZTrayIt Win98 通用控件组件库（可复用）
+   每个 .w98-* 类 = 一个自包含控件（bevel/字形/尺寸/状态态全套），
+   页面与 app.js 只负责挂类 + 排版，不再细调控件实现。
+   全部规则以 body[data-ui="classic"] 门控，web 主题不受影响。
+   视觉语言：wieslawsoltes/Win98 styles/classic.css（MIT）4 层 inset bevel。 */
+
+/* 标题栏（navy 渐变条） */
+body[data-ui="classic"] .w98-titlebar {
+    display: block;
+    background: linear-gradient(90deg, #000080, #1084d0);
+    color: #fff;
+    font-weight: bold;
+    font-size: 11px;
+    padding: 2px 44px 2px 5px;
+}
+/* 标题栏按钮（16x14 四层的 bevel + 像素字形修饰类） */
+body[data-ui="classic"] .w98-titlebtn {
+    width: 16px;
+    height: 14px;
+    min-height: 14px;
+    padding: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 0;
+    background: #c0c0c0;
+    color: #000;
+    position: relative;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[data-ui="classic"] .w98-titlebtn:active {
+    box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+}
+body[data-ui="classic"] .w98-titlebtn svg { display: none; }
+body[data-ui="classic"] .w98-titlebtn--min::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    bottom: 3px;
+    width: 6px;
+    height: 2px;
+    background: #000;
+}
+body[data-ui="classic"] .w98-titlebtn--max::before {
+    content: "";
+    position: static;
+    width: 8px;
+    height: 7px;
+    border: 1px solid #000;
+    border-top-width: 2px;
+}
+body[data-ui="classic"] .w98-titlebtn--close::before,
+body[data-ui="classic"] .w98-titlebtn--close::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 2px;
+    left: 4px;
+    top: 6px;
+    background: #000;
+    transform: rotate(45deg);
+}
+body[data-ui="classic"] .w98-titlebtn--close::after { transform: rotate(-45deg); }
+
+/* 页签条容器：固定高度防选中态推动分隔线 */
+body[data-ui="classic"] .w98-tabstrip {
+    display: flex;
+    margin: 0 8px;
+    padding: 4px 0 0 0;
+    gap: 0;
+    background: #c0c0c0;
+    margin-bottom: 0;
+    height: 27px;
+    box-sizing: border-box;
+    align-items: flex-start;
+    overflow: visible;
+}
+/* 页签：顶部 bevel 走 box-shadow，侧边伪元素在标签底收口（首标签左白线与面板边连续） */
+body[data-ui="classic"] .w98-btn {
+    border: 0;
+    border-radius: 0;
+    background: #c0c0c0;
+    color: #000;
+    font-size: 11px;
+    min-height: 23px;
+    padding: 3px 12px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[data-ui="classic"] .w98-btn:active:not(:disabled) {
+    box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+    padding: 3px 12px;
+}
+body[data-ui="classic"] .w98-btn:disabled { color: #808080; text-shadow: 1px 1px #fff; }
+body[data-ui="classic"] .w98-btn:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+body[data-ui="classic"] .w98-btn .btn-ico { display: none; }
+body[data-ui="classic"] .w98-tab {
+    border: 0;
+    border-radius: 3px 3px 0 0;
+    background: #c0c0c0;
+    color: #000;
+    /* flex 垂直/水平居中：文本在标签盒内真正居中，按下态不再位移抖动 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 23px;
+    padding: 0 9px;
+    line-height: 14px;
+    font-size: 11px;
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
+    margin-bottom: 0;
+    position: relative;
+}
+body[data-ui="classic"] .w98-tab::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 3px 3px 0 0;
+    pointer-events: none;
+    box-shadow: inset 1px 0 #fff,
+        inset -1px 0 #000, inset -2px 0 #808080;
+}
+body[data-ui="classic"] .w98-tab.active {
+    z-index: 2;
+    /* 对称 padding：flex 居中后文本中心与未选中标签一致；盒高 26 仍盖分隔线行 */
+    padding: 6px 9px;
+    margin-top: -2px;
+    margin-bottom: -1px;
+    font-weight: normal;
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
+}
+body[data-ui="classic"] .w98-tab:active:not(:disabled) {
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
+    padding: 0 9px;
+}
+body[data-ui="classic"] .w98-tab .tab-ico { display: none; }
+
+/* 内容面板（TAB 控件整圈 3D，与选中页签相接） */
+body[data-ui="classic"] .w98-panel {
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080;
+}
+/* 分组框（蚀刻 fieldset + legend） */
+body[data-ui="classic"] .w98-group {
+    margin: 0;
+    padding: 6px 8px 8px;
+    background: transparent;
+    border: 1px solid #808080;
+    box-shadow: 1px 1px #fff, inset 1px 1px #fff;
+}
+body[data-ui="classic"] .w98-group > legend {
+    color: #000;
+    font-weight: normal;
+    padding: 0 4px;
+    background: #c0c0c0;
+}
+/* 下沉容器（列表/日志/配置列表白底沉框） */
+body[data-ui="classic"] .w98-sunken {
+    background: #fff;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+}
+/* 列表框：沉框 + 行选中态（表格行与配置列表行共用） */
+body[data-ui="classic"] .w98-listbox {
+    background: #fff;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+}
+body[data-ui="classic"] .w98-listbox tr.sel,
+body[data-ui="classic"] .w98-listbox tr.sel:hover,
+body[data-ui="classic"] .w98-listbox li.selected { background: #000080; color: #fff; }
+/* 列表网格表（表头 bevel、行 hover/选中/托管/拾取态） */
+body[data-ui="classic"] .w98-grid { background: #fff; border-collapse: collapse; }
+body[data-ui="classic"] .w98-grid th {
+    background: #c0c0c0;
+    color: #000;
+    font-weight: normal;
+    text-align: left;
+    padding: 1px 3px;
+    line-height: 14px;
+    box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
+}
+body[data-ui="classic"] .w98-grid th:last-child,
+body[data-ui="classic"] .w98-grid td:last-child { border-right: 0; }
+body[data-ui="classic"] .w98-grid td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }
+body[data-ui="classic"] .w98-grid tr:hover { background: #ececec; }
+body[data-ui="classic"] .w98-grid tr.managed { background: #fff; }
+body[data-ui="classic"] .w98-grid tr.picked { background: #ffffcc; }
+/* 立体小标签 */
+body[data-ui="classic"] .w98-tag {
+    background: #c0c0c0;
+    color: #000;
+    border: 0;
+    border-radius: 0;
+    font-size: 10px;
+    padding: 0 4px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 输入框/下拉（沉框白底） */
+body[data-ui="classic"] .w98-field {
+    border: 1px solid #808080;
+    border-radius: 0;
+    box-shadow: inset 1px 1px #000, inset -1px -1px #dfdfdf;
+    background: #fff;
+    color: #000;
+    font-size: 11px;
+    font-family: inherit;
+    padding: 2px 4px;
+}
+/* 复选/单选 */
+body[data-ui="classic"] .w98-check { accent-color: #000; }
+/* 滑杆：下沉槽 + 立体滑块 */
+body[data-ui="classic"] .w98-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 18px;
+}
+body[data-ui="classic"] .w98-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    background: #c0c0c0;
+    box-shadow: inset 1px 1px #808080, inset -1px -1px #fff;
+}
+body[data-ui="classic"] .w98-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 16px;
+    margin-top: -6px;
+    border: 0;
+    border-radius: 0;
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 弹出菜单 + 菜单项 + 双线分隔 */
+body[data-ui="classic"] .w98-menu {
+    background: #c0c0c0;
+    border: 0;
+    border-radius: 0;
+    padding: 3px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[data-ui="classic"] .w98-menu button { padding: 2px 10px 2px 2px; font-size: 11px; min-height: 22px; box-shadow: none; }
+body[data-ui="classic"] .w98-menu button:hover { background: #000080; color: #fff; }
+body[data-ui="classic"] .w98-sep {
+    height: 2px;
+    margin: 3px 2px;
+    background: transparent;
+    border-top: 1px solid #808080;
+    border-bottom: 1px solid #fff;
+}
+/* 确认对话框体 */
+body[data-ui="classic"] .w98-confirm {
+    background: #c0c0c0;
+    border: 0;
+    border-radius: 0;
+    padding: 3px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 状态栏（蚀刻上边线） */
+body[data-ui="classic"] .w98-statusbar {
+    flex-shrink: 0;
+    background: #c0c0c0;
+    color: #000;
+    font-size: 11px;
+    padding: 3px 4px;
+    border-top: 1px solid #fff;
+    box-shadow: inset 0 1px #808080;
+}
+
+/* ---------- 窗口级组件：外框 / 焦点失焦态 / 滚动条 / 选区 ---------- */
+/* 窗口外框固定层：上/左 1px #dfdfdf + 内 1px 白，下/右 1px 黑 + 内 1px 灰 */
+body[data-ui="classic"].w98-windowframe::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    border-top: 1px solid #dfdfdf;
+    border-left: 1px solid #dfdfdf;
+    border-right: 1px solid #000;
+    border-bottom: 1px solid #000;
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #808080;
+}
+/* 失焦态：标题栏灰渐变（w98 .titlebar 非 active 配方） */
+body[data-ui="classic"].w98-windowframe.inactive .w98-titlebar {
+    background: linear-gradient(90deg, #808080, #b5b5b5);
+    color: #c0c0c0;
+}
+body[data-ui="classic"].w98-windowframe.inactive .version { color: #c0c0c0; }
+body[data-ui="classic"].w98-windowframe ::selection { background: #000080; color: #fff; }
+/* 经典滚动条 */
+body[data-ui="classic"].w98-windowframe ::-webkit-scrollbar { width: 16px; height: 16px; }
+body[data-ui="classic"].w98-windowframe ::-webkit-scrollbar-track { background: #dfdfdf; box-shadow: inset 1px 1px #808080; }
+body[data-ui="classic"].w98-windowframe ::-webkit-scrollbar-thumb {
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[data-ui="classic"].w98-windowframe ::-webkit-scrollbar-button { display: none; }

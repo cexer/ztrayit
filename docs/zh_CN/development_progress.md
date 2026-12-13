@@ -500,3 +500,26 @@
 - 处理：reset --hard d176d67 后 checkout 88d52e9 的抹除版 blob 覆盖两文件，commit --amend 折叠第 98 轮（新哈希 c379502），force push；核查 log --all 该路径仅 c379502 一个 commit。
 - 其余历史 blob 核查：旧 shot_managed/shot_options/shot_classic 为选项/配置页（115 浏览器配置，无该两标题），tray_menu_example 用户干净图，均无泄漏。
 - 备注：GitHub 服务端旧对象在 GC 前仍可能经 API 直达，分支历史与 diff 已不可见。
+
+## 第 100 轮：Win98 控件组件化 + UI 排版层重构（未提交，待审核）
+- 新组件库 src/ui/web/w98ui.css：17 个自包含 .w98-* 控件（titlebar/titlebtn(含字形修饰类)/tabstrip/tab/panel/group/sunken/grid/tag/field/check/slider/menu/sep/confirm/statusbar），bevel/字形/尺寸/按下态/禁用态全套集中在组件，body[data-ui="classic"] 门控，web 主题不受影响。
+- index.html/app.js 只挂类与排版：全部控件挂组件类；switchTab 重写 className 时保留 w98-tab；生成式标记（选项/配置分组、复选框、删除/还原按钮、状态标签、菜单分隔）同步挂类。
+- style98.css 瘦身为：主题外壳（窗口外框/滚动条/选区/失焦灰标题栏）+ 页面排版（选项页网格/间距/溢出/工具条）+ 页面级例外（profile-del 旧 bevel，提升特异性压组件）。
+- 逐像素比对（重构前 stash 重截基线 capO_p0..4 vs 重构后 capN_p0..4）：p0/p1/p2/p3 diff=0；p4 掩掉日志文本区后 diff=0（差异仅日志行时间戳内容）。
+- 过程修复：replaceAll 弄坏 class 引号；switchTab className 覆盖丢 w98-tab 致页签回 web 蓝；<main> 与 scanInterval 漏挂组件类；profile-del bevel 例外被组件同特异性覆盖需提特异性。
+- 状态：未提交（工作区 index.html/app.js/style98.css 修改 + w98ui.css 新增），待用户审核。
+- 追加（组件能力层）：新增 src/ui/web/w98ui.js 行为层——类名常量 CLS、控件工厂（group/checkbox/button/tag/sep/el）、页签选中态切换 setTabActive；app.js 生成式标记与 switchTab/ctxMenu 改调 W98.* API，不再手写组件类名；CLS.tab 保留基础类 "tab"（style.css 共享基样式）否则页签排版漂移。
+- 复测：五页逐像素 p0-p4 全 0（p4 掩日志文本区）。
+- 追加（列表框与窗口组件）：.w98-listbox 完整列表框组件（沉框+行选中态 tr.sel/li.selected，选中态自 .w98-grid/style98 移入）+ W98.listbox()/listItem() 工厂，三张表列表与配置列表挂类；窗口级组件：外框固定层/失焦灰标题栏/滚动条/选区移入 w98ui.css .w98-windowframe 段（body 挂类），标题栏拖动/双击最大化/系统按钮/八边缩放/焦点失焦行为移入 w98ui.js initWindowChrome/setWindowActive，app.js bindWindowChrome 收敛为单 API 调用。
+- 复测：五页逐像素全 0。
+
+## 第 102 轮：右键菜单定位修复（丢失基础类）
+- 现象：列表右键菜单不弹出、底部出现异常文本：w98ui.js CLS.menu/menuHidden 只含 w98-menu，丢了 style.css .ctx-menu 基础类（position:fixed/z-index/min-width），菜单掉进文档流排在底部。
+- 修复：CLS.menu="ctx-menu w98-menu"、menuHidden 同步补基础类。
+- 验证：探针 ctxMenuProbe 程序化 showCtxMenu(50,50) → pos=fixed disp=block rect=50,50,170x58（修复前为流式排布）。
+
+## 第 103 轮：TAB 文本垂直居中与按下抖动
+- 现象：标签文本不垂直居中（padding-top 3px 偏上）；按下态 padding 变 4px 居中、释放回 3px → 1px 抖动。
+- 修复：.w98-tab 改 flex 居中（align-items/justify-content center、padding 0 9px）；按下态 padding 与常态一致（0 9px）零位移；选中标签 padding 6px 9px 对称，文本中心与未选中一致。
+- 验证：文本 ink 行中心 33.5/34.5（盒中心 34/33.5）；stash 二分：capO=capR（第102轮无视觉影响）、capR vs capN 仅页签带 y25-47 差异（即居中修复本身）。
+- 追加探针：layoutProbe（main/footer/pre/body 几何）便于后续布局排查。

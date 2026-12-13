@@ -88,9 +88,7 @@
         } catch (eR) { }
     });
 
-    // 失焦态：webview 失去激活时标题栏灰渐变（经典主题 .inactive）
-    window.addEventListener("blur", function () { document.body.classList.add("inactive"); });
-    window.addEventListener("focus", function () { document.body.classList.remove("inactive"); });
+    // 失焦态/窗口 chrome 能力已入 w98ui.js（W98.initWindowChrome）
 
     // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
     function resetColWidthsUi() {
@@ -235,11 +233,8 @@
         var o = (BOOT && BOOT.options) || {};
         for (var g = 0; g < OPT_GROUPS.length; g++) {
             (function (grp) {
-                var wrap = document.createElement("fieldset");
-                wrap.className = "flag-group";
-                var lab = document.createElement("legend");
-                lab.textContent = T(grp.label);
-                wrap.appendChild(lab);
+                var wrap = W98.group(T(grp.label));
+                wrap.classList.add("flag-group");
                 var grid = document.createElement("div");
                 grid.className = "opt-grid";
                 for (var i = 0; i < grp.keys.length; i++) {
@@ -247,8 +242,7 @@
                         var label = document.createElement("label");
                         label.className = "inline";
                         label.title = T("tip." + key);
-                        var cb = document.createElement("input");
-                        cb.type = "checkbox";
+                        var cb = W98.checkbox();
                         cb.checked = !!o[key];
                         cb.setAttribute("data-opt", key);
                         cb.addEventListener("change", onOptionChanged);
@@ -342,8 +336,7 @@
                 var tr = document.createElement("tr");
                 tr.appendChild(cell(s.tooltip || s.iconKey));
                 var td = document.createElement("td");
-                var cb = document.createElement("input");
-                cb.type = "checkbox";
+                var cb = W98.checkbox();
                 cb.checked = !!s.hidden;
                 cb.addEventListener("change", function () {
                     call("setShellIconHidden", { iconKey: s.iconKey, hidden: cb.checked });
@@ -368,7 +361,7 @@
     // ---------- 自定义右键菜单（屏蔽网页默认菜单） ----------
     function hideCtxMenu() {
         var m = $("ctxMenu");
-        if (m) m.className = "ctx-menu hidden";
+        if (m) m.className = W98.CLS.menuHidden;
     }
 
     function showCtxMenu(x, y, items) {
@@ -377,13 +370,10 @@
         for (var i = 0; i < items.length; i++) {
             (function (it) {
                 if (it.sep) {
-                    var s = document.createElement("div");
-                    s.className = "ctx-sep";
-                    m.appendChild(s);
+                    m.appendChild(W98.sep());
                     return;
                 }
-                var b = document.createElement("button");
-                b.textContent = it.label;
+                var b = W98.el("button", null, it.label);
                 b.addEventListener("click", function () {
                     hideCtxMenu();
                     it.fn();
@@ -391,7 +381,7 @@
                 m.appendChild(b);
             })(items[i]);
         }
-        m.className = "ctx-menu";
+        m.className = W98.CLS.menu;
         var mw = m.offsetWidth;
         var mh = m.offsetHeight;
         m.style.left = Math.max(4, Math.min(x, window.innerWidth - mw - 4)) + "px";
@@ -489,44 +479,7 @@
     }
 
     function bindWindowChrome() {
-        var header = document.querySelector("header");
-        if (header) {
-            header.addEventListener("mousedown", function (e) {
-                if (e.which !== 1) return;
-                if (e.target.closest && e.target.closest("button, .tab, input, select, label")) return;
-                var st = call("getWindowState", {});
-                if (st && st.maximized) return;
-                e.preventDefault();
-                call("windowCommand", { command: "dragMove" });
-            });
-            header.addEventListener("dblclick", function (e) {
-                if (e.target.closest && e.target.closest("button, .tab, input, select")) return;
-                call("windowCommand", { command: "toggleMaximize" });
-                setTimeout(syncWindowGlyph, 60);
-            });
-        }
-        var mn = $("windowMinimize");
-        if (mn) mn.addEventListener("click", function () { call("windowCommand", { command: "minimize" }); });
-        var mx = $("windowToggleMaximize");
-        if (mx) mx.addEventListener("click", function () {
-            call("windowCommand", { command: "toggleMaximize" });
-            setTimeout(syncWindowGlyph, 60);
-        });
-        var cl = $("windowClose");
-        if (cl) cl.addEventListener("click", function () { call("windowCommand", { command: "close" }); });
-        var handles = document.querySelectorAll(".window-resize-handle");
-        for (var i = 0; i < handles.length; i++) {
-            (function (h) {
-                h.addEventListener("mousedown", function (e) {
-                    if (e.which !== 1) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    call("windowCommand", { command: "startResize", edge: h.getAttribute("data-edge") });
-                });
-            })(handles[i]);
-        }
-        call("windowCommand", { command: "setMinMaxSize", minWidth: 880, minHeight: 637, maxWidth: 0, maxHeight: 0 });
-        syncWindowGlyph();
+        W98.initWindowChrome({ call: call, syncGlyph: syncWindowGlyph, minSize: { w: 880, h: 637 } });
     }
 
     function splitWidthNow() {
@@ -845,17 +798,14 @@
                 var stateTd = document.createElement("td");
                 stateTd.appendChild(document.createTextNode(w.hidden ? T("st.hidden") : T("st.visible")));
                 if (w.temporary) {
-                    var tag = document.createElement("span");
-                    tag.className = "tag";
-                    tag.textContent = T("st.temporary");
+                    var tag = W98.tag(T("st.temporary"));
                     stateTd.appendChild(document.createTextNode(" "));
                     stateTd.appendChild(tag);
                 }
                 tr.appendChild(stateTd);
 
                 var actTd = document.createElement("td");
-                var btn = document.createElement("button");
-                btn.textContent = T("btn.restore");
+                var btn = W98.button(T("btn.restore"));
                 btn.addEventListener("click", function () {
                     call("restoreWindow", { hwnd: w.hwnd });
                     refreshWindows();
@@ -952,8 +902,7 @@
         ul.innerHTML = "";
         for (var i = 0; i < PROFILES.length; i++) {
             (function (p) {
-                var li = document.createElement("li");
-                if (p.name === SEL_PROFILE) li.className = "selected";
+                var li = W98.listItem(p.name === SEL_PROFILE);
 
                 var main = document.createElement("div");
                 main.className = "profile-main";
@@ -961,9 +910,8 @@
                 main.addEventListener("click", function () { selectProfile(p.name); });
                 li.appendChild(main);
 
-                var del = document.createElement("button");
-                del.className = "profile-del";
-                del.textContent = "×";
+                var del = W98.button("×");
+                del.className += " profile-del";
                 del.title = T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
                     ev.stopPropagation();
@@ -1027,11 +975,8 @@
         box.innerHTML = "";
         for (var g = 0; g < FLAG_GROUPS.length; g++) {
             (function (grp) {
-                var wrap = document.createElement("fieldset");
-                wrap.className = "flag-group";
-                var lab = document.createElement("legend");
-                lab.textContent = T(grp.label);
-                wrap.appendChild(lab);
+                var wrap = W98.group(T(grp.label));
+                wrap.classList.add("flag-group");
                 var grid = document.createElement("div");
                 grid.className = "opt-grid";
                 for (var i = 0; i < grp.keys.length; i++) {
@@ -1039,8 +984,7 @@
                         var label = document.createElement("label");
                         label.className = "inline";
                         label.title = T("tip." + key);
-                        var cb = document.createElement("input");
-                        cb.type = "checkbox";
+                        var cb = W98.checkbox();
                         cb.checked = !!p[key];
                         cb.setAttribute("data-pf", key);
                         label.appendChild(cb);
@@ -1191,10 +1135,7 @@
         if (!window.__switchLog) window.__switchLog = [];
         window.__switchLog.push(name);
         if (window.__switchLog.length > 6) window.__switchLog.shift();
-        var tabs = document.querySelectorAll(".tab");
-        for (var i = 0; i < tabs.length; i++) {
-            tabs[i].className = (tabs[i].getAttribute("data-tab") === name) ? "tab active" : "tab";
-        }
+        W98.setTabActive(document.querySelectorAll(".tab"), name);
         var pages = document.querySelectorAll(".page");
         for (var j = 0; j < pages.length; j++) {
             pages[j].className = (pages[j].id === "page-" + name) ? "page active" : "page";
@@ -1889,6 +1830,30 @@
                     for (var i = 0; i < hs.length && i < 4; i++)
                         arr.push(String(hs[i].className || hs[i].tagName));
                     return arr.join("|");
+                } catch (eh) { return "err"; }
+            })(),
+            layoutProbe: (function () {
+                try {
+                    var mn = document.querySelector("main");
+                    var mb = mn.getBoundingClientRect();
+                    var fb = document.getElementById("footerBar").getBoundingClientRect();
+                    var ph = document.getElementById("aboutHelp").getBoundingClientRect();
+                    return "main=" + Math.round(mb.top) + "," + Math.round(mb.height) +
+                        " scroll=" + mn.scrollHeight +
+                        " footer=" + Math.round(fb.top) +
+                        " pre=" + Math.round(ph.top) + "," + Math.round(ph.height) +
+                        " body=" + document.body.scrollHeight;
+                } catch (eh) { return "err"; }
+            })(),
+            ctxMenuProbe: (function () {
+                try {
+                    showCtxMenu(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
+                    var cm = document.getElementById("ctxMenu");
+                    var cs = getComputedStyle(cm);
+                    var cr = cm.getBoundingClientRect();
+                    var r = "pos=" + cs.position + " disp=" + cs.display + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height);
+                    hideCtxMenu();
+                    return r;
                 } catch (eh) { return "err"; }
             })(),
             statusText: document.getElementById("status") ? document.getElementById("status").textContent : null
