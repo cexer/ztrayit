@@ -24,6 +24,7 @@
     <!-- 选项页：结构单一来源为 ui.js 的 riot 声明式模板（ztrayit-options）。
          此处仅留空宿主；riotMount 会清空 #page-options 并按模板重建，
          避免静态标记与 riot 模板并存重复。 -->
+    <zwin98-tablayout>
     <zwin98-tabpage id="page-options" active bind="options">
         <ztrayit-options></ztrayit-options>
     </zwin98-tabpage>
@@ -140,6 +141,7 @@
             <zwin98-textbox id="logText"></zwin98-textbox>
         </zwin98-group>
     </zwin98-tabpage>
+    </zwin98-tablayout>
 </zwin98-panel>
 
 <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>

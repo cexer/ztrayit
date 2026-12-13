@@ -52,11 +52,14 @@ function probe(page) {
         const row = (label && label.parentElement) || c;
         const text = label ? label.querySelector("span") : row.querySelector("zwin98-opttext");
         const r = text.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return {
             checked: c.checked,
             labelContainsInput: !!label && label.contains(c),
             children: Array.prototype.map.call(row.children, e => e.tagName),
             x: r.x + r.width / 2, y: r.y + r.height / 2,
+            rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
+            topEl: top ? top.tagName + "." + String(top.className || "").slice(0, 20) : null,
         };
     });
 }
@@ -83,12 +86,16 @@ async function runTheme(browser, classic, name) {
     ok(st.labelContainsInput, name + ": first-mount label does not contain input");
     ok(st.children.join(",") === "LABEL", name + ": first-mount checkrow children unexpected: " + st.children.join(","));
 
+    st = await probe(page); /* 声明布局收敛后再取坐标 */
+
     await page.mouse.click(st.x, st.y);
     await page.waitForTimeout(120);
     let af = await after(page);
-    ok(af.checked === true, name + ": text click did not check");
+    ok(af.checked === true, name + ": text click did not check " + JSON.stringify(st));
     ok(af.changes === 1, name + ": text click changes=" + af.changes);
     ok(af.requests === 1, name + ": text click setOptions=" + af.requests);
+
+    st = await probe(page); /* 声明布局收敛后再取坐标 */
 
     await page.mouse.click(st.x, st.y);
     await page.waitForTimeout(120);
@@ -101,6 +108,7 @@ async function runTheme(browser, classic, name) {
     await page.evaluate(() => { document.querySelector('#optChecks input[opt="singleClickActivate"]').disabled = true; });
     st = await probe(page);
     const chBefore = af.changes, rqBefore = af.requests;
+    st = await probe(page); /* 声明布局收敛后再取坐标 */
     await page.mouse.click(st.x, st.y);
     await page.waitForTimeout(120);
     af = await after(page);
@@ -124,6 +132,7 @@ async function runTheme(browser, classic, name) {
     st = await probe(page);
     ok(st.labelContainsInput, name + ": post-remount label does not contain input");
     ok(st.checked === checkedSpace, name + ": post-remount state not restored: " + st.checked + " vs " + checkedSpace);
+    st = await probe(page); /* 声明布局收敛后再取坐标 */
     await page.mouse.click(st.x, st.y);
     await page.waitForTimeout(120);
     af = await after(page);

@@ -564,6 +564,13 @@
 - 退役：删除 defineSelfCE；riot 模板与 index.html 改裸 `<div id="optChecks"|"pfFlags">`；zwin98ui.css 以 `#optChecks, #pfFlags { display: contents; }` 保持布局中性；style.css 子选择器结构不变（div 替代 CE 宿主，父子关系不变）。
 - 验证：test:all exit=0；build 绿；运行实例重启；选项页/配置页截图确认复选区布局不变。
 
+## 第171轮（分支 declarative-layout）：duilib 式声明布局引擎 + 选项页纯声明排版
+- 用户裁定：切分支实现 HorizontalLayout/VerticalLayout/TabLayout；纯 markup 声明排版，js/css 不再参杂排版；layout 为独立元素、子元素其下；迁移 duilib 剩余细节（剩余均分等）。
+- 引擎（zwin98ui.js）：zwin98-vlayout/zwin98-hlayout/zwin98-tablayout；容器属性 spacing/padding；子项 size="N"|"N%"|"fill"（剩余均分＝duilib cyExpand：前 n-1 取 floor、末子取尽余数；无 size＝内容测量）；交叉轴拉伸；contents 子宿主几何落首元素子盒；收敛助推（签名变化再跑 ≤5 趟）＋真实子盒 RO 触发；TabLayout＝仅选中子项可见＋zwin98-tabselect 同步（bind 匹配）。
+- 选项页改声明：riot 模板改 vlayout(spacing 8) > hlayout(spacing 14) > [vlayout#optChecks size 50% spacing 8（两复选组）, vlayout size 50%（运行时组 fill）] + aboutSection fill；style.css 网格/contents/nth 摆位规则删除；riot 宿主 display:contents 改 ui.js 内联。
+- 新门禁 tests/layout-declarative.cjs（固定/百分比/均分/拉伸/tab 选中/resize 重分）并入 test:all；label-click 门禁补收敛后重探坐标。
+- 遗留（下轮）：classic/options 像素 band 超容差（行顶偏移与行距配方 vs 历史 014ef75）——应以声明属性（optgrid rowgap/colgap、optLayout padding 等）复现历史几何，而非 CSS。
+
 ## 第169轮：tab 状态/套件面收回套件层（style.css 去套件化）
 - 用户：标签页状态为何在 style.css？应否 tab 组件自封装。
 - 现状澄清：状态同步（active 属性→class）与 tab 外观本在套件（zwin98ui.js selectTabIn/showPageIn + zwin98ui.css classic tab 段）；style.css 内为：r161 后死码的 web 主题页签/页眉规则、套件拥有的 panel-body 几何与 page.active 面色、业务页面组合。

@@ -84,28 +84,8 @@ body[ui="classic"] main {
     margin: 0 8px 8px;
 }
 /* r169：panel-body 几何与 page.active 面色收回套件 zwin98ui.css；此处仅留业务页面组合 */
-/* 选项页两列网格：外层"全局选项"组 display:contents 拆包；运行时跨两行、关于通栏 */
-body[ui="classic"] #page-options.active {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto 1fr;
-    gap: 8px 14px;
-    align-items: stretch;
-}
-body[ui="classic"] #page-options > zwin98-group:first-of-type > fieldset { display: contents; }
-body[ui="classic"] #page-options > zwin98-group:first-of-type > fieldset > legend { display: none; }
-/* riot in-DOM 组件 <ztrayit-options> 透传网格：定位规则穿过元素生效 */
-body[ui="classic"] #page-options > ztrayit-options { display: contents; }
-body[ui="classic"] #page-options > ztrayit-options > zwin98-group:first-of-type > fieldset { display: contents; }
-body[ui="classic"] #page-options > ztrayit-options > zwin98-group:first-of-type > fieldset > legend { display: none; }
-body[ui="classic"] #page-options > ztrayit-options > zwin98-group:nth-of-type(2) > fieldset,
-body[ui="classic"] #page-options > zwin98-group:nth-of-type(2) > fieldset { grid-column: 2; grid-row: 1 / span 2; }
-body[ui="classic"] #optChecks { display: contents; }
-body[ui="classic"] #optChecks > zwin98-group:nth-child(1) > fieldset,
-body[ui="classic"] #optChecks > fieldset:nth-child(1) { grid-column: 1; grid-row: 1; }
-body[ui="classic"] #optChecks > zwin98-group:nth-child(2) > fieldset,
-body[ui="classic"] #optChecks > fieldset:nth-child(2) { grid-column: 1; grid-row: 2; }
-body[ui="classic"] #aboutSection, #aboutSection > fieldset { grid-column: 1 / span 2; grid-row: 3; }
+/* r171：选项页两列组合改声明式布局（zwin98-vlayout/hlayout + size/spacing 属性），
+   网格/contents/nth 摆位规则删除；riot 宿主透传由 ui.js 内联 display:contents。 */
 body[ui="classic"] #aboutHelp pre#aboutHelp { min-height: 120px; }
 /* Profile 编辑器按钮行沉底右对齐（Win98 对话框页脚语义） */
 body[ui="classic"] #profileEditor { display: flex; flex-direction: column; }

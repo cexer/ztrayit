@@ -701,16 +701,17 @@
                 + '  if (window.onRiotOption) window.onRiotOption(e.target.getAttribute("opt"), e.target.checked);'
                 + '}'
                 + '}</script>'
-                + '<zwin98-group label="lbl.optionsSection">'
-                + '<div id="optChecks">'
+                + '<zwin98-vlayout id="optLayout" spacing="8">'
+                + '<zwin98-hlayout spacing="14">'
+                + '<zwin98-vlayout id="optChecks" spacing="8" size="50%">'
                 + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
                 + '<zwin98-optgrid>'
                 + '<zwin98-check opt={k} checked={state.opts[k]} onchange={onCheck} title={"opt." + k} tip={state.L("tip." + k)} each={k in g.keys} />'
                 + '</zwin98-optgrid>'
                 + '</zwin98-group>'
-                + '</div>'
-                + '</zwin98-group>'
-                + '<zwin98-group label="lbl.runtimeSection">'
+                + '</zwin98-vlayout>'
+                + '<zwin98-vlayout size="50%">'
+                + '<zwin98-group label="lbl.runtimeSection" size="fill">'
                 + '<zwin98-formgrid>'
                 + '<zwin98-formfield label="lbl.language" text="{state.L("lbl.language")}">'
                 + '<zwin98-select id="languageSelect"></zwin98-select>'
@@ -722,19 +723,22 @@
                 + '<zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>'
                 + '</zwin98-formfield>'
                 + '</zwin98-formgrid>'
-            + '<zwin98-toolbar>'
-            + '<zwin98-button id="buttonImportPredef" icon="import"><span>{state.L("btn.importPredef")}</span></zwin98-button>'
-            + '<zwin98-button id="buttonExportSettings" icon="export"><span>{state.L("btn.exportSettings")}</span></zwin98-button>'
-            + '<zwin98-button id="buttonUninstall" icon="uninstall"><span>{state.L("btn.uninstall")}</span></zwin98-button>'
-            + '</zwin98-toolbar>'
+                + '<zwin98-toolbar>'
+                + '<zwin98-button id="buttonImportPredef" icon="import"><span>{state.L("btn.importPredef")}</span></zwin98-button>'
+                + '<zwin98-button id="buttonExportSettings" icon="export"><span>{state.L("btn.exportSettings")}</span></zwin98-button>'
+                + '<zwin98-button id="buttonUninstall" icon="uninstall"><span>{state.L("btn.uninstall")}</span></zwin98-button>'
+                + '</zwin98-toolbar>'
                 + '</zwin98-group>'
-                + '<zwin98-group id="aboutSection" label="tab.about">'
+                + '</zwin98-vlayout>'
+                + '</zwin98-hlayout>'
+                + '<zwin98-group id="aboutSection" label="tab.about" size="fill">'
                 + '<zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>'
                 + '<zwin98-formrow><label>{state.L("about.authorLabel")}</label><span>{state.L("about.author")}</span></zwin98-formrow>'
                 + '<zwin98-formrow><label>{state.L("about.homeLabel")}</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></zwin98-formrow>'
                 + '<zwin98-formrow><label>{state.L("about.reLabel")}</label><span>{state.L("about.re")}</span></zwin98-formrow>'
                 + '<zwin98-textbox id="aboutHelp" title="about.helpText">{state.L("about.helpText")}</zwin98-textbox>'
                 + '</zwin98-group>'
+                + '</zwin98-vlayout>'
                 + '</' + NAME + '>';
         }
 
@@ -743,6 +747,8 @@
                 var host = document.getElementById("page-options");
                 if (!host) return;
                 window.ZW98UI.riotMount(NAME, tagSource(), host, { groups: groups, opts: o, L: T });
+                var riotHost = host.querySelector(NAME);
+                if (riotHost) riotHost.style.display = "contents"; /* 透传：排版归 vlayout 声明 */
             }
         };
         window.RIOTUI = true;

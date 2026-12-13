@@ -1,4 +1,4 @@
-/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
+﻿/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
    样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
    app.js 只调 ZW98UI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
    自定义元素（<zwin98-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件
@@ -251,6 +251,8 @@
             inner.className = (hostCls ? hostCls + " " : "") + kitCls;
             for (var i = 0; i < FORWARD.length; i++) {
                 var a = FORWARD[i];
+                /* 引擎管理的几何 style 不镜像到内层（否则内层盒被顶出宿主） */
+                if (a === "style" && host.__layoutManaged) continue;
                 if (host.hasAttribute(a)) inner.setAttribute(a, host.getAttribute(a));
             }
             var attrs = host.attributes;
@@ -327,6 +329,7 @@
                         injectIcon(inner, t.getAttribute("icon"));
                         continue;
                     }
+                    if (n === "style" && t.__layoutManaged) continue;
                     if (t.hasAttribute(n)) inner.setAttribute(n, t.getAttribute(n));
                     else inner.removeAttribute(n);
                 }
@@ -440,7 +443,24 @@
         inner.value = value;
         syncSliderOutput(el, inner);
     }
-    defineCE("zwin98-group", "fieldset", "zwin98-group", null);
+    defineCE("zwin98-group", "fieldset", "zwin98-group", null, function (host, inner) {
+        /* 组件内填充：宿主盒（布局引擎给定或内容高）内 fieldset 充满 */
+        inner.style.flex = "1 1 auto";
+        inner.style.minHeight = "0";
+        /* 升级前引擎可能已对旧子盒写入内联几何：清除以免污染内容测量 */
+        for (var i = 0; i < inner.children.length; i++) {
+            inner.children[i].style.position = "";
+            inner.children[i].style.top = "";
+            inner.children[i].style.left = "";
+            inner.children[i].style.width = "";
+            inner.children[i].style.height = "";
+        }
+        /* 结构变化后请求最近布局宿主重排（ riot 分帧挂载时序） */
+        var p = host.parentElement;
+        var guard = 0;
+        while (p && guard++ < 6 && !LAYOUT_TAGS[p.tagName]) p = p.parentElement;
+        if (p && p.__resync) p.__resync();
+    });
     defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) {
         injectIcon(inner, host.getAttribute("icon"));
         /* bind 镜像到内层按钮（裸名）：套件/门禁按 bind 选择内层控件 */
@@ -677,6 +697,237 @@
         });
     };
     registerCE("zwin98-label");
+
+    /* ---------- duilib 式声明布局（r171 分支 declarative-layout） ----------
+       zwin98-vlayout / zwin98-hlayout / zwin98-tablayout：排版参数全部走属性声明，
+       引擎复现 duilib SetPos 语义并把几何写为内联样式；CSS 只管外观。
+       容器属性：spacing（子项间距 px）、padding（1/2/3/4 值 px）。
+       子项属性 size："N"＝固定 px；"N%"＝百分比（基数＝主轴扣除 spacing 后余量）；
+       "fill"＝剩余均分（duilib cyExpand：前 n-1 个取 floor，最后一个取尽余数）；
+       无 size＝内容高/宽（流式测量，duilib EstimateSize 非零分支）。
+       主轴尺寸写死、交叉轴拉伸（duilib 语义：交叉轴取可用宽/高）。 */
+    function layoutKids(host) {
+        var kids = [], ch = host.children;
+        for (var i = 0; i < ch.length; i++) {
+            if ((ch[i].tagName || "").toUpperCase() === "SCRIPT") continue;
+            kids.push(ch[i]);
+        }
+        return kids;
+    }
+    function layoutPadding(host) {
+        var p = host.getAttribute("padding");
+        if (!p) return [0, 0, 0, 0];
+        var v = p.split(/\s+/);
+        var o = [];
+        for (var i = 0; i < v.length; i++) o.push(parseInt(v[i], 10) || 0);
+        if (o.length === 1) return [o[0], o[0], o[0], o[0]];
+        if (o.length === 2) return [o[0], o[1], o[0], o[1]];
+        if (o.length === 3) return [o[0], o[1], o[2], o[1]];
+        return o;
+    }
+    var LAYOUT_TAGS = { "ZWIN98-VLAYOUT": 1, "ZWIN98-HLAYOUT": 1, "ZWIN98-TABLAYOUT": 1 };
+    /* 嵌套布局的内容主轴尺寸（duilib EstimateSize 的递归等价）：
+       布局宿主＝子项内容递归和/最大＋spacing＋padding；fill 计 0（余量后均分）；
+       百分比以宿主当前主轴为基数；非布局元素取流式测量值。 */
+    /* 宿主可能为 inline/contents 无盒（如 zwin98-group 宿主）：清掉内联几何后
+       回退测首元素子盒的内容尺寸（防自增强：上一轮内联高污染本轮测量）。 */
+    function measureMain(el, vertical) {
+        var e = layoutBoxOf(el);
+        var cs = getComputedStyle(e);
+        /* scrollHeight 不受内联几何污染（内容尺寸），补回边框得盒尺寸 */
+        var v = vertical ? e.scrollHeight : e.scrollWidth;
+        v += vertical ? (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)
+            : (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+        return v;
+    }
+    function contentMain(el, vertical, avail) {
+        if (!LAYOUT_TAGS[el.tagName]) return measureMain(el, vertical);
+        var kids = [], ch = el.children;
+        for (var i = 0; i < ch.length; i++) {
+            if ((ch[i].tagName || "").toUpperCase() === "SCRIPT") continue;
+            if (ch[i].style.display === "none") continue;
+            kids.push(ch[i]);
+        }
+        if (!kids.length) return 0;
+        var sp = parseInt(el.getAttribute("spacing"), 10) || 0;
+        var pd = layoutPadding(el);
+        /* 百分比基数＝父级可用主轴（duilib EstimateSize 以传入可用矩形解析百分比） */
+        var main = avail || (vertical ? el.clientHeight : el.clientWidth);
+        var elVert = el.tagName === "ZWIN98-VLAYOUT";
+        var along = vertical === elVert;
+        var sum = 0, mx = 0;
+        for (i = 0; i < kids.length; i++) {
+            var sz = kids[i].getAttribute("size");
+            var v;
+            if (sz === "fill") v = 0;
+            else if (sz && sz.slice(-1) === "%") {
+                v = Math.max(0, Math.round((main - sp * (kids.length - 1)) * parseFloat(sz) / 100));
+            } else if (sz) v = parseInt(sz, 10) || 0;
+            else v = contentMain(kids[i], vertical, avail);
+            if (along) sum += v; else if (v > mx) mx = v;
+        }
+        if (along) return (vertical ? sum + sp * (kids.length - 1) + pd[0] + pd[2]
+            : sum + sp * (kids.length - 1) + pd[1] + pd[3]);
+        return vertical ? mx + pd[0] + pd[2] : mx + pd[1] + pd[3];
+    }
+    /* display:contents 子宿主无盒：几何落点＝contents 链首元素子盒 */
+    function layoutBoxOf(el) {
+        var e = el, guard = 0;
+        while (e && guard++ < 4 && getComputedStyle(e).display === "contents" && e.firstElementChild) e = e.firstElementChild;
+        return e || el;
+    }
+    function relayoutBox(host, vertical) {
+        var kids = layoutKids(host);
+        var vis = [];
+        for (var q = 0; q < kids.length; q++) if (!kids[q].__layoutHidden) vis.push(kids[q]);
+        var spacing = parseInt(host.getAttribute("spacing"), 10) || 0;
+        var pad = layoutPadding(host);
+        /* 流式父级下宿主自身充满父内容盒（duilib 中容器矩形由父布局给予） */
+        host.style.display = "block";
+        host.style.flex = "1 1 auto";
+        host.style.minHeight = "0";
+        host.style.position = "relative";
+        var main = vertical ? (host.clientHeight - pad[0] - pad[2]) : (host.clientWidth - pad[1] - pad[3]);
+        var meas = [];
+        var i;
+        for (i = 0; i < kids.length; i++) {
+            var k = kids[i];
+            if (k.__layoutHidden) { meas.push(null); continue; }
+            k.style.position = "";
+            k.style.left = k.style.top = k.style.width = k.style.height = "";
+            meas.push(LAYOUT_TAGS[k.tagName] ? contentMain(k, vertical, main) : measureMain(k, vertical));
+        }
+        var sizes = [], fillIdx = [], fixedTotal = 0;
+        for (i = 0; i < kids.length; i++) {
+            if (meas[i] === null) { sizes.push(null); continue; }
+            var sz = kids[i].getAttribute("size");
+            if (sz === "fill") { sizes.push("fill"); fillIdx.push(i); continue; }
+            var v;
+            if (sz && sz.slice(-1) === "%") {
+                v = Math.max(0, Math.round((main - spacing * (vis.length - 1)) * parseFloat(sz) / 100));
+            } else if (sz) {
+                v = parseInt(sz, 10) || 0;
+            } else {
+                v = meas[i];
+            }
+            sizes.push(v);
+            fixedTotal += v;
+        }
+        var expand = 0;
+        if (fillIdx.length) {
+            expand = Math.max(0, Math.floor((main - spacing * (vis.length - 1) - fixedTotal) / fillIdx.length));
+        }
+        var cursor = vertical ? pad[0] : pad[3];
+        var trailing = vertical ? pad[2] : pad[1];
+        for (i = 0; i < kids.length; i++) {
+            var kc = kids[i];
+            if (sizes[i] === null) { kc.style.display = "none"; continue; }
+            var s;
+            if (sizes[i] === "fill") {
+                if (i === fillIdx[fillIdx.length - 1]) {
+                    var rest = 0;
+                    for (var j = i + 1; j < kids.length; j++) {
+                        if (sizes[j] !== null && sizes[j] !== "fill") rest += sizes[j] + spacing;
+                    }
+                    s = Math.max(0, main - cursor - trailing - rest);
+                } else {
+                    s = expand;
+                }
+            } else {
+                s = sizes[i];
+            }
+            kc.__layoutManaged = true;
+            var box = layoutBoxOf(kc);
+            if (vertical) {
+                box.style.position = "absolute";
+                box.style.left = "0px";
+                box.style.top = cursor + "px";
+                box.style.width = "100%";
+                box.style.height = s + "px";
+            } else {
+                box.style.position = "absolute";
+                box.style.top = "0px";
+                box.style.left = cursor + "px";
+                box.style.height = "100%";
+                box.style.width = s + "px";
+            }
+            cursor += s + spacing;
+        }
+    }
+    function defineBoxLayout(tag, vertical) {
+        UPGRADERS[tag] = function (host) {
+            host.classList.add(vertical ? "zwin98-vlayout" : "zwin98-hlayout");
+            var sig = "";
+            var run = function () {
+                relayoutBox(host, vertical);
+                /* 收敛助推：跨宿主链式布局需多趟稳定（签名变化即再跑，上限 5 趟） */
+                var kids = layoutKids(host);
+                var s2 = "";
+                for (var z = 0; z < kids.length; z++) {
+                    var b = layoutBoxOf(kids[z]);
+                    s2 += b.style.top + "," + b.style.height + ";";
+                }
+                if (s2 !== sig && (run.__n = (run.__n || 0) + 1) < 5) setTimeout(run, 0);
+                sig = s2;
+            };
+            host.__resync = run;
+            /* 宿主与全部子项皆观测：嵌套布局先于父级收敛时父级需重测（子项尺寸变化触发） */
+            if (!host.__layoutRO) {
+                host.__layoutRO = new ResizeObserver(run);
+                host.__layoutRO.observe(host);
+            }
+            var kids = layoutKids(host);
+            for (var i = 0; i < kids.length; i++) {
+                /* 观测 contents 链后的真实子盒（ riot 分帧填充触发重测） */
+                var b = layoutBoxOf(kids[i]);
+                if (!b.__layoutRO) {
+                    b.__layoutRO = new ResizeObserver(run);
+                    b.__layoutRO.observe(b);
+                }
+            }
+            new MutationObserver(run).observe(host, {
+                attributes: true, attributeFilter: ["spacing", "padding"],
+                childList: true
+            });
+            run();
+        };
+        registerCE(tag);
+    }
+    defineBoxLayout("zwin98-vlayout", true);
+    defineBoxLayout("zwin98-hlayout", false);
+
+    /* TabLayout（duilib CTabLayoutUI 语义）：容器内仅选中子项可见并充满宿主；
+       选中态与 zwin98-tabselect 事件同步（bind 名匹配子项）。 */
+    UPGRADERS["zwin98-tablayout"] = function (host) {
+        host.classList.add("zwin98-tablayout");
+        /* flex column：选中页作为 .page.active（flex 1 1 auto）充满宿主 */
+        host.style.display = "flex";
+        host.style.flexDirection = "column";
+        host.style.flex = "1 1 auto";
+        host.style.minHeight = "0";
+        var kids = layoutKids(host);
+        var apply = function (idx) {
+            for (var i = 0; i < kids.length; i++) {
+                var on = i === idx;
+                kids[i].__layoutHidden = !on;
+                kids[i].style.display = on ? "" : "none";
+            }
+            host.__sel = idx;
+        };
+        host.__select = function (name) {
+            for (var i = 0; i < kids.length; i++) {
+                if ((kids[i].getAttribute("bind") || kids[i].getAttribute("id")) === name) { apply(i); return true; }
+            }
+            return false;
+        };
+        document.addEventListener("zwin98-tabselect", function (e) {
+            if (host.__released) return;
+            host.__select(e.detail && e.detail.name);
+        });
+        var sel = parseInt(host.getAttribute("selected"), 10);
+        apply(isNaN(sel) ? 0 : sel);
+    };
+    registerCE("zwin98-tablayout");
     defineSelfCE("zwin98-empty", "zwin98-empty");
     defineSelfCE("zwin98-split", "zwin98-split");
     defineSelfCE("zwin98-splitleft", "zwin98-splitleft");
@@ -1582,7 +1833,7 @@
         bindSplitDivider: bindSplitDivider,
         bindRowSelect: bindRowSelect,
         resetColWidths: resetColWidths,
-        applyTheme: applyTheme,
+        applyTheme: applyTheme, contentMain: contentMain, measureMain: measureMain,
         showPage: showPage,
         fixOptSpans: fixOptSpans,
         confirmController: confirmController,

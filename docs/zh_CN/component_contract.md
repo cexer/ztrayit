@@ -37,6 +37,8 @@
 | zwin98-splitter | data-min/data-max | onResize(width)（经控制器） | 前一兄弟为左栏 | 随宿主移除 |
 | zwin98-listbox / empty / label / textbox / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / editor / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
 | zwin98-label | 通用文本标签：size/color/font/weight/margin 属性设置外观（纯数字 size 自动补 px；单主题 win98，无主题限定值）；wrap="break"＝break-all 换行；nowrap＝不换行 | — | 文本内容；i18n title | 取代 zwin98-hint（含原 zwin98-meta 语义） |
+| zwin98-vlayout / zwin98-hlayout | 声明布局容器（r171 分支）：容器 spacing/padding；子项 size="N"（px）/"N%"（百分比基数＝主轴扣 spacing 余量）/"fill"（剩余均分：前 n-1 取 floor、末子取尽余数）；无 size＝内容测量；交叉轴拉伸；contents 子宿主几何落首元素子盒；引擎写内联几何、CSS 仅外观 | — | 子元素即布局内容 | 随宿主移除 |
+| zwin98-tablayout | 仅选中子项可见并充满宿主；selected 初始索引；zwin98-tabselect（bind 匹配子项）同步；__select(name) | `zwin98-tabselect` 入站 | 子元素＝互斥页 | 随宿主移除 |
 
 控制器（实例化，多实例互不干扰）：`confirmController(el)`、`menuController(el)`（show/hide/autoHide/dispose）、
 `splitterController(el)`、`gridController(el)`、`selectTabIn(strip,name)`、`showPageIn(root,name)`。
