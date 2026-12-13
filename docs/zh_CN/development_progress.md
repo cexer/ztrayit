@@ -569,3 +569,9 @@
 - 用户指认：index.html 的 span.win-controls + 三个带字形 svg 的 zwin98-titlebtn（min/max/close）仍属业务标记，应入通用套件。
 - 处理：zwin98ui.js 加载时生成 win-controls 容器与三个 zwin98-titlebtn（id 沿用 windowMinimize/windowToggleMaximize/windowClose，修饰类、title、像素字形 svg path 全部内置，创建后直接 upgradeHost）；index.html 删除该 span 块；initWindowChrome 按 id 绑定不变。
 - 验证：p0 残差 11112→1407（仅标题栏 y4-18 与状态栏 y613-629 稀疏 AA；状态栏差异为探针 cbToggle 写入"已保存" vs 基线空）；handleAudit resizes=12、dragTest 正常、upErr=none。
+
+## 第117轮：系统按钮改由 zwin98-titlebar 的 buttons 属性生成
+- 用户指令：按钮是 titlebar 的一部分，应封装在 <zwin98-titlebar> 内，指定 buttons="min|max|close" 属性，而不是加载时生成容器。
+- 处理：zwin98ui.js 增加 BTN_DEFS（id/修饰类/title/字形 svg path）与 buildTitleButtons(inner, spec)；zwin98-titlebar 的升级 post 钩子读 buttons 属性（"|" 分隔）在内部 span 末生成 win-controls 容器与 titlebtn 宿主并 upgradeHost；删除第116轮的加载时生成 IIFE；index.html 的 <zwin98-titlebar class="brand"> 加 buttons="min|max|close"。
+- 连带修复：BTN_DEFS 为 var 不提升，scanRoot 升级 titlebar 时 post 钩子读不到 → 定义块前移至 makeLegend 之前；web 主题 win-controls 内嵌 titlebar 后失去 flex margin-left:auto 右对齐 → style.css 加 body[data-ui="web"] header{position:relative} 与 .win-controls{position:absolute;top:8px;right:14px}（classic 已有同名规则）。
+- 验证：classic p0 残差 1420（与第116轮持平：标题栏 y4-18 AA + 状态栏探针噪声）；upErr=none；tb2 三按钮 824/842/860 就位；web 主题截图系统按钮右对齐正常；探针全通。

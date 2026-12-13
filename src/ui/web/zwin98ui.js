@@ -79,6 +79,16 @@
         "min", "max", "step", "type", "style", "tabindex", "label"];
     var UPGRADERS = {};
 
+    /* 窗口系统按钮字形与规格：buttons="min|max|close" 由 zwin98-titlebar 属性指定 */
+    var BTN_DEFS = {
+        min: { id: "windowMinimize", cls: "zwin98-titlebtn--min", title: "-",
+            path: "M3 7.5h10v1.6H3z" },
+        max: { id: "windowToggleMaximize", cls: "zwin98-titlebtn--max", title: "□",
+            path: "M3.5 3.5h9v9h-9zM5 5v6h6V5z" },
+        close: { id: "windowClose", cls: "win-close zwin98-titlebtn--close", title: "×",
+            path: "M4.5 4.5l1.4-1.4L8 5.2l2.1-2.1 1.4 1.4L9.4 6.6l2.1 2.1-1.4 1.4L8 8l-2.1 2.1-1.4-1.4 2.1-2.1-1.4-1.4 2.1-2.1z" }
+    };
+
     function makeLegend(inner, key) {
         var lg = inner.querySelector("legend");
         if (!lg) {
@@ -218,7 +228,9 @@
     defineCE("zwin98-tab", "button", "tab zwin98-tab", null);
     defineCE("zwin98-titlebtn", "button", "win-btn zwin98-titlebtn", null);
     defineCE("zwin98-tabstrip", "nav", "zwin98-tabstrip", null);
-    defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null);
+    defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
+        if (host.hasAttribute("buttons")) buildTitleButtons(inner, host.getAttribute("buttons"));
+    });
     defineCE("zwin98-panel", "main", "zwin98-panel", null);
     defineClasserCE("zwin98-grid", "table", "zwin98-grid");
     defineCE("zwin98-sunken", "pre", "zwin98-sunken", null);
@@ -242,33 +254,24 @@
         }
     })();
 
-    /* 窗口系统按钮组（最小化/最大化/关闭，含像素字形 svg）：业务无关，套件生成；
-       id 沿用 windowMinimize/windowToggleMaximize/windowClose，app.js 按 id 绑定 */
-    (function () {
-        var head = document.querySelector("header");
-        if (!head) return;
+    function buildTitleButtons(inner, spec) {
+        var keys = (spec || "").split("|");
         var wrap = document.createElement("span");
         wrap.className = "win-controls";
-        var defs = [
-            { id: "windowMinimize", cls: "zwin98-titlebtn--min", title: "-",
-              path: "M3 7.5h10v1.6H3z" },
-            { id: "windowToggleMaximize", cls: "zwin98-titlebtn--max", title: "□",
-              path: "M3.5 3.5h9v9h-9zM5 5v6h6V5z" },
-            { id: "windowClose", cls: "win-close zwin98-titlebtn--close", title: "×",
-              path: "M4.5 4.5l1.4-1.4L8 5.2l2.1-2.1 1.4 1.4L9.4 6.6l2.1 2.1-1.4 1.4L8 8l-2.1 2.1-1.4-1.4 2.1-2.1-1.4-1.4 2.1-2.1z" }
-        ];
-        for (var i = 0; i < defs.length; i++) {
+        for (var i = 0; i < keys.length; i++) {
+            var d = BTN_DEFS[keys[i].replace(/^\s+|\s+$/g, "")];
+            if (!d) continue;
             var h = document.createElement("zwin98-titlebtn");
-            h.setAttribute("id", defs[i].id);
-            h.setAttribute("class", defs[i].cls);
-            h.setAttribute("title", defs[i].title);
+            h.setAttribute("id", d.id);
+            h.setAttribute("class", d.cls);
+            h.setAttribute("title", d.title);
             h.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' +
-                defs[i].path + '"/></svg>';
+                d.path + '"/></svg>';
             wrap.appendChild(h);
             upgradeHost(h);
         }
-        head.appendChild(wrap);
-    })();
+        inner.appendChild(wrap);
+    }
 
     if (document.body) document.body.classList.add(CLS.windowframe);
 

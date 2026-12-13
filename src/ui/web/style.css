@@ -34,6 +34,9 @@ nav { display: flex; gap: 6px; }
 .tab:hover { background: #3a4150; color: #fff; }
 .tab.active { background: #4c8dff; color: #fff; }
 .win-controls { margin-left: auto; display: flex; gap: 4px; }
+/* web 主题：系统按钮组随 titlebar 内嵌，绝对定位保持右对齐（classic 已有同名规则） */
+body[data-ui="web"] header { position: relative; }
+body[data-ui="web"] .win-controls { position: absolute; top: 8px; right: 14px; }
 .win-btn {
     border: 0;
     background: transparent;
