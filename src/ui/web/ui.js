@@ -1,72 +1,235 @@
-/* 选项页 riot 组件定义（业务层）：声明式模板 + 生命周期/事件钩子。
-   通用挂载引擎在 zwin98ui.js（ZW98UI.riotMount）；本文件只含选项页业务内容：
-   标签源码（{state.*} 表达式、each 循环、zwin98-* 自定义元素、<script> export default）
-   与 app.js 的桥接钩子（__onRiotOptionsMount / onRiotOption）。 */
+/* 桥接/编排层（业务 ↔ 组件）：把 app.js 的业务能力（window.ZAPP）与 zwin98ui 套件
+   （ZW98UI.*）编排起来。本层只做"调用哪个组件/何时重排/页签切换映射"，不含业务数据
+   逻辑，也不含组件内部机制。riot 选项页声明式模板亦在此（业务标签源码）。 */
 (function () {
     var NAME = "ztrayit-options";
+
+    function $(id) {
+        var e = document.getElementById(id);
+        return (e && e.__inner) ? e.__inner : e;
+    }
+    function Z() { return window.ZAPP; }
+
+    /* ---------- 排版编排 ---------- */
+    window.__reflow = function () {
+        ZW98UI.fixOptSpans($("optChecks"));
+        ZW98UI.fixOptSpans($("pfFlags"));
+    };
+
+    window.fillLastVisible = function () {
+        ZW98UI.fillLastColumn($("awTable"), Z().saveUiPrefs);
+        ZW98UI.fillLastColumn($("winTable"), Z().saveUiPrefs);
+        ZW98UI.fillLastColumn($("shellTable"), Z().saveUiPrefs);
+    };
+
+    window.resetColWidthsUi = function () {
+        ZW98UI.resetColWidths($("winTable"));
+        ZW98UI.resetColWidths($("awTable"));
+        ZW98UI.resetColWidths($("shellTable"));
+        window.fillLastVisible();
+    };
+
+    window.applyUiStyle = function () {
+        var b = Z().boot();
+        ZW98UI.applyTheme(b && b.options && b.options.uiClassic);
+        window.resetColWidthsUi();
+        window.__reflow();
+    };
+
+    window.applyUiPrefs = function () {
+        var prefs = (Z().boot() && Z().boot().uiPrefs) || {};
+        var left = document.querySelector(".split-left");
+        if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600)
+            left.style.flex = "0 0 " + prefs.splitWidth + "px";
+        Z().restoreColWidths($("awTable"), prefs.awColWidths);
+        Z().restoreColWidths($("winTable"), prefs.winColWidths);
+        Z().restoreColWidths($("shellTable"), prefs.shellColWidths);
+        var onEnd = function () { Z().saveUiPrefs(); window.fillLastVisible(); };
+        ZW98UI.bindColResize($("awTable"), onEnd);
+        ZW98UI.bindColResize($("winTable"), onEnd);
+        ZW98UI.bindColResize($("shellTable"), onEnd);
+        if (document.body.getAttribute("data-ui") === "classic") window.resetColWidthsUi();
+    };
+
+    /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */
+    window.switchTab = function (name) {
+        Z().setActiveTab(name);
+        if (!window.__switchLog) window.__switchLog = [];
+        window.__switchLog.push(name);
+        if (window.__switchLog.length > 6) window.__switchLog.shift();
+        ZW98UI.showPage(name);
+        if (name === "windows") Z().refreshWindows();
+        if (name === "options") ZW98UI.fixOptSpans($("optChecks"));
+        if (name === "profiles") Z().refreshProfiles(true);
+        if (name === "options") Z().refreshLogs();
+        if (name === "activewin") Z().refreshActiveWindows();
+        if (name === "options") Z().renderAbout();
+        window.fillLastVisible();
+        setTimeout(window.fillLastVisible, 0);
+        setTimeout(window.fillLastVisible, 60);
+    };
+
+    window.__setPage = function (jsonString) {
+        var names = ["options", "windows", "activewin", "profiles", "logs"];
+        var data = null;
+        if (jsonString) { try { data = JSON.parse(jsonString); } catch (e) { data = null; } }
+        var i = data && typeof data.i === "number" ? data.i : 0;
+        if (i >= 0 && i < names.length) window.switchTab(names[i]);
+    };
+
+    window.defineJsCall("onSwitchPage", function (data) {
+        if (data && data.page) {
+            var page = data.page;
+            setTimeout(function () { window.switchTab(page); }, 0);
+        }
+    });
+
+    // 调试：选中 Profile 列表首项（截图验证编辑器布局用）
+    window.__pickFirstProfile = function () {
+        var li = $("profileList").querySelector("li");
+        if (!li) return false;
+        var main = li.querySelector(".profile-main") || li;
+        main.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        return true;
+    };
+
+    /* ---------- 选项页渲染编排 + riot 挂载桥接 ---------- */
+    function rebindOptionsPage() {
+        var z = Z();
+        var ls = $("languageSelect");
+        if (ls) ls.addEventListener("change", z.onLanguageChange);
+        var lv = $("logLevelSelect");
+        if (lv) lv.addEventListener("change", z.onLogLevelChange);
+        var si = $("scanInterval");
+        if (si) si.addEventListener("change", z.onOptionChanged);
+        var rl = $("aboutRepoLink");
+        if (rl) rl.addEventListener("click", z.onRepoLinkClick);
+        var bi = $("btnImportPredef");
+        if (bi) bi.addEventListener("click", z.onImportPredef);
+        var be = $("btnExportSettings");
+        if (be) be.addEventListener("click", z.onExportSettings);
+        var bu = $("btnUninstall");
+        if (bu) bu.addEventListener("click", z.onUninstall);
+    }
+
+    window.__onRiotOptionsMount = function () {
+        var z = Z();
+        ZI18N.apply();
+        z.renderRuntimeSelects();
+        if (z.boot()) $("scanInterval").value = z.boot().scanIntervalMs || 3000;
+        ZW98UI.fixOptSpans($("optChecks"));
+        z.renderAbout();
+        rebindOptionsPage();
+    };
+
+    window.onRiotOption = function (key, checked) {
+        Z().onOptionChanged();
+    };
+
+    window.renderOptions = function () {
+        var z = Z();
+        if (window.RIOTUI && window.ui) {
+            window.ui.show(z.T, z.optGroups(), (z.boot() && z.boot().options) || {});
+            return;
+        }
+        var box = $("optChecks");
+        box.innerHTML = "";
+        var o = (z.boot() && z.boot().options) || {};
+        var groups = z.optGroups();
+        for (var g = 0; g < groups.length; g++) {
+            (function (grp) {
+                var wrap = ZW98UI.group(z.T(grp.label));
+                wrap.classList.add("flag-group");
+                var grid = document.createElement("div");
+                grid.className = "opt-grid";
+                for (var i = 0; i < grp.keys.length; i++) {
+                    (function (key) {
+                        var label = document.createElement("label");
+                        label.className = "inline";
+                        label.title = z.T("tip." + key);
+                        var cb = ZW98UI.checkbox();
+                        cb.checked = !!o[key];
+                        cb.setAttribute("data-opt", key);
+                        cb.addEventListener("change", z.onOptionChanged);
+                        label.appendChild(cb);
+                        var otxt = document.createElement("span");
+                        otxt.className = "opt-text";
+                        otxt.textContent = z.T("opt." + key);
+                        label.appendChild(otxt);
+                        grid.appendChild(label);
+                    })(grp.keys[i]);
+                }
+                wrap.appendChild(grid);
+                box.appendChild(wrap);
+            })(groups[g]);
+        }
+        if (z.boot()) $("scanInterval").value = z.boot().scanIntervalMs || 3000;
+        ZW98UI.fixOptSpans(box);
+    };
+
+    /* ---------- riot 选项页声明式模板（业务标签源码） ---------- */
     if (!window.ZW98UI || !window.ZW98UI.riotMount || !window.riot) {
         window.RIOTUI = false;
-        return;
-    }
-
-    function tagSource() {
-        return '<' + NAME + '>'
-            + '<script>export default {'
-            + 'onBeforeMount(props) {'
-            + '  this.state = { groups: props.groups, opts: props.opts, L: props.L };'
-            + '},'
-            + 'onMounted() {'
-            + '  setTimeout(function () {'
-            + '    if (window.__onRiotOptionsMount) window.__onRiotOptionsMount();'
-            + '  }, 0);'
-            + '},'
-            + 'onCheck(e) {'
-            + '  if (window.onRiotOption) window.onRiotOption(e.target.getAttribute("data-opt"), e.target.checked);'
-            + '}'
-            + '}</script>'
-            + '<zwin98-group label="lbl.optionsSection">'
-            + '<div id="optChecks">'
-            + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
-            + '<div class="opt-grid">'
-            + '<label class="inline" title={state.L("tip." + k)} each={k in g.keys}>'
-            + '<zwin98-check data-opt={k} checked={state.opts[k]} onchange={onCheck} />'
-            + '<span class="opt-text">{state.L("opt." + k)}</span>'
-            + '</label>'
-            + '</div>'
-            + '</zwin98-group>'
-            + '</div>'
-            + '</zwin98-group>'
-            + '<zwin98-group label="lbl.runtimeSection">'
-            + '<div class="form-grid">'
-            + '<label>{state.L("lbl.language")}</label>'
-            + '<zwin98-select id="languageSelect"></zwin98-select>'
-            + '<label>{state.L("lbl.logLevel")}</label>'
-            + '<zwin98-select id="logLevelSelect"></zwin98-select>'
-            + '<label>{state.L("lbl.scanInterval")}</label>'
-            + '<zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>'
-            + '</div>'
-            + '<div class="toolbar">'
-            + '<zwin98-btn id="btnImportPredef"><span>{state.L("btn.importPredef")}</span></zwin98-btn>'
-            + '<zwin98-btn id="btnExportSettings"><span>{state.L("btn.exportSettings")}</span></zwin98-btn>'
-            + '<zwin98-btn id="btnUninstall"><span>{state.L("btn.uninstall")}</span></zwin98-btn>'
-            + '</div>'
-            + '</zwin98-group>'
-            + '<zwin98-group id="aboutSection" label="tab.about">'
-            + '<div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>'
-            + '<div class="form-row"><label>{state.L("about.authorLabel")}</label><span>{state.L("about.author")}</span></div>'
-            + '<div class="form-row"><label>{state.L("about.homeLabel")}</label><a id="aboutRepoLink" class="mono" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></div>'
-            + '<div class="form-row"><label>{state.L("about.reLabel")}</label><span>{state.L("about.re")}</span></div>'
-            + '<zwin98-sunken id="aboutHelp" class="log-text">{state.L("about.helpText")}</zwin98-sunken>'
-            + '</zwin98-group>'
-            + '</' + NAME + '>';
-    }
-
-    window.ui = {
-        show: function (T, groups, o) {
-            var host = document.getElementById("page-options");
-            if (!host) return;
-            window.ZW98UI.riotMount(NAME, tagSource(), host, { groups: groups, opts: o, L: T });
+    } else {
+        function tagSource() {
+            return '<' + NAME + '>'
+                + '<script>export default {'
+                + 'onBeforeMount(props) {'
+                + '  this.state = { groups: props.groups, opts: props.opts, L: props.L };'
+                + '},'
+                + 'onMounted() {'
+                + '  setTimeout(function () {'
+                + '    if (window.__onRiotOptionsMount) window.__onRiotOptionsMount();'
+                + '  }, 0);'
+                + '},'
+                + 'onCheck(e) {'
+                + '  if (window.onRiotOption) window.onRiotOption(e.target.getAttribute("data-opt"), e.target.checked);'
+                + '}'
+                + '}</script>'
+                + '<zwin98-group label="lbl.optionsSection">'
+                + '<div id="optChecks">'
+                + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
+                + '<div class="opt-grid">'
+                + '<label class="inline" title={state.L("tip." + k)} each={k in g.keys}>'
+                + '<zwin98-check data-opt={k} checked={state.opts[k]} onchange={onCheck} />'
+                + '<span class="opt-text">{state.L("opt." + k)}</span>'
+                + '</label>'
+                + '</div>'
+                + '</zwin98-group>'
+                + '</div>'
+                + '</zwin98-group>'
+                + '<zwin98-group label="lbl.runtimeSection">'
+                + '<div class="form-grid">'
+                + '<label>{state.L("lbl.language")}</label>'
+                + '<zwin98-select id="languageSelect"></zwin98-select>'
+                + '<label>{state.L("lbl.logLevel")}</label>'
+                + '<zwin98-select id="logLevelSelect"></zwin98-select>'
+                + '<label>{state.L("lbl.scanInterval")}</label>'
+                + '<zwin98-input type="number" id="scanInterval" min="500" max="60000" step="500"></zwin98-input>'
+                + '</div>'
+                + '<div class="toolbar">'
+                + '<zwin98-btn id="btnImportPredef"><span>{state.L("btn.importPredef")}</span></zwin98-btn>'
+                + '<zwin98-btn id="btnExportSettings"><span>{state.L("btn.exportSettings")}</span></zwin98-btn>'
+                + '<zwin98-btn id="btnUninstall"><span>{state.L("btn.uninstall")}</span></zwin98-btn>'
+                + '</div>'
+                + '</zwin98-group>'
+                + '<zwin98-group id="aboutSection" label="tab.about">'
+                + '<div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>'
+                + '<div class="form-row"><label>{state.L("about.authorLabel")}</label><span>{state.L("about.author")}</span></div>'
+                + '<div class="form-row"><label>{state.L("about.homeLabel")}</label><a id="aboutRepoLink" class="mono" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></div>'
+                + '<div class="form-row"><label>{state.L("about.reLabel")}</label><span>{state.L("about.re")}</span></div>'
+                + '<zwin98-sunken id="aboutHelp" class="log-text" title="about.helpText">{state.L("about.helpText")}</zwin98-sunken>'
+                + '</zwin98-group>'
+                + '</' + NAME + '>';
         }
-    };
-    window.RIOTUI = true;
+
+        window.ui = {
+            show: function (T, groups, o) {
+                var host = document.getElementById("page-options");
+                if (!host) return;
+                window.ZW98UI.riotMount(NAME, tagSource(), host, { groups: groups, opts: o, L: T });
+            }
+        };
+        window.RIOTUI = true;
+    }
 })();

@@ -2,7 +2,6 @@
 (function () {
     "use strict";
 
-    var S = {};
     var BOOT = null;
     var WINDOWS = [];
     var PROFILES = [];
@@ -40,7 +39,6 @@
         { label: "pfGroup.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
     ];
 
-    function T(key) { return (S && S[key]) ? S[key] : key; }
     function $(id) {
         var e = document.getElementById(id);
         return (e && e.__inner) ? e.__inner : e;
@@ -51,48 +49,6 @@
         var fb = $("footerBar");
         if (fb) fb.style.display = msg ? "" : "none";
     }
-
-    // ---------- 通用：i18n 静态文案 ----------
-    // 语义化声明：title="key" / placeholder="key" 直接声明文案与占位符的本地化键。
-    // 仅当 T(key) 命中翻译表（t!==key）才改写 textContent/title/placeholder；未命中视为
-    // 字面量原样保留，故套件生成的真实提示（窗口按钮 "-" "□" "×"）与字面 placeholder 不受影响。
-    function applyStaticI18n() {
-        var els = document.querySelectorAll("[title]");
-        for (var i = 0; i < els.length; i++) {
-            var el = els[i];
-            var key = el.getAttribute("title");
-            var t = T(key);
-            if (t !== key) {
-                if (el.childElementCount === 0) el.textContent = t;
-                el.setAttribute("title", t);
-            }
-        }
-        var phs = document.querySelectorAll("[placeholder]");
-        for (var j = 0; j < phs.length; j++) {
-            var v = phs[j].getAttribute("placeholder");
-            var pt = T(v);
-            if (pt !== v) phs[j].setAttribute("placeholder", pt);
-        }
-    }
-
-    // ---------- 选项页 ----------
-    // 固定 200px 列网格 + JS 精确逐行排布：按文案宽度升序（短项前排），
-    // 行内放不下（含跨列项）顺延下一行，行尾留空可接受、行中不留洞
-    window.__reflow = function () {
-        ZW98UI.fixOptSpans($("optChecks"));
-        ZW98UI.fixOptSpans($("pfFlags"));
-    };
-
-    // Win98 紧凑主题开关：body[data-ui=classic] 同时挂载 zwin98ui.css
-    // （wieslawsoltes/Win98 视觉基础）与 style.css 覆盖层
-    // 调试：选中 Profile 列表首项（截图验证编辑器布局用）
-    window.__pickFirstProfile = function () {
-        var li = $("profileList").querySelector("li");
-        if (!li) return false;
-        var main = li.querySelector(".profile-main") || li;
-        main.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-        return true;
-    };
 
     // 窗口尺寸变化后重排网格/列宽/编辑器，保证滚动条状态即时正确
     window.addEventListener("resize", function () {
@@ -105,19 +61,6 @@
     // 失焦态/窗口 chrome 能力已入 zwin98ui.js（ZW98UI.initWindowChrome）
 
     // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
-    function resetColWidthsUi() {
-        ZW98UI.resetColWidths($("winTable"));
-        ZW98UI.resetColWidths($("awTable"));
-        ZW98UI.resetColWidths($("shellTable"));
-        fillLastVisible();
-    }
-
-    function applyUiStyle() {
-        ZW98UI.applyTheme(BOOT && BOOT.options && BOOT.options.uiClassic);
-        resetColWidthsUi();
-        __reflow();
-    }
-
     function onLanguageChange() {
         var r = call("setLanguage", { language: this.value });
         if (r && r.ok) setStatus(T("msg.saved"));
@@ -156,75 +99,6 @@
     }
 
     /* riot 重挂后对新节点补绑与填充（元素每次挂载都是新的，不会重复绑定） */
-    function rebindOptionsPage() {
-        var ls = $("languageSelect");
-        if (ls) ls.addEventListener("change", onLanguageChange);
-        var lv = $("logLevelSelect");
-        if (lv) lv.addEventListener("change", onLogLevelChange);
-        var si = $("scanInterval");
-        if (si) si.addEventListener("change", onOptionChanged);
-        var rl = $("aboutRepoLink");
-        if (rl) rl.addEventListener("click", onRepoLinkClick);
-        var bi = $("btnImportPredef");
-        if (bi) bi.addEventListener("click", onImportPredef);
-        var be = $("btnExportSettings");
-        if (be) be.addEventListener("click", onExportSettings);
-        var bu = $("btnUninstall");
-        if (bu) bu.addEventListener("click", onUninstall);
-    }
-
-    window.__onRiotOptionsMount = function () {
-        applyStaticI18n();
-        renderRuntimeSelects();
-        if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
-        ZW98UI.fixOptSpans($("optChecks"));
-        renderAbout();
-        rebindOptionsPage();
-    };
-
-    window.onRiotOption = function (key, checked) {
-        onOptionChanged();
-    };
-
-    function renderOptions() {
-        if (window.RIOTUI && window.ui) {
-            window.ui.show(T, OPT_GROUPS, (BOOT && BOOT.options) || {});
-            return;
-        }
-        var box = $("optChecks");
-        box.innerHTML = "";
-        var o = (BOOT && BOOT.options) || {};
-        for (var g = 0; g < OPT_GROUPS.length; g++) {
-            (function (grp) {
-                var wrap = ZW98UI.group(T(grp.label));
-                wrap.classList.add("flag-group");
-                var grid = document.createElement("div");
-                grid.className = "opt-grid";
-                for (var i = 0; i < grp.keys.length; i++) {
-                    (function (key) {
-                        var label = document.createElement("label");
-                        label.className = "inline";
-                        label.title = T("tip." + key);
-                        var cb = ZW98UI.checkbox();
-                        cb.checked = !!o[key];
-                        cb.setAttribute("data-opt", key);
-                        cb.addEventListener("change", onOptionChanged);
-                        label.appendChild(cb);
-                        var otxt = document.createElement("span");
-                        otxt.className = "opt-text";
-                        otxt.textContent = T("opt." + key);
-                        label.appendChild(otxt);
-                        grid.appendChild(label);
-                    })(grp.keys[i]);
-                }
-                wrap.appendChild(grid);
-                box.appendChild(wrap);
-            })(OPT_GROUPS[g]);
-        }
-        if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
-        ZW98UI.fixOptSpans(box);
-    }
-
     function onOptionChanged() {
         var o = {};
         var cbs = document.querySelectorAll("#optChecks input[data-opt]");
@@ -466,27 +340,6 @@
         table.style.tableLayout = "fixed";
         table.style.width = sum + "px";
         table.setAttribute("data-col-custom", "1");
-    }
-
-    function fillLastVisible() {
-        ZW98UI.fillLastColumn($("awTable"), saveUiPrefs);
-        ZW98UI.fillLastColumn($("winTable"), saveUiPrefs);
-        ZW98UI.fillLastColumn($("shellTable"), saveUiPrefs);
-    }
-
-    function applyUiPrefs() {
-        var prefs = (BOOT && BOOT.uiPrefs) || {};
-        var left = document.querySelector(".split-left");
-        if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600)
-            left.style.flex = "0 0 " + prefs.splitWidth + "px";
-        restoreColWidths($("awTable"), prefs.awColWidths);
-        restoreColWidths($("winTable"), prefs.winColWidths);
-        restoreColWidths($("shellTable"), prefs.shellColWidths);
-        var onEnd = function () { saveUiPrefs(); fillLastVisible(); };
-        ZW98UI.bindColResize($("awTable"), onEnd);
-        ZW98UI.bindColResize($("winTable"), onEnd);
-        ZW98UI.bindColResize($("shellTable"), onEnd);
-        if (document.body.getAttribute("data-ui") === "classic") resetColWidthsUi();
     }
 
     function renderWindows() {
@@ -896,27 +749,10 @@
         window.__mmLog = [];
     }
 
-    function switchTab(name) {
-        ACTIVE_TAB = name;
-        if (!window.__switchLog) window.__switchLog = [];
-        window.__switchLog.push(name);
-        if (window.__switchLog.length > 6) window.__switchLog.shift();
-        ZW98UI.showPage(name);
-        if (name === "windows") refreshWindows();
-        if (name === "options") ZW98UI.fixOptSpans($("optChecks"));
-        if (name === "profiles") refreshProfiles(true);
-        if (name === "options") refreshLogs();
-        if (name === "activewin") refreshActiveWindows();
-        if (name === "options") renderAbout();
-        fillLastVisible();
-        setTimeout(fillLastVisible, 0);
-        setTimeout(fillLastVisible, 60);
-    }
-
     // ---------- 启动 ----------
     function applyBootstrap() {
-        S = BOOT.strings || {};
-        applyStaticI18n();
+        ZI18N.init(BOOT.strings || {});
+        ZI18N.apply();
         $("version").textContent = BOOT.version || "";
         var bi = $("brandIcon");
         if (bi && BOOT.appIcon) bi.src = BOOT.appIcon;
@@ -929,6 +765,30 @@
         renderAbout();
         if (ACTIVE_TAB === "logs") refreshLogs();
     }
+
+    // ---------- 业务 API：供 ui.js 桥接/编排层调用（数据读写/原生调用/业务渲染） ----------
+    window.ZAPP = {
+        T: T,
+        boot: function () { return BOOT; },
+        optGroups: function () { return OPT_GROUPS; },
+        activeTab: function () { return ACTIVE_TAB; },
+        setActiveTab: function (n) { ACTIVE_TAB = n; },
+        renderRuntimeSelects: renderRuntimeSelects,
+        renderAbout: renderAbout,
+        refreshWindows: refreshWindows,
+        refreshProfiles: refreshProfiles,
+        refreshActiveWindows: refreshActiveWindows,
+        refreshLogs: refreshLogs,
+        onLanguageChange: onLanguageChange,
+        onLogLevelChange: onLogLevelChange,
+        onOptionChanged: onOptionChanged,
+        onRepoLinkClick: onRepoLinkClick,
+        onImportPredef: onImportPredef,
+        onExportSettings: onExportSettings,
+        onUninstall: onUninstall,
+        saveUiPrefs: saveUiPrefs,
+        restoreColWidths: restoreColWidths
+    };
 
     window.onAllReady(function () {
         BOOT = call("getBootstrap");
@@ -1714,20 +1574,7 @@
     };
 
     // ---------- 原生 → 页面事件 ----------
-    window.__setPage = function (jsonString) {
-        var names = ["options", "windows", "activewin", "profiles", "logs"];
-        var data = null;
-        if (jsonString) { try { data = JSON.parse(jsonString); } catch (e) { data = null; } }
-        var i = data && typeof data.i === "number" ? data.i : 0;
-        if (i >= 0 && i < names.length) switchTab(names[i]);
-    };
 
-    window.defineJsCall("onSwitchPage", function (data) {
-        if (data && data.page) {
-            var page = data.page;
-            setTimeout(function () { switchTab(page); }, 0);
-        }
-    });
 
     window.defineJsCall("onNewProfileFromWindow", function (data) {
         if (!data) return;
