@@ -780,15 +780,7 @@
             }, 150);
         });
 
-        // tab 按钮
-        var tabs = document.querySelectorAll(".tab");
-        for (var i = 0; i < tabs.length; i++) {
-            (function (btn) {
-                btn.addEventListener("click", function () {
-                    switchTab(btn.getAttribute("data-tab"));
-                });
-            })(tabs[i]);
-        }
+        // tab 点击由套件组件响应并发 zwin98-tabselect，ui.js 接领域动作。
 
         $("languageSelect").addEventListener("change", onLanguageChange);
 

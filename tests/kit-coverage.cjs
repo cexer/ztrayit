@@ -21,6 +21,13 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
     const push = (name, pass, extra) => out.push({ probe: name, pass: !!pass, extra: extra || null });
     try {
         const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', e => errors.push(String((e && e.message) || e)));
+        // 资源加载失败（如缺失的 woff2 字形回退）不计入组件错误门槛。
+        page.on('console', m => {
+            if (m.type() === 'error' && !/Failed to load resource|net::ERR_/.test(m.text()))
+                errors.push('console:' + m.text());
+        });
         await page.goto('file:///' + DEMO.replace(/\\/g, '/'));
         await page.waitForTimeout(150);
 
@@ -165,6 +172,8 @@ const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
         const confirm = await page.evaluate(() => window.__demo.confirm());
         push('confirm-declarative', confirm.title === 'Declared title' && confirm.msg === 'Declared body'
             && (confirm.hostText.split('Declared body').length - 1) === 1, confirm);
+
+        push('no-pageerror-or-console-error', errors.length === 0, { count: errors.length, sample: errors.slice(0, 4) });
 
         console.log(JSON.stringify(out, null, 2));
         const allPass = out.every(o => o.pass);

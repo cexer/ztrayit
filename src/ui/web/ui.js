@@ -53,6 +53,11 @@
         if (document.body.getAttribute("data-ui") === "classic") window.resetColWidthsUi();
     };
 
+    /* 套件页签组件自响应点击并发事件；业务只接领域动作。 */
+    document.addEventListener("zwin98-tabselect", function (e) {
+        window.switchTab(e.detail && e.detail.name);
+    });
+
     /* ---------- 页签切换编排：套件切页 + 业务按页刷新 ---------- */
     window.switchTab = function (name) {
         Z().setActiveTab(name);

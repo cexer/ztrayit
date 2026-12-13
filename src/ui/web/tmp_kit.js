@@ -1,0 +1,1246 @@
+/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
+   样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
+   app.js 只调 ZW98UI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
+   自定义元素（<zwin98-btn> 等）：业务标记只写 tag；materialize 型宿主把原生控件
+   与组件类收进内部元素并转发属性（含 MutationObserver 后置转发）；自类型宿主
+   （listbox/menu）自身即盒。JS 工厂路径产出带组件类的原生元素，两路径类名一致。 */
+(function (global) {
+    var CLS = {
+        windowframe: "zwin98-windowframe",
+        tab: "tab zwin98-tab",
+        tabActive: "tab zwin98-tab active",
+        tabstrip: "zwin98-tabstrip",
+        titlebar: "zwin98-titlebar",
+        titlebtn: "zwin98-titlebtn",
+        panel: "zwin98-panel",
+        group: "zwin98-group",
+        sunken: "zwin98-sunken",
+        grid: "zwin98-grid",
+        btn: "zwin98-btn",
+        field: "zwin98-field",
+        check: "zwin98-check",
+        slider: "zwin98-slider",
+        tag: "zwin98-tag",
+        menu: "zwin98-menu",
+        menuHidden: "zwin98-menu",
+        listbox: "zwin98-listbox",
+        sep: "zwin98-sep",
+        confirm: "zwin98-confirm",
+        statusbar: "zwin98-statusbar"
+    };
+
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+    }
+
+    /* 分组框：fieldset.zwin98-group + legend */
+    function group(labelText) {
+        var fs = el("fieldset", CLS.group);
+        fs.appendChild(el("legend", null, labelText));
+        return fs;
+    }
+
+    function checkbox() {
+        var c = el("input", CLS.check);
+        c.type = "checkbox";
+        return c;
+    }
+
+    function button(label) { return el("button", CLS.btn, label); }
+    function tag(text) { return el("span", CLS.tag, text); }
+    function sep() { return el("div", CLS.sep); }
+
+    /* 列表框容器（沉框+行选中态，自类型宿主即盒）与配置列表行 */
+    function listbox(baseCls) {
+        return el("zwin98-listbox", (baseCls ? baseCls + " " : "") + CLS.listbox);
+    }
+    function listItem(selected) { return el("li", selected ? "selected" : null); }
+
+    /* 页签选中态切换（保留组件类） */
+    function setTabActive(tabs, name) {
+        for (var i = 0; i < tabs.length; i++)
+            tabs[i].className = (tabs[i].getAttribute("data-tab") === name) ? CLS.tabActive : CLS.tab;
+    }
+
+    /* 窗口焦点失焦态（.zwin98-windowframe.inactive） */
+    function setWindowActive(active) {
+        document.body.classList[active ? "remove" : "add"]("inactive");
+    }
+
+    /* ---------- 自定义元素封装 ----------
+       本环境（WebView2）实测 custom element 反应（connectedCallback）不触发，
+       故升级由两条通路保证：① 启动时对已解析宿主主动升级；
+       ② 全局 MutationObserver 对后续插入（riot 渲染等）主动升级；
+       connectedCallback 仍挂同一升级函数作双保险（__done 去重）。 */
+    var FORWARD = ["title", "disabled", "checked", "value", "placeholder",
+        "min", "max", "step", "type", "style", "tabindex", "label"];
+    var UPGRADERS = {};
+
+    /* 窗口系统按钮字形与规格：buttons="min|max|close" 由 zwin98-titlebar 属性指定 */
+    var BTN_DEFS = {
+        min: { id: "windowMinimize", cls: "zwin98-titlebtn--min", title: "-",
+            path: "M3 7.5h10v1.6H3z" },
+        max: { id: "windowToggleMaximize", cls: "zwin98-titlebtn--max", title: "□",
+            path: "M3.5 3.5h9v9h-9zM5 5v6h6V5z" },
+        close: { id: "windowClose", cls: "win-close zwin98-titlebtn--close", title: "×",
+            path: "M4.5 4.5l1.4-1.4L8 5.2l2.1-2.1 1.4 1.4L9.4 6.6l2.1 2.1-1.4 1.4L8 8l-2.1 2.1-1.4-1.4 2.1-2.1-1.4-1.4 2.1-2.1z" }
+    };
+
+    /* 通用图标字形：业务只写 icon="name"，矢量 path 归套件管。 */
+    var KIT_ICONS = {
+        options: "M2 4h7v2H2zM11 4h3v2h-3zM2 10h3v2H2zM7 10h7v2H7z",
+        windows: "M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z",
+        activewin: "M2 3h12v2H2zM2 7h12v2H2zM2 11h8v2H2z",
+        profiles: "M2 2h7v3H2zM11 2h3v3h-3zM2 7h3v7H2zM7 7h2v7H7zM11 7h3v7h-3z",
+        logs: "M2 2h2v2H2zM6 2h8v2H6zM2 7h2v2H2zM6 7h8v2H6zM2 12h2v2H2zM6 12h8v2H6z",
+        import: "M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z",
+        export: "M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z",
+        uninstall: "M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z",
+        refresh: "M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z",
+        folder: "M2 4.5h4.5l1.2 1.8H14V13H2z",
+        save: "M6.2 12.4L2.6 8.8l1.5-1.5 2.1 2.1 5.7-5.7 1.5 1.5z",
+        revert: "M6 3a5 5 0 1 0 5 5h-2a3 3 0 1 1-3-3zM6 0.5L9.5 3 6 5.5z",
+        browse: "M2 4.5h4.5l1.2 1.8H14V13H2z",
+        delete: "M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"
+    };
+    function injectIcon(inner, name) {
+        if (!name || !KIT_ICONS[name] || inner.querySelector("svg")) return;
+        var NS = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("aria-hidden", "true");
+        var path = document.createElementNS(NS, "path");
+        path.setAttribute("d", KIT_ICONS[name]);
+        svg.appendChild(path);
+        inner.insertBefore(svg, inner.firstChild);
+    }
+
+    function makeLegend(inner, key) {
+        var lg = inner.querySelector("legend");
+        if (!lg) {
+            lg = document.createElement("legend");
+            inner.insertBefore(lg, inner.firstChild);
+        }
+        lg.setAttribute("title", key || "");
+        lg.textContent = key || "";
+        return lg;
+    }
+
+    function upgradeHost(host) {
+        var fn = UPGRADERS[host.tagName.toLowerCase()];
+        if (fn && !host.__done) {
+            host.__done = true;
+            try {
+                fn(host);
+            } catch (e) {
+                global.__upErr = (global.__upErr || "") + " " + host.tagName + ":" + e.message;
+            }
+        }
+    }
+
+    function scanRoot(root) {
+        for (var t in UPGRADERS) {
+            var list = root.querySelectorAll(t);
+            for (var i = 0; i < list.length; i++) upgradeHost(list[i]);
+        }
+    }
+
+    new MutationObserver(function (muts) {
+        for (var k = 0; k < muts.length; k++) {
+            var added = muts[k].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+                var n = added[j];
+                if (n.nodeType !== 1) continue;
+                if (UPGRADERS[n.tagName.toLowerCase()]) upgradeHost(n);
+                scanRoot(n);
+            }
+        }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+
+    /* 统一自定义元素注册：ES6 class 合法构造（super() 先行）+ 统一生命周期；
+       并暴露公共 value/checked/disabled/focus 接口（代理内部真实控件），
+       业务不穿透组件内部 DOM、不依赖 __inner。 */
+    function registerCE(tagName) {
+        try {
+            customElements.define(tagName, class extends HTMLElement {
+                constructor() { super(); }
+                connectedCallback() { upgradeHost(this); }
+                get value() { var i = this.__inner; return i ? i.value : undefined; }
+                set value(v) { var i = this.__inner; if (i) i.value = v; }
+                get checked() { var i = this.__inner; return i ? i.checked : undefined; }
+                set checked(v) { var i = this.__inner; if (i) i.checked = v; }
+                get disabled() { var i = this.__inner; return i ? i.disabled : undefined; }
+                set disabled(v) { var i = this.__inner; if (i) i.disabled = v; }
+                focus() { var i = this.__inner || this; if (i && i.focus) i.focus(); }
+            });
+        } catch (e) { /* 反应不触发的环境靠 observer 通路 */ }
+    }
+
+    function defineCE(tagName, innerTag, kitCls, forceType, post) {
+        UPGRADERS[tagName] = function (host) {
+            var inner = document.createElement(innerTag);
+            var hostCls = host.getAttribute("class") || "";
+            inner.className = (hostCls ? hostCls + " " : "") + kitCls;
+            for (var i = 0; i < FORWARD.length; i++) {
+                var a = FORWARD[i];
+                if (host.hasAttribute(a)) inner.setAttribute(a, host.getAttribute(a));
+            }
+            var attrs = host.attributes;
+            for (var j = 0; j < attrs.length; j++) {
+                var an = attrs[j].name;
+                if (an.indexOf("data-") === 0 && !inner.hasAttribute(an))
+                    inner.setAttribute(an, attrs[j].value);
+            }
+            if (forceType) inner.type = forceType;
+            while (host.firstChild) inner.appendChild(host.firstChild);
+            host.appendChild(inner);
+            host.__inner = inner;
+            if (host.hasAttribute("label")) makeLegend(inner, host.getAttribute("label"));
+            if (host.hasAttribute("active")) inner.classList.add("active");
+            if (post) post(host, inner);
+            var filter = FORWARD.slice();
+            if (filter.indexOf("data-opt") < 0) filter.push("data-opt", "data-tab");
+            new MutationObserver(function (recs) {
+                for (var k = 0; k < recs.length; k++) {
+                    var t = recs[k].target, n = recs[k].attributeName;
+                    if (!n) continue;
+                    if (n === "class") {
+                        inner.className = ((t.getAttribute("class") || "") + " " + kitCls)
+                            .replace(/\s+/g, " ").replace(/^ | $/g, "");
+                        continue;
+                    }
+                    if (n === "label") {
+                        makeLegend(inner, t.getAttribute("label") || "");
+                        continue;
+                    }
+                    if (n === "active") {
+                        if (t.hasAttribute("active")) inner.classList.add("active");
+                        else inner.classList.remove("active");
+                        continue;
+                    }
+                    if (t.hasAttribute(n)) inner.setAttribute(n, t.getAttribute(n));
+                    else inner.removeAttribute(n);
+                }
+            }).observe(host, { attributes: true, attributeFilter: filter.concat(["class", "label", "active"]) });
+        };
+        registerCE(tagName);
+    }
+
+    function defineSelfCE(tagName, kitCls) {
+        UPGRADERS[tagName] = function (host) {
+            var self = host;
+            host.classList.add(kitCls);
+            new MutationObserver(function () {
+                if (!self.classList.contains(kitCls)) self.classList.add(kitCls);
+            }).observe(host, { attributes: true, attributeFilter: ["class"] });
+        };
+        registerCE(tagName);
+    }
+
+    /* 注类型宿主：宿主内是真实 <table>（解析器要求 table 系子标签必须有
+       <table> 祖先），套件只往首个子元素上注入组件类。 */
+    function defineClasserCE(tagName, childTag, kitCls) {
+        UPGRADERS[tagName] = function (host) {
+            var kids = host.children;
+            for (var i = 0; i < kids.length; i++) {
+                if (kids[i].tagName === childTag.toUpperCase()) {
+                    kids[i].classList.add(kitCls);
+                    break;
+                }
+            }
+        };
+        registerCE(tagName);
+    }
+
+    defineCE("zwin98-btn", "button", "zwin98-btn", null, function (host, inner) { injectIcon(inner, host.getAttribute("icon")); });
+    defineCE("zwin98-check", "input", "zwin98-check", "checkbox");
+    defineCE("zwin98-input", "input", "zwin98-field", null);
+    defineCE("zwin98-select", "select", "zwin98-field", null);
+    /* 滑杆：可选 data-output 关联数值显示，程序设值与用户 input 都同步该显示。 */
+    defineCE("zwin98-slider", "input", "zwin98-slider", "range", function (host, inner) {
+        inner.addEventListener("input", function () { syncSliderOutput(host, inner); });
+    });
+    function syncSliderOutput(host, inner) {
+        var out = host.getAttribute ? host.getAttribute("data-output") : null;
+        var o = out ? document.getElementById(out) : null;
+        if (o) o.textContent = inner.value;
+    }
+    function setSlider(el, value) {
+        if (!el) return;
+        var inner = el.__inner || el;
+        inner.value = value;
+        syncSliderOutput(el, inner);
+    }
+    defineCE("zwin98-group", "fieldset", "zwin98-group", null);
+    defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) {
+        injectIcon(inner, host.getAttribute("icon"));
+        /* 声明式页签：组件自响应点击（切 active + 发事件），业务只接领域动作。 */
+        inner.addEventListener("click", function () {
+            var name = host.getAttribute("data-tab");
+            var strip = host.parentNode;
+            if (strip && (strip.tagName || "").toLowerCase() === "zwin98-tabstrip")
+                selectTabIn(strip, name);
+            host.dispatchEvent(new CustomEvent("zwin98-tabselect", { bubbles: true, detail: { name: name } }));
+        });
+    });
+    defineCE("zwin98-titlebtn", "button", "win-btn zwin98-titlebtn", null);
+    defineCE("zwin98-tabstrip", "nav", "zwin98-tabstrip", null);
+    defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
+        if (host.hasAttribute("buttons")) buildTitleButtons(inner, host.getAttribute("buttons"));
+    });
+    defineCE("zwin98-panel", "main", "zwin98-panel", null, function (host, inner) {
+        // 面板=页签控件：页签条留顶部，其余子元素包进内容区 .zwin98-panel-body（承载边框/内边距）
+        var tabstrip = null;
+        var rest = [];
+        for (var i = 0; i < inner.children.length; i++) {
+            var child = inner.children[i];
+            if ((child.tagName || "").toLowerCase() === "zwin98-tabstrip") tabstrip = child;
+            else rest.push(child);
+        }
+        if (tabstrip) {
+            inner.insertBefore(tabstrip, inner.firstChild);
+            var body = document.createElement("div");
+            body.className = "zwin98-panel-body";
+            for (var j = 0; j < rest.length; j++) body.appendChild(rest[j]);
+            inner.appendChild(body);
+        }
+    });
+    /* 表格组件自动接线：声明 selectable/resizable/empty 后组件自管行委托、
+       列宽、空态与截断；动态插入/重绘行自然生效且不重复绑定。业务只提供
+       数据/renderer/操作与持久化回调（gridController().onResize/onRowSelect）。 */
+    UPGRADERS["zwin98-grid"] = function (host) {
+        var table = null;
+        var kids = host.children;
+        for (var i = 0; i < kids.length; i++)
+            if ((kids[i].tagName || "").toLowerCase() === "table") { table = kids[i]; break; }
+        if (!table) return;
+        table.classList.add("zwin98-grid");
+        if (host.__grid) return;
+        var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
+        host.__grid = ctrl;
+        var tbody = table.querySelector("tbody");
+        if (host.hasAttribute("selectable") && tbody) {
+            tbody.addEventListener("click", function (e) {
+                var tr = e.target && e.target.closest ? e.target.closest("tr") : null;
+                if (!tr || tr.parentElement !== tbody) return;
+                var rows = tbody.querySelectorAll("tr");
+                for (var j = 0; j < rows.length; j++) rows[j].classList.remove("sel");
+                tr.classList.add("sel");
+                if (ctrl.onRowSelect) ctrl.onRowSelect(tr);
+            });
+        }
+        if (host.hasAttribute("resizable")) {
+            fillLastColumn(table, null);
+            bindColumnResize(table, function () {
+                fillLastColumn(table, null);
+                if (ctrl.onResize) ctrl.onResize();
+            });
+            /* 空转非空/隐藏转显示/容器缩放自动重排：观察承载盒（表格自身宽度
+               为固定 px，观察它不会在容器变宽时再触发）。 */
+            if (window.ResizeObserver) {
+                var carry = carryingNode(table) || table;
+                new ResizeObserver(function () { fillLastColumn(table, null); }).observe(carry);
+            }
+        }
+        var emptySel = host.getAttribute("empty");
+        if (emptySel && tbody) {
+            var emptyEl = host.querySelector(emptySel) || document.querySelector(emptySel);
+            var sync = function () {
+                var has = tbody.children.length > 0;
+                setVisible(table, has);
+                setVisible(emptyEl, !has);
+                if (has) fillLastColumn(table, null);
+            };
+            new MutationObserver(sync).observe(tbody, { childList: true });
+            sync();
+        }
+    };
+    registerCE("zwin98-grid");
+    function gridController(el) {
+        if (!el) return null;
+        if (!el.__done) upgradeHost(el);
+        return el.__grid || null;
+    }
+    defineCE("zwin98-sunken", "pre", "zwin98-sunken", null);
+    defineCE("zwin98-statusbar", "footer", "zwin98-statusbar", null);
+    defineCE("zwin98-editbox", "textarea", "zwin98-editbox", null);
+    defineSelfCE("zwin98-listbox", "zwin98-listbox");
+    defineSelfCE("zwin98-menu", "zwin98-menu");
+    defineSelfCE("zwin98-textbox", "zwin98-textbox");
+    defineSelfCE("zwin98-toolbar", "zwin98-toolbar");
+    defineSelfCE("zwin98-toolbarlabel", "zwin98-toolbarlabel");
+    defineSelfCE("zwin98-formgrid", "zwin98-formgrid");
+    defineSelfCE("zwin98-formrow", "zwin98-formrow");
+    /* 复选行：包一层真实 <label> 关联复选框，文案点击/空格/禁用与原生一致，
+       且只触发一次 change。 */
+    UPGRADERS["zwin98-checkrow"] = function (host) {
+        host.classList.add("zwin98-checkrow");
+        if (host.__label) return;
+        var label = document.createElement("label");
+        label.className = "zwin98-checkrow-label";
+        var kids = [];
+        while (host.firstChild) { kids.push(host.firstChild); host.removeChild(host.firstChild); }
+        for (var i = 0; i < kids.length; i++) label.appendChild(kids[i]);
+        host.appendChild(label);
+        host.__label = label;
+    };
+    registerCE("zwin98-checkrow");
+    defineSelfCE("zwin98-optgrid", "zwin98-optgrid");
+    defineSelfCE("zwin98-opttext", "zwin98-opttext");
+    defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
+    defineSelfCE("zwin98-rangecell", "zwin98-rangecell");
+    defineSelfCE("zwin98-rangeval", "zwin98-rangeval");
+    defineSelfCE("zwin98-hint", "zwin98-hint");
+    defineSelfCE("zwin98-empty", "zwin98-empty");
+    defineSelfCE("zwin98-split", "zwin98-split");
+    defineSelfCE("zwin98-splitleft", "zwin98-splitleft");
+    defineSelfCE("zwin98-splitright", "zwin98-splitright");
+    /* 分栏拖拽条：套件自动绑定到前一个兄弟（左栏）；拖拽结束回调业务
+       window.__onSplitterResize(width) 做持久化，业务无需再调 bindSplitDivider。 */
+    UPGRADERS["zwin98-splitter"] = function (host) {
+        host.classList.add("zwin98-splitter");
+        if (host.__splitter) return;
+        var ctrl = { host: host, left: null, onResize: null };
+        host.__splitter = ctrl;
+        var left = host.previousElementSibling;
+        if (!left) return;
+        ctrl.left = left;
+        var lo = parseInt(host.getAttribute("data-min"), 10) || 180;
+        var hi = parseInt(host.getAttribute("data-max"), 10) || 600;
+        bindSplitDivider(host, left, function (w) {
+            if (ctrl.onResize) ctrl.onResize(w);
+        }, lo, hi);
+    };
+    function splitterController(el) {
+        if (!el) return null;
+        if (!el.__done) upgradeHost(el);
+        return el.__splitter || null;
+    }
+    registerCE("zwin98-splitter");
+    defineSelfCE("zwin98-editor", "zwin98-editor");
+    defineSelfCE("zwin98-logmeta", "zwin98-logmeta");
+    defineSelfCE("zwin98-optchecks", "zwin98-optchecks");
+    /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
+    defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
+        if (!inner.textContent && !inner.firstElementChild) {
+            inner.textContent = host.getAttribute("title") || host.getAttribute("label") || "";
+        }
+        if (host.hasAttribute("title")) inner.setAttribute("title", host.getAttribute("title"));
+    });
+    defineCE("zwin98-menusep", "div", "zwin98-sep");
+    /* 确认对话框（实例化）：宿主=遮罩层；标题/消息/按钮由套件生成。按钮语义名
+       来自 buttons 属性或 setButtons；标签与标题由业务经公共接口注入（套件不
+       引用业务 i18n 键）。点击按钮按语义名回调 onResult(name)。 */
+    function buildConfirmButtons(ctrl, spec) {
+        ctrl.btnRow.innerHTML = "";
+        ctrl.btnEls = {};
+        var names = String(spec || "").split("|");
+        for (var i = 0; i < names.length; i++) {
+            var name = names[i].replace(/^\s+|\s+$/g, "");
+            if (!name) continue;
+            (function (nm) {
+                var b = document.createElement("button");
+                b.setAttribute("data-btn", nm);
+                b.textContent = (ctrl.labels && ctrl.labels[nm]) || nm;
+                b.addEventListener("click", function () {
+                    ctrl.hide();
+                    if (ctrl.onResult) ctrl.onResult(nm);
+                });
+                ctrl.btnRow.appendChild(b);
+                ctrl.btnEls[nm] = b;
+            })(name);
+        }
+    }
+    UPGRADERS["zwin98-confirm"] = function (host) {
+        host.classList.add("confirm-mask");
+        /* 消费声明式 title/正文：升级为内部 title/msg 节点，不遗留第二份正文。 */
+        var declTitle = host.getAttribute("title") || "";
+        var declBody = (host.textContent || "").replace(/^\s+|\s+$/g, "");
+        while (host.firstChild) host.removeChild(host.firstChild);
+        var box = document.createElement("div");
+        box.className = "confirm-box zwin98-confirm";
+        var title = document.createElement("div");
+        title.className = "confirm-title";
+        var msg = document.createElement("div");
+        msg.className = "confirm-msg";
+        var btnRow = document.createElement("div");
+        btnRow.className = "confirm-btns";
+        box.appendChild(title);
+        box.appendChild(msg);
+        box.appendChild(btnRow);
+        host.appendChild(box);
+        var ctrl = {
+            host: host, titleEl: title, msgEl: msg, btnRow: btnRow,
+            labels: {}, btnEls: {}, onResult: null,
+            declTitle: declTitle, declBody: declBody,
+            setLabels: function (map) {
+                ctrl.labels = map || {};
+                for (var k in ctrl.btnEls)
+                    if (ctrl.btnEls.hasOwnProperty(k))
+                        ctrl.btnEls[k].textContent = ctrl.labels[k] || k;
+            },
+            setButtons: function (spec) { buildConfirmButtons(ctrl, spec); },
+            /* 不传参时保留声明值。 */
+            show: function (message, titleText) {
+                var m = (message === undefined || message === null) ? ctrl.declBody : message;
+                var t = (titleText === undefined || titleText === null) ? ctrl.declTitle : titleText;
+                ctrl.msgEl.textContent = m || "";
+                if (t) {
+                    ctrl.titleEl.textContent = t;
+                    ctrl.titleEl.style.display = "";
+                } else ctrl.titleEl.style.display = "none";
+                host.removeAttribute("visible");
+            },
+            hide: function () { host.setAttribute("visible", "false"); }
+        };
+        host.__confirm = ctrl;
+        buildConfirmButtons(ctrl, host.getAttribute("buttons"));
+    };
+    function confirmController(el) {
+        if (!el) return null;
+        if (!el.__done) upgradeHost(el);
+        return el.__confirm || null;
+    }
+    function showConfirmOn(el, message, opts) {
+        var c = confirmController(el);
+        if (!c) return;
+        opts = opts || {};
+        if (opts.labels) c.setLabels(opts.labels);
+        if (opts.buttons) c.setButtons(opts.buttons);
+        c.onResult = opts.onResult || null;
+        c.show(message, opts.title);
+    }
+    function hideConfirmOn(el) {
+        var c = confirmController(el);
+        if (c) c.hide();
+    }
+
+    registerCE("zwin98-confirm");
+    /* 页：active 用宿主属性声明，套件同步自身 class（组件自管状态与范围）。 */
+    UPGRADERS["zwin98-tabpage"] = function (host) {
+        host.classList.add("page");
+        if (host.__activeSynced) return;
+        host.__activeSynced = true;
+        var sync = function () {
+            if (host.hasAttribute("active")) host.classList.add("active");
+            else host.classList.remove("active");
+        };
+        sync();
+        new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ["active"] });
+    };
+    registerCE("zwin98-tabpage");
+
+    /* 窗口八边缩放柄：业务无关，由套件生成（业务标记不再手写 8 个 div） */
+    (function () {
+        var edges = ["left", "right", "top", "bottom",
+            "topLeft", "topRight", "bottomLeft", "bottomRight"];
+        for (var i = 0; i < edges.length; i++) {
+            var d = document.createElement("div");
+            d.className = "window-resize-handle";
+            d.setAttribute("data-edge", edges[i]);
+            document.body.appendChild(d);
+        }
+    })();
+
+    function buildTitleButtons(inner, spec) {
+        var keys = (spec || "").split("|");
+        var wrap = document.createElement("span");
+        wrap.className = "win-controls";
+        for (var i = 0; i < keys.length; i++) {
+            var d = BTN_DEFS[keys[i].replace(/^\s+|\s+$/g, "")];
+            if (!d) continue;
+            var h = document.createElement("zwin98-titlebtn");
+            h.setAttribute("id", d.id);
+            h.setAttribute("class", d.cls);
+            h.setAttribute("title", d.title);
+            h.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' +
+                d.path + '"/></svg>';
+            wrap.appendChild(h);
+            upgradeHost(h);
+        }
+        inner.appendChild(wrap);
+    }
+
+    if (document.body) document.body.classList.add(CLS.windowframe);
+
+    /* ---------- 窗口级 chrome 能力：标题栏拖动/双击最大化、系统按钮、八边缩放、焦点失焦 ---------- */
+    /* 原生窗口协议可由 opts.protocol 注入（命令名/状态名），套件不写死。 */
+    function initWindowChrome(opts) {
+        var call = opts.call;
+        var sync = opts.syncGlyph;
+        var P = opts.protocol || {
+            state: "getWindowState", cmd: "windowCommand",
+            drag: "dragMove", toggleMax: "toggleMaximize", minimize: "minimize",
+            close: "close", resize: "startResize", setMinMax: "setMinMaxSize"
+        };
+        function doCmd(command, extra) {
+            var o = { command: command };
+            if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) o[k] = extra[k];
+            call(P.cmd, o);
+        }
+        var header = document.querySelector("header");
+        if (header) {
+            header.addEventListener("mousedown", function (e) {
+                if (e.which !== 1) return;
+                if (e.target.closest && e.target.closest("button, .tab, input, select, label")) return;
+                var st = call(P.state, {});
+                if (st && st.maximized) return;
+                e.preventDefault();
+                doCmd(P.drag);
+            });
+            header.addEventListener("dblclick", function (e) {
+                if (e.target.closest && e.target.closest("button, .tab, input, select")) return;
+                doCmd(P.toggleMax);
+                if (sync) setTimeout(sync, 60);
+            });
+        }
+        var mn = document.getElementById("windowMinimize");
+        if (mn) mn.addEventListener("click", function () { doCmd(P.minimize); });
+        var mx = document.getElementById("windowToggleMaximize");
+        if (mx) mx.addEventListener("click", function () {
+            doCmd(P.toggleMax);
+            if (sync) setTimeout(sync, 60);
+        });
+        var cl = document.getElementById("windowClose");
+        if (cl) cl.addEventListener("click", function () { doCmd(P.close); });
+        var handles = document.querySelectorAll(".window-resize-handle");
+        for (var i = 0; i < handles.length; i++) {
+            (function (h) {
+                h.addEventListener("mousedown", function (e) {
+                    if (e.which !== 1) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    doCmd(P.resize, { edge: h.getAttribute("data-edge") });
+                });
+            })(handles[i]);
+        }
+        window.addEventListener("blur", function () { setWindowActive(false); });
+        window.addEventListener("focus", function () { setWindowActive(true); });
+        if (opts.minSize)
+            doCmd(P.setMinMax, { minWidth: opts.minSize.w, minHeight: opts.minSize.h, maxWidth: 0, maxHeight: 0 });
+        if (sync) sync();
+    }
+
+    /* ---------- riot 集成（通用、业务无关）：编译注册标签源码并挂载到宿主元素。
+       标签源码（模板+<script> export default）由业务层提供。 ---------- */
+    var riotTags = {};
+    function riotUnmount(host) {
+        var rec = host && host.__riot;
+        if (!rec) return false;
+        try { if (global.riot && rec.el && global.riot.unmount) global.riot.unmount(rec.el); } catch (e) { }
+        if (rec.el && rec.el.parentNode) rec.el.parentNode.removeChild(rec.el);
+        host.__riot = null;
+        return true;
+    }
+    function riotMountTag(rec, props, R) {
+        try {
+            R.mount(rec.el, props);
+            global.__riotDbg2 = "mounted kids=" + rec.el.childElementCount
+                + " html=" + rec.el.innerHTML.substring(0, 70);
+        } catch (e2) {
+            global.__riotErr = (global.__riotErr || "") + " mount:" + e2.message;
+            global.__riotDbg2 = "mountfail " + rec.el.innerHTML.substring(0, 70);
+        }
+    }
+    /* 注册状态按 tag 管理、实例与卸载按 host 保存：重复挂载/多宿主互不干扰。 */
+    function riotMount(tagName, tagSource, host, props) {
+        var R = global.riot;
+        if (!R || !R.compileFromString || !R.inject || !R.mount) return "nori";
+        riotUnmount(host);
+        while (host.firstChild) host.removeChild(host.firstChild);
+        var el = document.createElement(tagName);
+        host.appendChild(el);
+        var rec = { tagName: tagName, el: el };
+        host.__riot = rec;
+        try {
+            if (riotTags[tagName]) {
+                riotMountTag(rec, props, R);
+            } else {
+                var res0 = R.compileFromString(tagSource);
+                var done0 = function (r) {
+                    try {
+                        R.inject(r.code, tagName);
+                        riotTags[tagName] = true;
+                        riotMountTag(rec, props, R);
+                    } catch (e2) {
+                        global.__riotErr = (global.__riotErr || "") + " inject:" + e2.message;
+                        global.__riotDbg2 = "injectfail " + rec.el.innerHTML.substring(0, 70);
+                    }
+                };
+                if (res0 && typeof res0.then === "function") {
+                    res0.then(done0, function (e1) {
+                        global.__riotErr = (global.__riotErr || "") + " compile:" + e1.message;
+                    });
+                } else done0(res0);
+            }
+        } catch (e1) {
+            global.__riotErr = (global.__riotErr || "") + " outer:" + e1.message;
+        }
+        return "ok";
+    }
+
+    /* ---------- 通用组件能力（业务无关）：右键菜单 / 列头拖拽 / 末列填充 /
+       分隔条拖拽 / 行选中 / 复选框网格排版 / 列宽复位 / 主题 / 页切换。
+       拖拽与填充类以 onEnd 回调把"存偏好"等业务动作交回上层。 ---------- */
+    function readSpecs(cols, ths) {
+        var out = [];
+        for (var i = 0; i < cols.length; i++) {
+            var st = cols[i].style.width || "";
+            if (/^\d+px$/.test(st)) out.push(parseInt(st, 10));
+            else out.push(Math.round(ths[i].getBoundingClientRect().width));
+        }
+        return out;
+    }
+
+    function showContextMenu(x, y, items) {
+        var m = document.getElementById("contextMenu");
+        if (!m) return;
+        m.innerHTML = "";
+        for (var i = 0; i < items.length; i++) {
+            (function (it) {
+                var node = it.sep
+                    ? document.createElement("zwin98-menusep")
+                    : document.createElement("zwin98-menuitem");
+                if (!it.sep) node.textContent = it.label;
+                m.appendChild(node);
+                upgradeHost(node);
+                if (it.sep) node.addEventListener("click", function () { });
+                else if (it.disabled) node.setAttribute("disabled", "disabled");
+                else node.addEventListener("click", function () {
+                    hideContextMenu();
+                    if (typeof it.fn === "function") it.fn();
+                });
+            })(items[i]);
+        }
+        m.className = CLS.menu;
+        m.removeAttribute("visible");
+        var menuWidth = m.offsetWidth, menuHeight = m.offsetHeight;
+        m.style.left = Math.max(4, Math.min(x, window.innerWidth - menuWidth - 4)) + "px";
+        m.style.top = Math.max(4, Math.min(y, window.innerHeight - menuHeight - 4)) + "px";
+    }
+    function hideContextMenu() {
+        var m = document.getElementById("contextMenu");
+        if (m) m.setAttribute("visible", "false");
+    }
+    function initContextMenuAutoHide() {
+        document.addEventListener("mousedown", function (e) {
+            var m = document.getElementById("contextMenu");
+            if (m && m.getAttribute("visible") !== "false" && !m.contains(e.target)) hideContextMenu();
+        });
+        window.addEventListener("blur", hideContextMenu);
+    }
+    /* 实例化菜单：多个菜单互不干扰（按元素取控制器）。 */
+    function fillMenu(m, items) {
+        m.innerHTML = "";
+        for (var i = 0; i < items.length; i++) {
+            (function (it) {
+                var node = it.sep
+                    ? document.createElement("zwin98-menusep")
+                    : document.createElement("zwin98-menuitem");
+                if (!it.sep) node.textContent = it.label;
+                m.appendChild(node);
+                upgradeHost(node);
+                if (it.sep) node.addEventListener("click", function () { });
+                else if (it.disabled) node.setAttribute("disabled", "disabled");
+                else node.addEventListener("click", function () {
+                    m.setAttribute("visible", "false");
+                    if (typeof it.fn === "function") it.fn();
+                });
+            })(items[i]);
+        }
+    }
+    function showMenuAt(m, x, y, items) {
+        if (!m) return;
+        fillMenu(m, items);
+        m.className = CLS.menu;
+        m.removeAttribute("visible");
+        var menuWidth = m.offsetWidth, menuHeight = m.offsetHeight;
+        m.style.left = Math.max(4, Math.min(x, window.innerWidth - menuWidth - 4)) + "px";
+        m.style.top = Math.max(4, Math.min(y, window.innerHeight - menuHeight - 4)) + "px";
+    }
+    /* 实例化菜单：外部点击/失焦关闭按实例管理，可 dispose。 */
+    function menuController(el) {
+        var m = el;
+        if (!m) return null;
+        if (!m.__done) upgradeHost(m);
+        var listeners = [];
+        function on(target, type, fn) { target.addEventListener(type, fn); listeners.push([target, type, fn]); }
+        var ctrl = {
+            host: m,
+            show: function (x, y, items) { showMenuAt(m, x, y, items); },
+            hide: function () { m.setAttribute("visible", "false"); },
+            autoHide: function () {
+                on(document, "mousedown", function (e) {
+                    if (m.getAttribute("visible") !== "false" && !m.contains(e.target)) ctrl.hide();
+                });
+                on(window, "blur", function () { ctrl.hide(); });
+            },
+            dispose: function () {
+                for (var i = 0; i < listeners.length; i++)
+                    listeners[i][0].removeEventListener(listeners[i][1], listeners[i][2]);
+                listeners = [];
+            }
+        };
+        return ctrl;
+    }
+
+    function bindColumnResize(table, onEnd) {
+        if (!table) return;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        if (!cols.length || !ths.length) return;
+        for (var k = 0; k < ths.length; k++) {
+            if (!ths[k].querySelector(".th-resize")) {
+                var hd = document.createElement("span");
+                hd.className = "th-resize";
+                hd.setAttribute("data-idx", String(k));
+                ths[k].appendChild(hd);
+            }
+        }
+        if (table.getAttribute("data-drag-init")) return;
+        table.setAttribute("data-drag-init", "1");
+        table.addEventListener("mousedown", function (e) {
+            if (e.which !== 1) return;
+            var h = e.target && e.target.closest ? e.target.closest(".th-resize") : null;
+            if (!h) return;
+            e.preventDefault();
+            var idx = parseInt(h.getAttribute("data-idx"), 10);
+            var startX = e.clientX;
+            var armed = false;
+            table.setAttribute("data-dragging", "1");
+            table.removeAttribute("data-overflow-ok");
+            var startW = 0, startLastW = 0;
+            var lastIdx = ths.length - 1;
+            function armOnce() {
+                if (armed) return;
+                armed = true;
+                var spec = readSpecs(cols, ths);
+                var sum = 0;
+                for (var m = 0; m < spec.length; m++) { cols[m].style.width = spec[m] + "px"; sum += spec[m]; }
+                table.style.tableLayout = "fixed";
+                table.style.width = sum + "px";
+                table.setAttribute("data-col-custom", "1");
+                startW = spec[idx];
+                startLastW = spec[lastIdx];
+            }
+            function onMove(ev) {
+                armOnce();
+                var dx = ev.clientX - startX;
+                if (idx === lastIdx) {
+                    var wl = startLastW + dx;
+                    if (wl < 60) wl = 60;
+                    if (wl > 4000) wl = 4000;
+                    var specAll = readSpecs(cols, ths);
+                    specAll[lastIdx] = wl;
+                    var sumAll = 0;
+                    for (var q = 0; q < specAll.length; q++) { cols[q].style.width = specAll[q] + "px"; sumAll += specAll[q]; }
+                    table.style.width = sumAll + "px";
+                    return;
+                }
+                /* 拖动方向与结果一致：拖右即增宽；末列保最小宽，总宽不足由
+                   表格总宽吸收（横向溢出），不再反推首列把它压到最小值以下。 */
+                var w = startW + dx;
+                if (w < 60) w = 60;
+                if (w > 4000) w = 4000;
+                var lastW = startLastW - dx;
+                if (lastW < 60) lastW = 60;
+                var specAll2 = readSpecs(cols, ths);
+                specAll2[idx] = w;
+                specAll2[lastIdx] = lastW;
+                var sumAll2 = 0;
+                for (var q2 = 0; q2 < specAll2.length; q2++) { cols[q2].style.width = specAll2[q2] + "px"; sumAll2 += specAll2[q2]; }
+                table.style.width = sumAll2 + "px";
+            }
+            function onUp() {
+                document.removeEventListener("mousemove", onMove);
+                document.removeEventListener("mouseup", onUp);
+                table.setAttribute("data-dragging", "0");
+                if (armed) {
+                    var sp = readSpecs(cols, ths);
+                    var sumUp = 0;
+                    for (var z = 0; z < sp.length; z++) sumUp += sp[z];
+                    var pwUp = carryingWidth(table);
+                    if (pwUp > 0 && sumUp > pwUp + 2) table.setAttribute("data-overflow-ok", "1");
+                    if (onEnd) onEnd();
+                }
+            }
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+        });
+    }
+
+    /* 实际承载盒：跳过 display:contents 的宿主，取最近有布局盒的祖先。 */
+    function carryingNode(el) {
+        var n = el;
+        while (n && n.parentNode && n.parentNode.nodeType === 1) {
+            n = n.parentNode;
+            if (n === document.body) break;
+            var cs = getComputedStyle(n);
+            if (cs.display !== "contents" && n.clientWidth > 0) return n;
+        }
+        return null;
+    }
+    function carryingWidth(el) {
+        var n = carryingNode(el);
+        return n ? n.clientWidth : 0;
+    }
+    function refloatGrids(root) {
+        var hosts = (root || document).querySelectorAll("zwin98-grid");
+        for (var i = 0; i < hosts.length; i++) {
+            var g = hosts[i];
+            if (!g.__done) upgradeHost(g);
+            var t = g.querySelector("table");
+            if (t) fillLastColumn(t, null);
+        }
+    }
+    function fillLastColumn(table, onEnd) {
+        if (!table || !table.offsetParent) return;
+        if (table.getAttribute("data-dragging") === "1") return;
+        var cols = table.querySelectorAll("colgroup col");
+        var ths = table.querySelectorAll("thead th");
+        if (cols.length < 2 || ths.length !== cols.length) return;
+        var parentW = carryingWidth(table);
+        if (parentW <= 0) return;
+        var lastIdx = cols.length - 1;
+        var spec = [];
+        var hasPct = false;
+        for (var i = 0; i < cols.length; i++) {
+            var st = cols[i].style.width || "";
+            if (/^\d+px$/.test(st)) spec.push(parseInt(st, 10));
+            else { hasPct = true; spec.push(Math.round(ths[i].getBoundingClientRect().width)); }
+        }
+        if (hasPct) {
+            var sum0 = 0;
+            for (var k = 0; k < spec.length; k++) sum0 += spec[k];
+            table.style.tableLayout = "fixed";
+            for (var m = 0; m < spec.length; m++) cols[m].style.width = spec[m] + "px";
+            table.style.width = sum0 + "px";
+            table.setAttribute("data-col-custom", "1");
+        }
+        var others = 0;
+        for (var j = 0; j < lastIdx; j++) others += spec[j];
+        var sumAll = others + spec[lastIdx];
+        var changed = hasPct;
+        if (sumAll >= parentW - 2) {
+            if (changed) table.style.width = sumAll + "px";
+            return;
+        }
+        var target = parentW - others;
+        if (target < 60) target = 60;
+        cols[lastIdx].style.width = target + "px";
+        table.style.width = (others + target) + "px";
+        table.setAttribute("data-col-custom", "1");
+        if (onEnd) onEnd();
+    }
+
+    function bindSplitDivider(div, left, onEnd, min, max) {
+        if (!div || !left) return;
+        var lo = min || 180, hi = max || 600;
+        div.addEventListener("mousedown", function (e) {
+            if (e.which !== 1) return;
+            e.preventDefault();
+            var startX = e.clientX;
+            var startW = left.getBoundingClientRect().width;
+            function onMove(ev) {
+                var w = startW + (ev.clientX - startX);
+                if (w < lo) w = lo;
+                if (w > hi) w = hi;
+                left.style.flex = "0 0 " + w + "px";
+            }
+            function onUp() {
+                document.removeEventListener("mousemove", onMove);
+                document.removeEventListener("mouseup", onUp);
+                if (onEnd) onEnd(left.getBoundingClientRect().width);
+            }
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+        });
+    }
+
+    /* 行选中：只增删组件自有的 sel 标记，不覆盖调用者 class（managed/picked 等保留）。 */
+    function bindRowSelect(tr, tbodyId) {
+        tr.addEventListener("click", function () {
+            var rows = document.querySelectorAll("#" + tbodyId + " tr");
+            for (var i = 0; i < rows.length; i++) {
+                var c = (" " + (rows[i].className || "") + " ").replace(/\s+sel\s+/g, " ");
+                rows[i].className = c.replace(/^\s+|\s+$/g, "");
+            }
+            if ((" " + (tr.className || "") + " ").indexOf(" sel ") < 0)
+                tr.className = (tr.className || "") + (tr.className ? " " : "") + "sel";
+        });
+    }
+
+    function resetColWidths(table) {
+        if (!table) return;
+        var ths = table.querySelectorAll("th");
+        for (var j = 0; j < ths.length; j++) ths[j].style.width = "";
+        var cols = table.querySelectorAll("colgroup col");
+        for (var k = 0; k < cols.length; k++) cols[k].style.width = "";
+        table.style.width = "";
+    }
+
+    /* 显隐统一走 visible 属性（消除 style.display 拼装）。 */
+    function setVisible(el, show) {
+        if (!el) return;
+        if (show) el.removeAttribute("visible");
+        else el.setAttribute("visible", "false");
+    }
+    /* 表格组件的空态/显隐协调：表格与空态提示一起切换。 */
+    function setGridVisible(tableHost, show, emptyEl) {
+        setVisible(tableHost, show);
+        setVisible(emptyEl, !show);
+    }
+    /* 字段组合：label 与控件真实关联（for/id），标签点击聚焦控件。 */
+    var ffSeq = 0;
+    /* 字段组合：保留宿主 id；给真实控件唯一内部 id，label.for 指向真实
+       input/select/textarea（而非自定义元素宿主），标签点击可聚焦控件。 */
+    UPGRADERS["zwin98-formfield"] = function (host) {
+        host.classList.add("zwin98-formfield");
+        if (host.__field) return;
+        var cand = host.querySelectorAll("input, select, textarea, zwin98-input, zwin98-select, zwin98-slider");
+        var ctl = null, hostEl = null;
+        for (var i = 0; i < cand.length; i++) {
+            if (!cand[i].__done) upgradeHost(cand[i]);
+            var real = cand[i].__inner || cand[i];
+            var t = (real.tagName || "").toUpperCase();
+            if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") { ctl = real; hostEl = cand[i]; break; }
+        }
+        if (!ctl) return;
+        /* 内部 id 唯一且不与宿主 id 重复；碰撞时退全局序号（即使原 input 有 id 也修复）。 */
+        var base = (hostEl && hostEl.id) || host.id || "";
+        var want = (base ? base : "ff") + "-ctl";
+        var existing = document.getElementById(want);
+        if (existing && existing !== ctl) want = "ff" + (++ffSeq);
+        ctl.id = want;
+        var key = host.getAttribute("label") || "";
+        var label = document.createElement("label");
+        label.setAttribute("for", ctl.id);
+        label.setAttribute("title", key);
+        label.textContent = host.getAttribute("text") || key;
+        host.insertBefore(label, host.firstChild);
+        host.__field = { control: ctl, label: label };
+    };
+    function hashStr(s) {
+        var h = 0;
+        for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+        return h;
+    }
+    registerCE("zwin98-formfield");
+
+    function applyTheme(uiClassic) {
+        document.body.setAttribute("data-ui", uiClassic ? "classic" : "web");
+    }
+
+    function setAttr(el, n, on) {
+        if (!el || !el.setAttribute) return;
+        if (on) el.setAttribute(n, "");
+        else el.removeAttribute(n);
+    }
+    function showPage(name) { showPageIn(document, name); }
+    /* 页切换：active 属性为唯一状态源（内部 class 由组件 observer 同步）；
+       按最近 tabstrip 容器作用域，嵌套/同名多实例互不影响。 */
+    function selectTabIn(stripEl, name) {
+        window.__sel=(window.__sel||[]);window.__sel.push({name:name,strip:stripEl&&stripEl.tagName,pages:(stripEl?stripEl.parentNode:0)?stripEl.parentNode.querySelectorAll(":scope > .page").length:-1,body:!!(stripEl&&stripEl.parentNode&&stripEl.parentNode.querySelector(".zwin98-panel-body"))});
+        var tabs = stripEl.querySelectorAll("zwin98-tab");
+        for (var i = 0; i < tabs.length; i++) {
+            var on = tabs[i].getAttribute("data-tab") === name;
+            setAttr(tabs[i], "active", on);
+            /* 同步内部 class（属性为唯一状态源，class 即时跟随）。 */
+            var inner = tabs[i].__inner;
+            if (inner) setPageActive(inner, on);
+        }
+        var panel = stripEl.parentNode;
+        var body = panel ? (panel.querySelector(".zwin98-panel-body") || panel) : null;
+        if (!body) return;
+        var pages = body.querySelectorAll(":scope > .page");
+        for (var j = 0; j < pages.length; j++) {
+            var pon = pages[j].getAttribute("data-page") === name;
+            setAttr(pages[j], "active", pon);
+            setPageActive(pages[j], pon);
+        }
+    }
+    function showPageIn(root, name) {
+        /* 只作用于 root 直属页所属的那一个 tabstrip（最近所属容器），不波及嵌套实例。 */
+        var pages0 = root.querySelectorAll(".page");
+        if (pages0.length) {
+            var body0 = pages0[0].parentNode;
+            var strip0 = body0 && body0.querySelector
+                ? (body0.querySelector(":scope > zwin98-tabstrip")
+                    || (body0.parentNode ? body0.parentNode.querySelector(":scope > zwin98-tabstrip") : null))
+                : null;
+            if (strip0) { selectTabIn(strip0, name); return; }
+        }
+        /* 兼容无 tabstrip 的容器/桩环境：沿用 class 级切换。 */
+        setTabActive(root.querySelectorAll(".tab"), name);
+        var pages = root.querySelectorAll(".page");
+        var target = null, j;
+        for (j = 0; j < pages.length; j++) {
+            var dp = pages[j].getAttribute ? pages[j].getAttribute("data-page") : null;
+            if (dp === name || pages[j].id === "page-" + name) { target = pages[j]; break; }
+        }
+        for (j = 0; j < pages.length; j++) {
+            if (pages[j] === target) setPageActive(pages[j], true);
+            else if (target && pages[j].parentNode && pages[j].parentNode === target.parentNode)
+                setPageActive(pages[j], false);
+        }
+    }
+    function setPageActive(el, on) {
+        var cur = " " + (el.className || "") + " ";
+        if (on) {
+            if (cur.indexOf(" active ") < 0)
+                el.className = (el.className || "") + (el.className ? " " : "") + "active";
+        } else {
+            el.className = cur.replace(/\s+active\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        }
+    }
+
+    function fixOptSpans(root) {
+        if (!root) return;
+        var grids = root.querySelectorAll("zwin98-optgrid");
+        var G = document.body.getAttribute("data-ui") === "classic" ? 8 : 20;
+        var cw = 0;
+        for (var g = 0; g < grids.length; g++) {
+            var p = grids[g].parentNode;
+            var c = p ? p.clientWidth - 24 : grids[g].clientWidth;
+            if (c > cw) cw = c;
+        }
+        if (!cw) return;
+        var per = [];
+        var wMax = 0;
+        var i = 0;
+        for (g = 0; g < grids.length; g++) {
+            var labels = grids[g].querySelectorAll("zwin98-checkrow");
+            var arr = [];
+            for (i = 0; i < labels.length; i++) {
+                var txt0 = labels[i].querySelector("zwin98-opttext");
+                if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
+            }
+            if (!arr.length) { per.push(null); continue; }
+            if (labels.length !== arr.length) { per.push(null); continue; }
+            arr.sort(function (a, b) { return a.w - b.w; });
+            if (arr[arr.length - 1].w > wMax) wMax = arr[arr.length - 1].w;
+            per.push(arr);
+        }
+        if (!wMax) return;
+        var wAvg = 0;
+        var nAll = 0;
+        for (g = 0; g < per.length; g++) {
+            if (!per[g]) continue;
+            for (i = 0; i < per[g].length; i++) { wAvg += per[g][i].w; nAll++; }
+        }
+        if (!nAll) return;
+        wAvg /= nAll;
+        var P = Math.max(130, Math.min(300, wAvg + 40));
+        var C = Math.floor((cw + G) / (P + G));
+        if (C < 1) C = 1;
+        var T = Math.floor((cw - (C - 1) * G) / C);
+        var isLong = function (it) { return it.k > 1; };
+        var rowsAll = [];
+        for (g = 0; g < grids.length; g++) {
+            rowsAll.push(null);
+            var arr2 = per[g];
+            if (!arr2) continue;
+            for (i = 0; i < arr2.length; i++) {
+                arr2[i].k = arr2[i].w > T ? 2 : 1;
+                if (arr2[i].k > C) arr2[i].k = C;
+            }
+            var rows = [];
+            var row = null, col = 1;
+            for (i = 0; i < arr2.length; i++) {
+                var k = arr2[i].k;
+                if (row && col + k - 1 > C) { row = null; col = 1; }
+                if (!row) { row = []; rows.push(row); }
+                row.push(arr2[i]);
+                col += k;
+            }
+            var fixHeads = function () {
+                for (var pass = 0; pass < rows.length + 2; pass++) {
+                    var badRow = -1;
+                    for (var r3 = 0; r3 < rows.length; r3++)
+                        if (rows[r3].length && isLong(rows[r3][0])) { badRow = r3; break; }
+                    if (badRow < 0) break;
+                    var donor = -1;
+                    for (var q3 = badRow - 1; q3 >= 0; q3--)
+                        if (rows[q3].length >= 2 && !isLong(rows[q3][rows[q3].length - 1])) { donor = q3; break; }
+                    if (donor < 0) break;
+                    var moved = rows[donor].pop();
+                    rows[badRow].unshift(moved);
+                    if (rows[donor].length === 0) rows.splice(donor, 1);
+                }
+            };
+            fixHeads();
+            rowsAll[g] = rows;
+        }
+        for (g = 0; g < grids.length; g++) {
+            var grid = grids[g];
+            grid.style.gridTemplateColumns = "repeat(" + C + ", minmax(0, 1fr))";
+            var inMap = {};
+            var cbsOld = grid.querySelectorAll("input[type=checkbox]");
+            for (var c0 = 0; c0 < cbsOld.length; c0++)
+                if (cbsOld[c0].id) inMap[cbsOld[c0].id] = cbsOld[c0];
+            grid.innerHTML = "";
+            var rowsG2 = rowsAll[g];
+            if (!rowsG2) continue;
+            for (var r9 = 0; r9 < rowsG2.length; r9++) {
+                var col2 = 1;
+                for (var q9 = 0; q9 < rowsG2[r9].length; q9++) {
+                    rowsG2[r9][q9].el.style.gridRow = String(r9 + 1);
+                    rowsG2[r9][q9].el.style.gridColumn =
+                        col2 + " / span " + rowsG2[r9][q9].k;
+                    col2 += rowsG2[r9][q9].k;
+                    var fid9 = rowsG2[r9][q9].el.getAttribute
+                        ? rowsG2[r9][q9].el.getAttribute("for") : null;
+                    if (fid9 && inMap[fid9]) grid.appendChild(inMap[fid9]);
+                    grid.appendChild(rowsG2[r9][q9].el);
+                }
+            }
+        }
+    }
+
+    /* 初次扫描放在全部 upgrader 注册之后，覆盖静态与动态两条路径。 */
+    scanRoot(document);
+
+    global.ZW98UI = {
+        CLS: CLS,
+        el: el,
+        group: group,
+        checkbox: checkbox,
+        button: button,
+        tag: tag,
+        sep: sep,
+        listbox: listbox,
+        listItem: listItem,
+        setTabActive: setTabActive,
+        setWindowActive: setWindowActive,
+        initWindowChrome: initWindowChrome,
+        riotMount: riotMount,
+        showContextMenu: showContextMenu,
+        hideContextMenu: hideContextMenu,
+        initContextMenuAutoHide: initContextMenuAutoHide,
+        bindColumnResize: bindColumnResize,
+        fillLastColumn: fillLastColumn,
+        bindSplitDivider: bindSplitDivider,
+        bindRowSelect: bindRowSelect,
+        resetColWidths: resetColWidths,
+        applyTheme: applyTheme,
+        showPage: showPage,
+        fixOptSpans: fixOptSpans,
+        confirmController: confirmController,
+        showConfirmOn: showConfirmOn,
+        hideConfirmOn: hideConfirmOn,
+        menuController: menuController,
+        splitterController: splitterController,
+        showPageIn: showPageIn,
+        selectTabIn: selectTabIn,
+        riotUnmount: riotUnmount,
+        upgrade: upgradeHost,
+        setVisible: setVisible,
+        setGridVisible: setGridVisible,
+        setSlider: setSlider,
+        gridController: gridController,
+        refloatGrids: refloatGrids
+    };
+})(window);

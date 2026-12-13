@@ -16,11 +16,14 @@
         strings = next || {};
     }
 
+    /* 原始声明键保存在元素上（__ziKey/__ziPh），换表再次 apply 时仍按原键
+       翻译，避免语义化 title/placeholder 接口在覆盖后丢失原键。 */
     function apply() {
         var els = document.querySelectorAll("[title]");
         for (var i = 0; i < els.length; i++) {
             var el = els[i];
-            var key = el.getAttribute("title");
+            var key = el.__ziKey || el.getAttribute("title");
+            el.__ziKey = key;
             var value = t(key);
             if (value !== key) {
                 if (el.childElementCount === 0) el.textContent = value;
@@ -29,9 +32,11 @@
         }
         var placeholders = document.querySelectorAll("[placeholder]");
         for (var j = 0; j < placeholders.length; j++) {
-            var placeholderValue = placeholders[j].getAttribute("placeholder");
-            var translated = t(placeholderValue);
-            if (translated !== placeholderValue) placeholders[j].setAttribute("placeholder", translated);
+            var el2 = placeholders[j];
+            var pk = el2.__ziPh || el2.getAttribute("placeholder");
+            el2.__ziPh = pk;
+            var translated = t(pk);
+            if (translated !== pk) el2.setAttribute("placeholder", translated);
         }
     }
 

@@ -75,7 +75,7 @@
        故升级由两条通路保证：① 启动时对已解析宿主主动升级；
        ② 全局 MutationObserver 对后续插入（riot 渲染等）主动升级；
        connectedCallback 仍挂同一升级函数作双保险（__done 去重）。 */
-    var FORWARD = ["id", "title", "disabled", "checked", "value", "placeholder",
+    var FORWARD = ["title", "disabled", "checked", "value", "placeholder",
         "min", "max", "step", "type", "style", "tabindex", "label"];
     var UPGRADERS = {};
 
@@ -160,6 +160,25 @@
         }
     }).observe(document.documentElement, { childList: true, subtree: true });
 
+    /* 统一自定义元素注册：ES6 class 合法构造（super() 先行）+ 统一生命周期；
+       并暴露公共 value/checked/disabled/focus 接口（代理内部真实控件），
+       业务不穿透组件内部 DOM、不依赖 __inner。 */
+    function registerCE(tagName) {
+        try {
+            customElements.define(tagName, class extends HTMLElement {
+                constructor() { super(); }
+                connectedCallback() { upgradeHost(this); }
+                get value() { var i = this.__inner; return i ? i.value : undefined; }
+                set value(v) { var i = this.__inner; if (i) i.value = v; }
+                get checked() { var i = this.__inner; return i ? i.checked : undefined; }
+                set checked(v) { var i = this.__inner; if (i) i.checked = v; }
+                get disabled() { var i = this.__inner; return i ? i.disabled : undefined; }
+                set disabled(v) { var i = this.__inner; if (i) i.disabled = v; }
+                focus() { var i = this.__inner || this; if (i && i.focus) i.focus(); }
+            });
+        } catch (e) { /* 反应不触发的环境靠 observer 通路 */ }
+    }
+
     function defineCE(tagName, innerTag, kitCls, forceType, post) {
         UPGRADERS[tagName] = function (host) {
             var inner = document.createElement(innerTag);
@@ -207,13 +226,7 @@
                 }
             }).observe(host, { attributes: true, attributeFilter: filter.concat(["class", "label", "active"]) });
         };
-        try {
-            var C = function () { };
-            C.prototype = Object.create(HTMLElement.prototype);
-            C.prototype.constructor = C;
-            C.prototype.connectedCallback = function () { upgradeHost(this); };
-            customElements.define(tagName, C);
-        } catch (e) { /* 反应不触发的环境靠 observer 通路 */ }
+        registerCE(tagName);
     }
 
     function defineSelfCE(tagName, kitCls) {
@@ -224,13 +237,7 @@
                 if (!self.classList.contains(kitCls)) self.classList.add(kitCls);
             }).observe(host, { attributes: true, attributeFilter: ["class"] });
         };
-        try {
-            var C = function () { };
-            C.prototype = Object.create(HTMLElement.prototype);
-            C.prototype.constructor = C;
-            C.prototype.connectedCallback = function () { upgradeHost(this); };
-            customElements.define(tagName, C);
-        } catch (e) { }
+        registerCE(tagName);
     }
 
     /* 注类型宿主：宿主内是真实 <table>（解析器要求 table 系子标签必须有
@@ -245,13 +252,7 @@
                 }
             }
         };
-        try {
-            var C = function () { };
-            C.prototype = Object.create(HTMLElement.prototype);
-            C.prototype.constructor = C;
-            C.prototype.connectedCallback = function () { upgradeHost(this); };
-            customElements.define(tagName, C);
-        } catch (e) { }
+        registerCE(tagName);
     }
 
     defineCE("zwin98-btn", "button", "zwin98-btn", null, function (host, inner) { injectIcon(inner, host.getAttribute("icon")); });
@@ -274,7 +275,16 @@
         syncSliderOutput(el, inner);
     }
     defineCE("zwin98-group", "fieldset", "zwin98-group", null);
-    defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) { injectIcon(inner, host.getAttribute("icon")); });
+    defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) {
+        injectIcon(inner, host.getAttribute("icon"));
+        /* 声明式页签：组件自响应点击（切 active + 发事件），业务只接领域动作。 */
+        inner.addEventListener("click", function () {
+            var name = host.getAttribute("data-tab");
+            var strip = host.closest ? host.closest("zwin98-tabstrip") : null;
+            if (strip) selectTabIn(strip, name);
+            host.dispatchEvent(new CustomEvent("zwin98-tabselect", { bubbles: true, detail: { name: name } }));
+        });
+    });
     defineCE("zwin98-titlebtn", "button", "win-btn zwin98-titlebtn", null);
     defineCE("zwin98-tabstrip", "nav", "zwin98-tabstrip", null);
     defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
@@ -347,13 +357,7 @@
             sync();
         }
     };
-    try {
-        var GridC = function () { };
-        GridC.prototype = Object.create(HTMLElement.prototype);
-        GridC.prototype.constructor = GridC;
-        GridC.prototype.connectedCallback = function () { upgradeHost(this); };
-        customElements.define("zwin98-grid", GridC);
-    } catch (e) { }
+    registerCE("zwin98-grid");
     function gridController(el) {
         if (!el) return null;
         if (!el.__done) upgradeHost(el);
@@ -382,13 +386,7 @@
         host.appendChild(label);
         host.__label = label;
     };
-    try {
-        var CheckrowC = function () { };
-        CheckrowC.prototype = Object.create(HTMLElement.prototype);
-        CheckrowC.prototype.constructor = CheckrowC;
-        CheckrowC.prototype.connectedCallback = function () { upgradeHost(this); };
-        customElements.define("zwin98-checkrow", CheckrowC);
-    } catch (e) { }
+    registerCE("zwin98-checkrow");
     defineSelfCE("zwin98-optgrid", "zwin98-optgrid");
     defineSelfCE("zwin98-opttext", "zwin98-opttext");
     defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
@@ -420,17 +418,17 @@
         if (!el.__done) upgradeHost(el);
         return el.__splitter || null;
     }
-    try {
-        var SplitterC = function () { };
-        SplitterC.prototype = Object.create(HTMLElement.prototype);
-        SplitterC.prototype.constructor = SplitterC;
-        SplitterC.prototype.connectedCallback = function () { upgradeHost(this); };
-        customElements.define("zwin98-splitter", SplitterC);
-    } catch (e) { }
+    registerCE("zwin98-splitter");
     defineSelfCE("zwin98-editor", "zwin98-editor");
     defineSelfCE("zwin98-logmeta", "zwin98-logmeta");
     defineSelfCE("zwin98-optchecks", "zwin98-optchecks");
-    defineCE("zwin98-menuitem", "button", null);
+    /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
+    defineCE("zwin98-menuitem", "button", null, null, function (host, inner) {
+        if (!inner.textContent && !inner.firstElementChild) {
+            inner.textContent = host.getAttribute("title") || host.getAttribute("label") || "";
+        }
+        if (host.hasAttribute("title")) inner.setAttribute("title", host.getAttribute("title"));
+    });
     defineCE("zwin98-menusep", "div", "zwin98-sep");
     /* 确认对话框（实例化）：宿主=遮罩层；标题/消息/按钮由套件生成。按钮语义名
        来自 buttons 属性或 setButtons；标签与标题由业务经公共接口注入（套件不
@@ -519,13 +517,7 @@
         if (c) c.hide();
     }
 
-    try {
-        var ConfirmC = function () { };
-        ConfirmC.prototype = Object.create(HTMLElement.prototype);
-        ConfirmC.prototype.constructor = ConfirmC;
-        ConfirmC.prototype.connectedCallback = function () { upgradeHost(this); };
-        customElements.define("zwin98-confirm", ConfirmC);
-    } catch (e) { }
+    registerCE("zwin98-confirm");
     /* 页：active 用宿主属性声明，套件同步自身 class（组件自管状态与范围）。 */
     UPGRADERS["zwin98-tabpage"] = function (host) {
         host.classList.add("page");
@@ -538,13 +530,7 @@
         sync();
         new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ["active"] });
     };
-    try {
-        var TabpageC = function () { };
-        TabpageC.prototype = Object.create(HTMLElement.prototype);
-        TabpageC.prototype.constructor = TabpageC;
-        TabpageC.prototype.connectedCallback = function () { upgradeHost(this); };
-        customElements.define("zwin98-tabpage", TabpageC);
-    } catch (e) { }
+    registerCE("zwin98-tabpage");
 
     /* 窗口八边缩放柄：业务无关，由套件生成（业务标记不再手写 8 个 div） */
     (function () {
@@ -1041,13 +1027,7 @@
         for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
         return h;
     }
-    try {
-        var FormfieldC = function () { };
-        FormfieldC.prototype = Object.create(HTMLElement.prototype);
-        FormfieldC.prototype.constructor = FormfieldC;
-        FormfieldC.prototype.connectedCallback = function () { upgradeHost(this); };
-        customElements.define("zwin98-formfield", FormfieldC);
-    } catch (e) { }
+    registerCE("zwin98-formfield");
 
     function applyTheme(uiClassic) {
         document.body.setAttribute("data-ui", uiClassic ? "classic" : "web");
