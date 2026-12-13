@@ -271,12 +271,22 @@ body[data-ui="classic"] .zwin98-group > legend {
     padding: 0 4px;
     background: #c0c0c0;
 }
-/* 下沉容器（列表/日志/配置列表白底沉框） */
+/* 下沉容器（通用 3D 内陷框：bevel+白面，只读容器/预格式化文本用） */
 body[data-ui="classic"] .zwin98-sunken {
     background: #fff;
     border-radius: 0;
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
+}
+/* 可编辑下沉面：与 sunken 同 bevel+白面，另加文本可选/光标（编辑语义单独成组件） */
+body[data-ui="classic"] .zwin98-editbox {
+    background: #fff;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+    user-select: text;
+    font-family: inherit;
+    padding: 2px 4px;
 }
 /* 列表框：沉框 + 行选中态（表格行与配置列表行共用） */
 body[data-ui="classic"] .zwin98-listbox {

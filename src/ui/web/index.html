@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -26,14 +26,12 @@
 
 <zwin98-panel>
     <!-- 选项页 -->
-    <section id="page-options" class="page active">
+    <zwin98-tabpage id="page-options" class="active">
         <ztrayit-options>
-            <zwin98-group>
-                <legend data-i18n="lbl.optionsSection">全局选项</legend>
+            <zwin98-group label="lbl.optionsSection">
                 <div id="optChecks"></div>
             </zwin98-group>
-            <zwin98-group>
-                <legend data-i18n="lbl.runtimeSection">运行时</legend>
+            <zwin98-group label="lbl.runtimeSection">
                 <div class="form-grid">
                     <label data-i18n="lbl.language">界面语言</label>
                     <zwin98-select id="languageSelect"></zwin98-select>
@@ -48,8 +46,7 @@
                     <zwin98-btn id="btnUninstall"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z"/></svg><span data-i18n="btn.uninstall">卸载</span></zwin98-btn>
                 </div>
             </zwin98-group>
-            <zwin98-group id="aboutSection">
-                <legend data-i18n="tab.about">关于</legend>
+            <zwin98-group id="aboutSection" label="tab.about">
                 <div class="form-row"><label>ZTrayIt</label><span id="aboutVersion">-</span></div>
                 <div class="form-row"><label data-i18n="about.authorLabel">作者</label><span data-i18n="about.author">cexer@qq.com（重实现）；原版 TrayIt! 作者 Igor Nys</span></div>
                 <div class="form-row"><label data-i18n="about.homeLabel">主页</label><a id="aboutRepoLink" class="mono" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></div>
@@ -57,10 +54,10 @@
                 <zwin98-sunken id="aboutHelp" class="log-text" data-i18n="about.helpText">帮助文本</zwin98-sunken>
             </zwin98-group>
         </ztrayit-options>
-    </section>
+    </zwin98-tabpage>
 
     <!-- 活动窗口页 -->
-    <section id="page-activewin" class="page">
+    <zwin98-tabpage id="page-activewin">
         <div class="toolbar">
             <zwin98-input type="text" id="awSearch" data-i18n-ph="lbl.search" placeholder="搜索" style="width:220px"></zwin98-input>
             <label class="inline"><zwin98-check id="awFinder"></zwin98-check> <span data-i18n="lbl.finder">Finder Tool</span></label>
@@ -87,10 +84,10 @@
         </table>
         </zwin98-grid>
         </zwin98-listbox>
-    </section>
+    </zwin98-tabpage>
 
     <!-- 托管窗口页 -->
-    <section id="page-windows" class="page">
+    <zwin98-tabpage id="page-windows">
         <div class="toolbar">
             <zwin98-btn id="btnRefreshWindows"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span data-i18n="btn.refresh">刷新</span></zwin98-btn>
         </div>
@@ -114,8 +111,7 @@
         </table>
         </zwin98-grid>
         </zwin98-listbox>
-        <zwin98-group id="shellBox">
-            <legend data-i18n="lbl.shellIconsList">图标列表</legend>
+        <zwin98-group id="shellBox" label="lbl.shellIconsList">
             <zwin98-listbox class="fill-scroll">
             <div id="shellEmpty" class="empty" data-i18n="msg.noShellIcons" style="display:none">没有托盘图标</div>
             <zwin98-grid>
@@ -135,10 +131,10 @@
             </zwin98-listbox>
             <p class="hint" data-i18n="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</p>
         </zwin98-group>
-    </section>
+    </zwin98-tabpage>
 
     <!-- Profile 页 -->
-    <section id="page-profiles" class="page">
+    <zwin98-tabpage id="page-profiles">
         <div class="split">
             <div class="split-left">
                 <div class="toolbar">
@@ -149,8 +145,7 @@
             <div id="splitDivider" class="split-divider"></div>
             <div class="split-right">
                 <div id="profileEditor" class="editor hidden">
-                    <zwin98-group>
-                    <legend data-i18n="pfSection.basic">基本信息</legend>
+                    <zwin98-group label="pfSection.basic">
                     <div class="form-grid">
                         <label data-i18n="pf.name">配置名称</label>
                         <zwin98-input type="text" id="pfName"></zwin98-input>
@@ -169,8 +164,7 @@
                     </div>
                     </zwin98-group>
                     <div id="pfFlags"></div>
-                    <zwin98-group>
-                    <legend data-i18n="pfSection.numeric">数值与其他</legend>
+                    <zwin98-group label="pfSection.numeric">
                     <div class="form-grid">
                         <label data-i18n="pf.windowCount">托管窗口数</label>
                         <span id="pfWindowCount">-</span>
@@ -192,12 +186,11 @@
                 <div id="profileEmpty" class="empty" data-i18n="msg.selectProfile">请选择窗口配置</div>
             </div>
         </div>
-    </section>
+    </zwin98-tabpage>
 
     <!-- 日志页（独立 TAB） -->
-    <section id="page-logs" class="page">
-        <zwin98-group id="logSection">
-            <legend data-i18n="logs.recent">最近日志</legend>
+    <zwin98-tabpage id="page-logs">
+        <zwin98-group id="logSection" label="logs.recent">
             <div class="toolbar">
                 <label class="inline"><zwin98-check id="autoRefreshChk"></zwin98-check> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
                 <zwin98-btn id="btnRefreshLogs"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4zM8 0l3 3-3 3z"/></svg><span data-i18n="btn.refresh">刷新</span></zwin98-btn>
@@ -206,7 +199,7 @@
             <div id="logMeta" class="log-meta"></div>
             <zwin98-sunken id="logText" class="log-text"></zwin98-sunken>
         </zwin98-group>
-    </section>
+    </zwin98-tabpage>
 </zwin98-panel>
 
 <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>
@@ -223,14 +216,6 @@
     </zwin98-confirm>
 </div>
 
-<div class="window-resize-handle" data-edge="left"></div>
-<div class="window-resize-handle" data-edge="right"></div>
-<div class="window-resize-handle" data-edge="top"></div>
-<div class="window-resize-handle" data-edge="bottom"></div>
-<div class="window-resize-handle" data-edge="topLeft"></div>
-<div class="window-resize-handle" data-edge="topRight"></div>
-<div class="window-resize-handle" data-edge="bottomLeft"></div>
-<div class="window-resize-handle" data-edge="bottomRight"></div>
 
 <script src="vendor/riot.js"></script>
 <script src="zwin98ui.js"></script>

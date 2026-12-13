@@ -556,3 +556,11 @@
 - 踩坑与修复：① 宿主 tag 非 <table> 时解析器对 colgroup/thead/tbody 等 table 系子标签错置（detached 片段实测 kids=1、tbody 被 foster 出去），zwin98-grid 改为"注类型"（业务写真实 <table>，套件注组件类）；② FORWARD 列表含 "class" 在拼接 kitCls 后覆盖回宿主原值，致内部元素丢组件类——class 移出 FORWARD、observer 合并 kitCls；③ scanRoot 调用位置早于 sunken/statusbar 等 define，静态宿主漏升级（footer 丢盒致 main 高 +24、整页下移）——scanRoot 移至全部 define 之后；④ 标题按钮修饰类 ::before 同时命中宿主自身产生多余蓝框——修饰类 ::before 规则限定 button 后代；⑤ id 转发后从宿主摘除致 CSS #id 规则失配（#aboutSection 网格定位/min-height 失效）——id/style 保留宿主+内部双持有，$ 解包兜底；⑥ riot onMounted 钩子早于 observer 升级致 $("scanInterval") 命中宿主空值——钩子延后一个宏任务。
 - 验证（无探针同条件 vs 第113轮基线 capClean）：p1/p4 diff=0；p3 仅既有 32 像素 AA；p2 为桌面窗口列表噪声；p0 残差 11112 像素两处：标题栏带 y3-18（header 高度 45 vs 基线 46 的 1px 差，品牌文本/控件亚像素 AA）与 y593-597 5 行（about pre 底边 11px 高度差）；功能探针全通（optCheck 2/16、cbToggle、footer 610、main 556）。
 - 遗留：header 1px 高度差与 about pre 11px 高度差未继续下钻（视觉不可见），记录备查。
+
+## 第115轮：封装边界收尾（legend/内陷框/缩放柄/页签页容器）
+- 用户四问：legend 为何单独存在、sunken 为何有 edit 效果、八边缩放柄是否应入套件、page section 为何不封装成组件 tag。
+- legend：zwin98-group 改挂 label 属性，套件在内部 fieldset 首子生成 legend（data-i18n=label）；业务标记与 riot 模板删除手写 <legend>；observer 处理 label 后置变更；riot 挂载后 __onRiotOptionsMount 补跑 applyStaticI18n（否则生成式 legend 停留键名）。
+- 内陷框：.zwin98-sunken 语义明确为通用 3D 内陷框（bevel+白面、只读容器/预格式化文本）；新增 .zwin98-editbox（同 bevel+白面+user-select:text）与 zwin98-editbox 标签（内部 textarea），编辑语义单独成组件。
+- 八边缩放柄：业务标记 8 个 div 删除，改由 zwin98ui.js 套件加载时生成（class window-resize-handle + data-edge），initWindowChrome 仍按类查询。
+- 页签页容器：<section class="page"> 改 <zwin98-tabpage> 自类型组件（kitCls="page"），switchTab 的 .page 查询与 className 切换不变；CSS .page/.page.active 类规则继续生效。
+- 验证：p0 残差与第114轮持平（11112：标题栏 1px 带 + about 底边 5 行）；p1 21 像素/p3 行带为跨启动状态噪声（Profiles 页目视全对：legend 译文、编辑器填充、按钮态）；p4=0；p2 噪声；探针 switchLog 五页签切换正常、optCheck 2/16、footer/main 几何正常。

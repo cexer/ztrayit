@@ -76,8 +76,19 @@
        ② 全局 MutationObserver 对后续插入（riot 渲染等）主动升级；
        connectedCallback 仍挂同一升级函数作双保险（__done 去重）。 */
     var FORWARD = ["id", "title", "disabled", "checked", "value", "placeholder",
-        "min", "max", "step", "type", "style", "tabindex"];
+        "min", "max", "step", "type", "style", "tabindex", "label"];
     var UPGRADERS = {};
+
+    function makeLegend(inner, key) {
+        var lg = inner.querySelector("legend");
+        if (!lg) {
+            lg = document.createElement("legend");
+            inner.insertBefore(lg, inner.firstChild);
+        }
+        lg.setAttribute("data-i18n", key || "");
+        lg.textContent = key || "";
+        return lg;
+    }
 
     function upgradeHost(host) {
         var fn = UPGRADERS[host.tagName.toLowerCase()];
@@ -110,7 +121,7 @@
         }
     }).observe(document.documentElement, { childList: true, subtree: true });
 
-    function defineCE(tagName, innerTag, kitCls, forceType) {
+    function defineCE(tagName, innerTag, kitCls, forceType, post) {
         UPGRADERS[tagName] = function (host) {
             var inner = document.createElement(innerTag);
             var hostCls = host.getAttribute("class") || "";
@@ -129,8 +140,8 @@
             while (host.firstChild) inner.appendChild(host.firstChild);
             host.appendChild(inner);
             host.__inner = inner;
-            /* id/style 保留在宿主上（CSS #id 选择器需命中宿主），内部元素同步持有；
-               app.js 的 $ 助手经 __inner 解包命中内部原生控件 */
+            if (host.hasAttribute("label")) makeLegend(inner, host.getAttribute("label"));
+            if (post) post(host, inner);
             var filter = FORWARD.slice();
             if (filter.indexOf("data-opt") < 0) filter.push("data-opt", "data-tab");
             new MutationObserver(function (recs) {
@@ -142,10 +153,14 @@
                             .replace(/\s+/g, " ").replace(/^ | $/g, "");
                         continue;
                     }
+                    if (n === "label") {
+                        makeLegend(inner, t.getAttribute("label") || "");
+                        continue;
+                    }
                     if (t.hasAttribute(n)) inner.setAttribute(n, t.getAttribute(n));
                     else inner.removeAttribute(n);
                 }
-            }).observe(host, { attributes: true, attributeFilter: filter.concat(["class"]) });
+            }).observe(host, { attributes: true, attributeFilter: filter.concat(["class", "label"]) });
         };
         try {
             var C = function () { };
@@ -208,10 +223,24 @@
     defineClasserCE("zwin98-grid", "table", "zwin98-grid");
     defineCE("zwin98-sunken", "pre", "zwin98-sunken", null);
     defineCE("zwin98-statusbar", "footer", "zwin98-statusbar", null);
+    defineCE("zwin98-editbox", "textarea", "zwin98-editbox", null);
     defineSelfCE("zwin98-listbox", "zwin98-listbox");
     defineSelfCE("zwin98-menu", "zwin98-menu");
     defineSelfCE("zwin98-confirm", "zwin98-confirm");
+    defineSelfCE("zwin98-tabpage", "page");
     scanRoot(document);
+
+    /* 窗口八边缩放柄：业务无关，由套件生成（业务标记不再手写 8 个 div） */
+    (function () {
+        var edges = ["left", "right", "top", "bottom",
+            "topLeft", "topRight", "bottomLeft", "bottomRight"];
+        for (var i = 0; i < edges.length; i++) {
+            var d = document.createElement("div");
+            d.className = "window-resize-handle";
+            d.setAttribute("data-edge", edges[i]);
+            document.body.appendChild(d);
+        }
+    })();
 
     if (document.body) document.body.classList.add(CLS.windowframe);
 

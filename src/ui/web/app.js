@@ -284,6 +284,7 @@
     }
 
     window.__onRiotOptionsMount = function () {
+        applyStaticI18n();
         renderRuntimeSelects();
         if (BOOT) $("scanInterval").value = BOOT.scanIntervalMs || 3000;
         fixOptSpans($("optChecks"));
