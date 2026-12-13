@@ -533,3 +533,10 @@
 - 兜底：index.html 的 <ztray-options> 内静态标记恢复第103轮纯文本版（data-i18n），riot 缺失时页面仍按旧路径渲染；style98.css 的 display:contents 透传规则对两条路径同时生效。
 - 验证：同会话 A/B（临时移除 vendor 截静态基线 capBase2 vs riot capRiot4）p0/p1 diff=0；p2/p3/p4 差异为跨启动桌面状态噪声（riot3 vs riot4 同样有差异）；p0 另与第103轮基线 capN_p0 diff=0。
 - 探针：新增 cbToggle（合成点击首复选框验证 onCheck→setOptions 链路，b=false m=true a=false status=已保存）与 riotDbg2（挂载结果）；optionChecks=16、groups=2、languageOptions=2、logLevelOptions=6，无 probeErr。
+
+## 第112轮：文件分层盘点与 w98-classic.css 死选择器清理
+- 用户问 bin\ui 文件哪些可删/哪些通用框架层/哪些业务层。盘点：vendor/（riot v10.1.7 第三方库）、w98ui.css/w98ui.js（控件组件库+行为层）、style.css（基样式+共享基础类 .tab/.ctx-menu）、style98.css（主题外壳+页面排版）、w98-classic.css（Win98 视觉语言基：字体/bevel/表单控件默认/滚动条）、native_bridge.js（原生桥）、riotui.js（riot 集成层，内嵌选项页模板串属业务）为框架/集成层；index.html/app.js 为业务层；w98-LICENSE.txt 为许可证署名保留；bin\ui\vendor_bak 为构建残留（xcopy /E 不清理旧目录）删除。
+- 清理 w98-classic.css 死选择器：删除桌面模拟块 8 行（#desktop/#desktop-icons、#windows/.window/.titlebar/.statusbar/.resize-handle、#taskbar/.task-button/.menu-*/.popup-menu/.start-menu/.menu-bar、.dialog-*/.file-dialog/.file-fields、.explorer-*、.property-*/.list-table/.help-*/.welcome-*/.startup/.boot-progress/.shutdown/.toast/.screensaver/.calendar/.clock/.time-properties/.registry/.ie-*/.search-*/.disk-*/.progress-track/.plain-app/.volume-popup/.task-manager-* 及 @media 640 死引用、.ie-toolbar），28.1KB→4.2KB；保留 font-face、:root 变量、base 重置、表单控件默认、fieldset/legend、.toolbar、滚动条、reduced-motion。
+- 依据：当前 index.html/app.js 实际类名清单与死块零交集（confirm 用 w98-confirm、状态栏 w98-statusbar、表格 w98-grid、菜单 w98-menu+ctx-menu 基础类）。
+- 验证：剪枝前后无探针同条件截图 p0/p1/p3/p4 diff=0；p2 差异为跨启动桌面窗口列表噪声（逐行文本级）；探针 cb98=cssW98=all 正常。
+- 备注：带探针截图与无探针截图存在标题栏渐变 ±1 抖动差（探针创建过 ctx-menu 合成层影响 dither），比对基线须同探针条件。
