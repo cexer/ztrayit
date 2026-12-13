@@ -292,8 +292,9 @@ raw 同坐标逐带差异全部 ≤ bandTolPct（8%，噪声标定 max(8, 2×噪
 4. web/profiles 空态 max 6.59%：空态编辑器行位残差（web 主题）；未单独关闭，列为 open。
 
 证据保留：逐页 before/after/diff/noise-diff 图在 tmp/shots-review/（`node tests/fixture-screenshot.cjs`
-可重生成；tmp 在 gitignore，不入库）；历史基线 tests/shots/historical/（含 manifest）；复现脚本
-%TEMP%\blue-ztrayit-round147-*.cjs。
+可重生成；tmp 在 gitignore，不入库）；round148 状态库内副本 docs/images/residual-round148/
+（10 页 before/after/diff + 2 空态 diff，共 32 张）；历史基线 tests/shots/historical/（含 manifest）；
+复现脚本 %TEMP%\blue-ztrayit-round147-*.cjs。
 
 证据边界（不混同）：
 
