@@ -78,16 +78,16 @@
         var left = document.querySelector("zwin98-splitleft");
         if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600)
             left.style.flex = "0 0 " + prefs.splitWidth + "px";
-        Z().restoreColWidths($("awTable"), prefs.awColWidths);
-        Z().restoreColWidths($("winTable"), prefs.winColWidths);
-        Z().restoreColWidths($("shellTable"), prefs.shellColWidths);
+        window.restoreColWidths($("awTable"), prefs.awColWidths);
+        window.restoreColWidths($("winTable"), prefs.winColWidths);
+        window.restoreColWidths($("shellTable"), prefs.shellColWidths);
         /* 列宽持久化经 grid 控制器回调（组件自动接线，业务只供回调）。 */
         var ids = ["awTable", "winTable", "shellTable"];
         for (var k = 0; k < ids.length; k++) {
             var th = $(ids[k]);
             var gh = th && th.closest ? th.closest("zwin98-grid") : null;
             var gc = gh ? ZW98UI.gridController(gh) : null;
-            if (gc) gc.onResize = function () { Z().saveUiPrefs(); window.fillLastVisible(); };
+            if (gc) gc.onResize = function () { window.saveUiPrefs(); window.fillLastVisible(); };
         }
         if (document.body.getAttribute("data-ui") === "classic") window.resetColWidthsUi();
     };

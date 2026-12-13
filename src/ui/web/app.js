@@ -108,11 +108,12 @@
         var r = call("setOptions", args);
         if (r && r.ok) {
             setStatus(T("msg.saved"));
-            emitD("theme");   /* ui 订阅后 applyUiStyle（主题/排版归 ui） */
+            /* 先提交全部领域状态，再发布事件（订阅者在事件中读到新状态）。 */
             if (BOOT) {
                 for (var k in o) { if (BOOT.options) BOOT.options[k] = o[k]; }
                 if (typeof scanIntervalMs === "number" && !isNaN(scanIntervalMs)) BOOT.scanIntervalMs = scanIntervalMs;
             }
+            emitD("theme");   /* ui 订阅后 applyUiStyle（主题/排版归 ui） */
         }
     }
 
@@ -365,8 +366,6 @@
         onImportPredef: onImportPredef,
         onExportSettings: onExportSettings,
         onUninstall: onUninstall,
-        saveUiPrefs: function () { return window.saveUiPrefs(); },
-        restoreColWidths: function (t, w) { return window.restoreColWidths(t, w); },
         initialize: initialize,
         call: call,
         /* ui 层视图渲染所需的领域数据/操作表面（ui 经语义组件值/事件 + 此领域 API 桥接）。 */
