@@ -502,10 +502,14 @@ body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertic
 .zwin98-tab.active { background: #4c8dff; color: #fff; }
 /* web＝页签行并入标题栏行（单行，沿用历史外观）：面板上移一个标题栏行高，页签行覆盖标题栏区。
    classic＝页签行保持面板首行（两行，沿用经典形态）。 */
-body[data-ui="web"] .zwin98-panel { margin-top: -30px; }
+/* web＝页签行并入标题栏行（单行，沿用历史外观）：chrome 行高 46px，页签（29px）在该行内垂直居中，
+   面板上移使页签覆盖标题栏区、面板内容起点回到 chrome 行底（y47）。页签仍属 panel（组件层级不变），
+   单行 chrome 呈现由面板内部布局负责，非业务直属页签、非逐控件补偿。 */
+body[data-ui="web"] header { height: 46px; box-sizing: border-box; }
+body[data-ui="web"] .zwin98-panel { margin-top: -37.5px; }
 /* 覆盖层命中契约：页签行盒仅占页签区（margin-left 起、宽随内容），品牌/标题/空白标题栏区
    仍命中标题栏（可拖动）；页签与系统按钮按自身行为响应。 */
-body[data-ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: center; margin-left: 120px; width: fit-content; padding: 6px 0; }
+body[data-ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: flex-start; margin-left: 120px; width: fit-content; padding: 0 0 8.5px 0; }
 body[data-ui="web"] header .win-controls, body[data-ui="web"] .win-controls { z-index: 3; }
 .zwin98-tab svg { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
 
