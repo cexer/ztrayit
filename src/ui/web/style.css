@@ -13,16 +13,6 @@ html, body {
 }
 body { display: flex; flex-direction: column; border: 1px solid #3a4150; }
 
-header {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 8px 14px;
-    background: #2d3340;
-    color: #fff;
-    flex: 0 0 auto;
-}
 /* web 主题：系统按钮组绝对定位保持右对齐（classic 已有同名规则） */
 body[data-ui="web"] .win-controls { position: absolute; top: 8px; right: 14px; }
 
@@ -101,14 +91,6 @@ th + th { border-left: 1px solid #c9cdd6; }
 #aboutHelp { flex: 1 1 auto; min-height: 70px; margin: 8px 0 0; }
 
 /* ---------- 经典主题页面排版（原 style98.css 并入）：body[data-ui="classic"] 门控 ---------- */
-body[data-ui="classic"] header {
-    position: relative;
-    display: block;
-    padding: 0;
-    background: #c0c0c0;
-    border-bottom: 0;
-    flex-shrink: 0;
-}
 body[data-ui="classic"] .zwin98-titlebar span { font-size: 10px; color: #fff; }
 body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertical-align: -2px; border-radius: 0; }
 body[data-ui="classic"] .win-controls { position: absolute; top: 3px; right: 3px; gap: 2px; }

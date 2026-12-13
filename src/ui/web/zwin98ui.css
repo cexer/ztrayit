@@ -396,6 +396,19 @@ body[data-ui="classic"] .zwin98-statusbar {
     box-shadow: inset 0 1px #808080;
 }
 
+body[data-ui="classic"] header {
+    position: relative;
+    display: block;
+    padding: 0;
+    background: #c0c0c0;
+    border-bottom: 0;
+    flex-shrink: 0;
+}
+body[data-ui="classic"] .zwin98-formfield { margin: 2px 0; gap: 6px; }
+body[data-ui="classic"] .zwin98-formfield > label { flex: 0 0 110px; color: #000; }
+body[data-ui="classic"] .zwin98-checkrow-label { gap: 0; }
+body[data-ui="classic"] .confirm-title { color: #000; }
+
 /* ---------- ③ 窗口级组件：外框 / 焦点失焦态 / 滚动条 / 选区 ---------- */
 /* 窗口外框固定层：上/左 1px #dfdfdf + 内 1px 白，下/右 1px 黑 + 内 1px 灰 */
 body[data-ui="classic"].zwin98-windowframe::before {
@@ -483,6 +496,29 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 .zwin98-formgrid input, .zwin98-formgrid select { width: 100%; justify-self: stretch; }
 .zwin98-formrow { align-items: center; gap: 10px; margin: 6px 0; }
 .zwin98-formrow label { flex: 0 0 150px; color: #444; text-align: left; }
+/* 字段组合：label 与控件同行 + 真实关联；点击标签聚焦控件 */
+.zwin98-formfield { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.zwin98-formfield > label { flex: 0 0 150px; color: #444; text-align: left; cursor: pointer; }
+.zwin98-formfield > input, .zwin98-formfield > select, .zwin98-formfield > zwin98-input,
+.zwin98-formfield > zwin98-select, .zwin98-formfield > zwin98-iconcell,
+.zwin98-formfield > zwin98-slider, .zwin98-formfield > zwin98-rangeval { flex: 1 1 auto; min-width: 0; }
+.zwin98-formfield select, .zwin98-formfield input[type="text"], .zwin98-formfield input[type="number"] { flex: 1 1 auto; min-width: 0; }
+/* 复选行内层真实 label（文案点击切换复选） */
+.zwin98-checkrow-label { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
+.zwin98-checkrow-label input[type="checkbox"] { margin-top: 2px; flex: 0 0 auto; }
+/* 确认框标题 */
+.confirm-title { font-weight: 600; margin-bottom: 10px; color: #333; }
+/* 头部容器（通用主题/内边距/定位归套件） */
+header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 14px;
+    background: #2d3340;
+    color: #fff;
+    flex: 0 0 auto;
+}
 .zwin98-formgrid input[type="text"], .zwin98-formgrid input[type="number"], .zwin98-formgrid select,
 .zwin98-formrow input[type="text"], .zwin98-formrow input[type="number"], .zwin98-formrow select { flex: 1 1 auto; min-width: 0; padding: 5px 8px; border: 1px solid #c6cad2; border-radius: 5px; font-size: 13px; background: #fff; }
 

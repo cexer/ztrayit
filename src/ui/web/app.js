@@ -162,12 +162,10 @@
         var box = $("shellBox");
         if (box) box.style.display = SHELL_ENABLED ? "" : "none";
         if (!SHELL_ICONS.length) {
-            $("shellEmpty").removeAttribute("visible");
-            $("shellTable").style.display = "none";
+            ZW98UI.setGridVisible($("shellTable"), false, $("shellEmpty"));
             return;
         }
-        $("shellEmpty").setAttribute("visible", "false");
-        $("shellTable").style.display = "table";
+        ZW98UI.setGridVisible($("shellTable"), true, $("shellEmpty"));
         for (var i = 0; i < SHELL_ICONS.length; i++) {
             (function (s) {
                 var tr = document.createElement("tr");
@@ -378,9 +376,8 @@
                 return h ? h.outerHTML.substring(0, 500) : "?";
             })();
         tbody.innerHTML = "";
-        $("winEmpty").style.display = "none";
-        $("winTable").style.display = "table";
-        $("winScroll").style.display = "";
+        ZW98UI.setGridVisible($("winTable"), true, $("winEmpty"));
+        ZW98UI.setVisible($("winScroll"), true);
         if (!WINDOWS.length) {
             var tr0 = document.createElement("tr");
             var td0 = document.createElement("td");
@@ -488,9 +485,8 @@
                 tbody.appendChild(tr);
             })(w);
         }
-        $("awEmpty").style.display = "none";
-        $("awTable").style.display = "table";
-        $("awScroll").style.display = "";
+        ZW98UI.setGridVisible($("awTable"), true, $("awEmpty"));
+        ZW98UI.setVisible($("awScroll"), true);
         if (!shown) {
             var tr0 = document.createElement("tr");
             var td0 = document.createElement("td");
@@ -580,8 +576,7 @@
         $("pfIconIndex").value = String(p.iconIndex || 0);
         $("pfComplexity").value = p.complexity || 0;
         var tr = p.transparency || 0;
-        $("pfTransparency").value = tr;
-        $("pfTransparencyVal").textContent = String(tr);
+        ZW98UI.setSlider($("pfTransparency"), tr);
         $("pfWindowCount").textContent = String(p.windowCount || 0);
         $("pfName").title = T("tip.pf.name");
         $("pfAppName").title = T("tip.pf.appName");
@@ -674,10 +669,13 @@
     }
 
     function showConfirm(msg, cb) {
-        ZW98UI.showConfirm(msg, cb);
+        ZW98UI.showConfirmOn($("confirmDialog"), msg, {
+            labels: { ok: T("btn.ok"), cancel: T("btn.cancel") },
+            onResult: function (nm) { if (nm === "ok" && cb) cb(); }
+        });
     }
     function hideConfirm() {
-        ZW98UI.hideConfirm();
+        ZW98UI.hideConfirmOn($("confirmDialog"));
     }
 
     function deleteProfile() {
@@ -789,7 +787,8 @@
         applyBootstrap();
         bindWindowChrome();
         ZW98UI.initContextMenuAutoHide();
-        window.__onSplitterResize = function () { saveUiPrefs(); };
+        var splitCtrl = ZW98UI.splitterController($("splitDivider"));
+        if (splitCtrl) splitCtrl.onResize = function () { saveUiPrefs(); };
         applyUiPrefs();
         refreshLogs();
         fillLastVisible();
@@ -842,9 +841,7 @@
                 updateEditorButtons();
             }
         });
-        $("profileEditor").addEventListener("input", function (e) {
-            if (e.target && e.target.id === "pfTransparency")
-                $("pfTransparencyVal").textContent = e.target.value;
+        $("profileEditor").addEventListener("input", function () {
             updateEditorButtons();
         });
         $("profileEditor").addEventListener("change", updateEditorButtons);
@@ -1552,6 +1549,22 @@
                     return r;
                 } catch (eh) { return "err:" + eh.message; }
             })(),
+            optDbg: (function () {
+                try {
+                    var oc = $("optChecks");
+                    var s = "optKids=" + (oc ? oc.childElementCount : -1);
+                    var gs = document.querySelectorAll("#optChecks zwin98-group");
+                    s += " flagGroups=" + gs.length;
+                    for (var gi = 0; gi < gs.length && gi < 2; gi++) {
+                        var g = gs[gi];
+                        s += " | g" + gi + " done=" + (g.__done ? 1 : 0) + " kids=" + g.childElementCount
+                            + " fc=" + (g.firstElementChild ? g.firstElementChild.tagName : "-")
+                            + " html=" + g.innerHTML.length;
+                    }
+                    s += " html=" + (oc ? oc.innerHTML.substring(0, 90) : "-");
+                    return s;
+                } catch (e) { return "err:" + e.message; }
+            })(),
             domDbg: "gridHosts=" + document.querySelectorAll("zwin98-grid").length
                 + " innerTables=" + document.querySelectorAll("zwin98-grid table").length
                 + " winRows=" + ($("winRows") ? "y" : "n")
@@ -1598,8 +1611,7 @@
         var cbs = $("pfFlags").querySelectorAll("input[type=checkbox]");
         for (var j = 0; j < cbs.length; j++) cbs[j].checked = false;
         $("pfComplexity").value = 0;
-        $("pfTransparency").value = 0;
-        $("pfTransparencyVal").textContent = "0";
+        ZW98UI.setSlider($("pfTransparency"), 0);
         $("pfIconIndex").value = "0";
         $("pfWindowCount").textContent = "0";
         showEditor(true);
