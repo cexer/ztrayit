@@ -624,3 +624,11 @@
 - markup：5 处 tilelayout columns="2" → colwidth="140"。
 - 门禁：layout-declarative 增加宽度驱动断言（colwidth 声明＋列数＝按实测宽度公式＋视口 880→520 列数随变）。
 - 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留＋本轮列数设计差，options 带值回到 r179 基线）；build 绿；真机选项页 2 列/配置页 4 列（890 宽）截图核对（r180b）。
+
+## 第181轮（分支 declarative-layout）：组间距/组内 padding/常显滚动条三问三修
+- 用户三问：①group 间垂直间距没了？用什么实现？②组内顶部挤底部松？怎么控制？③右侧滚动条始终存在。
+- 查明：①间距由 CSS 页面级例外规则承担（style.css「分组间距/内边距例外」fieldset margin），非属性/点位元素；r178 静态化后 fieldset 挂到 zwin98-group 宿主下（宿主 contents），旧选择器 #pfFlags > fieldset.flag-group 脱靶 → pf 三组间距归零。修：#pfFlags > zwin98-group > fieldset.flag-group（margin 0 0 8px）＋末组清零。
+- ②组内 padding 由 style.css #profileEditor fieldset{padding:6px} ＋ legend line-height/padding 控制；legend 压顶边框带使首行贴顶（顶 6px）、底部含余量（松）。修：legend margin 0 3px 4px（顶视觉间距与底对齐），编辑器 padding 4→2px。
+- ③常显滚动条源：壳层 .zwin98-panel-body 与 .page.active 的 overflow auto/y:auto 在亚像素溢出时常显滚动条；滚动职责本属内部滚动区（editor/listbox/grid/textbox）。修：壳层 overflow hidden（gate 断言）。
+- 门禁：layout-declarative 增加 pf 组间距 8px 与壳层 overflow hidden 断言；mock 增加一条 profile 使编辑器可见。
+- 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机配置页组间距/无滚动条、选项页无回归截图核对（r181）。

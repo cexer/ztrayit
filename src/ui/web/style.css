@@ -95,10 +95,13 @@ body[ui="classic"] #profileEditor > fieldset,
 body[ui="classic"] #profileEditor > zwin98-group > fieldset,
 body[ui="classic"] #profileEditor > #pfFlags { margin: 0 0 8px; }
 body[ui="classic"] #profileEditor > zwin98-group:nth-of-type(2) > fieldset { margin-top: 8px; }
-body[ui="classic"] #pfFlags > fieldset.flag-group { margin: 0 0 8px; }
-body[ui="classic"] #pfFlags > fieldset.flag-group:last-child { margin-bottom: 0; }
+/* r181：r178 静态化后 fieldset 挂在 zwin98-group 宿主下（宿主 contents），
+   旧选择器 #pfFlags > fieldset 脱靶致组间距归零；改命中宿主内 fieldset。 */
+body[ui="classic"] #pfFlags > zwin98-group > fieldset.flag-group { margin: 0 0 8px; }
+body[ui="classic"] #pfFlags > zwin98-group:last-child > fieldset.flag-group { margin-bottom: 0; }
 body[ui="classic"] #profileEditor fieldset { padding: 6px 6px 6px; }
-body[ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 14px; }
+/* r181：legend 压顶边框带使首行贴顶；margin-bottom 补顶部呼吸感与底部对齐 */
+body[ui="classic"] #profileEditor legend { padding: 0 3px; line-height: 14px; margin: 0 3px 4px; }
 body[ui="classic"] .lg-dim { color: #808080; }
 body[ui="classic"] .lg-info { color: #000; }
 body[ui="classic"] .lg-warn { color: #cc6600; }

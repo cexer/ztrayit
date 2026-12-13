@@ -67,7 +67,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             window.native = { callNative(raw) { const q = JSON.parse(raw);
                 if (q.name === "getBootstrap") return JSON.stringify({ version: "t", strings, options: { uiClassic: true }, languages: [], logLevels: [], uiPrefs: {} });
                 if (q.name === "getWindowState") return JSON.stringify({ maximized: false });
-                return JSON.stringify({ ok: true, profiles: [], windows: [], icons: [], enabled: true }); } };
+                return JSON.stringify({ ok: true, profiles: [{ name: "G1", appName: "NOTEPAD.EXE", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, enabled: true, showInTray: true, startMinimized: false, startMaximized: false, startHidden: false, hideTaskbarAlways: false, transparencyEnabled: false, setAttrsOnStart: false, topmost: false, layered: false, handleSdi: false, safeMode: false, unhookableExtra: false, compat64Bit: true, statusMonitorFallback: false, titleMatch: true, classMatch: true, onlyWindowsWithChildren: false, complexityEnabled: false, dominant: false, lockSettings: false, locked: false, usePolling: false, useProfileNameAsTooltip: false, iconFromProfile: false, windowCount: 1, complexity: 0, transparency: 0 }], windows: [], icons: [], enabled: true }); } };
         }, { xml: XML });
         await p2.goto("file:///" + WEB.replace(/\\/g, "/") + "/index.html");
         await p2.evaluate(() => window.onNativeReady());
@@ -136,6 +136,22 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         push("tilelayout columns follow width change", narrow.length === 3 && narrow.every(t => t.cols === Math.max(1, Math.floor((t.w + 8) / 148))), narrow);
         await p2.setViewportSize({ width: 880, height: 637 });
         await p2.waitForTimeout(300);
+
+        /* r181 组间距与壳层滚动：pf 三组 fieldset 之间 8px 间距（CSS margin 契约，
+           r178 静态化后选择器曾脱靶归零）；壳层 overflow hidden（滚动归内部滚动区） */
+        const gaps = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            window.switchTab("profiles"); await wait(400);
+            const fs = Array.prototype.map.call(document.querySelectorAll("#pfFlags fieldset"), f => {
+                const r = f.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.bottom)];
+            });
+            const pb = document.querySelector(".zwin98-panel-body");
+            const pa = document.querySelector(".page.active");
+            return { fs, ovPanel: getComputedStyle(pb).overflowY, ovPage: getComputedStyle(pa).overflowY };
+        });
+        const gapOk = gaps.fs.length === 3 && gaps.fs[1][0] - gaps.fs[0][1] === 8 && gaps.fs[2][0] - gaps.fs[1][1] === 8;
+        push("pf group vertical spacing 8px", gapOk, gaps);
+        push("shell scroll hidden (inner regions own scroll)", gaps.ovPanel === "hidden" && gaps.ovPage === "hidden", gaps);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

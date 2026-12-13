@@ -283,7 +283,9 @@ body[ui="classic"] .zwin98-panel-body {
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080;
     flex: 1 1 auto;
     min-height: 0;
-    overflow: auto;
+    /* r181：滚动职责归内部滚动区（editor/listbox/grid/textbox）；
+       壳层 auto 会因亚像素溢出常显滚动条 */
+    overflow: hidden;
     overflow-x: hidden;
     padding: 4px;
 }
@@ -465,7 +467,7 @@ body[ui="classic"] .zwin98-textbox {
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
 }
-body[ui="classic"] .zwin98-editor { border: 0; border-radius: 0; background: #c0c0c0; padding: 4px; }
+body[ui="classic"] .zwin98-editor { border: 0; border-radius: 0; background: #c0c0c0; padding: 2px; }
 body[ui="classic"] .zwin98-splitter:hover { background: #a0a0a0; }
 body[ui="classic"] .confirm-msg { color: #000; padding: 8px 8px 4px; }
 body[ui="classic"] .confirm-btns { padding: 4px 8px 8px; }
@@ -717,7 +719,7 @@ input, select, textarea { user-select: text; }
 
 /* 页切换显隐 */
 .page { display: none; }
-.page.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.page.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: hidden; }
 
 /* visible 属性显隐约定：业务只写 visible="false"，不再用 class="hidden" */
 [visible="false"] { display: none !important; }
