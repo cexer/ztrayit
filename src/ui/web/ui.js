@@ -263,13 +263,15 @@
         for (var i = 0; i < profs.length; i++) {
             (function (p) {
                 var li = ZW98UI.listItem(p.name === sel);
-                var main = document.createElement("div");
-                main.className = "profile-main";
+            var main = document.createElement("div");
+            main.className = "profile-main";
+            main.setAttribute("data-slot", "main");   /* 语义内容槽（文本内容），非位置性假设 */
                 main.textContent = p.name + "  (" + p.windowCount + ")";
                 main.addEventListener("click", function () { z.selectProfile(p.name); });
                 li.appendChild(main);
-                var del = ZW98UI.button("×", { variant: "icon" });
-                del.className += " profile-del";
+            var del = ZW98UI.button("×", { variant: "icon" });
+            del.className += " profile-del";
+            del.setAttribute("data-slot", "action");   /* 语义动作槽 */
                 del.title = z.T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
                     ev.stopPropagation();
@@ -395,14 +397,47 @@
 
     /* ---------- 应用事件接线（自 app.js onAllReady 迁入）：经语义组件事件 + 领域 API 桥接，
        app 只供领域编排（ZAPP.saveProfile 等）与原生调用（Z().call）。 ---------- */
+    /* 领域入口收普通数据：ui 读 DOM 后传值，app 不依赖 Event/Element/this。 */
+    function collectOptionData() {
+        var o = {}; var cbs = document.querySelectorAll("#optChecks input[data-opt]");
+        for (var i = 0; i < cbs.length; i++) o[cbs[i].getAttribute("data-opt")] = cbs[i].checked;
+        var siEl = $("scanInterval"); var si = siEl ? parseInt(siEl.value, 10) : NaN;
+        return { o: o, si: isNaN(si) ? null : si };
+    }
+    function fireOptionChanged() { var z = Z(); var d = collectOptionData(); z.onOptionChanged(d.o, d.si); }
+    window.syncFormSnapshot = function () { Z().setFormSnapshot(JSON.stringify(window.readProfileForm())); };
+    /* 右键菜单 DOM 读取归 ui：tr → 普通 rowData；菜单项/动作经领域纯数据接口。 */
+    function readRowData(tr, tid) {
+        var z = Z();
+        if (tid === "awRows") return { table: tid, hwnd: parseInt(tr.getAttribute("data-hwnd"), 10), managed: tr.getAttribute("data-managed") === "1", profile: tr.getAttribute("data-profile") || "" };
+        if (tid === "winRows") return { table: tid, hwnd: parseInt(tr.getAttribute("data-hwnd"), 10), profile: tr.getAttribute("data-profile") || "", hidden: tr.getAttribute("data-hidden") === "1", showTray: tr.getAttribute("data-showtray") !== "0" };
+        var tbody = tr.parentElement; var icons = z.shellIcons() || [];
+        var idx = -1; for (var i = 0; i < tbody.children.length; i++) if (tbody.children[i] === tr) { idx = i; break; }
+        var s = idx >= 0 && icons[idx] ? icons[idx] : null;
+        return { table: tid, iconKey: s ? s.iconKey : null, hidden: s ? !!s.hidden : false };
+    }
+    document.addEventListener("contextmenu", function (e) {
+        var zz = Z();
+        if (e.target && e.target.closest && e.target.closest("zwin98-textbox")) return;
+        var tr = (e.target && e.target.closest) ? e.target.closest("tr") : null;
+        var tbody = tr ? tr.parentElement : null;
+        var tid = tbody ? tbody.id : "";
+        if (tid !== "awRows" && tid !== "winRows" && tid !== "shellRows") { e.preventDefault(); return; }
+        e.preventDefault();
+        var items = zz.contextMenuItems(readRowData(tr, tid));
+        zz.menu().show(e.clientX, e.clientY, items.map(function (it) {
+            if (it.sep) return { sep: true };
+            return { label: it.label, fn: function () { zz.contextMenuAction(it); } };
+        }));
+    });
     window.bindAppEvents = function () {
         var z = Z();
-        function bindEl(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
-        bindEl("languageSelect", "change", z.onLanguageChange);
-        bindEl("logLevelSelect", "change", z.onLogLevelChange);
-        bindEl("scanInterval", "change", z.onOptionChanged);
-        bindEl("buttonRefreshWindows", "click", z.refreshWindows);
-        bindEl("buttonSaveProfile", "click", z.saveProfile);
+    function bindEl(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
+    bindEl("languageSelect", "change", function () { z.onLanguageChange($("languageSelect").value); });
+    bindEl("logLevelSelect", "change", function () { z.onLogLevelChange($("logLevelSelect").value); });
+    bindEl("scanInterval", "change", fireOptionChanged);
+    bindEl("buttonRefreshWindows", "click", z.refreshWindows);
+    bindEl("buttonSaveProfile", "click", function () { z.saveProfile(window.readProfileForm()); });
         bindEl("buttonDeleteProfile", "click", z.deleteProfile);
         bindEl("buttonRefreshLogs", "click", z.refreshLogs);
         bindEl("autoRefreshChk", "change", z.startStopLogTimer);
@@ -410,7 +445,7 @@
         bindEl("aboutRepoLink", "click", z.onRepoLinkClick);
         bindEl("buttonRefreshActive", "click", z.refreshActiveWindows);
         bindEl("awSearch", "input", window.renderActiveWindows);
-        bindEl("awFinder", "change", function () { z.call("setFinderMode", { on: this.checked }); });
+        bindEl("awFinder", "change", function () { z.call("setFinderMode", { on: $("awFinder").checked }); });
         bindEl("buttonImportPredef", "click", z.onImportPredef);
         bindEl("buttonExportSettings", "click", z.onExportSettings);
         bindEl("buttonUninstall", "click", z.onUninstall);
@@ -478,7 +513,7 @@
         var logLevelSelect = $("logLevelSelect");
         if (logLevelSelect) logLevelSelect.addEventListener("change", z.onLogLevelChange);
         var scanIntervalInput = $("scanInterval");
-        if (scanIntervalInput) scanIntervalInput.addEventListener("change", z.onOptionChanged);
+        if (scanIntervalInput) scanIntervalInput.addEventListener("change", fireOptionChanged);
         var repoLink = $("aboutRepoLink");
         if (repoLink) repoLink.addEventListener("click", z.onRepoLinkClick);
         var importButton = $("buttonImportPredef");
@@ -525,7 +560,7 @@
                         var cb = ZW98UI.checkbox();
                         cb.checked = !!o[key];
                         cb.setAttribute("data-opt", key);
-                        cb.addEventListener("change", z.onOptionChanged);
+                        cb.addEventListener("change", fireOptionChanged);
                         label.appendChild(cb);
                         var otxt = document.createElement("zwin98-opttext");
                         otxt.textContent = z.T("opt." + key);

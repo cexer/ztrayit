@@ -66,16 +66,17 @@
     // 失焦态/窗口 chrome 能力已入 zwin98ui.js（ZW98UI.initWindowChrome）
 
     // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
-    function onLanguageChange() {
-        var r = call("setLanguage", { language: this.value });
+    // 领域入口收普通数据（不依赖 Event/Element/this）；ui 层读 DOM 后传入。
+    function onLanguageChange(language) {
+        var r = call("setLanguage", { language: language });
         if (r && r.ok) setStatus(T("msg.saved"));
     }
 
-    function onLogLevelChange() {
-        var r = call("setLogLevel", { level: this.value });
+    function onLogLevelChange(level) {
+        var r = call("setLogLevel", { level: level });
         if (r && r.ok) {
             setStatus(T("msg.saved"));
-            if (BOOT) BOOT.logLevel = r.minLevel || this.value;
+            if (BOOT) BOOT.logLevel = r.minLevel || level;
         }
     }
 
@@ -104,22 +105,17 @@
     }
 
     /* riot 重挂后对新节点补绑与填充（元素每次挂载都是新的，不会重复绑定） */
-    function onOptionChanged() {
-        var o = {};
-        var checkboxes = document.querySelectorAll("#optChecks input[data-opt]");
-        for (var i = 0; i < checkboxes.length; i++) {
-            o[checkboxes[i].getAttribute("data-opt")] = checkboxes[i].checked;
-        }
-        var si = parseInt($("scanInterval").value, 10);
+    function onOptionChanged(optionData, scanIntervalMs) {
+        var o = optionData || {};
         var args = { options: o };
-        if (!isNaN(si)) args.scanIntervalMs = si;
+        if (typeof scanIntervalMs === "number" && !isNaN(scanIntervalMs)) args.scanIntervalMs = scanIntervalMs;
         var r = call("setOptions", args);
         if (r && r.ok) {
             setStatus(T("msg.saved"));
             applyUiStyle();
             if (BOOT) {
                 for (var k in o) { if (BOOT.options) BOOT.options[k] = o[k]; }
-                if (!isNaN(si)) BOOT.scanIntervalMs = si;
+                if (typeof scanIntervalMs === "number" && !isNaN(scanIntervalMs)) BOOT.scanIntervalMs = scanIntervalMs;
             }
         }
     }
@@ -153,74 +149,50 @@
     }
 
     // ---------- 自定义右键菜单（屏蔽网页默认菜单） ----------
-    document.addEventListener("contextmenu", function (e) {
-        // 日志/关于等文本框：放行原生右键菜单（含复制）
-        if (e.target && e.target.closest && e.target.closest("zwin98-textbox"))
-            return;
-        var tr = (e.target && e.target.closest) ? e.target.closest("tr") : null;
-        var tbody = tr ? tr.parentElement : null;
-        var tid = tbody ? tbody.id : "";
-        if (tid !== "awRows" && tid !== "winRows" && tid !== "shellRows") {
-            e.preventDefault();
-            return;
-        }
-        e.preventDefault();
+    /* 右键菜单：领域入口收普通行数据、返回普通菜单项（不依赖 Event/Element/this）。
+       ui 层读 tr → 普通 rowData，调 contextMenuItems 得菜单项，选中后调 contextMenuAction。 */
+    function contextMenuItems(row) {
+        if (!row) return [];
         var items = [];
-        if (tid === "awRows") {
-            var hwnd = parseInt(tr.getAttribute("data-hwnd"), 10);
-            var wManaged = tr.getAttribute("data-managed") === "1";
-            var wProfile = tr.getAttribute("data-profile") || "";
-            items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: hwnd, action: "restore" }); refreshActiveLater(); } });
-            items.push({ label: T("btn.minimizeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "minimize" }); refreshActiveLater(); } });
-            items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: hwnd, action: "close" }); refreshActiveLater(); } });
+        var t = row.table;
+        if (t === "awRows") {
+            items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.minimizeWin"), action: "minimize", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.closeWin"), action: "close", hwnd: row.hwnd });
             items.push({ sep: true });
-            if (wManaged && wProfile) {
-                items.push({ label: T("btn.editProfile"), fn: function () { call("openProfile", { name: wProfile }); } });
-            } else {
-                items.push({ label: T("btn.manageWin"), fn: function () { var r = call("manageWindow", { hwnd: hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } });
-                items.push({ label: T("btn.configWin"), fn: function () {
-                    var r = call("manageWindow", { hwnd: hwnd });
-                    if (r && r.ok && r.profileName) call("openProfile", { name: r.profileName });
-                    refreshWindows();
-                } });
+            if (row.managed && row.profile) items.push({ table: t, label: T("btn.editProfile"), action: "openProfile", profile: row.profile });
+            else {
+                items.push({ table: t, label: T("btn.manageWin"), action: "manageWindow", hwnd: row.hwnd });
+                items.push({ table: t, label: T("btn.configWin"), action: "configWindow", hwnd: row.hwnd });
             }
-        } else if (tid === "winRows") {
-            var wh = parseInt(tr.getAttribute("data-hwnd"), 10);
-            var prof = tr.getAttribute("data-profile") || "";
-            var rowHidden = tr.getAttribute("data-hidden") === "1";
-            var rowShowTray = tr.getAttribute("data-showtray") !== "0";
-            items.push({ label: T("btn.restore"), fn: function () { call("windowAction", { hwnd: wh, action: "restore" }); refreshWindows(); } });
-            if (!rowHidden)
-                items.push({ label: T("btn.hideWin"), fn: function () { call("windowAction", { hwnd: wh, action: "hide" }); refreshWindows(); } });
-            items.push({ label: T("btn.closeWin"), fn: function () { call("windowAction", { hwnd: wh, action: "close" }); refreshWindows(); } });
-            if (prof) {
+        } else if (t === "winRows") {
+            items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
+            if (!row.hidden) items.push({ table: t, label: T("btn.hideWin"), action: "hide", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.closeWin"), action: "close", hwnd: row.hwnd });
+            if (row.profile) {
                 items.push({ sep: true });
-                items.push({ label: T("btn.showInTray") + (rowShowTray ? " ✓" : ""), fn: function () {
-                    call("toggleProfile", { name: prof, field: "showInTray", value: !rowShowTray });
-                    refreshWindows();
-                } });
-                items.push({ label: T("btn.editProfile"), fn: function () { call("openProfile", { name: prof }); } });
+                items.push({ table: t, label: T("btn.showInTray") + (row.showTray ? " ✓" : ""), action: "toggleShowTray", profile: row.profile, value: !row.showTray });
+                items.push({ table: t, label: T("btn.editProfile"), action: "openProfile", profile: row.profile });
             }
-        } else {
-            var row = tbody ? null : null;
-            var sKey = null;
-            var sHidden = false;
-            for (var i = 0; i < SHELL_ICONS.length; i++) {
-                var el = tbody.children[i];
-                if (el === tr) { sKey = SHELL_ICONS[i].iconKey; sHidden = SHELL_ICONS[i].hidden; }
-            }
-            if (sKey) {
-                items.push({
-                    label: sHidden ? T("btn.showIcon") : T("btn.hideIcon"),
-                    fn: function () {
-                        call("setShellIconHidden", { iconKey: sKey, hidden: !sHidden });
-                        refreshShellOnly();
-                    }
-                });
-            }
+        } else if (t === "shellRows" && row.iconKey) {
+            items.push({ table: t, label: row.hidden ? T("btn.showIcon") : T("btn.hideIcon"), action: "toggleShellIcon", iconKey: row.iconKey, hidden: !row.hidden });
         }
-        menu().show(e.clientX, e.clientY, items);
-    });
+        return items;
+    }
+    function contextMenuAction(item) {
+        if (!item || item.sep) return;
+        switch (item.action) {
+            case "restore": case "minimize": case "close": case "hide":
+                call("windowAction", { hwnd: item.hwnd, action: item.action });
+                if (item.table === "winRows") refreshWindows(); else refreshActiveLater();
+                break;
+            case "openProfile": call("openProfile", { name: item.profile }); break;
+            case "manageWindow": { var r = call("manageWindow", { hwnd: item.hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } break;
+            case "configWindow": { var r2 = call("manageWindow", { hwnd: item.hwnd }); if (r2 && r2.ok && r2.profileName) call("openProfile", { name: r2.profileName }); refreshWindows(); } break;
+            case "toggleShowTray": call("toggleProfile", { name: item.profile, field: "showInTray", value: item.value }); refreshWindows(); break;
+            case "toggleShellIcon": call("setShellIconHidden", { iconKey: item.iconKey, hidden: item.hidden }); refreshShellOnly(); break;
+        }
+    }
 
     function refreshActiveLater() {
         if (ACTIVE_TAB === "activewin") setTimeout(refreshActiveWindows, 250);
@@ -305,8 +277,8 @@
         return { name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", iconIndex: 0, complexity: 0, transparency: 0 };
     }
 
-    function saveProfile() {
-        var p = readProfileForm();
+    function saveProfile(profileData) {
+        var p = profileData || {};
         if (!p.name) { setStatus(T("msg.nameRequired")); return; }
         if (!p.appName) { setStatus(T("msg.appNameRequired")); return; }
         var orig = SEL_PROFILE;
@@ -315,15 +287,16 @@
             setStatus(T("msg.saved"));
             SEL_PROFILE = p.name;
             refreshProfiles(true);
-            snapshotForm();
+            if (window.syncFormSnapshot) window.syncFormSnapshot();
         } else {
             setStatus((r && r.error) || T("msg.loadFailed"));
         }
     }
 
     var FORM_SNAPSHOT = "";
+    function setFormSnapshot(json) { FORM_SNAPSHOT = json; }
     function snapshotForm() {
-        FORM_SNAPSHOT = JSON.stringify(readProfileForm());
+        if (window.syncFormSnapshot) window.syncFormSnapshot();
         updateEditorButtons();
     }
 
@@ -464,7 +437,11 @@
         deleteProfile: deleteProfile,
         revertProfile: revertProfile,
         startStopLogTimer: startStopLogTimer,
-        formSnapshot: function () { return FORM_SNAPSHOT; }
+        formSnapshot: function () { return FORM_SNAPSHOT; },
+        setFormSnapshot: setFormSnapshot,
+        contextMenuItems: contextMenuItems,
+        contextMenuAction: contextMenuAction,
+        menu: menu
     };
 
     window.onAllReady(function () {
