@@ -495,3 +495,11 @@
 - 用户反馈"已经完全不是 win98 的样式"：排查确认当前构建双轨渲染正常（Chrome mock 与真实 WebView2 CapturePreview 均为 classic），差异来源为配置：uiClassic 默认关（全新配置/新目录落到 web 现代主题）。
 - 用户拍板默认就要 Win98：TrayOptions 构造默认 uiClassic = true（src/core/app_config.h）；已存配置（settings.xml uiClassic 属性）仍按保存值读写，旧配置显式 0 不被覆盖。
 - 验证：空配置目录启动 CapturePreview p0 为 classic；带 uiClassic="1" 配置不变；JS 门槛不受影响（mock 显式传 uiClassic）。
+
+## 第155轮：表头/按钮标签控件化 + zwin98-button 改名 + 系统按钮去蓝染
+- 用户三问：表头为何仍用 table 标记（要专门表头控件 + 拖动 resize 行为封装）；zwin98-btn 应命名 zwin98-button；系统按钮被背景染蓝。
+- 表头控件化：zwin98-grid 新增声明式 columns="key@width%|…"，upgrader 生成 colgroup+thead（th>span title=i18n 键，ZI18N.apply 换文案）；index.html 三表格改声明 columns，业务标记无 raw thead/colgroup；拖动 resize 手柄仍由套件 bindColumnResize 注入（行为封装在组件内）。
+- 按钮标签：zwin98-button 宿主 title=i18n 键由组件生成标签 span；index.html 八处按钮去内层 span；riot about 按钮（自带文本）不受影响。
+- 改名：zwin98-btn → zwin98-button 全量（套件 CLS/defineCE/CSS/markup/tests/docs，50 处）。
+- 蓝染修复：.zwin98-titlebar span 的 opacity 0.7（web 配方）漏进 classic，使 .win-controls 连同系统按钮 bevel 以 70% 不透明度叠在蓝色渐变上（像素级确认面 139,172,196≠192）；classic 补 .win-controls opacity 1；修复后真实 WebView2 抓图面 = #c0c0c0。
+- 验证：app-structure 门槛扩（生成表头列数/i18n/resize 手柄、无 raw thead/btn 旧 tag/按钮内 span、宿主 title 标签翻译、classic win-controls opacity=1）；test:all exit=0；classic band 改善（options/windows b0 0.71→0、logs 1.34→0.63、profiles-initial 1.74→1.03、activewin 1.5→0.78）。

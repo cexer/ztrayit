@@ -24,7 +24,7 @@
 | 组件 | 声明属性（接口） | 发出事件 | 子节点约定 | 销毁/卸载 |
 | --- | --- | --- | --- | --- |
 | zwin98-input/select/slider/check | value/checked/disabled/placeholder/title | 原生 change/input | 无（materialize 内部控件） | 随宿主移除 |
-| zwin98-button | icon（KIT_ICONS 名）/title/disabled | 原生 click | 文本子节点为标签 | 随宿主移除 |
+| zwin98-button | icon（KIT_ICONS 名）/title（i18n 键）/disabled | 原生 click | 标签：宿主 title=i18n 键由组件生成标签 span（ZI18N.apply 换文案）；或业务自带文本子节点 | 随宿主移除 |
 | zwin98-tab | data-tab/active/icon | `zwin98-tabselect`(detail.name) | 文本子节点为标签 | 随宿主移除 |
 | zwin98-tabpage | data-page/active/label | — | 页面内容 | 随宿主移除 |
 | zwin98-tabstrip | — | 透传 tabselect | zwin98-tab 子元素 | 随宿主移除 |
@@ -32,7 +32,7 @@
 | zwin98-menuitem | title/label（可见文本回落 title/label） | click→hide+fn | 文本 | 随宿主移除 |
 | zwin98-confirm | visible/title/buttons（语义名 \| 分隔）/正文 | onResult(name)（经控制器） | 声明正文被消费 | confirmController().hide() |
 | zwin98-formfield | label（i18n 键）/text（覆盖文本） | 原生 input/change | 首个控件子元素 | 随宿主移除 |
-| zwin98-grid | selectable/resizable/empty（选择器） | gridController().onResize/onRowSelect | 内部 table（colgroup/thead/tbody） | 随宿主移除 |
+| zwin98-grid | selectable/resizable/empty（选择器）/columns（`key@width%` 以 `\|` 分隔） | gridController().onResize/onRowSelect | 内部 table；声明 columns 时组件生成 colgroup+thead（th>span title=i18n 键），拖动 resize 手柄由组件注入 | 随宿主移除 |
 | zwin98-splitter | data-min/data-max | onResize(width)（经控制器） | 前一兄弟为左栏 | 随宿主移除 |
 | zwin98-listbox / empty / hint / textbox / logmeta / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / rangeval / editor / optchecks / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
 
