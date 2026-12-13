@@ -63,7 +63,7 @@
         <zwin98-hint title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-hint>
         <zwin98-empty id="awEmpty" title="msg.noWindows">没有活动窗口</zwin98-empty>
         <zwin98-listbox id="awScroll">
-        <zwin98-grid>
+        <zwin98-grid selectable resizable empty="#awEmpty">
         <table id="awTable" visible="false">
             <colgroup>
                 <col style="width:36%"><col style="width:22%"><col style="width:18%"><col style="width:14%"><col style="width:10%">
@@ -90,7 +90,7 @@
         </zwin98-toolbar>
         <zwin98-empty id="winEmpty" title="msg.noWindows">没有托管窗口</zwin98-empty>
         <zwin98-listbox id="winScroll">
-        <zwin98-grid>
+        <zwin98-grid selectable resizable empty="#winEmpty">
         <table id="winTable" visible="false">
             <colgroup>
                 <col style="width:32%"><col style="width:16%"><col style="width:18%"><col style="width:14%"><col style="width:20%">
@@ -111,7 +111,7 @@
         <zwin98-group id="shellBox" label="lbl.shellIconsList">
             <zwin98-listbox>
             <zwin98-empty id="shellEmpty" title="msg.noShellIcons" visible="false">没有托盘图标</zwin98-empty>
-            <zwin98-grid>
+            <zwin98-grid selectable resizable empty="#shellEmpty">
             <table id="shellTable" visible="false">
             <colgroup>
                 <col style="width:70%"><col style="width:30%">

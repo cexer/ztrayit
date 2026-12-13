@@ -1,112 +1,146 @@
-const { chromium } = require('F:/Develop/project/tools/botmux/node_modules/playwright');
-const path = 'F:/Develop/project/tools/ztrayit/src/ui/web/demo.html';
+/* ZTrayIt kit browser coverage. Reproducible: relative paths, configurable
+   browser (ZTRAYIT_CHROME), playwright resolved from project node_modules or
+   ZTRAYIT_PLAYWRIGHT. try/finally always closes the browser. */
+const path = require('path');
+function loadPW() {
+    const cands = [
+        path.join(__dirname, '..', 'node_modules', 'playwright-core'),
+        path.join(__dirname, '..', 'node_modules', 'playwright'),
+        process.env.ZTRAYIT_PLAYWRIGHT
+    ];
+    for (const c of cands) { if (!c) continue; try { return require(c); } catch (e) { } }
+    return require('playwright-core');
+}
+const CHROME = process.env.ZTRAYIT_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const DEMO = path.join(__dirname, '..', 'src', 'ui', 'web', 'demo.html');
+
 (async () => {
-    const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
-    const page = await browser.newPage();
+    const { chromium } = loadPW();
+    const browser = await chromium.launch({ executablePath: CHROME, headless: true });
     const out = [];
     const push = (name, pass, extra) => out.push({ probe: name, pass: !!pass, extra: extra || null });
-    await page.goto('file:///' + path);
-    await page.waitForTimeout(150);
+    try {
+        const page = await browser.newPage();
+        await page.goto('file:///' + DEMO.replace(/\\/g, '/'));
+        await page.waitForTimeout(150);
 
-    const form = await page.evaluate(() => {
-        const f = document.querySelector('zwin98-formfield');
-        const label = f.querySelector('label');
-        const input = f.querySelector('input');
-        if (label) label.click();
-        // unique ids for two anonymous fields
-        const a = document.createElement('zwin98-formfield'); a.innerHTML = '<input>';
-        const b = document.createElement('zwin98-formfield'); b.innerHTML = '<input>';
-        document.body.appendChild(a); document.body.appendChild(b);
-        ZW98UI.upgrade(a); ZW98UI.upgrade(b);
-        const ids = [a.querySelector('input').id, b.querySelector('input').id];
-        a.remove(); b.remove();
-        return {
-            initialLabel: !!label,
-            labelControl: label && label.control ? label.control.tagName : null,
-            focused: document.activeElement === input,
-            hostId: f.querySelector('zwin98-input').id,
-            controlId: input.id,
-            anonIds: ids,
-            anonUnique: ids[0] && ids[1] && ids[0] !== ids[1] && ids[0].indexOf('ff0') !== 0
-        };
-    });
-    push('formfield-label-association', form.initialLabel && form.labelControl === 'INPUT' && form.focused && form.anonUnique, form);
+        const form = await page.evaluate(() => {
+            const mk = (id, tag) => {
+                const ff = document.createElement('zwin98-formfield');
+                ff.setAttribute('label', 'L' + id);
+                ff.innerHTML = '<zwin98-' + tag + ' id="' + id + '"></zwin98-' + tag + '>';
+                document.body.appendChild(ff);
+                ZW98UI.upgrade(ff);
+                return ff;
+            };
+            const a = mk('ta', 'input'), b = mk('tb', 'select');
+            const res = [a, b].map(ff => {
+                const l = ff.querySelector('label');
+                const host = ff.querySelector('zwin98-input, zwin98-select');
+                const ctl = host.__inner;
+                l.click();
+                return { for: l.htmlFor, control: l.control ? l.control.tagName : null, focused: document.activeElement === ctl, dup: host.id === ctl.id };
+            });
+            a.remove(); b.remove();
+            return res;
+        });
+        push('formfield-two-kit-fields', form[0].control === 'INPUT' && form[0].focused && !form[0].dup
+            && form[1].control === 'SELECT' && form[1].focused && !form[1].dup, form);
 
-    const confirm = await page.evaluate(() => window.__demo.confirm());
-    push('confirm-declarative', confirm.title === 'Declared title' && confirm.msg === 'Declared body'
-        && (confirm.hostText.split('Declared body').length - 1) === 1, confirm);
+        const nested = await page.evaluate(() => {
+            const host = document.createElement('div');
+            host.innerHTML = '<zwin98-tabstrip><zwin98-tab data-tab="a" active>A</zwin98-tab><zwin98-tab data-tab="b">B</zwin98-tab></zwin98-tabstrip>'
+                + '<zwin98-tabpage data-page="a" active>OA</zwin98-tabpage>'
+                + '<zwin98-tabpage data-page="b">OB<div id="innerN"><zwin98-tabstrip><zwin98-tab data-tab="a" active>NA</zwin98-tab><zwin98-tab data-tab="b">NB</zwin98-tab></zwin98-tabstrip>'
+                + '<zwin98-tabpage data-page="a" active>NA</zwin98-tabpage><zwin98-tabpage data-page="b">NB</zwin98-tabpage></div></zwin98-tabpage>';
+            document.body.appendChild(host);
+            const ups = host.querySelectorAll('zwin98-tabstrip, zwin98-tab, zwin98-tabpage');
+            for (let u = 0; u < ups.length; u++) ZW98UI.upgrade(ups[u]);
+            ZW98UI.showPageIn(host, 'b');
+            const outer = [...host.querySelectorAll(':scope > .page')].map(p => p.getAttribute('data-page') + (p.hasAttribute('active') ? '+a' : '-a') + (p.classList.contains('active') ? '+c' : '-c'));
+            const inner = [...host.querySelectorAll('#innerN .page')].map(p => p.getAttribute('data-page') + (p.hasAttribute('active') ? '+a' : '-a'));
+            host.remove();
+            return { outer, inner };
+        });
+        push('nested-same-name-independent', nested.outer[1].indexOf('+a') >= 0 && nested.outer[0].indexOf('-a') >= 0
+            && nested.inner[0].indexOf('+a') >= 0 && nested.inner[1].indexOf('-a') >= 0, nested);
 
-    const tabs = await page.evaluate(() => {
-        window.__demo.selectB('b2');
-        const b = [...document.querySelectorAll('#tabsB .page')].map(x => ({ p: x.getAttribute('data-page'), a: x.hasAttribute('active'), c: x.classList.contains('active') }));
-        const main = [...document.querySelectorAll('#page-grid, #page-form')].map(x => ({ p: x.getAttribute('data-page'), a: x.hasAttribute('active'), c: x.classList.contains('active') }));
-        window.__demo.selectA('form');
-        const main2 = [...document.querySelectorAll('#page-grid, #page-form')].map(x => ({ p: x.getAttribute('data-page'), a: x.hasAttribute('active'), c: x.classList.contains('active') }));
-        const b2 = [...document.querySelectorAll('#tabsB .page')].map(x => ({ p: x.getAttribute('data-page'), a: x.hasAttribute('active'), c: x.classList.contains('active') }));
-        return { b, main, main2, b2 };
-    });
-    const bOk = tabs.b[1].a && tabs.b[1].c && !tabs.b[0].a && !tabs.b[0].c;
-    const mainUntouched = tabs.main[0].a && tabs.main[0].c && !tabs.main[1].a;
-    const main2Ok = tabs.main2[1].a && tabs.main2[1].c && !tabs.main2[0].a;
-    const bStillOk = tabs.b2[1].a && !tabs.b2[0].a;
-    push('tab-instances-independent', bOk && mainUntouched && main2Ok && bStillOk, tabs);
+        const chk = await page.evaluate(() => {
+            const c = document.getElementById('chk1').__inner;
+            let n = 0; c.addEventListener('change', () => n++);
+            const t = document.querySelector('zwin98-checkrow .zwin98-opttext');
+            const before = c.checked; t.click();
+            return { toggled: c.checked !== before, changes: n };
+        });
+        push('checkbox-text-click-single-change', chk.toggled && chk.changes === 1, chk);
 
-    const chk = await page.evaluate(() => {
-        const c = document.getElementById('chk1').__inner;
-        let n = 0;
-        c.addEventListener('change', () => n++);
-        const t = document.querySelector('zwin98-checkrow .zwin98-opttext');
-        const before = c.checked;
-        t.click();
-        return { toggled: c.checked !== before, changes: n };
-    });
-    push('checkbox-text-click-single-change', chk.toggled && chk.changes === 1, chk);
+        const slider = await page.evaluate(() => {
+            window.__demo.setSlider(5);
+            const v1 = document.getElementById('demoOut').textContent;
+            const s = document.getElementById('demoSlider').__inner;
+            s.value = 3; s.dispatchEvent(new Event('input', { bubbles: true }));
+            return { programmatic: v1, userInput: document.getElementById('demoOut').textContent };
+        });
+        push('slider-two-assignment-paths', slider.programmatic === '5' && slider.userInput === '3', slider);
 
-    const slider = await page.evaluate(() => {
-        window.__demo.setSlider(5);
-        const v1 = document.getElementById('demoOut').textContent;
-        const s = document.getElementById('demoSlider').__inner;
-        s.value = 3;
-        s.dispatchEvent(new Event('input', { bubbles: true }));
-        return { programmatic: v1, userInput: document.getElementById('demoOut').textContent, value: s.value };
-    });
-    push('slider-two-assignment-paths', slider.programmatic === '5' && slider.userInput === '3', slider);
+        const grid = await page.evaluate(async () => {
+            const tick = () => new Promise(r => setTimeout(r, 60));
+            const btn = document.getElementById('toggleEmpty').__inner;
+            btn.click(); await tick();
+            const s1 = { tableHidden: document.getElementById('demoTable').hasAttribute('visible'), emptyShown: !document.getElementById('demoEmpty').hasAttribute('visible') };
+            btn.click(); await tick();
+            const s2 = { tableShown: !document.getElementById('demoTable').hasAttribute('visible'), emptyHidden: document.getElementById('demoEmpty').hasAttribute('visible') };
+            const r0 = document.querySelector('#demoRows tr');
+            r0.click();
+            return { s1, s2, rowState: { sel: r0.classList.contains('sel'), managed: r0.classList.contains('managed') } };
+        });
+        push('grid-auto-empty-and-row-delegation', grid.s1.tableHidden && grid.s1.emptyShown && grid.s2.tableShown && grid.s2.emptyHidden
+            && grid.rowState.sel && grid.rowState.managed, grid);
 
-    const grid = await page.evaluate(() => {
-        const t = document.getElementById('demoTable'), e = document.getElementById('demoEmpty');
-        const btn = document.getElementById('toggleEmpty');
-        btn.click(); // -> empty
-        const s1 = { tableVis: !t.hasAttribute('visible'), emptyVis: !e.hasAttribute('visible') };
-        btn.click(); // -> rows
-        const s2 = { tableVis: !t.hasAttribute('visible'), emptyVis: !e.hasAttribute('visible') };
-        const r0 = document.querySelector('#demoRows tr');
-        r0.click();
-        const rowState = { sel: r0.classList.contains('sel'), managed: r0.classList.contains('managed') };
-        const hd = t.querySelector('.th-resize');
-        let cb = window.__resizeCb || 0;
-        hd.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100 }));
-        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 120 }));
-        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
-        return { s1, s2, rowState, resizeCb: (window.__resizeCb || 0) > cb || (window.__resizeCb || 0) >= 1 };
-    });
-    push('grid-empty-visible-rowstate-colresize', grid.s1.tableVis === false && grid.s1.emptyVis === true
-        && grid.s2.tableVis === true && grid.s2.emptyVis === false
-        && grid.rowState.sel && grid.rowState.managed && grid.resizeCb, grid);
+        const geom = await page.evaluate(() => {
+            const tb = document.querySelector('#demoTable');
+            const th = tb.querySelector('thead th');
+            const h = tb.querySelector('.th-resize');
+            const tr = th.getBoundingClientRect(), hr = h.getBoundingClientRect();
+            return { thPos: getComputedStyle(th).position, th: { x: tr.x, y: tr.y, w: tr.width, h: tr.height }, handle: { x: hr.x, y: hr.y, h: hr.height } };
+        });
+        const drag = await (async () => {
+            const th = await page.evaluate(() => {
+                const th = document.querySelector('#demoTable thead th');
+                const r = th.getBoundingClientRect();
+                return { x: r.x + r.width, y: r.y + r.height / 2 };
+            });
+            const before = await page.evaluate(() => document.querySelector('#demoTable colgroup col').style.width);
+            await page.mouse.move(th.x - 3, th.y);
+            await page.mouse.down();
+            await page.mouse.move(th.x + 40, th.y, { steps: 4 });
+            await page.mouse.up();
+            const after = await page.evaluate(() => document.querySelector('#demoTable colgroup col').style.width);
+            const cb = await page.evaluate(() => window.__resizeCb || 0);
+            return { before, after, cb, changed: before !== after };
+        })();
+        push('resizer-geometry-and-mouse-drag', geom.thPos === 'relative' && geom.handle.h <= geom.th.h + 2
+            && drag.changed && drag.cb === 1, { geom, drag });
 
-    const themes = await page.evaluate(() => {
-        const tb = document.querySelector('.zwin98-titlebar');
-        const web = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
-        document.getElementById('themeBtn').click();
-        const cls = document.body.getAttribute('data-ui');
-        const classic = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
-        document.getElementById('themeBtn').click();
-        return { cls, changed: web !== classic };
-    });
-    push('dual-theme-standalone', themes.cls === 'classic' && themes.changed, themes);
+        const themes = await page.evaluate(() => {
+            const tb = document.querySelector('.zwin98-titlebar');
+            const web = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
+            document.getElementById('themeBtn').click();
+            const cls = document.body.getAttribute('data-ui');
+            const classic = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
+            return { cls, changed: web !== classic };
+        });
+        push('dual-theme-standalone', themes.cls === 'classic' && themes.changed, themes);
 
-    console.log(JSON.stringify(out, null, 2));
-    const allPass = out.every(o => o.pass);
-    console.log('ALL_PASS=' + allPass);
-    await browser.close();
-    process.exitCode = allPass ? 0 : 1;
+        const confirm = await page.evaluate(() => window.__demo.confirm());
+        push('confirm-declarative', confirm.title === 'Declared title' && confirm.msg === 'Declared body'
+            && (confirm.hostText.split('Declared body').length - 1) === 1, confirm);
+
+        console.log(JSON.stringify(out, null, 2));
+        const allPass = out.every(o => o.pass);
+        console.log('ALL_PASS=' + allPass);
+        process.exitCode = allPass ? 0 : 1;
+    } finally {
+        await browser.close();
+    }
 })().catch(e => { console.error(e); process.exitCode = 1; });

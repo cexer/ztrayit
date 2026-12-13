@@ -167,11 +167,7 @@
         tbody.innerHTML = "";
         var box = $("shellBox");
         if (box) box.style.display = SHELL_ENABLED ? "" : "none";
-        if (!SHELL_ICONS.length) {
-            ZW98UI.setGridVisible($("shellTable"), false, $("shellEmpty"));
-            return;
-        }
-        ZW98UI.setGridVisible($("shellTable"), true, $("shellEmpty"));
+        if (!SHELL_ICONS.length) return;
         for (var i = 0; i < SHELL_ICONS.length; i++) {
             (function (s) {
                 var tr = document.createElement("tr");
@@ -382,7 +378,6 @@
                 return h ? h.outerHTML.substring(0, 500) : "?";
             })();
         tbody.innerHTML = "";
-        ZW98UI.setGridVisible($("winTable"), true, $("winEmpty"));
         ZW98UI.setVisible($("winScroll"), true);
         if (!WINDOWS.length) {
             var tr0 = document.createElement("tr");
@@ -401,7 +396,6 @@
                 tr.setAttribute("data-profile", w.profileName || "");
                 tr.setAttribute("data-hidden", w.hidden ? "1" : "0");
                 tr.setAttribute("data-showtray", w.showInTray ? "1" : "0");
-                ZW98UI.bindRowSelect(tr, "winRows");
                 var wtd = document.createElement("td");
                 wtd.className = "clip";
                 if (w.icon) {
@@ -472,7 +466,6 @@
                 tr.setAttribute("data-title", w.title || "");
                 tr.setAttribute("data-managed", w.managed ? "1" : "0");
                 tr.setAttribute("data-profile", w.profileName || "");
-                ZW98UI.bindRowSelect(tr, "awRows");
                 if (w.managed) tr.className = "managed";
                 var ttd = document.createElement("td");
                 if (w.icon) {
@@ -491,7 +484,6 @@
                 tbody.appendChild(tr);
             })(w);
         }
-        ZW98UI.setGridVisible($("awTable"), true, $("awEmpty"));
         ZW98UI.setVisible($("awScroll"), true);
         if (!shown) {
             var tr0 = document.createElement("tr");

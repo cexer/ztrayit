@@ -1,0 +1,11 @@
+{
+  "name": "ztrayit",
+  "private": true,
+  "description": "ZTrayIt Win98 UI kit browser coverage",
+  "scripts": {
+    "test": "node tests/kit-coverage.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.40.0"
+  }
+}

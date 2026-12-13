@@ -85,7 +85,6 @@ img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
 .zwin98-grid tr.managed { background: #eef7f0; }
 .zwin98-grid tr.managed:hover { background: #e2f1e7; }
 #winTable td + td, #awTable td + td { border-left: 1px solid #eceef2; }
-#awTable thead th, #winTable thead th, #shellTable thead th { position: relative; cursor: col-resize; }
 th + th { border-left: 1px solid #c9cdd6; }
 
 #shellBox, #shellBox > fieldset { margin-top: 12px; }

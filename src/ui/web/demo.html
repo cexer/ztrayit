@@ -29,7 +29,7 @@
         </zwin98-toolbar>
         <zwin98-listbox id="demoList">
             <zwin98-empty id="demoEmpty">no rows</zwin98-empty>
-            <zwin98-grid>
+            <zwin98-grid selectable resizable empty="#demoEmpty">
             <table id="demoTable" visible="false">
                 <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
                 <thead><tr><th>A</th><th>B</th></tr></thead>
@@ -66,21 +66,18 @@
             tr.appendChild(document.createElement("td")).textContent = names[i];
             tr.appendChild(document.createElement("td")).textContent = "x";
             rows.appendChild(tr);
-            ZW98UI.bindRowSelect(tr, "demoRows");
         }
-        ZW98UI.fillLastColumn(document.getElementById("demoTable"), null);
-        ZW98UI.bindColumnResize(document.getElementById("demoTable"), function () {
-            window.__resizeCb = (window.__resizeCb || 0) + 1;
-        });
     }
+    var demoGrid = ZW98UI.gridController(document.querySelector("zwin98-grid"));
+    if (demoGrid) demoGrid.onResize = function () {
+        window.__resizeCb = (window.__resizeCb || 0) + 1;
+    };
     var emptyMode = false;
     document.getElementById("toggleEmpty").addEventListener("click", function () {
         emptyMode = !emptyMode;
-        ZW98UI.setGridVisible(document.getElementById("demoTable"), !emptyMode, document.getElementById("demoEmpty"));
-        if (!emptyMode && !rows.children.length) fillRows();
+        if (emptyMode) rows.innerHTML = "";
+        else fillRows();
     });
-    document.getElementById("demoTable").style.display = "";
-    ZW98UI.setGridVisible(document.getElementById("demoTable"), false, document.getElementById("demoEmpty"));
     var menu = ZW98UI.menuController(document.getElementById("ctxMenu"));
     menu.autoHide();
     document.getElementById("demoList").addEventListener("contextmenu", function (e) {

@@ -44,10 +44,14 @@
         Z().restoreColWidths($("awTable"), prefs.awColWidths);
         Z().restoreColWidths($("winTable"), prefs.winColWidths);
         Z().restoreColWidths($("shellTable"), prefs.shellColWidths);
-        var onEnd = function () { Z().saveUiPrefs(); window.fillLastVisible(); };
-        ZW98UI.bindColumnResize($("awTable"), onEnd);
-        ZW98UI.bindColumnResize($("winTable"), onEnd);
-        ZW98UI.bindColumnResize($("shellTable"), onEnd);
+        /* 列宽持久化经 grid 控制器回调（组件自动接线，业务只供回调）。 */
+        var ids = ["awTable", "winTable", "shellTable"];
+        for (var k = 0; k < ids.length; k++) {
+            var th = $(ids[k]);
+            var gh = th && th.closest ? th.closest("zwin98-grid") : null;
+            var gc = gh ? ZW98UI.gridController(gh) : null;
+            if (gc) gc.onResize = function () { Z().saveUiPrefs(); window.fillLastVisible(); };
+        }
         if (document.body.getAttribute("data-ui") === "classic") window.resetColWidthsUi();
     };
 

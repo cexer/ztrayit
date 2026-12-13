@@ -297,7 +297,61 @@
             inner.appendChild(body);
         }
     });
-    defineClasserCE("zwin98-grid", "table", "zwin98-grid");
+    /* 表格组件自动接线：声明 selectable/resizable/empty 后组件自管行委托、
+       列宽、空态与截断；动态插入/重绘行自然生效且不重复绑定。业务只提供
+       数据/renderer/操作与持久化回调（gridController().onResize/onRowSelect）。 */
+    UPGRADERS["zwin98-grid"] = function (host) {
+        var table = null;
+        var kids = host.children;
+        for (var i = 0; i < kids.length; i++)
+            if ((kids[i].tagName || "").toLowerCase() === "table") { table = kids[i]; break; }
+        if (!table) return;
+        table.classList.add("zwin98-grid");
+        if (host.__grid) return;
+        var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
+        host.__grid = ctrl;
+        var tbody = table.querySelector("tbody");
+        if (host.hasAttribute("selectable") && tbody) {
+            tbody.addEventListener("click", function (e) {
+                var tr = e.target && e.target.closest ? e.target.closest("tr") : null;
+                if (!tr || tr.parentElement !== tbody) return;
+                var rows = tbody.querySelectorAll("tr");
+                for (var j = 0; j < rows.length; j++) rows[j].classList.remove("sel");
+                tr.classList.add("sel");
+                if (ctrl.onRowSelect) ctrl.onRowSelect(tr);
+            });
+        }
+        if (host.hasAttribute("resizable")) {
+            fillLastColumn(table, null);
+            bindColumnResize(table, function () {
+                fillLastColumn(table, null);
+                if (ctrl.onResize) ctrl.onResize();
+            });
+        }
+        var emptySel = host.getAttribute("empty");
+        if (emptySel && tbody) {
+            var emptyEl = host.querySelector(emptySel) || document.querySelector(emptySel);
+            var sync = function () {
+                var has = tbody.children.length > 0;
+                setVisible(table, has);
+                setVisible(emptyEl, !has);
+            };
+            new MutationObserver(sync).observe(tbody, { childList: true });
+            sync();
+        }
+    };
+    try {
+        var GridC = function () { };
+        GridC.prototype = Object.create(HTMLElement.prototype);
+        GridC.prototype.constructor = GridC;
+        GridC.prototype.connectedCallback = function () { upgradeHost(this); };
+        customElements.define("zwin98-grid", GridC);
+    } catch (e) { }
+    function gridController(el) {
+        if (!el) return null;
+        if (!el.__done) upgradeHost(el);
+        return el.__grid || null;
+    }
     defineCE("zwin98-sunken", "pre", "zwin98-sunken", null);
     defineCE("zwin98-statusbar", "footer", "zwin98-statusbar", null);
     defineCE("zwin98-editbox", "textarea", "zwin98-editbox", null);
@@ -928,16 +982,20 @@
         host.classList.add("zwin98-formfield");
         if (host.__field) return;
         var cand = host.querySelectorAll("input, select, textarea, zwin98-input, zwin98-select, zwin98-slider");
-        var ctl = null;
+        var ctl = null, hostEl = null;
         for (var i = 0; i < cand.length; i++) {
+            if (!cand[i].__done) upgradeHost(cand[i]);
             var real = cand[i].__inner || cand[i];
             var t = (real.tagName || "").toUpperCase();
-            if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") { ctl = real; break; }
+            if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") { ctl = real; hostEl = cand[i]; break; }
         }
         if (!ctl) return;
-        var want = (host.id || "ff") + "-ctl";
-        if (ctl.id !== want && !document.getElementById(want)) ctl.id = want;
-        else if (!ctl.id) ctl.id = "ff" + (++ffSeq);
+        /* 内部 id 唯一且不与宿主 id 重复；碰撞时退全局序号（即使原 input 有 id 也修复）。 */
+        var base = (hostEl && hostEl.id) || host.id || "";
+        var want = (base ? base : "ff") + "-ctl";
+        var existing = document.getElementById(want);
+        if (existing && existing !== ctl) want = "ff" + (++ffSeq);
+        ctl.id = want;
         var key = host.getAttribute("label") || "";
         var label = document.createElement("label");
         label.setAttribute("for", ctl.id);
@@ -991,10 +1049,15 @@
         }
     }
     function showPageIn(root, name) {
-        var strips = root.querySelectorAll("zwin98-tabstrip");
-        if (strips.length) {
-            for (var s = 0; s < strips.length; s++) selectTabIn(strips[s], name);
-            return;
+        /* 只作用于 root 直属页所属的那一个 tabstrip（最近所属容器），不波及嵌套实例。 */
+        var pages0 = root.querySelectorAll(".page");
+        if (pages0.length) {
+            var body0 = pages0[0].parentNode;
+            var strip0 = body0 && body0.querySelector
+                ? (body0.querySelector(":scope > zwin98-tabstrip")
+                    || (body0.parentNode ? body0.parentNode.querySelector(":scope > zwin98-tabstrip") : null))
+                : null;
+            if (strip0) { selectTabIn(strip0, name); return; }
         }
         /* 兼容无 tabstrip 的容器/桩环境：沿用 class 级切换。 */
         setTabActive(root.querySelectorAll(".tab"), name);
@@ -1162,6 +1225,7 @@
         upgrade: upgradeHost,
         setVisible: setVisible,
         setGridVisible: setGridVisible,
-        setSlider: setSlider
+        setSlider: setSlider,
+        gridController: gridController
     };
 })(window);

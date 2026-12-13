@@ -607,6 +607,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 button:disabled:hover { background: #fff; }
 
 /* 列表网格行态（web） */
+/* 表头定位归组件：列宽拖拽手柄 .th-resize 以 th 为定位上下文 */
+.zwin98-grid th { position: relative; cursor: col-resize; }
 .zwin98-grid td.clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zwin98-grid tr:hover { background: #f2f6fc; }
 .zwin98-grid tr.sel { background: #e3edff; }
