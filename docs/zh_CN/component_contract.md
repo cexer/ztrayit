@@ -48,9 +48,9 @@
 | 层 | 职责 | 已迁移内容 | 剩余 |
 | --- | --- | --- | --- |
 | zwin98ui（套件） | 结构/双主题外观/状态/交互/生命周期；SVG 字形；空态/截断/列宽/行选/菜单/分栏/窗口手柄 | 构造器与生命周期统一；value/checked/disabled/focus 公共接口；ID 唯一（FORWARD 去 id）；声明式 tab 点击与 tabselect 事件；menuitem 文本回落；grid 声明接线；表单字段 label 关联；i18n 原键保存；窗口实例 createWindow（边框/焦点/拖动/缩放/系统按钮/最大化恢复字形，按类查找、root 作用域、destroy 回收）；通用表格基线/工具类收回并作用域化 | style.css 残留 classic 主题特例进一步归套件（P2-06 收尾） |
-| ui.js（桥接/模板） | 业务界面模板、页面布局、控件事件→业务动作、窗口 chrome 原生适配注入 | zwin98-tabselect 监听→switchTab；fillLastVisible→refloatGrids；列宽持久化经 gridController；窗口实例 window.initWindowChrome（经 Z().call 注入原生适配）；renderRuntimeSelects/renderShellIcons/renderAbout（视图 DOM 构建，从 Z().boot()/shellIcons()/shellEnabled() 取领域数据）；riot 选项页声明式模板为结构单一来源 | renderWindows/renderActiveWindows/renderProfileList/fillProfileForm/readProfileForm/refreshLogs 的视图职责尚未全部迁入（P1-02） |
-| app.js（数据/领域） | 数据模型、查询/保存/领域操作、持久化 | tab 点击绑定移除；empty-cell 假行移除；逐表 fillLastColumn/bindColumnResize/bindRowSelect 移除；GLYPH_MAX/RESTORE+syncWindowGlyph 移入套件；renderRuntimeSelects/renderShellIcons/renderAbout 改委托；__probe/__probeInner/__jsErr（约 756 行）移出至 probe.js | 仍含 render* 视图 DOM 构建与 $() 解包 __inner（P1-02/P1-03） |
-| probe.js（调试探针，非产品业务层） | 原生 WM_APP+13 触发的渲染状态探针 + 测试日志机制 | 从 app.js 移出；经公共 API window.ZAPP 驱动真实应用，不触达组件内部 DOM/类 | — |
+| ui.js（桥接/模板） | 业务界面模板、页面布局、控件事件→业务动作、窗口 chrome 原生适配注入、视图渲染/表单读写/事件接线 | zwin98-tabselect→switchTab；fillLastVisible→refloatGrids；列宽持久化经 gridController；窗口实例 window.initWindowChrome（Z().call 注入原生适配）；renderRuntimeSelects/renderShellIcons/renderAbout/renderWindows/renderActiveWindows/renderProfileList/fillProfileForm/readProfileForm/refreshLogs/setStatus/showEditor/updateEditorButtons/bindAppEvents（经 ZAPP 领域数据/操作 + ZW98UI.gridCell/iconCell 桥接）；riot 选项页声明式模板为结构单一来源 | defineJsCall（onNewProfileFromWindow/onFinderPick）DOM 部分、contextmenu 构建、applyBootstrap version/brandIcon DOM、列宽持久化 DOM 测量待迁（P1-02 剩余） |
+| app.js（数据/领域） | 数据模型、查询/保存/领域操作、持久化、领域编排 | tab 绑定/empty-cell 假行/逐表 bind*/fillLastColumn 移除；GLYPH+syncWindowGlyph 移入套件；render*/表单读写/视图状态/事件接线改委托；__probe+常驻 mouse 记录移出至 probe.js；领域操作封装（restoreWindow/deleteProfileByName/setShellIconHidden） | 849→622 行；仍含 defineJsCall/contextmenu/applyBootstrap/列宽持久化的 $() 解包 __inner（P1-03 剩余） |
+| probe.js（调试探针，非产品业务层） | 原生 WM_APP+13 触发的渲染状态探针 + 测试日志机制（常驻 mouse 记录） | 从 app.js 移出；仅开发开关（__ZTRAYIT_DEV / ?zdev=1）下经 __installProbe(ctx) 注入闭包上下文安装；产品不加载 | — |
 | zi18n | 通用翻译机制 | apply 保存原始键（__ziKey/__ziPh），换表再 apply 仍按原键翻译 | — |
 | znative_bridge | 通信 | 不变 | — |
 
@@ -58,41 +58,60 @@
 
 - P1-01 构造器根基：已完成。registerCE 用 ES6 class（super() 先行）+ 统一 connectedCallback；
   证据：工作树 contract 复核 errorCount=0（基线 a78d51f 为 8）；coverage no-pageerror-or-console-error pass。
-- P1-02 三层边界：部分完成（迁移范式已确立并多函数落地）。已删 app.js 的 tab 绑定、empty-cell 假行、
-  逐表 bind*/fillLastColumn；ui.js 接管 tabselect/refloatGrids/列宽持久化/窗口 chrome 原生适配注入；
-  renderRuntimeSelects（运行时下拉）、renderShellIcons（托盘图标列表）、renderAbout（关于页版本号）
-  的 DOM 构建已迁 ui.js（app 只留委托入口，从 Z().boot()/shellIcons()/shellEnabled() 取领域数据）。
-  证据：headless 运行时下拉正确填充、shellRows 2 行、aboutVersion=9.9.9。剩余：renderWindows/
-  renderActiveWindows/renderProfileList/fillProfileForm/readProfileForm/refreshLogs 的视图职责整体迁入
-  ui.js、app.js 纯化为数据/领域输入输出。
-- P1-03 公共契约：部分完成。值/状态接口（value/checked/disabled/focus，含连接前缓存回放）与 ID 唯一
-  已在套件实现并经 contract 复核（host.value 读写代理内部控件、duplicateId=false、menuText="Delete"）；
-  但业务侧 $() 仍解包 __inner / 操作内部 DOM，尚未全面改用宿主公共接口，故记部分完成。剩余：业务渲染/
-  读取改走宿主公共接口（value/checked/disabled/focus），消除 __inner 解包。
+- P1-02 三层边界：大部分完成（round128 迁移全部 render*/表单/视图状态/事件接线）。ui.js 接管
+  tabselect/refloatGrids/列宽持久化/窗口 chrome 原生适配注入，并迁入 renderRuntimeSelects/
+  renderShellIcons/renderAbout/renderWindows/renderActiveWindows/renderProfileList/fillProfileForm/
+  readProfileForm/refreshLogs/setStatus/showEditor/updateEditorButtons/bindAppEvents 的 DOM 构建与事件
+  接线（app 只留委托入口，经 ZAPP 领域数据/操作桥接；通用单元格归套件 ZW98UI.gridCell/iconCell；托盘
+  变更由领域 setShellIconHidden(iconKey,hidden) 封装原生调用+刷新，ui 只提供事件参数）。app.js 由 849
+  行降至 622 行。证据：headless 五页渲染（winRows/awRows/profile 表单/日志文本）、app-structure 两主题
+  8/8、fixture totalDiffs=0。剩余：defineJsCall 原生→页面事件（onNewProfileFromWindow/onFinderPick）的
+  DOM 部分、contextmenu 右键菜单构建、applyBootstrap 的 version/brandIcon DOM、列宽持久化
+  tableWidths/saveUiPrefs/restoreColWidths 的 DOM 测量进一步迁 ui。
+- P1-03 公共契约：大部分完成。值/状态接口（value/checked/disabled/focus，含连接前缓存回放）与 ID 唯一
+  在套件实现并复核；render*/表单读写/视图状态/事件接线已迁 ui（ui 为桥接层，经组件值/事件 + 领域 API）。
+  证据：headless 表单填写/读取、五页渲染、app-structure。剩余：app.js 业务 $() 在事件处理
+  （onOptionChanged/startStopLogTimer）、defineJsCall、contextmenu、applyBootstrap、列宽持久化中仍解包
+  __inner / 操作内部 DOM，全面清除待上述剩余迁移完成。
 - P2-04 声明式行为：部分完成。tab 点击组件自响应并发 tabselect（activePage 切到 "two"）；menuitem
   title/label 即文本。剩余：菜单项动作/选项/列表行仍部分在 app.js 命令式拼装。
-- P2-05 窗口实例：已完成（套件层）。ZW98UI.createWindow(opts) 返回窗口实例，作用域限定 opts.root：
-  按类在 root 内查找标题栏/系统按钮/缩放柄（去全局固定 ID），外框类与八边缩放柄由实例生成（去 kit-load
-  隐式 body 副作用），最大化/恢复字形（BTN_DEFS.max.path/restorePath）由实例按状态切换（业务不再内嵌
-  SVG），焦点失焦/拖动/缩放/系统按钮齐备，destroy() 成对回收全部监听。原生适配由 ui.js
-  window.initWindowChrome 经 Z().call 注入；app.js bindWindowChrome 只触发。证据：headless 窗口实例
-  hasInst/8 柄/frame/glyph/windowCommand 均验证，应用内 probe tbar=done、三 titlebtn svgRect=16x16。
-- P2-06 样式归属：基本完成。通用表格基线（table.zwin98-grid）、th/td、th+th、.mono、img.icon16、
-  user-select、td.empty-cell 已收回 zwin98ui.css 并作用域化到 .zwin98-grid；style.css 只留页面布局
-  （main/panel-body/logSection/aboutSection/profileEditor/classic grid 布局）与领域映射（tr.picked/
-  managed、.lg-* 日志色、.chk-green、#winTable/#awTable 特定）。证据：fixture 基线 compare totalDiffs=0。
-  剩余：classic 主题 win-controls/titlebar span/img 等少量主题特例可进一步归套件。
+- P2-05 窗口实例：已完成（套件层，round128 补齐 destroy/ID）。ZW98UI.createWindow(opts) 返回窗口实例，
+  作用域限定 opts.root：按类在 root 内查找标题栏/系统按钮/缩放柄，buildTitleButtons 不再生成公开固定
+  ID（多窗口/多标题栏不冲突）；外框类与八边缩放柄由实例生成；最大化/恢复字形（BTN_DEFS.max.
+  path/restorePath）由实例按状态切换（业务不再内嵌 SVG）；焦点失焦/拖动/缩放/系统按钮齐备。destroy()
+  成对回收：移除全部监听、清 syncGlyph 延时回调、删除实例生成的缩放柄 DOM（不仅清引用），可反复
+  创建/销毁不累积。原生适配由 ui.js window.initWindowChrome 经 Z().call 注入。证据：tests/window-
+  instance.cjs（双窗口独立、before=8/afterDestroy=0/afterRecreate=8 不累积、无重复 ID、字形按状态切换、
+  destroy 清延时回调）；复现脚本 blue-ztrayit-round127-window.cjs 由 8/8/16+3重复ID 转为 8/0/8+0；
+  应用内 probe tbar=done、三 titlebtn svgRect=16x16。
+- P2-06 样式归属：已完成。通用表格基线（table.zwin98-grid）、th/td、th+th、.mono、img.icon16、
+  user-select、td.empty-cell 已收回 zwin98ui.css 并作用域化到 .zwin98-grid；classic 主题标题栏文字/
+  图标特例与系统按钮组定位（web+classic 的 .win-controls、.zwin98-titlebar span/img）亦收回 zwin98ui.css
+  作用域化到主题。style.css 只留页面布局（main/panel-body/logSection/aboutSection/profileEditor/
+  classic grid 布局/壳表列宽）与领域映射（tr.picked/managed、.lg-* 日志色、.chk-green、#winTable/
+  #awTable 特定）。证据：fixture 基线 compare totalDiffs=0、app-structure 两主题 8/8。
 - P2-07 i18n 原键：已完成。证据：contract 复核 k 先"中文"再换{English}后 localized="English"。
-- P2-08 整页验收门槛：已完成（Chrome/mock 证据）。tests/fixture-baseline.cjs：显式 window.native mock
-  固定 fixture，五页×两主题采集结构性指标（activePage/几何/scroll/页签条/grid·fieldset 计数/按钮·表头·
-  输入·表格关键计算样式），覆盖首次加载、缩放后、焦点与按下状态；与 tests/baseline/<theme>.json 逐项
-  比较并输出差异清单（--update 重生成基线），有差异则 exitCode=1。已纳入 npm run test:all。真实
-  WebView2 验收另由应用内 probe（0x800D）报告，二者分开。证据：基线确定性 compare totalDiffs=0。
-- P3-09 清理重复/测试侵入：已完成。__probe/__probeInner/__jsErr/error 监听（约 756 行）移出 app.js 至
-  独立 src/ui/web/probe.js，经公共 API window.ZAPP 驱动真实应用（app.js 末仅 window.__installProbe()
-  触发）；选项页结构单一来源为 ui.js riot 声明式模板，index.html #page-options 仅留空宿主
-  （riotMount 清空重建），消除静态标记与 riot 模板并存。证据：probe headless 60 字段无 probeErr、
-  应用内 probe 正常、app-structure 两主题 8/8。
+- P2-08 整页验收门槛：已完成（Chrome/mock 证据，round128 补齐历史对照与采样修正）。两套测试：
+  (a) tests/fixture-baseline.cjs 准确标为「当前结构快照防回归」（kind=structure-snapshot-anti-regression）：
+  显式 window.native mock 固定 fixture，五页×两主题采集活动页真实渲染盒（非 display:contents 宿主）、
+  内部真实控件盒、活动页作用域 th/table、profiles 选中配置并展开编辑器、page.mouse 真实按下/释放产生
+  :active、窗口实例 setActive 焦点失焦状态、独立 errorCount=0；与 tests/baseline/<theme>.json 逐项比较，
+  compare 模式缺基线必须失败（不自动生成后以 0 差异通过），--update 才生成。
+  (b) tests/fixture-screenshot.cjs 历史整窗截图对照：同 fixture/尺寸(880x637)/字体/主题，五页整窗截图
+  对稳定历史版本（git 工作树 014ef75，基线存 tests/shots/historical/）做 canvas 像素差异比较，超阈
+  （>10%）页逐项说明（EXPECTED 允许差异清单），未解释回归则失败；历史基线缺失则失败。
+  二者纳入 npm run test:all。真实 WebView2 验收另由应用内 probe（0x800D）报告，分开。证据：结构快照
+  totalDiffs=0/errorCount=0；历史对照 classic/profiles 13.44%、web/options 13.68% 均逐项说明，
+  unexplained=0、pass。
+- P3-09 清理重复/测试侵入：已完成（round128 补齐开发开关隔离）。__probe/__probeInner/__jsErr/error
+  监听 + 常驻 mousedown/mousemove 调试记录（__mdLog/__mmLog）全部移出 app.js 至独立 src/ui/web/probe.js。
+  探针经明确开发开关安装：index.html 仅当 window.__ZTRAYIT_DEV（_DEBUG 引导脚本置位）或 ?zdev=1 时
+  document.write 加载 probe.js；app.js 末仅开关下 window.__installProbe(ctx) 注入闭包上下文。正常产品
+  加载不装探针；ZAPP 不再暴露探针专用 DOM 耦合 API（$/menu/tableWidths/awColWidthsValue/fillProfileForm/
+  showConfirm/hideConfirm 改由 __installProbe(ctx) 仅开发时注入，ZAPP 只留 call/领域数据/编排）。选项页
+  结构单一来源为 ui.js riot 声明式模板，index.html #page-options 仅留空宿主（riotMount 清空重建）。
+  证据：probe headless（?zdev=1）60 字段无 probeErr；产品默认（无开关）不加载 probe.js、app-structure/
+  fixture 正常；应用内 debug 构建 probe（0x800D）正常，保留真实 WebView2 开发验证能力。
 
 ## 四、验证入口
 
