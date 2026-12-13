@@ -408,6 +408,10 @@
             if ((kids[i].tagName || "").toLowerCase() === "table") { table = kids[i]; break; }
         if (!table) return;
         table.classList.add("zwin98-grid");
+        /* 宿主上的套件变体类（zwin98-grid--*）传播到内层 table，业务以变体声明形态而非手写 CSS。 */
+        var hc = host.classList;
+        for (var c = 0; c < hc.length; c++)
+            if (hc[c].indexOf("zwin98-grid--") === 0) table.classList.add(hc[c]);
         if (host.__grid) return;
         var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
         host.__grid = ctrl;

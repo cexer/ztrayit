@@ -1,0 +1,122 @@
+{
+  "baseline": "014ef75",
+  "viewport": {
+    "width": 880,
+    "height": 637
+  },
+  "perChannelTolerance": 24,
+  "bands": 6,
+  "chromeTop": 70,
+  "chromeTolPct": 32,
+  "contentTolPct": 12,
+  "fixtureProfile": {
+    "name": "Review fixture",
+    "appName": "NOTEPAD.EXE",
+    "classPattern": "Notepad",
+    "titlePattern": "Review",
+    "enabled": true,
+    "showInTray": true,
+    "windowCount": 1,
+    "transparency": 2
+  },
+  "browser": "159.0.8154.58",
+  "captured": {
+    "commit": "014ef75",
+    "side": "historical",
+    "generatedAt": "2026-12-13T06:56:13.968Z",
+    "pages": {
+      "classic/options": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-options"
+        }
+      },
+      "classic/windows": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-windows"
+        }
+      },
+      "classic/activewin": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-activewin"
+        }
+      },
+      "classic/profiles": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-profiles"
+        },
+        "initialEditorVisible": false,
+        "select": {
+          "ok": true
+        },
+        "fields": {
+          "editorVisible": true,
+          "pfName": "Review fixture",
+          "pfAppName": "NOTEPAD.EXE",
+          "flagsChecked": 2,
+          "flagsTotal": 25
+        }
+      },
+      "classic/logs": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-logs"
+        }
+      },
+      "web/options": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-options"
+        }
+      },
+      "web/windows": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-windows"
+        }
+      },
+      "web/activewin": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-activewin"
+        }
+      },
+      "web/profiles": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-profiles"
+        },
+        "initialEditorVisible": false,
+        "select": {
+          "ok": true
+        },
+        "fields": {
+          "editorVisible": true,
+          "pfName": "Review fixture",
+          "pfAppName": "NOTEPAD.EXE",
+          "flagsChecked": 2,
+          "flagsTotal": 25
+        }
+      },
+      "web/logs": {
+        "activePage": {
+          "tabActive": true,
+          "pageActive": true,
+          "pageId": "page-logs"
+        }
+      }
+    }
+  }
+}

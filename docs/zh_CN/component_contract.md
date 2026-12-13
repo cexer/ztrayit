@@ -84,12 +84,13 @@
   instance.cjs（双窗口独立、before=8/afterDestroy=0/afterRecreate=8 不累积、无重复 ID、字形按状态切换、
   destroy 清延时回调）；复现脚本 blue-ztrayit-round127-window.cjs 由 8/8/16+3重复ID 转为 8/0/8+0；
   应用内 probe tbar=done、三 titlebtn svgRect=16x16。
-- P2-06 样式归属：已完成。通用表格基线（table.zwin98-grid）、th/td、th+th、.mono、img.icon16、
-  user-select、td.empty-cell 已收回 zwin98ui.css 并作用域化到 .zwin98-grid；classic 主题标题栏文字/
-  图标特例与系统按钮组定位（web+classic 的 .win-controls、.zwin98-titlebar span/img）亦收回 zwin98ui.css
-  作用域化到主题。style.css 只留页面布局（main/panel-body/logSection/aboutSection/profileEditor/
-  classic grid 布局/壳表列宽）与领域映射（tr.picked/managed、.lg-* 日志色、.chk-green、#winTable/
-  #awTable 特定）。证据：fixture 基线 compare totalDiffs=0、app-structure 两主题 8/8。
+- P2-06 样式归属：部分完成（round129 按剩余实情下调）。通用表格基线、th/td、th+th、.mono、img.icon16、
+  user-select、td.empty-cell、classic 标题栏文字/图标特例与系统按钮组定位已收回 zwin98ui.css；
+  round129 进一步把 .profile-del 控件形态（padding/font-size/line-height/border-radius/flex/经典 bevel）
+  收回套件变体 .zwin98-btn--icon（业务只留删除领域 hover 态），#awTable/#winTable 的 table-layout:fixed/
+  td 截断/列分隔收回套件变体 .zwin98-grid--fixed（宿主 zwin98-grid 变体类声明，套件 upgrader 传播到内层
+  table）。剩余：.profile-main 行内容截断/flex 仍在业务（行布局与领域内容混合），零散控件形态微调待继续。
+  证据：fixture 结构快照 totalDiffs=0（变体复现同计算样式）、截图对照 pass、app-structure 两主题 8/8。
 - P2-07 i18n 原键：已完成。证据：contract 复核 k 先"中文"再换{English}后 localized="English"。
 - P2-08 整页验收门槛：已完成（Chrome/mock 证据，round128 补齐历史对照与采样修正）。两套测试：
   (a) tests/fixture-baseline.cjs 准确标为「当前结构快照防回归」（kind=structure-snapshot-anti-regression）：
@@ -97,12 +98,16 @@
   内部真实控件盒、活动页作用域 th/table、profiles 选中配置并展开编辑器、page.mouse 真实按下/释放产生
   :active、窗口实例 setActive 焦点失焦状态、独立 errorCount=0；与 tests/baseline/<theme>.json 逐项比较，
   compare 模式缺基线必须失败（不自动生成后以 0 差异通过），--update 才生成。
-  (b) tests/fixture-screenshot.cjs 历史整窗截图对照：同 fixture/尺寸(880x637)/字体/主题，五页整窗截图
-  对稳定历史版本（git 工作树 014ef75，基线存 tests/shots/historical/）做 canvas 像素差异比较，超阈
-  （>10%）页逐项说明（EXPECTED 允许差异清单），未解释回归则失败；历史基线缺失则失败。
-  二者纳入 npm run test:all。真实 WebView2 验收另由应用内 probe（0x800D）报告，分开。证据：结构快照
-  totalDiffs=0/errorCount=0；历史对照 classic/profiles 13.44%、web/options 13.68% 均逐项说明，
-  unexplained=0、pass。
+  (b) tests/fixture-screenshot.cjs 历史整窗截图对照（round129 重做验收条件）：同 fixture/尺寸(880x637)/
+  字体/主题，五页整窗截图对稳定历史版本（git 工作树 014ef75，基线+manifest 存 tests/shots/historical/）。
+  对齐页面状态：五页均断言实际 activePage（找不到 tab/page 即失败）；profiles 两侧都先截未选中空态、再
+  选中同一 fixture 配置并确认字段/flags 值一致后截图。尺寸不等即失败（不裁边）。去掉整页无上限豁免与
+  无边界 EXPECTED：chrome 带（0-70px，s=0）与内容区（垂直平移配准搜索最佳 shift 后）分别按有界容差
+  （CHROME_TOL/CONTENT_TOL）门槛，超阈即失败；逐带差异+最佳 shift+before/after/diff 图（tmp/shots-review/）
+  供审阅，不以 unexplained=0 替代实际相同。manifest 记录源 commit/fixture/浏览器/viewport/容差参数，
+  对照时校验一致（provenance）。014ef75 页签在标题栏内、当前为独立页签行致内容整体下移，故内容区先垂直
+  配准再比较。二者纳入 npm run test:all。真实 WebView2 验收另由应用内 probe（0x800D）报告，分开。
+  证据：pass=true、failures=0（chrome 3-30%、配准后内容 2-10.7%，均在有界容差内）。
 - P3-09 清理重复/测试侵入：已完成（round128 补齐开发开关隔离）。__probe/__probeInner/__jsErr/error
   监听 + 常驻 mousedown/mousemove 调试记录（__mdLog/__mmLog）全部移出 app.js 至独立 src/ui/web/probe.js。
   探针经明确开发开关安装：index.html 仅当 window.__ZTRAYIT_DEV（_DEBUG 引导脚本置位）或 ?zdev=1 时

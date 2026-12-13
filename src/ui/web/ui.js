@@ -231,7 +231,7 @@
                 main.addEventListener("click", function () { z.selectProfile(p.name); });
                 li.appendChild(main);
                 var del = ZW98UI.button("×");
-                del.className += " profile-del";
+                del.className += " profile-del zwin98-btn--icon";
                 del.title = z.T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
                     ev.stopPropagation();

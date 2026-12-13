@@ -33,22 +33,10 @@ footer {
 /* 通用表格基线/工具类（table、th,td、th、.mono、.icon16、user-select、empty-cell）
    已收回套件 zwin98ui.css 并作用域化到 .zwin98-grid；此处只留页面布局与领域映射。 */
 
-#awTable, #winTable { table-layout: fixed; }
-#awTable td, #winTable td {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+/* 固定布局/截断/列分隔已收回套件 zwin98ui.css 变体 .zwin98-grid--fixed（宿主变体声明）；
+   删除按钮控件形态已收回套件变体 .zwin98-btn--icon；此处只留领域映射与页面布局。 */
 
 .profile-main { cursor: pointer; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile-del {
-    flex: 0 0 auto;
-    padding: 1px 8px 3px;
-    font-size: 14px;
-    line-height: 1;
-    color: #888;
-    border-radius: 4px;
-}
 .profile-del:hover { background: #fdecea; color: #c0392b; border-color: #e6b0aa; }
 
 #logSection, #logSection > fieldset {
@@ -74,7 +62,6 @@ footer {
 .zwin98-grid tr.picked { background: #fff3c2; }
 .zwin98-grid tr.managed { background: #eef7f0; }
 .zwin98-grid tr.managed:hover { background: #e2f1e7; }
-#winTable td + td, #awTable td + td { border-left: 1px solid #eceef2; }
 
 #shellBox, #shellBox > fieldset { margin-top: 12px; }
 #aboutRepoLink { color: #2f6fd6; text-decoration: none; }
@@ -170,10 +157,6 @@ body[data-ui="classic"] #shellTable th { width: auto !important; }
 body[data-ui="classic"] #status { border: 1px inset #c0c0c0; padding: 0 4px; }
 body[data-ui="classic"] .zwin98-grid tr.managed { background: #fff; }
 body[data-ui="classic"] .zwin98-grid tr.picked { background: #ffffcc; }
-/* 配置删除按钮沿用旧 bevel（左上白而非灰）：页面级例外（提升特异性压过组件） */
-body[data-ui="classic"] .zwin98-listbox .profile-del {
-    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
-}
 /* Profile 左列：不用 groupbox 与标题文字，直接放列表框 */
 body[data-ui="classic"] .zwin98-splitleft {
     border: 0;
