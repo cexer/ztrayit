@@ -80,6 +80,10 @@ body, label, button, th, .zwin98-toolbarlabel, .legend { user-select: none; }
 input, select, textarea { user-select: text; }
 .chk-green { color: #1a7f37; font-weight: 700; }
 img.icon16 { width: 16px; height: 16px; vertical-align: middle; }
+/* 业务行状态（受管理/审计拾取）：映射归业务层，套件只持组件态（sel/hover） */
+.zwin98-grid tr.picked { background: #fff3c2; }
+.zwin98-grid tr.managed { background: #eef7f0; }
+.zwin98-grid tr.managed:hover { background: #e2f1e7; }
 #winTable td + td, #awTable td + td { border-left: 1px solid #eceef2; }
 #awTable thead th, #winTable thead th, #shellTable thead th { position: relative; cursor: col-resize; }
 th + th { border-left: 1px solid #c9cdd6; }
@@ -198,6 +202,8 @@ body[data-ui="classic"] #awTable th,
 body[data-ui="classic"] #shellTable th { width: auto !important; }
 body[data-ui="classic"] #status { border: 1px inset #c0c0c0; padding: 0 4px; }
 body[data-ui="classic"] .zwin98-listbox li { padding: 2px 6px; border-bottom: 0; }
+body[data-ui="classic"] .zwin98-grid tr.managed { background: #fff; }
+body[data-ui="classic"] .zwin98-grid tr.picked { background: #ffffcc; }
 /* 配置删除按钮沿用旧 bevel（左上白而非灰）：页面级例外（提升特异性压过组件） */
 body[data-ui="classic"] .zwin98-listbox .profile-del {
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;

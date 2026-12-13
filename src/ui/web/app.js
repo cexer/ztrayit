@@ -1549,6 +1549,19 @@
                     return r;
                 } catch (eh) { return "err:" + eh.message; }
             })(),
+            riotLife: (function () {
+                try {
+                    if (typeof window.renderOptions !== "function") return "no-render";
+                    var before = document.querySelectorAll("#optChecks zwin98-group").length;
+                    window.renderOptions();
+                    var mid = document.querySelectorAll("#optChecks zwin98-group").length;
+                    window.renderOptions();
+                    var after = document.querySelectorAll("#optChecks zwin98-group").length;
+                    var hosts = document.querySelectorAll("#page-options > ztrayit-options").length;
+                    return "repeat=" + before + "/" + mid + "/" + after
+                        + " hosts=" + hosts + " err=" + (window.__riotErr || "none");
+                } catch (e) { return "err:" + e.message; }
+            })(),
             optDbg: (function () {
                 try {
                     var oc = $("optChecks");

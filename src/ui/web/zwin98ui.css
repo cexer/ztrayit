@@ -313,8 +313,7 @@ body[data-ui="classic"] .zwin98-grid th:last-child,
 body[data-ui="classic"] .zwin98-grid td:last-child { border-right: 0; }
 body[data-ui="classic"] .zwin98-grid td { padding: 3px 6px; border-bottom: 0; border-right: 1px solid #dfdfdf; }
 body[data-ui="classic"] .zwin98-grid tr:hover { background: #ececec; }
-body[data-ui="classic"] .zwin98-grid tr.managed { background: #fff; }
-body[data-ui="classic"] .zwin98-grid tr.picked { background: #ffffcc; }
+
 /* 立体小标签 */
 body[data-ui="classic"] .zwin98-tag {
     background: #c0c0c0;
@@ -583,12 +582,9 @@ button:disabled:hover { background: #fff; }
 
 /* 列表网格行态（web） */
 .zwin98-grid td.clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zwin98-grid tr.picked { background: #fff3c2; }
 .zwin98-grid tr:hover { background: #f2f6fc; }
 .zwin98-grid tr.sel { background: #e3edff; }
 .zwin98-grid tr.sel:hover { background: #dbe7fb; }
-.zwin98-grid tr.managed { background: #eef7f0; }
-.zwin98-grid tr.managed:hover { background: #e2f1e7; }
 
 /* 列宽 / 窗口边缘拖拽手柄（web，生成元素） */
 .th-resize { position: absolute; top: 0; bottom: 0; right: 0; width: 9px; cursor: col-resize; z-index: 6; }
