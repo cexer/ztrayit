@@ -1821,7 +1821,11 @@
         var grids = root.querySelectorAll("zwin98-optgrid");
         var G = 8;
         var cw = 0;
+        /* 隐藏页内的网格宽度为 0：标记跳过（保留其 DOM，勿以空测量 wipes 内容） */
+        var hiddenG = [];
         for (var g = 0; g < grids.length; g++) {
+            hiddenG[g] = grids[g].getBoundingClientRect().width < 40;
+            if (hiddenG[g]) continue;
             var p = grids[g].parentNode;
             var c = p ? p.clientWidth - 24 : grids[g].clientWidth;
             if (c > cw) cw = c;
@@ -1831,6 +1835,7 @@
         var wMax = 0;
         var i = 0;
         for (g = 0; g < grids.length; g++) {
+            if (hiddenG[g]) { per.push(false); continue; }
             var labels = grids[g].querySelectorAll(".zwin98-checkrow:not(input)");
             var arr = [];
             for (i = 0; i < labels.length; i++) {
@@ -1895,6 +1900,13 @@
         }
         for (g = 0; g < grids.length; g++) {
             var grid = grids[g];
+            /* rowgap/colgap 声明属性 → 网格 gap（纯 markup 配置间距） */
+            var rgA = grid.getAttribute("rowgap");
+            var cgA = grid.getAttribute("colgap");
+            if (rgA) grid.style.rowGap = rgA + "px";
+            if (cgA) grid.style.columnGap = cgA + "px";
+            /* 隐藏网格：保留 DOM 不重建 */
+            if (per[g] === false) continue;
             var rowsG2 = rowsAll[g];
             /* 排布签名不变则不重建（innerHTML 重建触发子树 MO → 重排循环） */
             var sig = "";

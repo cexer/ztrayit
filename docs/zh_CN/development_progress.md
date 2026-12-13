@@ -596,3 +596,12 @@
 - 修复：清除循环跳过自带 size 声明的子盒（其几何由自身布局 pass 重放）；仅清真正无声明的遗留内联（如 about fieldset）。
 - 门禁：layout-declarative 增加切页循环断言（profiles×3 轮左列表高＞400；options×3 轮首个复选组 fieldset 高＞60 且复选框 15 个），纳入 test:all。
 - 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机选项页/窗口配置页截图核对（r175）。
+
+## 第177轮（分支 declarative-layout）：optgrid 声明式间距属性 + 必现选项页塌缩修复（隐藏网格空测量 wipes）
+- 用户两报：选项页两复选组内部垂直间距太挤（要求与窗口配置页分组一致，并问有无声明式配置）；必现路径＝切窗口配置→选中 115 浏览器→回切选项页选项页乱掉。
+- 声明式间距：kit fixOptSpans 读取 zwin98-optgrid 的 rowgap/colgap 属性写网格 gap（纯 markup 配置）；riot 模板与 ui.js 复选网格创建处声明 rowgap="6" colgap="8"（与窗口配置页一致）；复选行距 17→23px。
+- 必现塌缩根因：fixOptSpans 以空测量重建隐藏页网格（options 隐藏时标签 offsetWidth=0 → labels≠arr → per null → innerHTML 清空且不再回填）；窗口配置页任意重排（含切页 sweep）即触发 wipes。修复：隐藏网格（宽＜40）标记 per=false 跳过重建（保留 DOM），cw 仅计可见网格。
+- 附带：窗口配置复选 title 键改 pf.*（opt.* 多数缺失导致部分标签显示原始键；pf.* 键存在且翻译命中）。
+- 门禁：layout-declarative 增加必现路径断言（选中条目回切后复选组高＞60、15 复选框、rowGap=6px）。
+- 像素门：options b4 33.12（行距设计差，HIST 基线为 17px 行距）；profiles b1/b2 3.2/4.31（wipes 修复后回改善）；其余同前。
+- 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留＋本轮行距设计差）；build 绿；真机选项页/窗口配置页截图核对（r177b）。

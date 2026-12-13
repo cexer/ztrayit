@@ -316,11 +316,14 @@
                 var wrap = ZW98UI.group(z.T(grp.label));
                 wrap.classList.add("flag-group");
                 var grid = document.createElement("zwin98-optgrid");
+                grid.setAttribute("rowgap", "6");
+                grid.setAttribute("colgap", "8");
                 for (var i = 0; i < grp.keys.length; i++) {
                     (function (key) {
                         var cb = document.createElement("zwin98-check");
                         cb.checked = !!p[key];
                         cb.setAttribute("data-pf", key);
+                        /* pf.* 标签键存在（opt.* 多数缺失）：title 用 pf 键保证翻译命中 */
                         cb.setAttribute("title", "pf." + key);
                         cb.setAttribute("tip", z.T("tip." + key));
                         grid.appendChild(cb);
@@ -673,6 +676,9 @@
                         cb.checked = !!o[key];
                         cb.setAttribute("opt", key);
                         cb.setAttribute("title", "opt." + key);
+                        /* 与窗口配置页分组一致的声明式行/列间距 */
+                        grid.setAttribute("rowgap", "6");
+                        grid.setAttribute("colgap", "8");
                         cb.setAttribute("tip", z.T("tip." + key));
                         cb.addEventListener("change", fireOptionChanged);
                         grid.appendChild(cb);
@@ -709,7 +715,7 @@
                 + '<zwin98-hlayout spacing="14">'
                 + '<zwin98-vlayout id="optChecks" spacing="8" size="50%">'
                 + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
-                + '<zwin98-optgrid>'
+                + '<zwin98-optgrid rowgap="6" colgap="8">'
                 + '<zwin98-check opt={k} checked={state.opts[k]} onchange={onCheck} title={"opt." + k} tip={state.L("tip." + k)} each={k in g.keys} />'
                 + '</zwin98-optgrid>'
                 + '</zwin98-group>'

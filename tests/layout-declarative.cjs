@@ -92,6 +92,21 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const fsOk = cycle.out.filter(x => x[0][0] === "o").every(x => x[1] && x[1][1] > 60 && x[2] === 15);
         push("switch-cycle profiles list fill", listOk, cycle.out);
         push("switch-cycle options flag groups", fsOk, cycle.out);
+
+        /* r177 必现路径：窗口配置选中条目后回切选项页，复选组不得被空测量 wipes */
+        const det = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            window.switchTab("profiles"); await wait(250);
+            const li = document.querySelector("#profileList li");
+            if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            await wait(250);
+            window.switchTab("options"); await wait(350);
+            const e = document.querySelector("#optChecks fieldset");
+            const r = e ? e.getBoundingClientRect() : null;
+            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#optChecks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#optChecks .zwin98-optgrid")).rowGap };
+        });
+        push("select-then-back options flag groups", det.fs && det.fs[1] > 60 && det.checks === 15, det);
+        push("optgrid declarative rowgap", det.rowGap === "6px", det);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);
