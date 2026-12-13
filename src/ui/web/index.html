@@ -14,69 +14,63 @@
 
 <zwin98-panel>
     <zwin98-tabstrip>
-        <zwin98-tab data-tab="options" active icon="options"><span title="tab.options">选项</span></zwin98-tab>
-        <zwin98-tab data-tab="windows" icon="windows"><span title="tab.windows">托管窗口</span></zwin98-tab>
-        <zwin98-tab data-tab="activewin" icon="activewin"><span title="tab.activeWindows">活动窗口</span></zwin98-tab>
-        <zwin98-tab data-tab="profiles" icon="profiles"><span title="tab.profiles">Profile</span></zwin98-tab>
-        <zwin98-tab data-tab="logs" icon="logs"><span title="tab.logs">日志</span></zwin98-tab>
+        <zwin98-tab bind="options" active icon="options" title="tab.options"></zwin98-tab>
+        <zwin98-tab bind="windows" icon="windows" title="tab.windows"></zwin98-tab>
+        <zwin98-tab bind="activewin" icon="activewin" title="tab.activeWindows"></zwin98-tab>
+        <zwin98-tab bind="profiles" icon="profiles" title="tab.profiles"></zwin98-tab>
+        <zwin98-tab bind="logs" icon="logs" title="tab.logs"></zwin98-tab>
     </zwin98-tabstrip>
 
     <!-- 选项页：结构单一来源为 ui.js 的 riot 声明式模板（ztrayit-options）。
          此处仅留空宿主；riotMount 会清空 #page-options 并按模板重建，
          避免静态标记与 riot 模板并存重复。 -->
-    <zwin98-tabpage id="page-options" active data-page="options">
+    <zwin98-tabpage id="page-options" active bind="options">
         <ztrayit-options></ztrayit-options>
     </zwin98-tabpage>
 
     <!-- 活动窗口页 -->
-    <zwin98-tabpage id="page-activewin" data-page="activewin">
+    <zwin98-tabpage id="page-activewin" bind="activewin">
         <zwin98-toolbar>
             <zwin98-input type="text" id="awSearch" placeholder="lbl.search" style="width:220px"></zwin98-input>
-            <zwin98-checkrow><zwin98-check id="awFinder"></zwin98-check> <span title="lbl.finder">Finder Tool</span></zwin98-checkrow>
+            <zwin98-check id="awFinder" title="lbl.finder"></zwin98-check>
             <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
         </zwin98-toolbar>
         <zwin98-hint title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-hint>
-        <zwin98-listbox id="awScroll">
+        <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="#awEmpty" layout="fixed">
         <zwin98-empty id="awEmpty" title="msg.noWindows">没有活动窗口</zwin98-empty>
-        <zwin98-grid selectable resizable empty="#awEmpty" layout="fixed" columns="col.title@36|col.class@22|col.app@18|col.position@14|col.handler@10">
-        <table id="awTable" visible="false">
-            
-            <tbody id="awRows"></tbody>
-        </table>
+        <zwin98-column width="36" title="col.title"></zwin98-column>
+        <zwin98-column width="22" title="col.class"></zwin98-column>
+        <zwin98-column width="18" title="col.app"></zwin98-column>
+        <zwin98-column width="14" title="col.position"></zwin98-column>
+        <zwin98-column width="10" title="col.handler"></zwin98-column>
         </zwin98-grid>
-        </zwin98-listbox>
     </zwin98-tabpage>
 
     <!-- 托管窗口页 -->
-    <zwin98-tabpage id="page-windows" data-page="windows">
+    <zwin98-tabpage id="page-windows" bind="windows">
         <zwin98-toolbar>
             <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
         </zwin98-toolbar>
-        <zwin98-listbox id="winScroll">
+        <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="#winEmpty" layout="fixed">
         <zwin98-empty id="winEmpty" title="msg.noWindows">没有托管窗口</zwin98-empty>
-        <zwin98-grid selectable resizable empty="#winEmpty" layout="fixed" columns="col.title@32|col.app@16|col.profile@18|col.state@14|col.actions@20">
-        <table id="winTable" visible="false">
-            
-            <tbody id="winRows"></tbody>
-        </table>
+        <zwin98-column width="32" title="col.title"></zwin98-column>
+        <zwin98-column width="16" title="col.app"></zwin98-column>
+        <zwin98-column width="18" title="col.profile"></zwin98-column>
+        <zwin98-column width="14" title="col.state"></zwin98-column>
+        <zwin98-column width="20" title="col.actions"></zwin98-column>
         </zwin98-grid>
-        </zwin98-listbox>
         <zwin98-group id="shellBox" label="lbl.shellIconsList">
-            <zwin98-listbox>
+            <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="#shellEmpty">
             <zwin98-empty id="shellEmpty" title="msg.noShellIcons" visible="false">没有托盘图标</zwin98-empty>
-            <zwin98-grid selectable resizable empty="#shellEmpty" columns="col.shellIcon@70|col.shellHidden@30">
-            <table id="shellTable" visible="false">
-            
-                <tbody id="shellRows"></tbody>
-            </table>
+            <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
+            <zwin98-column width="30" title="col.shellHidden"></zwin98-column>
             </zwin98-grid>
-            </zwin98-listbox>
             <zwin98-hint title="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</zwin98-hint>
         </zwin98-group>
     </zwin98-tabpage>
 
     <!-- Profile 页 -->
-    <zwin98-tabpage id="page-profiles" data-page="profiles">
+    <zwin98-tabpage id="page-profiles" bind="profiles">
         <zwin98-split>
             <zwin98-splitleft>
                 <zwin98-toolbar>
@@ -135,10 +129,10 @@
     </zwin98-tabpage>
 
     <!-- 日志页（独立 TAB） -->
-    <zwin98-tabpage id="page-logs" data-page="logs">
+    <zwin98-tabpage id="page-logs" bind="logs">
         <zwin98-group id="logSection" label="logs.recent">
             <zwin98-toolbar>
-                <zwin98-checkrow><zwin98-check id="autoRefreshChk"></zwin98-check> <span title="logs.autoRefresh">自动刷新</span></zwin98-checkrow>
+                <zwin98-check id="autoRefreshChk" title="logs.autoRefresh"></zwin98-check>
                 <zwin98-button id="buttonRefreshLogs" icon="refresh" title="btn.refresh"></zwin98-button>
                 <zwin98-button id="buttonOpenLogFolder" icon="folder" title="btn.openLogFolder"></zwin98-button>
             </zwin98-toolbar>

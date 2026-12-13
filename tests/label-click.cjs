@@ -48,9 +48,9 @@ function attachChange(page) {
 function probe(page) {
     return page.evaluate(() => {
         const c = document.querySelector('#optChecks input[data-opt="singleClickActivate"]');
-        const row = c.closest("zwin98-checkrow");
-        const label = row.querySelector("label");
-        const text = row.querySelector("zwin98-opttext");
+        const label = c.closest("label") || (c.closest("zwin98-check") || c).querySelector("label");
+        const row = (label && label.parentElement) || c;
+        const text = label ? label.querySelector("span") : row.querySelector("zwin98-opttext");
         const r = text.getBoundingClientRect();
         return {
             checked: c.checked,
@@ -135,9 +135,9 @@ async function runTheme(browser, classic, name) {
     await page.evaluate(() => { const t = document.querySelector('.zwin98-tab[data-tab="logs"]'); (t.__inner || t).click(); });
     await page.waitForTimeout(300);
     const staticOk = await page.evaluate(() => {
-        const c = document.getElementById("autoRefreshChk");
-        const row = c.closest("zwin98-checkrow");
-        const label = row.querySelector("label");
+        const h = document.getElementById("autoRefreshChk");
+        const c = h.querySelector("input") || h;
+        const label = c.closest("label");
         return !!label && label.contains(c);
     });
     ok(staticOk, name + ": static checkrow label association lost");

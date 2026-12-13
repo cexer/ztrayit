@@ -115,7 +115,7 @@ function mockInit(classic) {
                     const k = pair[0], table = document.querySelector(pair[1]);
                     if (!table) { out[k] = null; return; }
                     const gridHost = table.closest("zwin98-grid");
-                    const spec = (gridHost.getAttribute("columns") || "").split("|").filter(Boolean);
+                    const spec = (gridHost.__grid && gridHost.__grid.columns) || [];
                     const ths = [...table.querySelectorAll("thead th")];
                     const firstSpan = ths[0] ? ths[0].querySelector("span") : null;
                     out[k] = {
@@ -133,6 +133,12 @@ function mockInit(classic) {
                 const e = document.querySelector(".win-controls");
                 return e ? getComputedStyle(e).opacity : null;
             });
+            const declState = await page.evaluate(() => ({
+                columnsLeft: document.querySelectorAll("zwin98-column").length,
+                listboxInGridPages: document.querySelectorAll("#page-windows zwin98-listbox, #page-activewin zwin98-listbox").length,
+                tabMirror: [...document.querySelectorAll("zwin98-tab")].every(t => t.getAttribute("bind") === t.getAttribute("data-tab")),
+                pageMirror: [...document.querySelectorAll("zwin98-tabpage")].every(t => t.getAttribute("bind") === t.getAttribute("data-page")),
+            }));
             const idxSrc = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
             const noRawThead = !/<thead>/.test(idxSrc);
             const noRawBtnTag = !/<zwin98-btn[ >]/.test(idxSrc);
@@ -175,6 +181,7 @@ function mockInit(classic) {
                 buttonTagRenamed: noRawBtnTag,
                 buttonLabelsFromHostTitle: noRawButtonSpan && Object.values(btnLabels).every(v => v && v.text === v.want && /^btn\./.test(v.title)),
                 sysBtnsNotTinted: theme !== "classic" || wcOp === "1",
+                declarativeBindings: declState.columnsLeft === 0 && declState.listboxInGridPages === 0 && declState.tabMirror && declState.pageMirror,
                 noPageerror: errs.length === 0,
             };
             results.push({ theme, checks, tabResults, errs: errs.slice(0, 5), pass: Object.values(checks).every(Boolean) });

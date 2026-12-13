@@ -503,3 +503,9 @@
 - 改名：zwin98-btn → zwin98-button 全量（套件 CLS/defineCE/CSS/markup/tests/docs，50 处）。
 - 蓝染修复：.zwin98-titlebar span 的 opacity 0.7（web 配方）漏进 classic，使 .win-controls 连同系统按钮 bevel 以 70% 不透明度叠在蓝色渐变上（像素级确认面 139,172,196≠192）；classic 补 .win-controls opacity 1；修复后真实 WebView2 抓图面 = #c0c0c0。
 - 验证：app-structure 门槛扩（生成表头列数/i18n/resize 手柄、无 raw thead/btn 旧 tag/按钮内 span、宿主 title 标签翻译、classic win-controls opacity=1）；test:all exit=0；classic band 改善（options/windows b0 0.71→0、logs 1.34→0.63、profiles-initial 1.74→1.03、activewin 1.5→0.78）。
+
+## 第156轮：列表盒合并 + 列子节点声明 + bind 命名 + check 行简化 + 菜单左留白
+- 用户五问落地：①listbox 内手写占位 table 取消——zwin98-grid 未提供 table 时自生成 table+tbody（id 经 table-id/rows-id 声明）；②列定义新增子节点方式 `<zwin98-column width title>`（grid upgrader 读取后消费移除，与 columns 属性等价、属性优先）；③zwin98-listbox 与 zwin98-grid 合并：grid 宿主自身即滚动盒（CSS 盒外观按原 listbox 配方，classic 含内陷边框/1px 内边距），index.html 三处 listbox 包装移除（profile 列表仍用 listbox 承载 li 列表）；④data-tab/data-page 命名 bind=xxx，组件镜像 data-* 兼容旧选择器（selectTabIn/showPageIn/tab click 读 bind 优先）；⑤zwin98-check 加 title=i18n 键即自包 label+标签行（等价 checkrow），tip 作行悬浮文案；无 title 为裸复选框；riot 模板与 ui.js 旧 DOM 路径、index.html 静态行（awFinder/autoRefreshChk）全部改裸 check。
+- 连带修复：checkrow class 转发到 inner input 使 fixOptSpans 的标签计数翻倍（32≠16 早退）→ 选择器加 :not(input)；生成标签 span 晚于 ZI18N.apply 生成时立即换文案（否则显示原始键且折行）；标签 span 补 white-space:nowrap（与 zwin98-opttext 同契约，窄列折行撑高行致 web options b3/b5 超界）；zwin98-grid 宿主从 display:contents 列表移入盒列表（否则 flex 拉伸失效、表不撑满）。
+- 菜单左留白（用户图）：classic 菜单按钮 padding-left 2px→28px（对齐 jdan/98.css 的 2px+20px glyph 槽+6px gap 标签偏移）。
+- 验证：label-click/app-structure/profiles-state 全绿；fixture-baseline --update 重生成（盒合并/行简化的结构差）；test:all exit=0、screenshot pass=true（web/options b5 0.73 为行简化亚像素残差，仍 ≤8）；build 绿；运行实例重启。

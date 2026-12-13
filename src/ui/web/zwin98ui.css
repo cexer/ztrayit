@@ -315,6 +315,10 @@ body[data-ui="classic"] .zwin98-listbox {
 body[data-ui="classic"] .zwin98-listbox tr.sel,
 body[data-ui="classic"] .zwin98-listbox tr.sel:hover,
 body[data-ui="classic"] .zwin98-listbox li.selected { background: #000080; color: #fff; }
+/* grid 宿主 classic 外观（原 listbox 经典配方：内陷边框 + 1px 内边距） */
+body[data-ui="classic"] zwin98-grid { padding: 1px; overflow-x: hidden; border-radius: 0; border: 1px solid #808080; box-shadow: inset 1px 1px #000; }
+body[data-ui="classic"] zwin98-grid tr.sel,
+body[data-ui="classic"] zwin98-grid tr.sel:hover { background: #000080; color: #fff; }
 /* 列表网格表（表头 bevel、行 hover/选中/托管/拾取态） */
 body[data-ui="classic"] .zwin98-grid { background: #fff; border-collapse: collapse; }
 body[data-ui="classic"] .zwin98-grid th {
@@ -387,7 +391,7 @@ body[data-ui="classic"] .zwin98-menu {
     padding: 3px;
     box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-body[data-ui="classic"] .zwin98-menu button { padding: 2px 10px 2px 2px; font-size: 11px; min-height: 22px; box-shadow: none; }
+body[data-ui="classic"] .zwin98-menu button { padding: 2px 10px 2px 28px; font-size: 11px; min-height: 22px; box-shadow: none; }
 body[data-ui="classic"] .zwin98-menu button:hover { background: #000080; color: #fff; }
 body[data-ui="classic"] .zwin98-sep {
     height: 2px;
@@ -493,7 +497,8 @@ zwin98-splitter, zwin98-editor, zwin98-logmeta { display: block; }
 zwin98-toolbar { display: flex; }
 zwin98-formgrid { display: grid; }
 zwin98-formrow { display: flex; }
-zwin98-checkrow { display: inline-flex; }
+    zwin98-checkrow { display: inline-flex; }
+    zwin98-check.zwin98-checkrow { display: inline-flex; }
 zwin98-optgrid { display: grid; }
 zwin98-opttext { display: inline; }
 zwin98-iconcell { display: flex; }
@@ -582,6 +587,8 @@ body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
 .zwin98-checkrow-label { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
 .zwin98-checkrow > label.zwin98-checkrow-label:empty { display: none; }
 .zwin98-checkrow-label input[type="checkbox"] { margin-top: 2px; margin-left: 4px; flex: 0 0 auto; }
+/* 生成标签不折行（与 zwin98-opttext 同契约），否则窄列内折行撑高行 */
+label.zwin98-checkrow-label > span { white-space: nowrap; }
 /* 确认框标题 */
 .confirm-title { font-weight: 600; margin-bottom: 10px; color: #333; }
 /* 头部容器（通用主题/内边距/定位归套件） */
@@ -672,6 +679,8 @@ button:disabled:hover { background: #fff; }
 .zwin98-grid tr.sel:hover { background: #dbe7fb; }
 
 /* 通用表格基线与工具类（web，套件拥有；业务 style.css 只留页面布局与领域映射） */
+/* grid 宿主=滚动视口（与 listbox 合并）：宿主自身承载滚动与盒外观 */
+zwin98-grid { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #d8dbe2; border-radius: 8px; background: #fff; }
 table.zwin98-grid { width: 100%; border-collapse: collapse; background: #fff; }
 .zwin98-grid th, .zwin98-grid td {
     border-bottom: 1px solid #e3e6eb;
@@ -714,6 +723,7 @@ input, select, textarea { user-select: text; }
    自类型宿主自身即盒 ---------- */
 zwin98-button, zwin98-check, zwin98-input, zwin98-select, zwin98-slider,
 zwin98-group, zwin98-tab, zwin98-titlebtn, zwin98-tabstrip, zwin98-titlebar,
-zwin98-panel, zwin98-grid, zwin98-sunken, zwin98-statusbar,
+zwin98-panel, zwin98-sunken, zwin98-statusbar,
 zwin98-menuitem, zwin98-menusep { display: contents; }
-zwin98-listbox, zwin98-menu { display: block; }
+/* grid 宿主自合并后为盒宿主（滚动视口），不再是 contents */
+zwin98-listbox, zwin98-menu, zwin98-grid { display: block; }

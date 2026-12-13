@@ -315,16 +315,12 @@
                 var grid = document.createElement("zwin98-optgrid");
                 for (var i = 0; i < grp.keys.length; i++) {
                     (function (key) {
-                        var label = document.createElement("zwin98-checkrow");
-                        label.title = z.T("tip." + key);
-                        var cb = ZW98UI.checkbox();
+                        var cb = document.createElement("zwin98-check");
                         cb.checked = !!p[key];
                         cb.setAttribute("data-pf", key);
-                        label.appendChild(cb);
-                        var ftxt = document.createElement("zwin98-opttext");
-                        ftxt.textContent = z.T("pf." + key);
-                        label.appendChild(ftxt);
-                        grid.appendChild(label);
+                        cb.setAttribute("title", "pf." + key);
+                        cb.setAttribute("tip", z.T("tip." + key));
+                        grid.appendChild(cb);
                     })(grp.keys[i]);
                 }
                 wrap.appendChild(grid);
@@ -671,17 +667,13 @@
                 var grid = document.createElement("zwin98-optgrid");
                 for (var i = 0; i < grp.keys.length; i++) {
                     (function (key) {
-                        var label = document.createElement("zwin98-checkrow");
-                        label.title = z.T("tip." + key);
-                        var cb = ZW98UI.checkbox();
+                        var cb = document.createElement("zwin98-check");
                         cb.checked = !!o[key];
                         cb.setAttribute("data-opt", key);
+                        cb.setAttribute("title", "opt." + key);
+                        cb.setAttribute("tip", z.T("tip." + key));
                         cb.addEventListener("change", fireOptionChanged);
-                        label.appendChild(cb);
-                        var otxt = document.createElement("zwin98-opttext");
-                        otxt.textContent = z.T("opt." + key);
-                        label.appendChild(otxt);
-                        grid.appendChild(label);
+                        grid.appendChild(cb);
                     })(grp.keys[i]);
                 }
                 wrap.appendChild(grid);
@@ -715,10 +707,7 @@
                 + '<zwin98-optchecks id="optChecks">'
                 + '<zwin98-group class="flag-group" label={state.L(g.label)} each={g in state.groups}>'
                 + '<zwin98-optgrid>'
-                + '<zwin98-checkrow title={state.L("tip." + k)} each={k in g.keys}>'
-                + '<zwin98-check data-opt={k} checked={state.opts[k]} onchange={onCheck} />'
-                + '<zwin98-opttext>{state.L("opt." + k)}</zwin98-opttext>'
-                + '</zwin98-checkrow>'
+                + '<zwin98-check data-opt={k} checked={state.opts[k]} onchange={onCheck} title={"opt." + k} tip={state.L("tip." + k)} each={k in g.keys} />'
                 + '</zwin98-optgrid>'
                 + '</zwin98-group>'
                 + '</zwin98-optchecks>'

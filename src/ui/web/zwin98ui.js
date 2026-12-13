@@ -89,7 +89,7 @@
     /* 页签选中态切换（保留组件类） */
     function setTabActive(tabs, name) {
         for (var i = 0; i < tabs.length; i++)
-            tabs[i].className = (tabs[i].getAttribute("data-tab") === name) ? CLS.tabActive : CLS.tab;
+            tabs[i].className = ((tabs[i].getAttribute("bind") || tabs[i].getAttribute("data-tab")) === name) ? CLS.tabActive : CLS.tab;
     }
 
     /* 窗口焦点失焦态（.zwin98-windowframe.inactive） */
@@ -373,10 +373,13 @@
         registerCE(tagName);
     }
 
-    defineCE("zwin98-button", "button", "zwin98-button", null, function (host, inner) {
-        injectIcon(inner, host.getAttribute("icon"));
-        /* 宿主 title=i18n 键 → 组件生成标签 span（ZI18N.apply 换文案）；
-           业务仍自带内部文本/子节点时沿用，不重复生成。 */
+    /* 命名约定：bind=xxx 为语义绑定名（tab↔page 等）；data-* 为旧选择器兼容，组件镜像保留 */
+    function ensureBindMirror(host, from, to) {
+        var b = host.getAttribute(from);
+        if (b && !host.hasAttribute(to)) host.setAttribute(to, b);
+    }
+    /* 宿主 title=i18n 键 → 组件生成标签 span（ZI18N.apply 换文案）；业务自带文本/子节点时沿用 */
+    function ensureLabelSpan(host, inner) {
         var key = host.getAttribute("title");
         if (key && !inner.querySelector("span") && !inner.textContent.trim()) {
             var sp = document.createElement("span");
@@ -384,8 +387,45 @@
             sp.textContent = key;
             inner.appendChild(sp);
         }
+    }
+    defineCE("zwin98-button", "button", "zwin98-button", null, function (host, inner) {
+        injectIcon(inner, host.getAttribute("icon"));
+        ensureLabelSpan(host, inner);
     });
-    defineCE("zwin98-check", "input", "zwin98-check", "checkbox");
+    defineCE("zwin98-check", "input", "zwin98-check", "checkbox", function (host, inner) {
+        /* 裸 check + title：组件自包 label+文本行（等价 checkrow，点文案/空格/禁用同原生）；
+           在 checkrow 内或无 title 时保持裸复选框/既有结构；tip 属性作行悬浮文案。
+           title 可能晚于升级到达（riot 属性补丁），观察补建。 */
+        var build = function () {
+            var key = host.getAttribute("title");
+            if (!key || !host.__inner) return;
+            if (host.parentElement && host.parentElement.tagName === "ZWIN98-CHECKROW") return;
+            if (host.__row) return;
+            host.classList.add("zwin98-checkrow");
+            var label = document.createElement("label");
+            label.className = "zwin98-checkrow-label";
+            host.appendChild(label);
+            host.__row = label;
+            label.appendChild(inner);
+            var tip = host.getAttribute("tip");
+            if (tip) label.setAttribute("title", tip);
+            var sp = document.createElement("span");
+            sp.setAttribute("title", key);
+            sp.textContent = key;
+            /* 晚于 ZI18N.apply 生成的标签立即换文案（否则显示原始键且折行撑高页面） */
+            if (global.ZI18N) {
+                var v = global.ZI18N.t(key);
+                if (v && v !== key) sp.textContent = v;
+            }
+            sp.__ziKey = key;
+            label.appendChild(sp);
+        };
+        build();
+        if (!host.__row && !host.__titleObs) {
+            host.__titleObs = new MutationObserver(build);
+            host.__titleObs.observe(host, { attributes: true, attributeFilter: ["title"] });
+        }
+    });
     defineCE("zwin98-input", "input", "zwin98-field", null);
     defineCE("zwin98-select", "select", "zwin98-field", null);
     /* 滑杆：可选 data-output 关联数值显示，程序设值与用户 input 都同步该显示。 */
@@ -406,9 +446,13 @@
     defineCE("zwin98-group", "fieldset", "zwin98-group", null);
     defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) {
         injectIcon(inner, host.getAttribute("icon"));
-        /* 声明式页签：组件自响应点击（切 active + 发事件），业务只接领域动作。 */
+        ensureBindMirror(host, "bind", "data-tab");
+        if (host.__inner && !host.__inner.hasAttribute("data-tab"))
+            host.__inner.setAttribute("data-tab", host.getAttribute("data-tab") || "");
+        ensureLabelSpan(host, inner);
+        /* 声明式页签：组件自响应点击（同步 active + 发事件），业务只接领域动作 */
         inner.addEventListener("click", function () {
-            var name = host.getAttribute("data-tab");
+            var name = host.getAttribute("bind") || host.getAttribute("data-tab");
             var strip = host.closest ? host.closest("zwin98-tabstrip") : null;
             if (strip) selectTabIn(strip, name);
             host.dispatchEvent(new CustomEvent("zwin98-tabselect", { bubbles: true, detail: { name: name } }));
@@ -440,21 +484,37 @@
        列宽、空态与截断；动态插入/重绘行自然生效且不重复绑定。业务只提供
        数据/renderer/操作与持久化回调（gridController().onResize/onRowSelect）。 */
     UPGRADERS["zwin98-grid"] = function (host) {
+        /* 表格自包含：业务不手写占位 table——未提供时组件自生成 table+tbody
+           （id 经 table-id/rows-id 声明）；列声明两种：columns 属性或
+           <zwin98-column width title> 子节点（读取后消费移除）；宿主自身即滚动视口。 */
         var table = null;
         var kids = host.children;
         for (var i = 0; i < kids.length; i++)
             if ((kids[i].tagName || "").toLowerCase() === "table") { table = kids[i]; break; }
-        if (!table) return;
+        var colKids = [];
+        var ck = host.querySelectorAll("zwin98-column");
+        for (var c = 0; c < ck.length; c++) colKids.push(ck[c]);
+        if (!table) {
+            table = document.createElement("table");
+            if (host.getAttribute("table-id")) table.setAttribute("id", host.getAttribute("table-id"));
+            host.insertBefore(table, host.firstChild);
+        }
         table.classList.add("zwin98-grid");
-        /* 声明路径：宿主公共属性（layout/variant 等）→ 组件 modifier class；业务不写 w98/zwin98 实现类。 */
+        /* 声明路径：宿主公共属性（layout/variant 等）→ 组件 modifier class；业务不写 w98/zwin98 实现类 */
         var lay = host.getAttribute("layout");
         if (lay) table.classList.add("zwin98-grid--" + lay);
         var varr = host.getAttribute("variant");
         if (varr) table.classList.add("zwin98-grid--" + varr);
-        /* 声明式表头：columns="key@width%|..." 由组件生成 colgroup+thead
-           （th>span 的 title 为 i18n 键，ZI18N.apply 换文案）；业务仍提供 thead 时沿用。
-           拖动 resize 手柄由 bindColumnResize 注入，行为同属组件内部。 */
+        /* 列声明：columns 属性优先；否则 zwin98-column 子节点（width/title），消费后移除 */
         var colSpec = host.getAttribute("columns");
+        if (!colSpec && colKids.length) {
+            var ps = [];
+            for (var q = 0; q < colKids.length; q++) {
+                ps.push((colKids[q].getAttribute("title") || "") + "@" + (colKids[q].getAttribute("width") || "10"));
+                host.removeChild(colKids[q]);
+            }
+            colSpec = ps.join("|");
+        }
         if (colSpec && !table.querySelector("thead")) {
             var parts = colSpec.split("|");
             var cg = document.createElement("colgroup");
@@ -480,6 +540,13 @@
         var ctrl = { host: host, table: table, onResize: null, onRowSelect: null };
         host.__grid = ctrl;
         var tbody = table.querySelector("tbody");
+        if (!tbody) {
+            tbody = document.createElement("tbody");
+            if (host.getAttribute("rows-id")) tbody.setAttribute("id", host.getAttribute("rows-id"));
+            table.appendChild(tbody);
+        }
+        ctrl.tbody = tbody;
+        ctrl.columns = colSpec ? colSpec.split("|") : [];
         var rowHandler = null;
         if (host.hasAttribute("selectable") && tbody) {
             rowHandler = function (e) {
@@ -545,6 +612,9 @@
         };
     };
     registerCE("zwin98-grid");
+    /* 声明式列占位：grid upgrader 读取 width/title 后消费移除，自身无结构 */
+    UPGRADERS["zwin98-column"] = function () { };
+    registerCE("zwin98-column");
     function gridController(el) {
         if (!el) return null;
         if (!el.__done) upgradeHost(el);
@@ -714,6 +784,7 @@
     registerCE("zwin98-confirm");
     /* 页：active 用宿主属性声明，套件同步自身 class（组件自管状态与范围）。 */
     UPGRADERS["zwin98-tabpage"] = function (host) {
+        ensureBindMirror(host, "bind", "data-page");
         host.classList.add("page");
         if (host.__activeSynced) return;
         host.__activeSynced = true;
@@ -1297,7 +1368,7 @@
     function selectTabIn(stripEl, name) {
         var tabs = stripEl.querySelectorAll("zwin98-tab");
         for (var i = 0; i < tabs.length; i++) {
-            var on = tabs[i].getAttribute("data-tab") === name;
+            var on = (tabs[i].getAttribute("bind") || tabs[i].getAttribute("data-tab")) === name;
             setAttr(tabs[i], "active", on);
             /* 同步内部 class（属性为唯一状态源，class 即时跟随）。 */
             var inner = tabs[i].__inner;
@@ -1308,7 +1379,7 @@
         if (!body) return;
         var pages = body.querySelectorAll(":scope > .page");
         for (var j = 0; j < pages.length; j++) {
-            var pon = pages[j].getAttribute("data-page") === name;
+            var pon = (pages[j].getAttribute("bind") || pages[j].getAttribute("data-page")) === name;
             setAttr(pages[j], "active", pon);
             setPageActive(pages[j], pon);
         }
@@ -1329,7 +1400,7 @@
         var pages = root.querySelectorAll(".page");
         var target = null, j;
         for (j = 0; j < pages.length; j++) {
-            var dp = pages[j].getAttribute ? pages[j].getAttribute("data-page") : null;
+            var dp = pages[j].getAttribute ? (pages[j].getAttribute("bind") || pages[j].getAttribute("data-page")) : null;
             if (dp === name || pages[j].id === "page-" + name) { target = pages[j]; break; }
         }
         for (j = 0; j < pages.length; j++) {
@@ -1363,10 +1434,10 @@
         var wMax = 0;
         var i = 0;
         for (g = 0; g < grids.length; g++) {
-            var labels = grids[g].querySelectorAll("zwin98-checkrow");
+            var labels = grids[g].querySelectorAll(".zwin98-checkrow:not(input)");
             var arr = [];
             for (i = 0; i < labels.length; i++) {
-                var txt0 = labels[i].querySelector("zwin98-opttext");
+                var txt0 = labels[i].querySelector("zwin98-opttext") || labels[i].querySelector("label span");
                 if (txt0 && txt0.offsetWidth) arr.push({ el: labels[i], w: txt0.offsetWidth });
             }
             if (!arr.length) { per.push(null); continue; }
