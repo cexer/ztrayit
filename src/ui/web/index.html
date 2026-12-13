@@ -116,7 +116,7 @@
             </zwin98-splitleft>
             <zwin98-splitter id="splitDivider"></zwin98-splitter>
             <zwin98-splitright>
-                <zwin98-editor id="profileEditor" visible="false">
+                <zwin98-editor id="profileEditor">
                     <zwin98-group label="pfSection.basic">
                     <zwin98-formgrid>
                     <zwin98-formfield label="pf.name">
@@ -142,6 +142,7 @@
                     </zwin98-group>
                     <zwin98-optchecks id="pfFlags"></zwin98-optchecks>
                     <zwin98-group label="pfSection.numeric">
+                    <zwin98-formgrid>
                     <zwin98-formrow><label title="pf.windowCount">托管窗口数</label><span id="pfWindowCount">-</span></zwin98-formrow>
                     <zwin98-formfield label="pf.complexity">
                         <zwin98-input type="number" id="pfComplexity" min="0" max="999"></zwin98-input>
@@ -150,6 +151,7 @@
                         <zwin98-slider id="pfTransparency" data-output="pfTransparencyVal" min="0" max="9" step="1"></zwin98-slider>
                         <zwin98-rangeval id="pfTransparencyVal">0</zwin98-rangeval>
                     </zwin98-formfield>
+                    </zwin98-formgrid>
                     </zwin98-group>
                     <zwin98-toolbar>
                         <zwin98-btn id="buttonSaveProfile" icon="save"><span title="btn.saveProfile">保存</span></zwin98-btn>

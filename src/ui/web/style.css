@@ -131,6 +131,7 @@ body[data-ui="classic"] #optChecks .flag-group { margin: 0; }
 body[data-ui="classic"] #profileEditor > fieldset,
 body[data-ui="classic"] #profileEditor > zwin98-group > fieldset,
 body[data-ui="classic"] #profileEditor > #pfFlags { margin: 0 0 8px; }
+body[data-ui="classic"] #profileEditor > zwin98-group:nth-of-type(2) > fieldset { margin-top: 8px; }
 body[data-ui="classic"] #pfFlags > fieldset.flag-group { margin: 0 0 8px; }
 body[data-ui="classic"] #pfFlags > fieldset.flag-group:last-child { margin-bottom: 0; }
 body[data-ui="classic"] #profileEditor fieldset { padding: 6px 6px 6px; }

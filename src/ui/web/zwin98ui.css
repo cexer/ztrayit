@@ -60,6 +60,14 @@ body[data-ui="classic"] input[type=number],
 body[data-ui="classic"] input[type=search],
 body[data-ui="classic"] input[type=password],
 body[data-ui="classic"] select { min-height: 22px; padding: 2px 4px; }
+body[data-ui="classic"] input[type=text],
+body[data-ui="classic"] input:not([type]),
+body[data-ui="classic"] input[type=number],
+body[data-ui="classic"] input[type=search],
+body[data-ui="classic"] input[type=password] {
+    border: 1px solid var(--shadow);
+    box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--light);
+}
 body[data-ui="classic"] input[type=checkbox],
 body[data-ui="classic"] input[type=radio] { accent-color: #000; vertical-align: middle; margin: 0 5px 0 0; }
 body[data-ui="classic"] input[type=range] { accent-color: var(--surface); padding: 0; }
@@ -408,6 +416,8 @@ body[data-ui="classic"] header {
 }
 body[data-ui="classic"] .zwin98-formfield { margin: 2px 0; gap: 6px; }
 body[data-ui="classic"] .zwin98-formfield > label { flex: 0 0 110px; color: #000; }
+body[data-ui="classic"] .zwin98-formgrid > .zwin98-formfield > label,
+body[data-ui="classic"] .zwin98-formgrid > .zwin98-formrow > label { flex: 0 0 auto; }
 body[data-ui="classic"] .zwin98-checkrow-label { gap: 0; }
 body[data-ui="classic"] .confirm-title { color: #000; }
 /* 经典主题组件外观（归属套件，业务 CSS 不再重复） */
@@ -424,11 +434,9 @@ body[data-ui="classic"] .zwin98-textbox {
     font-size: 11px;
     padding: 4px 6px;
     background: #fff;
-    color: #000;
     border-radius: 0;
     border: 1px solid #808080;
     box-shadow: inset 1px 1px #000;
-    font-family: inherit;
 }
 body[data-ui="classic"] .zwin98-editor { border: 0; border-radius: 0; background: #c0c0c0; padding: 4px; }
 body[data-ui="classic"] .zwin98-splitter:hover { background: #a0a0a0; }
@@ -532,7 +540,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 
 /* 工具条（web） */
 .zwin98-toolbar { align-items: center; gap: 10px; margin-bottom: 10px; flex: 0 0 auto; }
-body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; }
+body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; gap: 4px; }
 .zwin98-toolbarlabel { font-weight: 600; color: #444; margin-right: 4px; }
 .zwin98-formgrid + .zwin98-toolbar { margin-top: 10px; }
 
@@ -563,7 +571,8 @@ body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; }
 .zwin98-formgrid > .zwin98-formfield > input, .zwin98-formgrid > .zwin98-formfield > select { width: 100%; min-width: 0; justify-self: stretch; }
 /* 复选行内层真实 label（文案点击切换复选） */
 .zwin98-checkrow-label { display: inline-flex; align-items: flex-start; gap: 5px; cursor: pointer; }
-.zwin98-checkrow-label input[type="checkbox"] { margin-top: 2px; margin-left: 0; flex: 0 0 auto; }
+.zwin98-checkrow > label.zwin98-checkrow-label:empty { display: none; }
+.zwin98-checkrow-label input[type="checkbox"] { margin-top: 2px; margin-left: 4px; flex: 0 0 auto; }
 /* 确认框标题 */
 .confirm-title { font-weight: 600; margin-bottom: 10px; color: #333; }
 /* 头部容器（通用主题/内边距/定位归套件） */
@@ -583,7 +592,7 @@ header {
 /* 选项网格 / 复选行（web） */
 .zwin98-optgrid { display: grid; gap: 10px 20px; }
 .zwin98-checkrow { align-items: flex-start; gap: 5px; cursor: pointer; align-self: start; }
-.zwin98-checkrow input[type="checkbox"] { margin-top: 2px; margin-left: 0; flex: 0 0 auto; }
+.zwin98-checkrow input[type="checkbox"] { margin-top: 2px; margin-left: 4px; flex: 0 0 auto; }
 .zwin98-opttext { white-space: nowrap; }
 .zwin98-group.flag-group { margin: 0 0 12px; }
 
