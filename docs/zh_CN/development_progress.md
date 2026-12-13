@@ -563,3 +563,9 @@
 - 用户：optchecks 作用隐晦、可见组件上找不到对应。属实：它是 display:contents 的隐形作用域 wrapper，可见链为 group→fieldset→optgrid→check；职责仅 DOM 作用域（#optChecks 收集/fixOptSpans 查询根）＋经典主题网格摆位钩子。
 - 退役：删除 defineSelfCE；riot 模板与 index.html 改裸 `<div id="optChecks"|"pfFlags">`；zwin98ui.css 以 `#optChecks, #pfFlags { display: contents; }` 保持布局中性；style.css 子选择器结构不变（div 替代 CE 宿主，父子关系不变）。
 - 验证：test:all exit=0；build 绿；运行实例重启；选项页/配置页截图确认复选区布局不变。
+
+## 第169轮：tab 状态/套件面收回套件层（style.css 去套件化）
+- 用户：标签页状态为何在 style.css？应否 tab 组件自封装。
+- 现状澄清：状态同步（active 属性→class）与 tab 外观本在套件（zwin98ui.js selectTabIn/showPageIn + zwin98ui.css classic tab 段）；style.css 内为：r161 后死码的 web 主题页签/页眉规则、套件拥有的 panel-body 几何与 page.active 面色、业务页面组合。
+- 修复：删除死码（style.css body[ui="web"] .zwin98-tabstrip；zwin98ui.css body[ui="web"] header/panel/tabstrip/win-controls 五处）；panel-body 几何（flex/min-height/overflow/padding 4px）与 .page.active 面色收回 zwin98ui.css 套件 classic 段；style.css 仅留业务页面组合（#page-options 网格等，路线A声明化试点对象）。
+- 验证：test:all exit=0（failures []，规则等价搬迁）；build 绿；运行实例重启。

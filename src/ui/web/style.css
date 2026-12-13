@@ -17,7 +17,6 @@ body { display: flex; flex-direction: column; border: 1px solid #3a4150; }
 
 main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .zwin98-panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
-body[ui="web"] .zwin98-tabstrip { padding: 0; }   /* 页签行归入标题栏行（inheader），独立行内边距已废除 */
 
 footer {
     flex: 0 0 auto;
@@ -84,14 +83,7 @@ body[ui="classic"] main {
     overflow: hidden;
     margin: 0 8px 8px;
 }
-body[ui="classic"] .zwin98-panel-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    overflow-x: hidden;
-    padding: 4px;
-}
-body[ui="classic"] .page.active { background: #c0c0c0; overflow-x: hidden; }
+/* r169：panel-body 几何与 page.active 面色收回套件 zwin98ui.css；此处仅留业务页面组合 */
 /* 选项页两列网格：外层"全局选项"组 display:contents 拆包；运行时跨两行、关于通栏 */
 body[ui="classic"] #page-options.active {
     display: grid;

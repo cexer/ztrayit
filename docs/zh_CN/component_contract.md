@@ -27,7 +27,7 @@
 | zwin98-check | value/checked/disabled/title（i18n 键）/tip（行悬浮文案） | 原生 change | 有 title 且不在 checkrow 内：组件自包 label+标签 span（等价 checkrow，点文案/空格/禁用同原生）；无 title：裸复选框 | 随宿主移除 |
 | zwin98-button | icon（KIT_ICONS 名）/title（i18n 键）/disabled | 原生 click | 标签：宿主 title=i18n 键由组件生成标签 span（ZI18N.apply 换文案）；或业务自带文本子节点 | 随宿主移除 |
 | zwin98-tab | bind/active/icon/title（i18n 键） | `zwin98-tabselect`(detail.name) | 标签：宿主 title 生成 span；bind 以裸名镜像内层按钮（供套件/门禁选择） | 随宿主移除 |
-| zwin98-tabpage | bind/active/label | — | 页面内容；bind 唯一语义名 | 随宿主移除 |
+| zwin98-tabpage | bind/active/label | — | 页面内容；bind 唯一语义名；active 状态同步与页激活面色、panel-body 几何归套件契约（r169） | 随宿主移除 |
 | zwin98-tabstrip | — | 透传 tabselect | zwin98-tab 子元素 | 随宿主移除 |
 | zwin98-menu | visible | 透传 item click | zwin98-menuitem/menusep | menuController().dispose() |
 | zwin98-menuitem | title/label（可见文本回落 title/label） | click→hide+fn | 文本 | 随宿主移除 |
