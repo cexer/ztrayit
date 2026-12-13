@@ -708,12 +708,10 @@
             + '</zwin98-toolbar>'
                 + '</zwin98-group>'
                 + '<zwin98-group id="aboutSection" label="tab.about">'
-                + '<zwin98-formgrid>'
                 + '<zwin98-formrow><label>ZTrayIt</label><span id="aboutVersion">-</span></zwin98-formrow>'
                 + '<zwin98-formrow><label>{state.L("about.authorLabel")}</label><span>{state.L("about.author")}</span></zwin98-formrow>'
                 + '<zwin98-formrow><label>{state.L("about.homeLabel")}</label><a id="aboutRepoLink" href="https://github.com/cexer/ztrayit">https://github.com/cexer/ztrayit</a></zwin98-formrow>'
                 + '<zwin98-formrow><label>{state.L("about.reLabel")}</label><span>{state.L("about.re")}</span></zwin98-formrow>'
-                + '</zwin98-formgrid>'
                 + '<zwin98-textbox id="aboutHelp" title="about.helpText">{state.L("about.helpText")}</zwin98-textbox>'
                 + '</zwin98-group>'
                 + '</' + NAME + '>';

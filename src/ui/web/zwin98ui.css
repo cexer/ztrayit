@@ -532,6 +532,7 @@ legend { padding: 0 6px; color: #444; font-weight: 600; }
 
 /* 工具条（web） */
 .zwin98-toolbar { align-items: center; gap: 10px; margin-bottom: 10px; flex: 0 0 auto; }
+body[data-ui="classic"] .zwin98-toolbar { margin-bottom: 4px; }
 .zwin98-toolbarlabel { font-weight: 600; color: #444; margin-right: 4px; }
 .zwin98-formgrid + .zwin98-toolbar { margin-top: 10px; }
 
