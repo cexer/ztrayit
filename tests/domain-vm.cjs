@@ -30,8 +30,11 @@ sandbox.callNative = (name, args) => {
     }
     return r;
 };
-sandbox.defineJsCall = () => { };
+sandbox.defineJsCall = (name, fn) => { (sandbox.__jsCalls = sandbox.__jsCalls || {})[name] = fn; };
 sandbox.onAllReady = () => { };
+sandbox.setTimeout = (fn) => { try { fn(); } catch (e) { } return 0; };
+sandbox.setInterval = () => 0;
+sandbox.clearInterval = () => { };
 vm.createContext(sandbox);
 try {
     vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "ui", "web", "zi18n.js"), "utf8"), sandbox, { filename: "zi18n.js" });
@@ -69,6 +72,15 @@ let dlErr = null;
 try { z.deleteProfile("VM fixture"); } catch (e) { dlErr = String((e && e.message) || e); }
 const dl = calls.filter(c => c.name === "deleteProfile");
 push("vm-deleteProfile-plain", dlErr === null && dl.length === 1 && z.profiles().map(p => p.name).indexOf("VM fixture") === -1, { dlErr, dl });
+
+/* 原生页面事件入口（无 UI）：onNewProfileFromWindow/onOpenProfile 发导航意图事件，不反向调 ui switchTab。 */
+const navs = [];
+z.subscribe("navigate", (n) => navs.push(n));
+let neErr = null;
+try { (sandbox.__jsCalls || {})["onNewProfileFromWindow"] && sandbox.__jsCalls["onNewProfileFromWindow"]({ appName: "A.EXE", className: "N", title: "T" }); } catch (e) { neErr = String((e && e.message) || e); }
+let oeErr = null;
+try { (sandbox.__jsCalls || {})["onOpenProfile"] && sandbox.__jsCalls["onOpenProfile"]({ name: "Seed" }); } catch (e) { oeErr = String((e && e.message) || e); }
+push("vm-native-events-navigate-no-ui", neErr === null && oeErr === null && navs.length >= 2 && navs.every(n => n && n.tab === "profiles"), { neErr, oeErr, navs });
 
 /* 订阅者错误不静默：__subErrors 应为空（VM 中无订阅者） */
 push("vm-no-subscriber-errors", (sandbox.__subErrors || []).length === 0, sandbox.__subErrors);

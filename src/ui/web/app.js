@@ -427,7 +427,7 @@
 
     window.defineJsCall("onNewProfileFromWindow", function (data) {
         if (!data) return;
-        switchTab("profiles");
+        emitD("navigate", { tab: "profiles" });   /* 导航意图事件；ui 订阅切页 */
         SEL_PROFILE = null;
         emitD("newProfile", data);
         showEditor(true);
@@ -460,7 +460,7 @@
     window.defineJsCall("onOpenProfile", function (data) {
         if (!data || !data.name) return;
         setTimeout(function () {
-            switchTab("profiles");
+            emitD("navigate", { tab: "profiles" });   /* 导航意图事件；ui 订阅切页 */
             refreshProfiles(false);
             selectProfile(data.name);
         }, 0);
