@@ -541,3 +541,8 @@
 - index.html：三处 label 改纯 win98 配方（size 11 / #808080 / margin）。
 - 测试单主题化：fixture-screenshot THEMES 仅 classic；fixture-baseline 循环仅 true（web.json 删除）；kit-coverage dual-theme-standalone → win98-single-theme（断言恒 classic 且样式稳定）；app-structure seamHeaderTabstrip 去 web 分支；option-paths 主题同步双探针 → win98-single-theme；profiles-state 去 toggleTheme 与切主题探针（单循环 classic）。
 - 验证：test:all exit=0（failures []，classic options band2 6.58→7.12 为复选框移除残差，仍 ≤8）；build 绿；运行实例重启；真机截图确认单主题渲染。
+
+## 第162轮：tab/按钮文字垂直居中
+- 用户报：tab 和按钮文字没有垂直居中。实测（Chrome+mock，经典主题）：tab 行盒上 4/下 7 空隙（历史 padding 3/6 顶置配方，文字偏上约 3px）；按钮 6/5（r157 已 flex 居中，0.5px 取整）。
+- 修复：classic .zwin98-tab 改 inline-flex + align/justify center、padding 0 9px（min-height 23 与水平 padding 不变）；active 页签 min-height 27 + 原负 margin 不变。实测 topGap==botGap（静态 5.5/5.5、active 7.5/7.5），外盒几何不变。
+- 验证：test:all exit=0（failures []，band 容差内）；8x 放大截图（center-tabs/center-btns）确认居中。
