@@ -240,6 +240,23 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         });
         push("padding attribute shared across components", padt.after === "7px/9px" && padt.back === padt.before, padt);
 
+        /* r192 占位符 "?"：该边不覆盖套件默认（"? 4"＝上下默认、左右 4px） */
+        const dash = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const b = document.querySelector("#page-options zwin98-button");
+            const box = b.__inner || b;
+            const cs0 = getComputedStyle(box);
+            const d = { t: cs0.paddingTop, b: cs0.paddingBottom };
+            b.setAttribute("padding", "? 4");
+            await wait(80);
+            const cs1 = getComputedStyle(box);
+            const after = { t: cs1.paddingTop, r: cs1.paddingRight, b: cs1.paddingBottom, l: cs1.paddingLeft };
+            b.removeAttribute("padding");
+            await wait(80);
+            return { d, after };
+        });
+        push("padding dash placeholder keeps defaults", dash.after.t === dash.d.t && dash.after.b === dash.d.b && dash.after.l === "4px" && dash.after.r === "4px", dash);
+
         /* r189 布局宿主 padding 两轴生效＋裸数字按 px：optLayout 加 "10 20"
            后子盒左移 20、宽减 20；移除即还原 */
         const padEff = await p2.evaluate(async () => {

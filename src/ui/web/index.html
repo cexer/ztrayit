@@ -29,7 +29,8 @@
                子盒 size 属性    N＝固定 px；N%＝百分比；fill＝与未声明者均分剩余；
                                  未声明＝与 fill 一起均分剩余（剩余池再扣主轴 margin）；
                group  size      组盒高度 px；padding 属性可覆盖套件默认内边距（6px 8px 8px）
-                                 （padding 为全体组件共用声明：1-4 值，纯数字补 px）；
+                                 （padding 为全体组件共用声明：1-4 值，纯数字补 px；
+                                 占位符 "?"＝该边不覆盖默认，如 "? 4"＝上下默认、左右 4px）；
                tilelayout        colwidth＝每列宽 px；rowgap/colgap＝行/列间距；
                                  列数＝floor((容器宽+colgap)/(colwidth+colgap)) 实时计算；
                tablayout/tabpage 页签容器/页；选中页 .page.active 充满宿主。

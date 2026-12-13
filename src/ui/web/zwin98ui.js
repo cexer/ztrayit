@@ -164,14 +164,29 @@
 
     /* r186 裁定：padding 为全体 UI 组件共用的 markup 声明属性（1-4 值，纯数字
        补 px）；转化层写入组件内盒（host.__inner，无内盒即宿主自身）；MO 变更即效。
-       布局宿主的 padding 属性同时供引擎剩余池扣减（layoutPadding 同值）。 */
+       布局宿主的 padding 属性同时供引擎剩余池扣减（layoutPadding 同值）。
+       r192：占位符 "?"＝该边不覆盖套件默认值（CSS 简写展开后逐边处理）。 */
+    function parsePaddingAttr(host, v) {
+        if (v === null) return null;
+        var tk = v.split(/\s+/).filter(function (x) { return x !== ""; });
+        if (!tk.length) return null;
+        var e;
+        if (tk.length === 1) e = [tk[0], tk[0], tk[0], tk[0]];
+        else if (tk.length === 2) e = [tk[0], tk[1], tk[0], tk[1]];
+        else if (tk.length === 3) e = [tk[0], tk[1], tk[2], tk[1]];
+        else e = tk.slice(0, 4);
+        return e.map(function (x) { return x === "?" ? null : x; });
+    }
     function applyPaddingAttr(host) {
         var box = host.__inner || host;
-        var v = host.getAttribute("padding");
-        if (v === null) { box.style.padding = ""; return; }
-        box.style.padding = v.split(/\s+/).map(function (x) {
-            return /^\d+(\.\d+)?$/.test(x) ? x + "px" : x;
-        }).join(" ");
+        var sides = ["Top", "Right", "Bottom", "Left"];
+        var e = parsePaddingAttr(host, host.getAttribute("padding"));
+        var cs = getComputedStyle(box);
+        for (var i = 0; i < 4; i++) {
+            var v = e ? e[i] : null;
+            if (v === null) box.style["padding" + sides[i]] = "";
+            else box.style["padding" + sides[i]] = /^\d+(\.\d+)?$/.test(v) ? v + "px" : v;
+        }
     }
     function upgradeHost(host) {
         var fn = UPGRADERS[host.tagName.toLowerCase()];
@@ -770,20 +785,16 @@
         return kids;
     }
     function layoutPadding(host) {
-        var p = host.getAttribute("padding");
-        if (!p) {
-            /* r183：未声明 padding 属性时取计算值（套件 CSS 内边距同样扣减） */
-            var cs = getComputedStyle(host);
-            return [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingLeft) || 0,
-                parseFloat(cs.paddingBottom) || 0, parseFloat(cs.paddingRight) || 0];
-        }
-        var v = p.split(/\s+/);
-        var o = [];
-        for (var i = 0; i < v.length; i++) o.push(parseInt(v[i], 10) || 0);
-        if (o.length === 1) return [o[0], o[0], o[0], o[0]];
-        if (o.length === 2) return [o[0], o[1], o[0], o[1]];
-        if (o.length === 3) return [o[0], o[1], o[2], o[1]];
-        return o;
+        /* r183：未声明 padding 属性时取计算值（套件 CSS 内边距同样扣减）；
+           r192：占位符 "-" 边取该边计算默认值 */
+        var cs = getComputedStyle(host);
+        var def = [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingLeft) || 0,
+            parseFloat(cs.paddingBottom) || 0, parseFloat(cs.paddingRight) || 0];
+        var e = parsePaddingAttr(host, host.getAttribute("padding"));
+        if (!e) return def;
+        /* "?" 占位边取该边计算默认值 */
+        var num = function (x, d) { return x === null ? d : (parseFloat(x) || 0); };
+        return [num(e[0], def[0]), num(e[3], def[1]), num(e[2], def[2]), num(e[1], def[3])];
     }
     var LAYOUT_TAGS = { "ZWIN98-VLAYOUT": 1, "ZWIN98-HLAYOUT": 1, "ZWIN98-TABLAYOUT": 1, "ZWIN98-EDITOR": 1 };
     /* 嵌套布局的内容主轴尺寸（duilib EstimateSize 的递归等价）：
