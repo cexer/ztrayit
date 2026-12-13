@@ -29,15 +29,16 @@
         <ztrayit-options></ztrayit-options>
     </zwin98-tabpage>
 
-    <!-- 活动窗口页 -->
+    <!-- 活动窗口页：纯声明排版（vlayout spacing 6；间距归声明，组件 margin 归零） -->
     <zwin98-tabpage id="page-activewin" bind="activewin">
-        <zwin98-toolbar>
+        <zwin98-vlayout spacing="6">
+        <zwin98-toolbar size="23">
             <zwin98-input type="text" id="awSearch" placeholder="lbl.search" style="width:220px"></zwin98-input>
             <zwin98-check id="awFinder" title="lbl.finder"></zwin98-check>
             <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
         </zwin98-toolbar>
-        <zwin98-label size="11" color="#808080" margin="6px 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
-        <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="#awEmpty" layout="fixed">
+        <zwin98-label size="11" color="#808080" margin="0 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
+        <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="#awEmpty" layout="fixed" size="fill">
         <zwin98-empty id="awEmpty" title="msg.noWindows">没有活动窗口</zwin98-empty>
         <zwin98-column width="36" title="col.title"></zwin98-column>
         <zwin98-column width="22" title="col.class"></zwin98-column>
@@ -45,14 +46,16 @@
         <zwin98-column width="14" title="col.position"></zwin98-column>
         <zwin98-column width="10" title="col.handler"></zwin98-column>
         </zwin98-grid>
+        </zwin98-vlayout>
     </zwin98-tabpage>
 
-    <!-- 托管窗口页 -->
+    <!-- 托管窗口页：纯声明排版（vlayout spacing 6；主表 fill、壳表组内容高） -->
     <zwin98-tabpage id="page-windows" bind="windows">
-        <zwin98-toolbar>
+        <zwin98-vlayout spacing="6">
+        <zwin98-toolbar size="23">
             <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
         </zwin98-toolbar>
-        <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="#winEmpty" layout="fixed">
+        <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="#winEmpty" layout="fixed" size="fill">
         <zwin98-empty id="winEmpty" title="msg.noWindows">没有托管窗口</zwin98-empty>
         <zwin98-column width="32" title="col.title"></zwin98-column>
         <zwin98-column width="16" title="col.app"></zwin98-column>
@@ -68,20 +71,18 @@
             </zwin98-grid>
             <zwin98-label size="11" color="#808080" margin="6px 2px" title="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</zwin98-label>
         </zwin98-group>
+        </zwin98-vlayout>
     </zwin98-tabpage>
 
-    <!-- Profile 页 -->
+    <!-- Profile 页：纯声明排版（hlayout 左列 30% / 分隔条 4px / 右列 fill） -->
     <zwin98-tabpage id="page-profiles" bind="profiles">
-        <zwin98-split>
-            <zwin98-splitleft>
-                <zwin98-toolbar>
-                    <zwin98-toolbarlabel title="lbl.profiles">窗口配置列表</zwin98-toolbarlabel>
-                </zwin98-toolbar>
-                <zwin98-listbox id="profileList"></zwin98-listbox>
-            </zwin98-splitleft>
-            <zwin98-splitter id="splitDivider"></zwin98-splitter>
-            <zwin98-splitright>
-                <zwin98-editor id="profileEditor">
+        <zwin98-hlayout>
+        <zwin98-vlayout id="splitLeftCol" size="300">
+            <zwin98-listbox id="profileList" size="fill"></zwin98-listbox>
+        </zwin98-vlayout>
+        <zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
+        <zwin98-vlayout spacing="8" size="fill">
+        <zwin98-editor id="profileEditor" size="fill">
                     <zwin98-group label="pfSection.basic">
                     <zwin98-formgrid>
                     <zwin98-formfield label="pf.name">
@@ -123,15 +124,16 @@
                         <zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
                         <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile"></zwin98-button>
                     </zwin98-toolbar>
-                </zwin98-editor>
-                <zwin98-empty id="profileEmpty" title="msg.selectProfile">请选择窗口配置</zwin98-empty>
-            </zwin98-splitright>
-        </zwin98-split>
+        </zwin98-editor>
+        <zwin98-empty id="profileEmpty" title="msg.selectProfile">请选择窗口配置</zwin98-empty>
+        </zwin98-vlayout>
+        </zwin98-hlayout>
     </zwin98-tabpage>
 
-    <!-- 日志页（独立 TAB） -->
+    <!-- 日志页（独立 TAB）：纯声明排版（vlayout 单子 fill） -->
     <zwin98-tabpage id="page-logs" bind="logs">
-        <zwin98-group id="logSection" label="logs.recent">
+        <zwin98-vlayout>
+        <zwin98-group id="logSection" label="logs.recent" size="fill">
             <zwin98-toolbar>
                 <zwin98-check id="autoRefreshChk" title="logs.autoRefresh"></zwin98-check>
                 <zwin98-button id="buttonRefreshLogs" icon="refresh" title="btn.refresh"></zwin98-button>
@@ -140,6 +142,7 @@
             <zwin98-label id="logMeta" wrap="break" size="11" color="#808080" margin="0 2px 6px"></zwin98-label>
             <zwin98-textbox id="logText"></zwin98-textbox>
         </zwin98-group>
+        </zwin98-vlayout>
     </zwin98-tabpage>
     </zwin98-tablayout>
 </zwin98-panel>

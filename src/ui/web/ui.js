@@ -26,7 +26,7 @@
     /* 页签行归属：kit 面板 upgrader 已将 zwin98-tabstrip 子节点归位到面板内层顶部；
        主题容器差异由样式处理，业务/编排层不移动宿主。 */
     window.splitWidthNow = function () {
-        var left = document.querySelector("zwin98-splitleft");
+        var left = document.querySelector("#splitLeftCol");
         return left ? Math.round(left.getBoundingClientRect().width) : 0;
     };
     window.tableWidths = function (t) {
@@ -75,9 +75,13 @@
 
     window.applyUiPrefs = function () {
         var prefs = (Z().boot() && Z().boot().uiPrefs) || {};
-        var left = document.querySelector("zwin98-splitleft");
-        if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600)
-            left.style.flex = "0 0 " + prefs.splitWidth + "px";
+        var left = document.querySelector("#splitLeftCol");
+        if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600) {
+            /* 拖拽宽度写声明 size 属性（几何归声明），引擎重排生效 */
+            left.setAttribute("size", Math.round(prefs.splitWidth) + "");
+            var ph = left.parentElement;
+            if (ph && ph.__resync) ph.__resync();
+        }
         window.restoreColWidths($("awTable"), prefs.awColWidths);
         window.restoreColWidths($("winTable"), prefs.winColWidths);
         window.restoreColWidths($("shellTable"), prefs.shellColWidths);

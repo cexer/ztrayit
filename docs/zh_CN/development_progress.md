@@ -581,3 +581,11 @@
 - 像素门：classic/options band5 93.8→1.68、band6 53.11→0（about help 填充恢复）；band2/3/4（10.76/14.06/13.62 vs 容差 8）为 r159/r161 已裁定设计差与 1-2px 组高差，记遗留。
 - 用户反馈四项：①托盘图标点击：运行实例 WM_APP+21/23 模拟核对——self 图标 toggle（visible 1→0）、group:115CHROME.EXE 托管图标 restore 窗口均通；settings singleClickActivate=1；组图标单击弹窗口菜单为原 TrayIt 行为；疑似僵尸图标（进程被杀未 NIM_DELETE）为"没反应"常见因。②通配 * 不命中：pattern_match._wildcardMatchRaw 循环条件 *s&&*p 使纯 "*"／尾随 * 模式对非空文本恒假（经典回溯算法应为 while(*s)＋ss 回溯分支）——修复；③进程名匹配：findForWindow 原为 appName 精确相等——改 wildcardMatch（大小写不敏感、支持 * ?、空模式不命中保持原语义）；④check hover tip 显示文案键：riot 挂载后未再 ZI18N.apply——ui.show 挂载后补 apply。
 - 验证：test:all 仅 fixture-screenshot options band 超差（遗留）；build 绿；运行实例重启＋日志核对点击链。
+
+## 第174轮（分支 declarative-layout）：其余四页纯 markup 排版迁移 + 切页抖动/真机白页修复
+- 用户：继续迁移到纯 markup layout；又报"每次切到选项页看到排版抖动"。
+- 迁移：page-activewin（vlayout spacing 6：toolbar/label/grid fill）、page-windows（vlayout spacing 6：toolbar size 23/grid fill/shellBox 内容高）、page-profiles（hlayout：左 vlayout size 300 > listbox fill、splitter size 6、右 vlayout size fill spacing 8：editor fill + empty）、page-logs（vlayout > group size fill）；split 三件套退役（style.css 135-144 删除；拖拽宽度写声明 size 属性并即时重排，ui.js splitWidthNow/applyUiPrefs 改读 #splitLeftCol）；style.css 页面级排版规则删除（#logSection 组、#shellBox margin、splitleft 段）。
+- 引擎：隐藏态不排版（relayoutBox 零尺寸跳过，几何留给显示帧）；tablayout apply 显示当帧同步重排页内全部 vlayout/hlayout（切页不经过旧几何→新几何两帧）；实测切页首帧与 +250ms 帧逐字节相同（无抖动）。
+- 真机白页根因：showPageIn 的 strip0 归属查找失败（panel 升级后 tabstrip 不在 panel-body 直接子级）→ 兜底只切 class 不切 TabLayout inline display → 迁移页整页 display none；兜底补 tlay2.__tlSelect 同步（selectTabIn 路径同补 hook）。
+- 像素门（噪声 0、容差 8）：logs 2.61/0.55/0/0/0/0；windows 11.09/1.93/0/0/8.57/6.89；activewin 12.98/12.07/0/0/0/0；profiles 11.8/38.44/49.85/48.93/54.73/34.23；options 3.91/10.76/14.06/13.62/1.68/0。超差项为编辑器内部组合（formgrid 起始偏移、组间 margin、empty 可见性）与 r159/r161 已裁定设计差，记遗留下轮。
+- 验证：test:all exit=1 仅 fixture-screenshot band 超差；build 绿；真机五页截图核对（r174c）。

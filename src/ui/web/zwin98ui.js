@@ -821,6 +821,10 @@
         return e || el;
     }
     function relayoutBox(host, vertical) {
+        /* 隐藏态（页签未选中）不排版：几何留给显示时的同步重排，避免切页抖动 */
+        var hr = host.getBoundingClientRect();
+        if (!hr.width && !hr.height) { host.__layPending = true; return; }
+        host.__layPending = false;
         var kids = layoutKids(host);
         var vis = [];
         for (var q = 0; q < kids.length; q++) if (!kids[q].__layoutHidden) vis.push(kids[q]);
@@ -888,6 +892,8 @@
             kc.__layoutManaged = true;
             if (window.__pdbg) window.__pdbg.push([host.tagName + "#" + (host.id || ""), String(kc.tagName) + "#" + (kc.id || String(kc.className).slice(0, 10)), kc.style.top, kc.style.height, s, vertical]);
             var box = layoutBoxOf(kc);
+            /* 几何纯声明：子盒外边距不参与光标（间距归容器 spacing 属性），
+               落位即光标，避免 margin 与 spacing 双计造成重叠或跳距 */
             if (vertical) {
                 box.style.position = "absolute";
                 box.style.left = "0px";
@@ -901,6 +907,7 @@
                 box.style.height = "100%";
                 box.style.width = s + "px";
             }
+            cursor += s + spacing;
             /* box＝宿主本身时（contents 穿透不成立），更深一层的引擎几何必为
                历史遗留（如 fieldset 被直接放置过），清除以交还 flex 填充 */
             if (box === kc) {
@@ -912,9 +919,7 @@
                     kc.children[d0].style.height = "";
                 }
             }
-            cursor += s + spacing;
         }
-        /* 收敛后重算 optgrid 列宽（列数依赖宿主实宽，早期测量会错列） */
         /* 收敛后异步重算 optgrid 列宽（列数依赖宿主实宽；去抖避免与子树 MO 同步互激） */
         if (typeof fixOptSpans === "function" && !host.__fixOptPending) {
             host.__fixOptPending = true;
@@ -988,8 +993,21 @@
                 kids[i].style.display = on ? "" : "none";
             }
             host.__sel = idx;
+            /* 显示当帧同步重排页内布局宿主：切页不经过旧几何→新几何的两帧抖动 */
+            if (idx >= 0 && kids[idx]) {
+                var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout");
+                for (var q = 0; q < ls.length; q++)
+                    if (ls[q].__resync) ls[q].__resync();
+            }
         };
         host.__select = function (name) {
+            for (var i = 0; i < kids.length; i++) {
+                if ((kids[i].getAttribute("bind") || kids[i].getAttribute("id")) === name) { apply(i); return true; }
+            }
+            return false;
+        };
+        /* 属性/class 切页路径（selectTabIn）也走同一 apply：清 inline display */
+        host.__tlSelect = function (name) {
             for (var i = 0; i < kids.length; i++) {
                 if ((kids[i].getAttribute("bind") || kids[i].getAttribute("id")) === name) { apply(i); return true; }
             }
@@ -1606,7 +1624,14 @@
                 var w = startW + (ev.clientX - startX);
                 if (w < lo) w = lo;
                 if (w > hi) w = hi;
-                left.style.flex = "0 0 " + w + "px";
+                /* 引擎托管的子盒：拖拽写声明 size 属性并立即重排（几何归声明） */
+                if (left.__layoutManaged) {
+                    left.setAttribute("size", Math.round(w) + "");
+                    var ph = left.parentElement;
+                    if (ph && ph.__resync) ph.__resync();
+                } else {
+                    left.style.flex = "0 0 " + w + "px";
+                }
             }
             function onUp() {
                 document.removeEventListener("mousemove", onMove);
@@ -1741,6 +1766,9 @@
             setAttr(pages[j], "active", pon);
             setPageActive(pages[j], pon);
         }
+        /* class 切页同步 TabLayout 选中（inline display 由 apply 管理） */
+        var tlay = panel ? panel.querySelector("zwin98-tablayout") : null;
+        if (tlay && tlay.__tlSelect) tlay.__tlSelect(name);
     }
     function showPageIn(root, name) {
         /* 只作用于 root 直属页所属的那一个 tabstrip（最近所属容器），不波及嵌套实例。 */
@@ -1766,6 +1794,9 @@
             else if (target && pages[j].parentNode && pages[j].parentNode === target.parentNode)
                 setPageActive(pages[j], false);
         }
+        /* 无 tabstrip 归属时的兜底：class 切页同步 TabLayout 选中 */
+        var tlay2 = root.querySelector ? root.querySelector("zwin98-tablayout") : null;
+        if (tlay2 && tlay2.__tlSelect) tlay2.__tlSelect(name);
     }
     function setPageActive(el, on) {
         var cur = " " + (el.className || "") + " ";
