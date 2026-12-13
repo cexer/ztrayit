@@ -500,6 +500,11 @@ body[data-ui="classic"] .zwin98-titlebar img { width: 14px; height: 14px; vertic
 .zwin98-tab { border: 0; background: transparent; color: #cfd3da; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .zwin98-tab:hover { background: #3a4150; color: #fff; }
 .zwin98-tab.active { background: #4c8dff; color: #fff; }
+/* web＝页签行并入标题栏行（单行，沿用历史外观）：面板上移一个标题栏行高，页签行覆盖标题栏区。
+   classic＝页签行保持面板首行（两行，沿用经典形态）。 */
+body[data-ui="web"] .zwin98-panel { margin-top: -36px; }
+body[data-ui="web"] .zwin98-tabstrip { position: relative; z-index: 2; align-items: center; padding: 6px 14px 6px 120px; }
+body[data-ui="web"] header .win-controls, body[data-ui="web"] .win-controls { z-index: 3; }
 .zwin98-tab svg { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; vertical-align: -2px; }
 
 /* 按钮图标 */

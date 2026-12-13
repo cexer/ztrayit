@@ -22,6 +22,8 @@
         var v = $("version"); if (v) v.textContent = b.version || "";
         var bi = $("brandIcon"); if (bi && b.appIcon) bi.src = b.appIcon;
     };
+    /* 页签行归属：kit 面板 upgrader 已将 zwin98-tabstrip 子节点归位到面板内层顶部；
+       主题容器差异由样式处理，业务/编排层不移动宿主。 */
     window.splitWidthNow = function () {
         var left = document.querySelector("zwin98-splitleft");
         return left ? Math.round(left.getBoundingClientRect().width) : 0;

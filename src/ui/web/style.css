@@ -17,7 +17,7 @@ body { display: flex; flex-direction: column; border: 1px solid #3a4150; }
 
 main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .zwin98-panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
-body[data-ui="web"] .zwin98-tabstrip { padding: 8px 14px 6px; }
+body[data-ui="web"] .zwin98-tabstrip { padding: 0; }   /* 页签行归入标题栏行（inheader），独立行内边距已废除 */
 
 footer {
     flex: 0 0 auto;

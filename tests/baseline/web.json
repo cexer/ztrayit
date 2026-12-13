@@ -4,15 +4,15 @@
       "activePage": "page-options",
       "pageBox": [
         850,
-        507
+        545
       ],
       "pageScroll": [
         733,
-        507
+        545
       ],
       "tabstripBox": [
         878,
-        43
+        41
       ],
       "thBox": null,
       "tableBox": null,
@@ -44,15 +44,15 @@
       "activePage": "page-windows",
       "pageBox": [
         850,
-        507
+        545
       ],
       "pageScroll": [
-        507,
-        507
+        545,
+        545
       ],
       "tabstripBox": [
         878,
-        43
+        41
       ],
       "thBox": [
         170,
@@ -97,15 +97,15 @@
       "activePage": "page-activewin",
       "pageBox": [
         850,
-        507
+        545
       ],
       "pageScroll": [
-        507,
-        507
+        545,
+        545
       ],
       "tabstripBox": [
         878,
-        43
+        41
       ],
       "thBox": [
         170,
@@ -150,15 +150,15 @@
       "activePage": "page-profiles",
       "pageBox": [
         850,
-        507
+        545
       ],
       "pageScroll": [
-        507,
-        507
+        545,
+        545
       ],
       "tabstripBox": [
         878,
-        43
+        41
       ],
       "thBox": null,
       "tableBox": null,
@@ -172,7 +172,7 @@
       ],
       "editorBox": [
         544,
-        507
+        545
       ],
       "editorVisible": true,
       "th": null,
@@ -190,15 +190,15 @@
       "activePage": "page-logs",
       "pageBox": [
         850,
-        507
+        545
       ],
       "pageScroll": [
-        507,
-        507
+        545,
+        545
       ],
       "tabstripBox": [
         878,
-        43
+        41
       ],
       "thBox": null,
       "tableBox": null,
@@ -233,15 +233,15 @@
       "activePage": "page-options",
       "pageBox": [
         970,
-        570
+        608
       ],
       "pageScroll": [
         733,
-        570
+        608
       ],
       "tabstripBox": [
         998,
-        43
+        41
       ],
       "thBox": null,
       "tableBox": null,
@@ -273,15 +273,15 @@
       "activePage": "page-windows",
       "pageBox": [
         970,
-        570
+        608
       ],
       "pageScroll": [
-        570,
-        570
+        608,
+        608
       ],
       "tabstripBox": [
         998,
-        43
+        41
       ],
       "thBox": [
         170,

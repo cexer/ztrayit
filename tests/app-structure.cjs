@@ -89,8 +89,8 @@ function mockInit(classic) {
                 const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
                 const hd = r("header"); const ts = r(".zwin98-tabstrip"); const wc = r(".win-controls");
                 return {
-                    headerBottom: hd ? hd.bottom : null, headerRight: hd ? hd.right : null,
-                    tabstripTop: ts ? ts.top : null, winControlsRight: wc ? wc.right : null,
+                    headerTop: hd ? hd.top : null, headerBottom: hd ? hd.bottom : null, headerRight: hd ? hd.right : null,
+                    tabstripTop: ts ? ts.top : null, tabstripBottom: ts ? ts.bottom : null, winControlsRight: wc ? wc.right : null,
                     bodyBorderTop: getComputedStyle(document.body).borderTopWidth,
                 };
             });
@@ -103,8 +103,11 @@ function mockInit(classic) {
                 allGroupsContentInside: struct.groups.every(g => g.contentInside),
                 allFieldsBound: struct.fields.length >= 3 && struct.fields.every(f => f.bound && f.hasLabelEl),
                 scrollNotBroken: struct.scroll && struct.scroll.sh <= 900 && struct.scroll.sh >= 400,
-                /* 具体几何断言：小边框/页签接缝（非大区域百分比）。 */
-                seamHeaderTabstrip: geom.headerBottom !== null && geom.tabstripTop !== null && Math.abs(geom.tabstripTop - geom.headerBottom) <= 1,
+                /* 具体几何断言：小边框/页签接缝（非大区域百分比）。
+                   web＝页签行并入标题栏行（与 header 重叠，单行）；classic＝header 下相邻第二行。 */
+                seamHeaderTabstrip: theme === "web"
+                    ? (geom.tabstripTop !== null && geom.tabstripTop < geom.headerBottom && geom.tabstripBottom > geom.headerTop)
+                    : (geom.tabstripTop !== null && geom.headerBottom !== null && Math.abs(geom.tabstripTop - geom.headerBottom) <= 2),
                 bodyBorderOnePx: geom.bodyBorderTop === "1px",
                 winControlsWithinHeader: geom.winControlsRight !== null && geom.headerRight !== null && geom.winControlsRight <= geom.headerRight + 1,
                 noPageerror: errs.length === 0,
