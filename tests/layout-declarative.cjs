@@ -262,6 +262,25 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         });
         push("layout host padding effective both axes, bare numbers = px",
             padEff.after.pl === "20px" && padEff.after.pt === "10px" && padEff.after.kx === 20 && padEff.after.kw === padEff.before[1] - 40 && padEff.backW === padEff.before[1], padEff);
+
+        /* r190 壳表列表可见（组内 fill）＋缩窗触发重排（resize 同步扫） */
+        const shell = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            window.switchTab("windows"); await wait(450);
+            const g = document.querySelector("#shellBox zwin98-grid");
+            return Math.round(g.getBoundingClientRect().height);
+        });
+        push("shell icon list visible (fill in group)", shell > 20, shell);
+        await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            window.switchTab("options"); await wait(300);
+        });
+        await p2.setViewportSize({ width: 640, height: 600 });
+        await p2.waitForTimeout(450);
+        const rsz = await p2.evaluate(() => Math.round(document.getElementById("optChecks").getBoundingClientRect().width));
+        await p2.setViewportSize({ width: 880, height: 637 });
+        await p2.waitForTimeout(450);
+        push("window resize triggers relayout", rsz < 500, rsz);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

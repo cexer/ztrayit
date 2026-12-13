@@ -670,3 +670,11 @@
 - 用户报 optLayout 加 padding（如右 20px）无变化：源为引擎摆位子盒时交叉轴写死 left/top 0 与 100%——绝对定位子盒的包含块是宿主 padding box，水平 padding 被 100% 宽吞掉（右 padding 不可见）。修：relayoutBox 摆位改 crossW/crossH＝client 尺寸减两轴 padding，left/top 起于对应 padding（hlayout 光标起点自 pad[3] 误值改 pad[1]）。
 - 裸数字按 px：applyPaddingAttr 与 layoutPadding 已支持纯数字补 px（r186 起），门禁断言 padding="10 20" → 计算样式 10px/20px 且子盒左移 20、宽减 40、移除还原。
 - 验证：layout-declarative 全过（含新断言）；test:all 全过；build 绿；真机选项页无回归（r189，默认无 padding 几何不变）。
+
+## 第190轮（分支 declarative-layout）：缩窗重排／壳表列表可见／顶 padding 实测／切页跳动归因
+- 用户报四象：①切回选项页跳动 ②图标列表几乎不可见 ③两分组 TOP padding 疑似不同 ④拖动窗口改变大小不重排。
+- ④根因：宿主 ResizeObserver 对"缩窗"方向通知漏报（扩窗正常、缩窗不触发重排），残差几何积累到切页/补趟时才一次性重摆＝①跳动来源。修：ui.js resize 监听内同步 settleLayout 全布局宿主扫一遍（150ms 节流不变）；门禁断言 880→640 视口后 optChecks 宽度随缩。
+- ②根因：shellBox 声明高 64 小于其内容（legend＋空表格＋提示行），组内 flex 压缩表格至 4px。修：shellBox size="88"＋内表格 size="fill"（组内 fill 契约吸收余量），列表可见可滚；门禁断言壳表高 >20。
+- ③实测：基本信息组与核心功能组顶 padding 完全一致（fieldset padding-top 6px＋legend margin 4px＝内容距盒顶 25px、距 legend 底 10px）；观感差异源自首控件类型（22px 输入行 vs 16px 复选行）；如需调整用 group 的 padding 属性声明。
+- ①：缩窗修复后残差不再积累，切页跳动随④消除；fixture 切页往返 t0~t700ms 几何稳定（111/111、230/230）。
+- 验证：layout-declarative 全过（含壳表/缩窗断言）；test:all 全过；build 绿；真机托管窗口页壳表列表可见（r190）。

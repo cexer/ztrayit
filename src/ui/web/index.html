@@ -138,8 +138,9 @@
                         <zwin98-column width="14" title="col.state"></zwin98-column>
                         <zwin98-column width="20" title="col.actions"></zwin98-column>
                     </zwin98-grid>
-                    <zwin98-group id="shellBox" label="lbl.shellIconsList" size="64">
-                        <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="#shellEmpty">
+            <!-- 壳表组：高 88 声明；内表格 size="fill" 吸收组内余量（列表可见可滚） -->
+            <zwin98-group id="shellBox" label="lbl.shellIconsList" size="88">
+                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="#shellEmpty" size="fill">
                             <zwin98-empty id="shellEmpty" title="msg.noShellIcons" visible="false">没有托盘图标</zwin98-empty>
                             <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
                             <zwin98-column width="30" title="col.shellHidden"></zwin98-column>

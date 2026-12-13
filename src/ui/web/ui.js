@@ -598,6 +598,8 @@
         setTimeout(settleLayout, 800);
         window.addEventListener("resize", function () {
             setTimeout(function () {
+                /* r190：宿主 RO 对缩窗通知存在漏报，resize 后全布局宿主同步扫一遍 */
+                settleLayout();
                 window.__reflow();
                 if (z.activeTab && z.activeTab() === "profiles") z.refreshProfiles(true);
             }, 150);
