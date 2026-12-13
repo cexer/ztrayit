@@ -912,6 +912,8 @@
                历史遗留（如 fieldset 被直接放置过），清除以交还 flex 填充 */
             if (box === kc) {
                 for (var d0 = 0; d0 < kc.children.length; d0++) {
+                    /* 自带 size 声明的子盒由其自身布局pass重放几何，清除会打断其填充 */
+                    if (kc.children[d0].hasAttribute("size")) continue;
                     kc.children[d0].style.position = "";
                     kc.children[d0].style.top = "";
                     kc.children[d0].style.left = "";

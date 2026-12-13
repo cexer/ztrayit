@@ -56,6 +56,42 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             }, 250));
         });
         push("vlayout resize re-split", rs[0] === 30 && rs[1] === 131 && rs[2] === 131, rs);
+
+        /* r175 切页循环门禁：真实页面下 profiles 左列表与选项页复选组不得被
+           父级重排的子盒几何清除打断（间歇性高度异常回归防护） */
+        const XML = require("fs").readFileSync(path.join(ROOT, "src", "lang", "zh-CN.xml"), "utf8");
+        const p2 = await b.newPage({ viewport: { width: 880, height: 637 } });
+        await p2.addInitScript(({ xml }) => {
+            const strings = {};
+            new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("S").forEach(x => strings[x.getAttribute("key")] = x.textContent);
+            window.native = { callNative(raw) { const q = JSON.parse(raw);
+                if (q.name === "getBootstrap") return JSON.stringify({ version: "t", strings, options: { uiClassic: true }, languages: [], logLevels: [], uiPrefs: {} });
+                if (q.name === "getWindowState") return JSON.stringify({ maximized: false });
+                return JSON.stringify({ ok: true, profiles: [], windows: [], icons: [], enabled: true }); } };
+        }, { xml: XML });
+        await p2.goto("file:///" + WEB.replace(/\\/g, "/") + "/index.html");
+        await p2.evaluate(() => window.onNativeReady());
+        await p2.waitForTimeout(700);
+        const cycle = await p2.evaluate(async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const rect = sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.height)]; };
+            const snap = () => ({
+                list: rect("#profileList"),
+                fs0: rect("#optChecks fieldset"),
+                checks: document.querySelectorAll("#optChecks input[type=checkbox]").length,
+                grid: rect("#page-options .zwin98-grid, #optChecks .zwin98-optgrid")
+            });
+            const out = [];
+            for (let k = 0; k < 3; k++) {
+                window.switchTab("profiles"); await wait(250); out.push(["p" + k, rect("#profileList")]);
+                window.switchTab("options"); await wait(250); out.push(["o" + k, rect("#optChecks fieldset"), document.querySelectorAll("#optChecks input[type=checkbox]").length]);
+            }
+            return { out, end: snap() };
+        });
+        const listOk = cycle.out.filter(x => x[0][0] === "p").every(x => x[1] && x[1][1] > 400);
+        const fsOk = cycle.out.filter(x => x[0][0] === "o").every(x => x[1] && x[1][1] > 60 && x[2] === 15);
+        push("switch-cycle profiles list fill", listOk, cycle.out);
+        push("switch-cycle options flag groups", fsOk, cycle.out);
     } finally { await b.close(); }
     console.log(JSON.stringify(results, null, 1));
     const all = results.every(r => r.pass);

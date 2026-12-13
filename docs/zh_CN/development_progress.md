@@ -589,3 +589,10 @@
 - 真机白页根因：showPageIn 的 strip0 归属查找失败（panel 升级后 tabstrip 不在 panel-body 直接子级）→ 兜底只切 class 不切 TabLayout inline display → 迁移页整页 display none；兜底补 tlay2.__tlSelect 同步（selectTabIn 路径同补 hook）。
 - 像素门（噪声 0、容差 8）：logs 2.61/0.55/0/0/0/0；windows 11.09/1.93/0/0/8.57/6.89；activewin 12.98/12.07/0/0/0/0；profiles 11.8/38.44/49.85/48.93/54.73/34.23；options 3.91/10.76/14.06/13.62/1.68/0。超差项为编辑器内部组合（formgrid 起始偏移、组间 margin、empty 可见性）与 r159/r161 已裁定设计差，记遗留下轮。
 - 验证：test:all exit=1 仅 fixture-screenshot band 超差；build 绿；真机五页截图核对（r174c）。
+
+## 第175轮（分支 declarative-layout）：切页间歇性高度异常修复（子盒几何清除守卫）+ 切页循环门禁
+- 用户两报：窗口配置页左侧列表高度有时异常（塌成内容高）；选项页也异常（复选组塌成空框、运行时组错位）。
+- 根因：relayoutBox 的"box＝宿主时清除更深一层引擎遗留内联几何"守卫过宽：父级（hlayout/外层 vlayout）重排时会清掉无 size 属性的子盒内联几何——profiles 左列的 listbox（size="fill"）与选项页嵌套 vlayout 的 inline 定位被清后无人重放，几何塌回内容高/流式布局，且子盒自身尺寸不变不再触发 RO，状态自持（间歇＝取决于哪次重排最后执行）。
+- 修复：清除循环跳过自带 size 声明的子盒（其几何由自身布局 pass 重放）；仅清真正无声明的遗留内联（如 about fieldset）。
+- 门禁：layout-declarative 增加切页循环断言（profiles×3 轮左列表高＞400；options×3 轮首个复选组 fieldset 高＞60 且复选框 15 个），纳入 test:all。
+- 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机选项页/窗口配置页截图核对（r175）。
