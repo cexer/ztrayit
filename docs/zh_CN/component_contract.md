@@ -35,7 +35,8 @@
 | zwin98-formfield | label（i18n 键）/text（覆盖文本） | 原生 input/change | 首个控件子元素 | 随宿主移除 |
 | zwin98-grid | selectable/resizable/empty（选择器）/columns（`key@width%` 以 `\|` 分隔）或 zwin98-column 子节点（width/title，消费后移除）/table-id/rows-id | gridController().onResize/onRowSelect | 宿主自身即滚动盒（与 listbox 合并）；未写 table 时组件自生成 table+tbody（id 经 table-id/rows-id）；列声明生成 colgroup+thead（th>span title=i18n 键），拖动 resize 手柄由组件注入 | 随宿主移除 |
 | zwin98-splitter | data-min/data-max | onResize(width)（经控制器） | 前一兄弟为左栏 | 随宿主移除 |
-| zwin98-listbox / empty / hint / textbox / meta / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / rangeval / editor / optchecks / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
+| zwin98-listbox / empty / hint / textbox / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / rangeval / editor / optchecks / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
+| zwin98-hint[break] | break（路径类内容 word-break:break-all） | — | 文本内容；原 zwin98-meta 合并入 hint（灰色可换行说明性文字仅此一组件） | 随宿主移除 |
 
 控制器（实例化，多实例互不干扰）：`confirmController(el)`、`menuController(el)`（show/hide/autoHide/dispose）、
 `splitterController(el)`、`gridController(el)`、`selectTabIn(strip,name)`、`showPageIn(root,name)`。
