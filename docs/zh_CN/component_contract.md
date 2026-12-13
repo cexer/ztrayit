@@ -35,7 +35,7 @@
 | zwin98-formfield | label（i18n 键）/text（覆盖文本） | 原生 input/change | 首个控件子元素 | 随宿主移除 |
 | zwin98-grid | selectable/resizable/empty（选择器）/columns（`key@width%` 以 `\|` 分隔）或 zwin98-column 子节点（width/title，消费后移除）/table-id/rows-id | gridController().onResize/onRowSelect | 宿主自身即滚动盒（与 listbox 合并）；未写 table 时组件自生成 table+tbody（id 经 table-id/rows-id）；列声明生成 colgroup+thead（th>span title=i18n 键），拖动 resize 手柄由组件注入 | 随宿主移除 |
 | zwin98-splitter | data-min/data-max | onResize(width)（经控制器） | 前一兄弟为左栏 | 随宿主移除 |
-| zwin98-listbox / empty / label / textbox / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / editor / optchecks / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
+| zwin98-listbox / empty / label / textbox / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / editor / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
 | zwin98-label | 通用文本标签：size/color/font/weight/margin 属性设置外观（纯数字 size 自动补 px；单主题 win98，无主题限定值）；wrap="break"＝break-all 换行；nowrap＝不换行 | — | 文本内容；i18n title | 取代 zwin98-hint（含原 zwin98-meta 语义） |
 
 控制器（实例化，多实例互不干扰）：`confirmController(el)`、`menuController(el)`（show/hide/autoHide/dispose）、
@@ -253,8 +253,10 @@ fixture totalDiffs=0）；应用内 probe upErr=none、riotLife err=none、tbar=
 - zwin98-toolbar：插槽=工具按钮子元素；无属性；事件=原生 click 透传；卸载=__dispose。
 - zwin98-formrow：插槽=标签+控件组合；无属性；事件=无；卸载=__dispose。
 - zwin98-statusbar：插槽=状态文本/进度子元素；无属性；事件=无；卸载=__dispose。
-- zwin98-optgrid/opttext/optchecks/checkrow：选项页专用；optchecks 由 ZW98UI.fixOptSpans 处理跨度；
+- zwin98-optgrid/opttext/checkrow：选项页专用；optcheckrow 跨度由 ZW98UI.fixOptSpans 处理；
   checkrow 状态 class 由套件同步；卸载=__dispose。
+- 复选区逻辑容器（r165 退役 zwin98-optchecks）：裸 `<div id="optChecks"|"pfFlags">`，display:contents 布局中性；
+  仅作 DOM 作用域（收集/fixOptSpans 查询根）与经典主题网格摆位钩子（style.css #optChecks 子选择器）；可见组件链为 group→fieldset→optgrid→check。
 - zwin98-tabpage：属性 bind/active/label；事件=无（由 tabstrip/selectTabIn 驱动）；卸载=__dispose。
 - zwin98-titlebtn：属性变体 class（win-close/win-max/win-min/win-help）；插槽=图标字形；事件=click 透传
   窗口实例；卸载=__dispose。

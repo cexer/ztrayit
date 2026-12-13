@@ -558,3 +558,8 @@
 - 契约面去 data- 前缀：data-output→output（slider 关联数值显示 id）；data-slot→slot（listbox 行内容槽）；data-opt→opt（复选框键）；data-tab/data-page 镜像退役、bind= 唯一语义名（kit 以裸名 bind 镜像内层按钮供选择）；data-ui→ui（body 主题属性，CSS/js/门禁/probe 同步）。
 - data-* 仅留行内部载荷槽（hwnd/idx/min/max 等）；ensureBindMirror 删除。
 - 验证：test:all exit=0（failures []）。
+
+## 第165轮：zwin98-optchecks 退役为裸 div 作用域容器
+- 用户：optchecks 作用隐晦、可见组件上找不到对应。属实：它是 display:contents 的隐形作用域 wrapper，可见链为 group→fieldset→optgrid→check；职责仅 DOM 作用域（#optChecks 收集/fixOptSpans 查询根）＋经典主题网格摆位钩子。
+- 退役：删除 defineSelfCE；riot 模板与 index.html 改裸 `<div id="optChecks"|"pfFlags">`；zwin98ui.css 以 `#optChecks, #pfFlags { display: contents; }` 保持布局中性；style.css 子选择器结构不变（div 替代 CE 宿主，父子关系不变）。
+- 验证：test:all exit=0；build 绿；运行实例重启；选项页/配置页截图确认复选区布局不变。

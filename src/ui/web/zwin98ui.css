@@ -514,7 +514,8 @@ zwin98-rangecell { display: flex; }
 zwin98-split { display: flex; }
 zwin98-splitleft { display: flex; flex-direction: column; }
 zwin98-splitright { display: flex; flex-direction: column; }
-zwin98-optchecks { display: contents; }
+/* 复选区逻辑容器（r165 退役 optchecks 组件）：裸 div + id 作 DOM 作用域，布局中性 */
+#optChecks, #pfFlags { display: contents; }
 
 /* 标题栏内部：品牌文字 / 版本 / 图标 */
 .zwin98-titlebar { display: block; font-weight: 600; font-size: 15px; }
