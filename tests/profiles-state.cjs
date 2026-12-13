@@ -78,12 +78,12 @@ const editorState = (page) => page.evaluate(() => {
     };
 });
 
-const confirmVisible = (page) => page.evaluate(() => document.getElementById("confirmDialog").getBoundingClientRect().height > 0);
+const confirmVisible = (page) => page.evaluate(() => { const c = document.querySelector('zwin98-confirm:not([visible="false"])'); return !!c && c.getBoundingClientRect().height > 0; });
 
 const clickConfirm = async (page, ok) => {
     const label = await page.evaluate(o => ZAPP.T(o ? "btn.ok" : "btn.cancel"), ok);
     await page.evaluate(l => {
-        const btns = Array.prototype.slice.call(document.querySelectorAll("#confirmDialog button"));
+        const btns = Array.prototype.slice.call(document.querySelectorAll('zwin98-confirm:not([visible="false"]) button'));
         const b = btns.find(x => x.textContent.trim() === l);
         if (!b) throw new Error("confirm button not found");
         b.click();
@@ -221,12 +221,12 @@ function check(name, cond, detail) {
         await p2.locator("#winRows tr").first().click({ button: "right" });
         await p2.waitForTimeout(80);
         const menu = await p2.evaluate(() => ({
-            visible: document.getElementById("contextMenu").getAttribute("visible") !== "false",
-            items: document.querySelectorAll("#contextMenu zwin98-menuitem").length,
+            visible: Array.prototype.some.call(document.querySelectorAll("zwin98-menu"), m => m.getAttribute("visible") !== "false"),
+            items: document.querySelectorAll('zwin98-menu:not([visible="false"]) zwin98-menuitem').length,
         }));
         check("contextmenu opens on winRows", menu.visible === true && menu.items > 0, menu);
         await p2.evaluate(() => { window.__calls = []; });
-        await p2.locator("#contextMenu zwin98-menuitem").first().click();
+        await p2.evaluate(() => document.querySelector('zwin98-menu:not([visible="false"]) zwin98-menuitem').click());
         await p2.waitForTimeout(120);
         const acted = await p2.evaluate(() => window.__calls);
         check("contextmenu action issues domain request", acted.indexOf("windowAction") >= 0, acted);

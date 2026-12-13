@@ -1,4 +1,4 @@
-/* 调试探针（原生 WM_APP+13 触发）与测试日志机制：从产品业务层 app.js 移出至此。
+﻿/* 调试探针（原生 WM_APP+13 触发）与测试日志机制：从产品业务层 app.js 移出至此。
    仅开发开关（window.__ZTRAYIT_DEV）下由 app.js 调用 __installProbe(ctx) 安装；
    ctx 注入 app 闭包表面（$/call/menu/tableWidths 等），产品 ZAPP 不暴露这些 DOM 耦合 API。 */
 window.__installProbe = function (ctx) {
@@ -692,7 +692,7 @@ function __probeInner() {
             contextMenuProbe: (function () {
                 try {
                     Z.menu().show(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
-                    var cm = document.getElementById("contextMenu");
+                    var cm = document.querySelector("zwin98-menu");
                     var cs = getComputedStyle(cm);
                     var cr = cm.getBoundingClientRect();
                     var r = "pos=" + cs.position + " disp=" + cs.display + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height);
@@ -703,7 +703,7 @@ function __probeInner() {
             confirmProbe: (function () {
                 try {
                     Z.showConfirm("probe-msg", function () { });
-                    var cd = document.getElementById("confirmDialog");
+                    var cd = document.getElementById("confirmDeleteProfile");
                     var cs = getComputedStyle(cd);
                     var cr = cd.getBoundingClientRect();
                     var msg = cd.querySelector(".confirm-msg");

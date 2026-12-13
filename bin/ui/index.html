@@ -83,7 +83,7 @@
                                 <zwin98-toolbar>
                                     <zwin98-button id="buttonImportPredef" icon="import" title="btn.importPredef"></zwin98-button>
                                     <zwin98-button id="buttonExportSettings" icon="export" title="btn.exportSettings"></zwin98-button>
-                                    <zwin98-button id="buttonUninstall" icon="uninstall" title="btn.uninstall"></zwin98-button>
+                                    <zwin98-button id="buttonUninstall" icon="uninstall" title="btn.uninstall" confirm="confirmUninstall"></zwin98-button>
                                 </zwin98-toolbar>
                             </zwin98-group>
                         </zwin98-vlayout>
@@ -125,7 +125,7 @@
                         <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
                     </zwin98-toolbar>
                     <zwin98-label size="11" color="#808080" margin="0 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
-                    <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="msg.noWindows" layout="fixed">
+                    <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="msg.noWindows" contextmenu="menuAwRows" layout="fixed">
                         <zwin98-column width="36" title="col.title"></zwin98-column>
                         <zwin98-column width="22" title="col.class"></zwin98-column>
                         <zwin98-column width="18" title="col.app"></zwin98-column>
@@ -142,7 +142,7 @@
                     <zwin98-toolbar size="23">
                         <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
                     </zwin98-toolbar>
-                    <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="msg.noWindows" layout="fixed">
+                    <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="msg.noWindows" contextmenu="menuWinRows" layout="fixed">
                         <zwin98-column width="32" title="col.title"></zwin98-column>
                         <zwin98-column width="16" title="col.app"></zwin98-column>
                         <zwin98-column width="18" title="col.profile"></zwin98-column>
@@ -151,7 +151,7 @@
                     </zwin98-grid>
             <!-- 壳表组：托盘图标壳列表（图标/隐藏列） -->
             <zwin98-group id="shellBox" label="lbl.shellIconsList" size="88">
-                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="msg.noShellIcons">
+                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="msg.noShellIcons" contextmenu="menuShellRows">
                             <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
                             <zwin98-column width="30" title="col.shellHidden"></zwin98-column>
                        </zwin98-grid>
@@ -268,7 +268,7 @@
                             <zwin98-toolbar align="end" size="30">
                                 <zwin98-button id="buttonSaveProfile" icon="save" title="btn.saveProfile"></zwin98-button>
                                 <zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
-                                <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile"></zwin98-button>
+                                <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile" confirm="confirmDeleteProfile"></zwin98-button>
                             </zwin98-toolbar>
                         </zwin98-vlayout>
                         <zwin98-label id="profileEmpty" color="#808080" margin="12px 4px" title="msg.selectProfile">请选择窗口配置</zwin98-label>
@@ -296,9 +296,32 @@
     <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>
     </zwin98-window>
 
-    <zwin98-menu id="contextMenu" visible="false"></zwin98-menu>
+    <!-- 声明式右键菜单：不同列表不同菜单；菜单项 when 条件过滤、onselect 响应回调 -->
+    <zwin98-menu id="menuAwRows" visible="false" onselect="onMenuRowSelect">
+        <zwin98-menuitem title="btn.restore" data-cmd="restore"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.minimizeWin" data-cmd="minimize"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.closeWin" data-cmd="close"></zwin98-menuitem>
+        <zwin98-menusep></zwin98-menusep>
+        <zwin98-menuitem title="btn.editProfile" data-cmd="openProfile" when="row.managed&&row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.manageWin" data-cmd="manageWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.configWin" data-cmd="configWindow" when="!row.managed||!row.profile"></zwin98-menuitem>
+    </zwin98-menu>
+    <zwin98-menu id="menuWinRows" visible="false" onselect="onMenuRowSelect">
+        <zwin98-menuitem title="btn.restore" data-cmd="restore"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.hideWin" data-cmd="hide" when="!row.hidden"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.closeWin" data-cmd="close"></zwin98-menuitem>
+        <zwin98-menusep when="row.profile"></zwin98-menusep>
+        <zwin98-menuitem title="btn.showInTray" data-cmd="toggleShowTray" data-invert="showTray" check="row.showTray" when="row.profile"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.editProfile" data-cmd="openProfile" when="row.profile"></zwin98-menuitem>
+    </zwin98-menu>
+    <zwin98-menu id="menuShellRows" visible="false" onselect="onMenuRowSelect">
+        <zwin98-menuitem title="btn.showIcon" data-cmd="toggleShellIcon" data-invert="hidden" when="row.iconKey&&row.hidden"></zwin98-menuitem>
+        <zwin98-menuitem title="btn.hideIcon" data-cmd="toggleShellIcon" data-invert="hidden" when="row.iconKey&&!row.hidden"></zwin98-menuitem>
+    </zwin98-menu>
 
-    <zwin98-confirm id="confirmDialog" visible="false" buttons="cancel|ok"></zwin98-confirm>
+    <!-- 声明式确认框：按钮/消息文本/响应回调全属性声明；触发走 confirm= 属性 -->
+    <zwin98-confirm id="confirmDeleteProfile" visible="false" buttons="ok|cancel" message="msg.confirmDelete" oklabel="btn.ok" cancellabel="btn.cancel" onok="onConfirmDeleteOk"></zwin98-confirm>
+    <zwin98-confirm id="confirmUninstall" visible="false" buttons="ok|cancel" message="msg.confirmUninstall" oklabel="btn.ok" cancellabel="btn.cancel" onok="onConfirmUninstallOk"></zwin98-confirm>
 
     <script src="zi18n.js"></script>
     <script src="zwin98ui.js"></script>

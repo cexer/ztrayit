@@ -748,3 +748,10 @@
 - 答疑（菜单项填充）：zwin98-menu 静态 markup 仅空容器；菜单项由 app.js contextMenuItems(row) 按领域状态构造 {label, action}（L151-177），ui.js contextmenu 监听（L436-447）读 tr→rowData→映射 {label, fn} 经 ZW98UI.menuController($("#contextMenu")).show(x, y, items) 渲染 declarative menuitem 节点。
 - 答疑（confirm 调用）：ui.js showConfirmMsg(msg, cb) → ZW98UI.showConfirmOn($("#confirmDialog"), msg, opts)（kit confirmController，zwin98ui.js L1283-1300）；调用点：ui.js L481 卸载确认、L517 配置删除确认（列表删除同路径）；app.js L423-424 暴露 showConfirm/hideConfirm 供领域编排。
 - 验证：window-instance/app-structure/kit-coverage/layout-declarative 全绿；默认八 resizer 在位（probe 核对）。
+## 第207轮（分支 declarative-layout）：右键菜单/确认框全声明式
+- 用户裁定：contextMenu、confirmDialog 声明式创建，JS 只做纯触发与响应；多列表多菜单；confirm 设按钮/标题/消息文本；响应回调 onselect/onok/oncancel 声明。
+- 套件：contextmenu="菜单id" 声明触发点（upgradeHost 绑定，tr 的 data-* 泛化读行数据；menuitem 的 when 条件过滤（row.x/!row.x/&&）、data-invert 取反值、check 加"✓"后缀；onselect 窗口函数响应）；confirm="确认框id" 声明触发（捕获阶段委托）；确认框 message/oklabel/cancellabel/onok/oncancel 属性声明；隐藏/自动隐藏遍历全部 zwin98-menu。
+- markup：三个声明式菜单（menuAwRows/menuWinRows/menuShellRows，菜单项含 when 条件与 data-cmd）；两个声明式确认框（confirmDeleteProfile/confirmUninstall）；三 grid 加 contextmenu=；buttonDeleteProfile/buttonUninstall 与列表行删除按钮加 confirm=（删除按钮为动态节点，生成时写声明属性）；shell 行补 data-iconkey/data-hidden。
+- 业务 JS 纯响应化：ui.js 删 readRowData/全局 contextmenu 监听/requestProfileDelete/委托分支；新增 onMenuRowSelect/onConfirmDeleteOk/onConfirmUninstallOk；showConfirmMsg/hideConfirmMsg 保留（domain-api 面）重指向 confirmDeleteProfile。
+- 测试：profiles-state 选择器改"任一可见菜单/确认框"；probe 旧 id 引用更新。
+- 验证：八门全绿；probe 核对声明式菜单（winRows 三项）与确认框消息（i18n 键生效）；baseline 更新；build 绿。

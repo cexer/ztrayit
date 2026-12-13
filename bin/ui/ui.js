@@ -169,6 +169,8 @@
         for (var i = 0; i < icons.length; i++) {
             (function (s) {
                 var tr = document.createElement("tr");
+                tr.setAttribute("data-iconkey", s.iconKey || "");
+                tr.setAttribute("data-hidden", s.hidden ? "1" : "0");
                 tr.appendChild(uiCell(s.tooltip || s.iconKey));
                 var td = document.createElement("td");
                 var cb = ZW98UI.checkbox();
@@ -272,10 +274,8 @@
             del.className += " profile-del";
             del.setAttribute("slot", "action");   /* 语义动作槽 */
                 del.title = z.T("btn.deleteProfile");
-                del.addEventListener("click", function (ev) {
-                    ev.stopPropagation();
-                    window.requestProfileDelete(p.name);
-                });
+                del.setAttribute("confirm", "confirmDeleteProfile");
+                del.setAttribute("data-profile", p.name);
                 li.appendChild(del);
                 ul.appendChild(li);
             })(profs[i]);
@@ -423,30 +423,22 @@
     }
     function fireOptionChanged() { var z = Z(); var d = collectOptionData(); z.onOptionChanged(d.o, d.si); }
     window.syncFormSnapshot = function () { Z().setFormSnapshot(JSON.stringify(window.readProfileForm())); };
-    /* 右键菜单 DOM 读取归 ui：tr → 普通 rowData；菜单项/动作经领域纯数据接口。 */
-    function readRowData(tr, tid) {
+    /* r207：右键菜单声明式——套件按 contextmenu= 触发并按 when 过滤声明项；
+       ui 只提供纯响应回调（onselect/onok/oncancel 声明的窗口函数）。 */
+    window.onMenuRowSelect = function (d) { Z().contextMenuAction(d.item); };
+    window.onConfirmUninstallOk = function () { Z().onUninstall(); };
+    window.onConfirmDeleteOk = function (d) {
         var z = Z();
-        if (tid === "awRows") return { table: tid, hwnd: parseInt(tr.getAttribute("data-hwnd"), 10), managed: tr.getAttribute("data-managed") === "1", profile: tr.getAttribute("data-profile") || "" };
-        if (tid === "winRows") return { table: tid, hwnd: parseInt(tr.getAttribute("data-hwnd"), 10), profile: tr.getAttribute("data-profile") || "", hidden: tr.getAttribute("data-hidden") === "1", showTray: tr.getAttribute("data-showtray") !== "0" };
-        var tbody = tr.parentElement; var icons = z.shellIcons() || [];
-        var idx = -1; for (var i = 0; i < tbody.children.length; i++) if (tbody.children[i] === tr) { idx = i; break; }
-        var s = idx >= 0 && icons[idx] ? icons[idx] : null;
-        return { table: tid, iconKey: s ? s.iconKey : null, hidden: s ? !!s.hidden : false };
-    }
-    document.addEventListener("contextmenu", function (e) {
-        var zz = Z();
-        if (e.target && e.target.closest && e.target.closest("zwin98-textbox")) return;
-        var tr = (e.target && e.target.closest) ? e.target.closest("tr") : null;
-        var tbody = tr ? tr.parentElement : null;
-        var tid = tbody ? tbody.id : "";
-        if (tid !== "awRows" && tid !== "winRows" && tid !== "shellRows") { e.preventDefault(); return; }
-        e.preventDefault();
-        var items = zz.contextMenuItems(readRowData(tr, tid));
-        window.ensureMenuCtrl().show(e.clientX, e.clientY, items.map(function (it) {
-            if (it.sep) return { sep: true };
-            return { label: it.label, fn: function () { zz.contextMenuAction(it); } };
-        }));
-    });
+        var nm = (d.trigger && d.trigger.getAttribute("data-profile")) || z.selProfile();
+        if (!nm) return;
+        var wasSel = z.selProfile();
+        var wasEditing = window.__profilesMode === "editing";
+        var r = z.deleteProfile(nm);
+        if (!r || !r.ok) return;
+        if (wasSel === nm) { window.fillProfileForm({}); z.snapshotForm(); window.updateEditorButtons(); }
+        else if (wasEditing) { window.showEditor(true); }
+        else { window.reconcileProfilesEmpty(); }
+    };
     /* 选项/表单控件统一走文档级委托：riot 重挂后仍单一接线，每次操作恰一次、传普通值。
        不再在 bindAppEvents 与 rebindOptionsPage 各绑一份（避免双请求）。 */
     var __delegated = false;
@@ -472,13 +464,11 @@
             else if (t.closest("#buttonRevertProfile")) z.revertProfile();
             else if (t.closest("#buttonRefreshWindows")) z.refreshWindows();
             else if (t.closest("#buttonRefreshActive")) z.refreshActiveWindows();
-            else if (t.closest("#buttonDeleteProfile")) window.requestProfileDelete();
             else if (t.closest("#buttonRefreshLogs")) z.refreshLogs();
             else if (t.closest("#buttonOpenLogFolder")) z.call("openLogFolder");
             else if (t.closest("#aboutRepoLink")) { e.preventDefault(); z.onRepoLinkClick(t.closest("#aboutRepoLink").getAttribute("href")); }
             else if (t.closest("#buttonImportPredef")) z.onImportPredef();
             else if (t.closest("#buttonExportSettings")) z.onExportSettings();
-            else if (t.closest("#buttonUninstall")) { window.showConfirmMsg(z.T("msg.confirmUninstall"), function () { z.onUninstall(); }); }
             else if (t.closest("#buttonBrowseIcon")) {
                 var cur = $("pfIconPath");
                 var r = z.call("chooseIconFile", { current: cur ? cur.value : "" });
@@ -493,35 +483,17 @@
     /* 菜单/确认对话框/分栏器实例归 ui 层（DOM 宿主）创建管理；app 只编排。 */
     window.__menuCtrl = null;
     window.ensureMenuCtrl = function () {
-        if (!window.__menuCtrl) window.__menuCtrl = ZW98UI.menuController($("contextMenu"));
+        if (!window.__menuCtrl) window.__menuCtrl = ZW98UI.menuController(document.querySelector("zwin98-menu"));
         return window.__menuCtrl;
     };
     window.showConfirmMsg = function (msg, cb) {
-        ZW98UI.showConfirmOn($("confirmDialog"), msg, {
+        ZW98UI.showConfirmOn($("confirmDeleteProfile"), msg, {
             labels: { ok: Z().T("btn.ok"), cancel: Z().T("btn.cancel") },
             onResult: function (nm) { if (nm === "ok" && cb) cb(); }
         });
     };
-    window.hideConfirmMsg = function () { ZW98UI.hideConfirmOn($("confirmDialog")); };
-    /* 统一删除入口：UI 负责确认，确认后调纯领域删除（app.deleteProfile）。
-       编辑模式以逻辑状态（__profilesMode：选中/草稿）为准，不以 DOM 可见性推断
-       （classic 空态本就显示空编辑器）。取消/失败不改选择与草稿；
-       删除当前项成功后清理编辑态/表单/脏态，使空态与同主题全新启动一致；
-       删除其它项时恢复原逻辑模式或重新协调空态（保留选择/草稿）。 */
-    window.requestProfileDelete = function (name) {
-        var z = Z();
-        var nm = name || z.selProfile();
-        if (!nm) return;
-        var wasSel = z.selProfile();
-        var wasEditing = window.__profilesMode === "editing";
-        window.showConfirmMsg(z.T("msg.confirmDelete"), function () {
-            var r = z.deleteProfile(nm);
-            if (!r || !r.ok) return;
-            if (wasSel === nm) { window.fillProfileForm({}); z.snapshotForm(); }
-            else if (wasEditing) { window.showEditor(true); }
-            else { window.reconcileProfilesEmpty(); }
-        });
-    };
+    window.hideConfirmMsg = function () { ZW98UI.hideConfirmOn($("confirmDeleteProfile")); };
+
     window.setupSplitter = function () {
         var c = ZW98UI.splitterController($("splitDivider"));
         if (c) c.onResize = function () { window.saveUiPrefs(); };

@@ -202,8 +202,110 @@
                 host.__padMO = new MutationObserver(function () { applyPaddingAttr(host); });
                 host.__padMO.observe(host, { attributes: true, attributeFilter: ["padding"] });
             }
+            /* r207：contextmenu="菜单id" 声明触发点（套件绑定，业务不写监听） */
+            if (host.hasAttribute && host.hasAttribute("contextmenu")) bindContextTrigger(host);
         }
     }
+
+    /* ---------- r207 声明式右键菜单/确认框：触发与响应全走属性声明，
+       套件只做过滤/拼装/触发；响应回调为 onselect/onok/oncancel 声明的窗口函数 ---------- */
+    function rowFromTr(tr) {
+        if (!tr) return null;
+        var tbody = tr.parentElement;
+        var row = { table: tbody ? tbody.id : "" };
+        var at = tr.attributes;
+        for (var i = 0; i < at.length; i++) {
+            var an = at[i].name;
+            if (an.indexOf("data-") !== 0) continue;
+            var key = an.slice(5).replace(/-([a-z])/g, function (m0, c) { return c.toUpperCase(); });
+            var v = at[i].value;
+            row[key] = (v === "1") ? true : (v === "0" ? false : v);
+        }
+        return row;
+    }
+    function evalWhen(expr, row) {
+        if (!expr) return true;
+        var terms = String(expr).split("&&");
+        for (var i = 0; i < terms.length; i++) {
+            var t = terms[i].replace(/^\s+|\s+$/g, "");
+            var neg = t.charAt(0) === "!";
+            if (neg) t = t.slice(1);
+            var m = /^row\.([A-Za-z0-9_]+)$/.exec(t);
+            var v = m && row ? row[m[1]] : undefined;
+            if (neg ? !!v : !v) return false;
+        }
+        return true;
+    }
+    function menuItemsFromHost(menu, row) {
+        var out = [];
+        var kids = menu.children;
+        for (var i = 0; i < kids.length; i++) {
+            var k = kids[i];
+            var tg = (k.tagName || "").toLowerCase();
+            if (tg !== "zwin98-menuitem" && tg !== "zwin98-menusep") continue;
+            if (!evalWhen(k.getAttribute("when"), row)) continue;
+            if (tg === "zwin98-menusep") { out.push({ sep: true }); continue; }
+            var inv = k.getAttribute("data-invert");
+            var val = inv && row ? !row[inv] : undefined;
+            var title = k.getAttribute("title") || "";
+            var label = window.T ? window.T(title) : title;
+            var chk = k.getAttribute("check");
+            if (chk && evalWhen(chk, row)) label += " ✓";
+            var item = {
+                table: row ? row.table : "", action: k.getAttribute("data-cmd") || "",
+                hwnd: row ? row.hwnd : undefined, profile: row ? row.profile : undefined,
+                iconKey: row ? row.iconKey : undefined, value: val, hidden: val
+            };
+            out.push({
+                label: label,
+                fn: (function (menuEl, itemObj, rowObj) {
+                    return function () {
+                        var h = menuEl.getAttribute("onselect");
+                        if (h && window[h]) window[h]({ table: rowObj.table, cmd: itemObj.action, item: itemObj, row: rowObj });
+                    };
+                })(menu, item, row)
+            });
+        }
+        return out;
+    }
+    function bindContextTrigger(host) {
+        if (host.__ctxBound) return;
+        host.__ctxBound = true;
+        host.addEventListener("contextmenu", function (e) {
+            if (e.target && e.target.closest && e.target.closest("zwin98-textbox")) return;
+            var tr = e.target && e.target.closest ? e.target.closest("tr") : null;
+            var menu = document.getElementById(host.getAttribute("contextmenu") || "");
+            if (!tr || !menu) return;
+            e.preventDefault();
+            var row = rowFromTr(tr);
+            var c = menuController(menu);
+            if (c) c.show(e.clientX, e.clientY, menuItemsFromHost(menu, row));
+        });
+    }
+    /* 确认框声明式触发：元素 confirm="确认框id"；onok/oncancel 为窗口响应函数 */
+    function openConfirmDecl(el, trigger) {
+        var c = confirmController(el);
+        if (!c) return;
+        var T = window.T || function (x) { return x; };
+        var okl = el.getAttribute("oklabel"), call = el.getAttribute("cancellabel");
+        var labels = {};
+        if (okl) labels.ok = T(okl);
+        if (call) labels.cancel = T(call);
+        if (okl || call) c.setLabels(labels);
+        c.onResult = function (nm) {
+            c.hide();
+            var h = nm === "ok" ? el.getAttribute("onok") : el.getAttribute("oncancel");
+            if (h && window[h]) window[h]({ trigger: trigger, dialog: el });
+        };
+        var msgAttr = el.getAttribute("message");
+        c.show(msgAttr ? T(msgAttr) : undefined);
+    }
+    document.addEventListener("click", function (e) {
+        var el = e.target && e.target.closest ? e.target.closest("[confirm]") : null;
+        if (!el) return;
+        var host = document.getElementById(el.getAttribute("confirm") || "");
+        if (host) openConfirmDecl(host, el);
+    }, true);
 
     function scanRoot(root) {
         for (var t in UPGRADERS) {
@@ -1565,14 +1667,18 @@
         m.style.left = Math.max(4, Math.min(x, window.innerWidth - menuWidth - 4)) + "px";
         m.style.top = Math.max(4, Math.min(y, window.innerHeight - menuHeight - 4)) + "px";
     }
+    /* r207：多菜单声明——隐藏与自动隐藏遍历全部 zwin98-menu */
     function hideContextMenu() {
-        var m = document.getElementById("contextMenu");
-        if (m) m.setAttribute("visible", "false");
+        var ms = document.querySelectorAll("zwin98-menu");
+        for (var i = 0; i < ms.length; i++) ms[i].setAttribute("visible", "false");
     }
     function initContextMenuAutoHide() {
         document.addEventListener("mousedown", function (e) {
-            var m = document.getElementById("contextMenu");
-            if (m && m.getAttribute("visible") !== "false" && !m.contains(e.target)) hideContextMenu();
+            var ms = document.querySelectorAll("zwin98-menu");
+            for (var i = 0; i < ms.length; i++) {
+                var m = ms[i];
+                if (m.getAttribute("visible") !== "false" && !m.contains(e.target)) hideContextMenu();
+            }
         });
         window.addEventListener("blur", hideContextMenu);
     }
