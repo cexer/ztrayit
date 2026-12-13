@@ -276,12 +276,7 @@
                 del.title = z.T("btn.deleteProfile");
                 del.addEventListener("click", function (ev) {
                     ev.stopPropagation();
-                    z.showConfirm(z.T("msg.confirmDelete"), function () {
-                        z.deleteProfileByName(p.name);
-                        if (z.selProfile() === p.name) { z.setSelProfile(null); z.showEditor(false); }
-                        z.refreshProfiles(false);
-                        z.refreshWindows();
-                    });
+                    window.requestProfileDelete(p.name);
                 });
                 li.appendChild(del);
                 ul.appendChild(li);
@@ -471,7 +466,7 @@
         if (tid !== "awRows" && tid !== "winRows" && tid !== "shellRows") { e.preventDefault(); return; }
         e.preventDefault();
         var items = zz.contextMenuItems(readRowData(tr, tid));
-        zz.menu().show(e.clientX, e.clientY, items.map(function (it) {
+        window.ensureMenuCtrl().show(e.clientX, e.clientY, items.map(function (it) {
             if (it.sep) return { sep: true };
             return { label: it.label, fn: function () { zz.contextMenuAction(it); } };
         }));
@@ -500,7 +495,7 @@
             else if (t.closest("#buttonRevertProfile")) z.revertProfile();
             else if (t.closest("#buttonRefreshWindows")) z.refreshWindows();
             else if (t.closest("#buttonRefreshActive")) z.refreshActiveWindows();
-            else if (t.closest("#buttonDeleteProfile")) z.deleteProfile();
+            else if (t.closest("#buttonDeleteProfile")) window.requestProfileDelete();
             else if (t.closest("#buttonRefreshLogs")) z.refreshLogs();
             else if (t.closest("#buttonOpenLogFolder")) z.call("openLogFolder");
             else if (t.closest("#aboutRepoLink")) { e.preventDefault(); z.onRepoLinkClick(t.closest("#aboutRepoLink").getAttribute("href")); }
@@ -531,6 +526,23 @@
         });
     };
     window.hideConfirmMsg = function () { ZW98UI.hideConfirmOn($("confirmDialog")); };
+    /* 统一删除入口：UI 负责确认，确认后调纯领域删除（app.deleteProfile）。
+       取消/失败不改选择与草稿；删除当前选中项成功后清理编辑态/表单/脏态，
+       使空态与同主题全新启动一致；删除其它项时保留当前选择/草稿。 */
+    window.requestProfileDelete = function (name) {
+        var z = Z();
+        var nm = name || z.selProfile();
+        if (!nm) return;
+        var wasSel = z.selProfile();
+        var pe = $("profileEditor");
+        var wasVisible = !!pe && pe.getBoundingClientRect().height > 0;
+        window.showConfirmMsg(z.T("msg.confirmDelete"), function () {
+            var r = z.deleteProfile(nm);
+            if (!r || !r.ok) return;
+            if (wasSel === nm) { window.fillProfileForm({}); z.snapshotForm(); }
+            else if (wasVisible) { window.showEditor(true); }
+        });
+    };
     window.setupSplitter = function () {
         var c = ZW98UI.splitterController($("splitDivider"));
         if (c) c.onResize = function () { window.saveUiPrefs(); };

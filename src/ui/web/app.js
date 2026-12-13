@@ -295,12 +295,17 @@
     /* 确认对话框交互归 ui（删除按钮→ui 确认→回调领域删除）；app.deleteProfile 为纯领域操作。 */
     function deleteProfile(name) {
         var nm = name || SEL_PROFILE;
-        if (!nm) return;
-        call("deleteProfile", { name: nm });
-        if (SEL_PROFILE === nm) SEL_PROFILE = null;
-        emitD("editor", false);
-        refreshProfiles(false);
-        refreshWindows();
+        if (!nm) return null;
+        var r = call("deleteProfile", { name: nm });
+        if (r && r.ok) {
+            if (SEL_PROFILE === nm) SEL_PROFILE = null;
+            emitD("editor", false);
+            refreshProfiles(false);
+            refreshWindows();
+        } else {
+            setStatus((r && r.error) || T("msg.loadFailed"));
+        }
+        return r;
     }
 
     // ---------- 日志页 ----------
