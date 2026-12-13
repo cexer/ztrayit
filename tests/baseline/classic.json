@@ -2,7 +2,7 @@
   "firstLoad": {
     "options": {
       "activePage": "page-options",
-      "pageRect": [
+      "pageBox": [
         854,
         548
       ],
@@ -10,33 +10,39 @@
         548,
         548
       ],
-      "tabstripRect": [
+      "tabstripBox": [
+        862,
+        27
+      ],
+      "thBox": null,
+      "tableBox": null,
+      "scanBox": [
+        286,
+        22
+      ],
+      "closeBtnBox": [
+        16,
+        14
+      ],
+      "editorBox": [
         0,
         0
       ],
-      "gridCount": 0,
-      "fieldsetCount": 5,
-      "btn": {
-        "backgroundColor": "rgba(0, 0, 0, 0)",
+      "editorVisible": false,
+      "th": null,
+      "table": null,
+      "closeBtn": {
+        "backgroundColor": "rgb(192, 192, 192)",
         "borderTopWidth": "0px"
       },
-      "th": {
-        "backgroundColor": "rgb(192, 192, 192)",
-        "fontWeight": "400",
-        "position": "relative"
-      },
-      "input": {
-        "borderTopWidth": "0px",
-        "backgroundColor": "rgba(0, 0, 0, 0)"
-      },
-      "table": {
-        "borderCollapse": "collapse",
-        "width": "100%"
+      "scan": {
+        "borderTopWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
       }
     },
     "windows": {
       "activePage": "page-windows",
-      "pageRect": [
+      "pageBox": [
         854,
         548
       ],
@@ -44,67 +50,105 @@
         548,
         548
       ],
-      "tabstripRect": [
+      "tabstripBox": [
+        862,
+        27
+      ],
+      "thBox": [
+        170,
+        17
+      ],
+      "tableBox": [
+        850,
+        46
+      ],
+      "scanBox": [
         0,
         0
       ],
-      "gridCount": 2,
-      "fieldsetCount": 1,
-      "btn": {
-        "backgroundColor": "rgba(0, 0, 0, 0)",
-        "borderTopWidth": "0px"
-      },
+      "closeBtnBox": [
+        16,
+        14
+      ],
+      "editorBox": [
+        0,
+        0
+      ],
+      "editorVisible": false,
       "th": {
         "backgroundColor": "rgb(192, 192, 192)",
         "fontWeight": "400",
         "position": "relative"
-      },
-      "input": {
-        "borderTopWidth": "0px",
-        "backgroundColor": "rgba(0, 0, 0, 0)"
-      },
-      "table": {
-        "borderCollapse": "collapse",
-        "width": "100%"
-      }
-    },
-    "activewin": {
-      "activePage": "page-activewin",
-      "pageRect": [
-        854,
-        548
-      ],
-      "pageScroll": [
-        548,
-        548
-      ],
-      "tabstripRect": [
-        0,
-        0
-      ],
-      "gridCount": 1,
-      "fieldsetCount": 0,
-      "btn": {
-        "backgroundColor": "rgba(0, 0, 0, 0)",
-        "borderTopWidth": "0px"
-      },
-      "th": {
-        "backgroundColor": "rgb(192, 192, 192)",
-        "fontWeight": "400",
-        "position": "relative"
-      },
-      "input": {
-        "borderTopWidth": "0px",
-        "backgroundColor": "rgba(0, 0, 0, 0)"
       },
       "table": {
         "borderCollapse": "collapse",
         "width": "850px"
+      },
+      "closeBtn": {
+        "backgroundColor": "rgb(192, 192, 192)",
+        "borderTopWidth": "0px"
+      },
+      "scan": {
+        "borderTopWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
+      }
+    },
+    "activewin": {
+      "activePage": "page-activewin",
+      "pageBox": [
+        854,
+        548
+      ],
+      "pageScroll": [
+        548,
+        548
+      ],
+      "tabstripBox": [
+        862,
+        27
+      ],
+      "thBox": [
+        170,
+        17
+      ],
+      "tableBox": [
+        850,
+        35
+      ],
+      "scanBox": [
+        0,
+        0
+      ],
+      "closeBtnBox": [
+        16,
+        14
+      ],
+      "editorBox": [
+        0,
+        0
+      ],
+      "editorVisible": false,
+      "th": {
+        "backgroundColor": "rgb(192, 192, 192)",
+        "fontWeight": "400",
+        "position": "relative"
+      },
+      "table": {
+        "borderCollapse": "collapse",
+        "width": "850px"
+      },
+      "closeBtn": {
+        "backgroundColor": "rgb(192, 192, 192)",
+        "borderTopWidth": "0px"
+      },
+      "scan": {
+        "borderTopWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
       }
     },
     "profiles": {
       "activePage": "page-profiles",
-      "pageRect": [
+      "pageBox": [
         854,
         548
       ],
@@ -112,33 +156,39 @@
         548,
         548
       ],
-      "tabstripRect": [
+      "tabstripBox": [
+        862,
+        27
+      ],
+      "thBox": null,
+      "tableBox": null,
+      "scanBox": [
         0,
         0
       ],
-      "gridCount": 0,
-      "fieldsetCount": 2,
-      "btn": {
-        "backgroundColor": "rgba(0, 0, 0, 0)",
+      "closeBtnBox": [
+        16,
+        14
+      ],
+      "editorBox": [
+        548,
+        548
+      ],
+      "editorVisible": true,
+      "th": null,
+      "table": null,
+      "closeBtn": {
+        "backgroundColor": "rgb(192, 192, 192)",
         "borderTopWidth": "0px"
       },
-      "th": {
-        "backgroundColor": "rgb(192, 192, 192)",
-        "fontWeight": "400",
-        "position": "relative"
-      },
-      "input": {
-        "borderTopWidth": "0px",
-        "backgroundColor": "rgba(0, 0, 0, 0)"
-      },
-      "table": {
-        "borderCollapse": "collapse",
-        "width": "100%"
+      "scan": {
+        "borderTopWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
       }
     },
     "logs": {
       "activePage": "page-logs",
-      "pageRect": [
+      "pageBox": [
         854,
         548
       ],
@@ -146,28 +196,34 @@
         548,
         548
       ],
-      "tabstripRect": [
+      "tabstripBox": [
+        862,
+        27
+      ],
+      "thBox": null,
+      "tableBox": null,
+      "scanBox": [
         0,
         0
       ],
-      "gridCount": 0,
-      "fieldsetCount": 1,
-      "btn": {
-        "backgroundColor": "rgba(0, 0, 0, 0)",
+      "closeBtnBox": [
+        16,
+        14
+      ],
+      "editorBox": [
+        0,
+        0
+      ],
+      "editorVisible": false,
+      "th": null,
+      "table": null,
+      "closeBtn": {
+        "backgroundColor": "rgb(192, 192, 192)",
         "borderTopWidth": "0px"
       },
-      "th": {
-        "backgroundColor": "rgb(192, 192, 192)",
-        "fontWeight": "400",
-        "position": "relative"
-      },
-      "input": {
-        "borderTopWidth": "0px",
-        "backgroundColor": "rgba(0, 0, 0, 0)"
-      },
-      "table": {
-        "borderCollapse": "collapse",
-        "width": "100%"
+      "scan": {
+        "borderTopWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
       }
     }
   },
@@ -175,7 +231,7 @@
   "afterResize": {
     "options": {
       "activePage": "page-options",
-      "pageRect": [
+      "pageBox": [
         974,
         611
       ],
@@ -183,33 +239,39 @@
         611,
         611
       ],
-      "tabstripRect": [
+      "tabstripBox": [
+        982,
+        27
+      ],
+      "thBox": null,
+      "tableBox": null,
+      "scanBox": [
+        346,
+        22
+      ],
+      "closeBtnBox": [
+        16,
+        14
+      ],
+      "editorBox": [
         0,
         0
       ],
-      "gridCount": 0,
-      "fieldsetCount": 5,
-      "btn": {
-        "backgroundColor": "rgba(0, 0, 0, 0)",
+      "editorVisible": false,
+      "th": null,
+      "table": null,
+      "closeBtn": {
+        "backgroundColor": "rgb(192, 192, 192)",
         "borderTopWidth": "0px"
       },
-      "th": {
-        "backgroundColor": "rgb(192, 192, 192)",
-        "fontWeight": "400",
-        "position": "relative"
-      },
-      "input": {
-        "borderTopWidth": "0px",
-        "backgroundColor": "rgba(0, 0, 0, 0)"
-      },
-      "table": {
-        "borderCollapse": "collapse",
-        "width": "100%"
+      "scan": {
+        "borderTopWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
       }
     },
     "windows": {
       "activePage": "page-windows",
-      "pageRect": [
+      "pageBox": [
         974,
         611
       ],
@@ -217,33 +279,58 @@
         611,
         611
       ],
-      "tabstripRect": [
+      "tabstripBox": [
+        982,
+        27
+      ],
+      "thBox": [
+        194,
+        17
+      ],
+      "tableBox": [
+        970,
+        46
+      ],
+      "scanBox": [
         0,
         0
       ],
-      "gridCount": 2,
-      "fieldsetCount": 1,
-      "btn": {
-        "backgroundColor": "rgba(0, 0, 0, 0)",
-        "borderTopWidth": "0px"
-      },
+      "closeBtnBox": [
+        16,
+        14
+      ],
+      "editorBox": [
+        0,
+        0
+      ],
+      "editorVisible": false,
       "th": {
         "backgroundColor": "rgb(192, 192, 192)",
         "fontWeight": "400",
         "position": "relative"
       },
-      "input": {
-        "borderTopWidth": "0px",
-        "backgroundColor": "rgba(0, 0, 0, 0)"
-      },
       "table": {
         "borderCollapse": "collapse",
-        "width": "100%"
+        "width": "970px"
+      },
+      "closeBtn": {
+        "backgroundColor": "rgb(192, 192, 192)",
+        "borderTopWidth": "0px"
+      },
+      "scan": {
+        "borderTopWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
       }
     }
   },
-  "focusPressed": {
-    "focused": true,
-    "pressedBg": "rgb(192, 192, 192)"
+  "pressed": {
+    "duringDown": "rgb(192, 192, 192)",
+    "afterUp": "rgb(192, 192, 192)"
+  },
+  "focusState": {
+    "hasInstance": true,
+    "before": false,
+    "afterBlur": true,
+    "afterFocus": false
   }
 }

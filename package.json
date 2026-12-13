@@ -7,8 +7,9 @@
     "test:lifecycle": "node tests/lifecycle.cjs",
     "test:structure": "node tests/app-structure.cjs",
     "test:fixture": "node tests/fixture-baseline.cjs",
+    "test:screenshot": "node tests/fixture-screenshot.cjs",
     "test:window": "node tests/window-instance.cjs",
-    "test:all": "node tests/kit-coverage.cjs && node tests/lifecycle.cjs && node tests/app-structure.cjs && node tests/window-instance.cjs && node tests/fixture-baseline.cjs"
+    "test:all": "node tests/kit-coverage.cjs && node tests/lifecycle.cjs && node tests/app-structure.cjs && node tests/window-instance.cjs && node tests/fixture-baseline.cjs && node tests/fixture-screenshot.cjs"
   },
   "devDependencies": {
     "playwright-core": "^1.40.0"
