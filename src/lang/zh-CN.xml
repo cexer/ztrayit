@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Lang name="zh-CN" displayName="简体中文">
   <Strings>
     <S key="tooltip.self">ZTrayIt</S>
@@ -155,7 +155,7 @@
     <S key="pf.enabled">启用托管</S>
     <S key="pf.show-in-tray">放入托盘</S>
     <S key="pf-group.basic">核心功能</S>
-    <S key="optGroup.win-other">窗口与其他</S>
+    <S key="opt-group.win-other">窗口与其他</S>
     <S key="pf-group.startup">启动行为</S>
     <S key="pf-group.win">窗口属性</S>
     <S key="pf-group.match">匹配与过滤</S>

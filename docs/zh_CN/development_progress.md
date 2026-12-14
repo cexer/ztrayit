@@ -811,3 +811,8 @@
 - 用户裁定修正："尽量不用缩写"——r215 的激进缩写回退为全词：id（btn-del-prof→button-delete-profile、cfm-uninstall→confirm-uninstall、lang-select→language-select、win-rows→window-rows、aw-rows→active-window-rows、prof-list→profile-list、pf-win-count→pf-window-count 等 26 个）；i18n 键段回全词（msg.cfm-del→msg.confirm-delete、tab.act-wins→tab.active-windows、pf.class-pat→pf.class-pattern、btn.close-win→btn.close-window、lbl.scan-intv→lbl.scan-interval 等 49 个）；沿用原有词汇（btn./pf./aw./win- 前缀为存量命名）不动。
 - 青药丸 r215 复审小项：① i18n 组前缀键改减号（pfSection.*→pf-section.*、pfGroup.*→pf-group.*、optGroup.winOther→opt-group.win-other，三源同步）；② demo.html 11 个驼峰 id 改减号（theme-btn/demo-out 等，kit-coverage 同步）；③ docs r215 措辞修正（"测试选择器适配后绿（baseline 未变）"）；④ 恢复许可 zui-LICENSE.txt（d8e90f6 的 zwin98-LICENSE.txt）+ zui98.css 头部 wieslawsoltes/Win98 (MIT) 署名；⑤ zui.js 重复 LAYOUT_TAGS 删副本（留 599）；⑥ zui.js 文件头清理（字面 \n 与 Legacy header 段移除）。
 - 验证：十门全绿（九门+pure-browser，fallback 键集与 xml 精确比对通过）。
+## 第217轮（分支 declarative-layout）：optGroup 漏改补齐 + docs 失实修正
+- 青药丸 r216 复核漏网项：键 optGroup.win-other 四处驼峰前缀残留（xml:158／FALLBACK／app.js label／index.html zui-group label）→ 改 opt-group.win-other 三源同步（fallback 重生成）。
+- docs r216 条目失实修正：原写"optGroup.winOther→opt-group.win-other"（实际第二段本就带减号且未改）→ 改为"optGroup.win-other→opt-group.win-other（r216 漏改、r217 补齐）"。
+- app.js:358 optGroups 为 JS 标识符（JS 键回驼峰裁定）不动。
+- 验证：十门全绿。
