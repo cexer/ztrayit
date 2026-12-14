@@ -856,3 +856,8 @@
 - 验证：tmp/probe-r225b.cjs 纯 browser 接线探针——边柄 mousedown → startResize edge=left；关闭按钮 mousedown → 无 resize；标题栏 mousedown → dragMove；十二门全绿；build 绿。
 - 留证：native R225 beginMove/beginResize/endMove/endResize trace log 保留，实机复现时可读日志定位。
 - 说明：本会话窗口隐藏（vis=False），SendInput/PostMessage 输入回放不可靠（SendInput 实测 DEAD），实机以用户复测为准。
+## 第226轮（分支 declarative-layout）：resizer 光标样式修复
+- 用户实机：resize 响应恢复（r225 生效），但 resizer 上不出现对应光标样式。
+- 根因1（web）：r224 把 z91 加在 .win-controls 整组上，整组盒（含角部 sliver）压住 topRight 角柄 → 角区光标为按钮 default。改为按钮宿主 .zui-titlebtn 各自 relative z91（盒内赢按钮），包围柄静态层之上 z90 赢其余区域。
+- 根因2（native）：手动拖拽期间 SetCapture(ghost)，WM_SETCURSOR 随捕获走 ghost（hCursor=IDC_ARROW）→ 拖动过程光标恒为箭头。begin 时显式 SetCursor：resize 按边映射 SIZEWE/SIZENS/SIZENWSE/SIZENESW，move 用 SIZEALL。
+- 验证：tmp/probe-r226.cjs 十点命中+光标探针：七边柄 handle+正确光标；topRight 按钮盒内=关闭按钮（r224 语义保留）；topRightSliver=handle+nesw-resize；topStripLeft=handle+ns-resize。十二门全绿；build 绿。

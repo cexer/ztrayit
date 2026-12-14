@@ -1969,6 +1969,18 @@ void ZWebWindow2::close()
         DestroyWindow(m_hwnd);
 }
 
+static UINT _resizeCursorId(int hitTest)
+{
+    switch (hitTest)
+    {
+    case HTLEFT: case HTRIGHT: return IDC_SIZEWE;
+    case HTTOP: case HTBOTTOM: return IDC_SIZENS;
+    case HTTOPLEFT: case HTBOTTOMRIGHT: return IDC_SIZENWSE;
+    case HTTOPRIGHT: case HTBOTTOMLEFT: return IDC_SIZENESW;
+    }
+    return IDC_ARROW;
+}
+
 void ZWebWindow2::beginManualMove()
 {
     if (!m_hwnd || !IsWindow(m_hwnd))
@@ -1986,6 +1998,7 @@ void ZWebWindow2::beginManualMove()
     m_manualMoveActive = true;
     ZINFO(ZTEXT("R225 beginMove"));
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
+    SetCursor(LoadCursorW(NULL, IDC_SIZEALL));
 }
 
 void ZWebWindow2::_ensureMoveResizeGhostWindow()
@@ -2052,6 +2065,8 @@ void ZWebWindow2::beginManualResize(int hitTest)
     m_manualResizeActive = true;
     ZINFO(ZTEXT("R225 beginResize hit=%d"), hitTest);
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
+    /* r226: 捕获转移到 ghost 后 WM_SETCURSOR 亦随捕获走，拖动期间显式设置对应尺寸光标。 */
+    SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(_resizeCursorId(hitTest))));
 }
 
 void ZWebWindow2::setMinMaxSize(int minWidth, int minHeight, int maxWidth, int maxHeight)

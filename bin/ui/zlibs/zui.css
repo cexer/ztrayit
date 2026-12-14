@@ -85,10 +85,13 @@ zui-splitright {
     vertical-align: -2px;
 }
 /* 绐楀彛鎺у埗鎸夐挳缁勶紙濂椾欢鎷ユ湁锛夛細鍩虹嚎 + 涓婚鐗逛緥瀹氫綅锛堜綔鐢ㄥ煙鍖栧埌涓婚锛屼笟鍔?CSS 鍙暀椤甸潰甯冨眬锛夈€?*/
+/* r226: 按钮宿主各自抬层级（盒内赢按钮、盒外包围柄），避免整组 z91 把角柄/边柄光标压掉 */
 .win-controls {
     margin-left: auto;
     display: flex;
     gap: 4px;
+}
+.win-controls .zui-titlebtn {
     position: relative;
     z-index: 91;
 }
