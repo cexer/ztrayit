@@ -830,3 +830,8 @@
 - 青药丸合审残留项按 r218"全展开"裁定补齐：键 tab.wins→tab.windows、column.prof→column.profile、option-group.win-other→option-group.window-other、profile-group.win→profile-group.window、tip.show-win-handler→tip.show-window-handler、profile/tip.set-attrs-on-start→set-attributes-on-start、label.min-level→label.minimum-level；id split-left-col→split-left-column、theme-btn→theme-button。三源同步 + FALLBACK 重生成 196 键；中段缩写扫描零残留。
 - 新门 tests/lang-fresh.cjs：bin/lang/zh-CN.xml 存在时与 src/lang 哈希比对（缺失跳过）——r216-r218 类陈旧键表失实自动现形。本轮首跑即捕获陈旧（改名后未重建），重建后绿。
 - 验证：十一门全绿；build 绿；截图 r221。
+## 第221轮（分支 declarative-layout）：en.xml 键词汇对齐 + lang-fresh 语义扩展 + en 路径进门
+- 青药丸合审新实错处置：src/lang/en.xml 自 r215 起漂移（177/196 旧驼峰键）→ 按 zh-CN.xml 新键集重写 en.xml：键序与键集逐一对齐（norm 桥接：前缀表 opt/lbl/btn/msg/col/st/pf/pfGroup/pfSection/optGroup + 段词表 win/wins/attrs/pf 等 + min→minimum|minimized 上下文规则），值保留原英文（196 条全命中，零缺失）。
+- lang-fresh.cjs 扩展：src/lang 全部 *.xml 与 bin/lang 逐一哈希比对；en↔zh 键集合排序逐键相等断言（防再漂移）。
+- 英文路径进门：zuinative stub languages 改 ["zh-CN","en"]；pure-browser 新增 enPathRenders 断言（ZI18N.init(en)+apply 后 tab 文本非 raw key）。
+- 验证：十一门全绿（lang-fresh true、pure-browser 含 en 断言 true）；build 绿。

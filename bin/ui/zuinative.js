@@ -191,7 +191,7 @@
                 if (name === "getBootstrap")
                     return JSON.stringify({
                         version: "browser-stub", strings: FALLBACK_STRINGS,
-                        options: { uiClassic: true }, languages: ["zh-CN"],
+                        options: { uiClassic: true }, languages: ["zh-CN", "en"],
                         logLevels: ["INFO", "WARN", "ERROR"], logLevel: "INFO",
                         scanIntervalMs: 3000, uiPrefs: {}
                     });

@@ -26,6 +26,11 @@ const XML = fs.readFileSync(path.join(ROOT, "src", "lang", "zh-CN.xml"), "utf8")
         fallbackKeys: window.ZUI && window.ZUI.browserFallback ? Object.keys(window.ZUI.browserFallback).sort() : null,
         rendered: document.getElementById("status") ? document.body.textContent.length > 200 : false
     }));
+    const EN_XML = fs.readFileSync(path.join(ROOT, "src", "lang", "en.xml"), "utf8");
+    const enStrings = {};
+    for (const m2 of EN_XML.matchAll(/<S key="([^"]+)">([^<]*)<\/S>/g)) enStrings[m2[1]] = m2[2];
+    await page.evaluate(es => { window.ZI18N.init(es); window.ZI18N.apply(); }, enStrings);
+    const enCheck = await page.evaluate(() => { const t = document.querySelector('zui-tab[bind="options"]'); const txt = (t && (t.__inner || t).textContent) || ""; return txt !== "tab.options" && txt.length > 0; });
     const xmlKeys = [...new Set([...XML.matchAll(/<S key="([^"]+)"/g)].map(m => m[1]))].sort();
     const checks = {
         noPageerror: errs.length === 0,
@@ -34,7 +39,8 @@ const XML = fs.readFileSync(path.join(ROOT, "src", "lang", "zh-CN.xml"), "utf8")
         stubActive: st.stub === "browser-stub",
         bodyClassic: st.ui === "classic",
         fallbackKeysMatchXml: st.fallbackKeys !== null && st.fallbackKeys.length === xmlKeys.length && st.fallbackKeys.every((k, i) => k === xmlKeys[i]),
-        uiRendered: st.rendered === true
+        uiRendered: st.rendered === true,
+        enPathRenders: enCheck === true
     };
     const pass = Object.values(checks).every(Boolean);
     console.log(JSON.stringify({ checks, errs: errs.slice(0, 5), upErr: st.upErr.slice(0, 200), fbLen: st.fallbackKeys ? st.fallbackKeys.length : -1, xmlLen: xmlKeys.length, diff: st.fallbackKeys ? st.fallbackKeys.filter(k => xmlKeys.indexOf(k) < 0).slice(0, 6).concat(xmlKeys.filter(k => st.fallbackKeys.indexOf(k) < 0).slice(0, 6)) : null }, null, 1));
