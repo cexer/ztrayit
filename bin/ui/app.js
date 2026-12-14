@@ -61,7 +61,7 @@
 
     /* 窗口尺寸变化重排归 ui（startupOrchestrate 订阅 resize）。 */
 
-    // 失焦态/窗口 chrome 能力已入 zuinative.js（ZUI.initWindowChrome）
+    // 失焦态/窗口 chrome 能力已入 znative.js（ZUI.initWindowChrome）
 
     // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
     // 领域入口收普通数据（不依赖 Event/Element/this）；ui 层读 DOM 后传入。

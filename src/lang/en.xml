@@ -202,3 +202,5 @@
 3) Tray icon left-click restores; right-click menu has Hide/Close/Place-in-Tray toggle/Edit Profile;
 4) "Active Windows" page: Finder Tool picks a desktop window to reveal its handler;
 5) Options page: import predefined profiles, export settings, switch language (no restart).</S>
+  </Strings>
+</Lang>

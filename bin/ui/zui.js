@@ -1,5 +1,5 @@
 ﻿/* ZTrayIt ZUI core (r215 split): theme-neutral framework; visuals in zui98.css/zuidefault.css;
-   native chrome in zuinative.js; business markup writes only zui-* tags.
+   native chrome in znative.js; business markup writes only zui-* tags.
    样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
    app.js 只调 ZUI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
    自定义元素（<zui-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件

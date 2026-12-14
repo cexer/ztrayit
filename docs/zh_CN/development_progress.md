@@ -835,3 +835,8 @@
 - lang-fresh.cjs 扩展：src/lang 全部 *.xml 与 bin/lang 逐一哈希比对；en↔zh 键集合排序逐键相等断言（防再漂移）。
 - 英文路径进门：zuinative stub languages 改 ["zh-CN","en"]；pure-browser 新增 enPathRenders 断言（ZI18N.init(en)+apply 后 tab 文本非 raw key）。
 - 验证：十一门全绿（lang-fresh true、pure-browser 含 en 断言 true）；build 绿。
+## 第222轮（分支 declarative-layout）：en.xml 闭合修复 + 英文模式实测 + znative 合并
+- r221 遗留实错闭环：r221 重写 en.xml 时丢 </Strings></Lang> 闭合 → native parse failed → 英文模式 raw key；补闭合后 Lang service initialized language=en strings=196；英文模式实测截图 r222en（Global/Managed Windows/Active Windows/Profiles/Logs 全英文）。
+- 用户裁定：zuinative.js + znative_bridge.js 合并为 znative.js（bridge IIFE 在前 + chrome/stub IIFE 在后）；index.html/demo.html/layout-declarative/window-instance 引用同步；旧文件删除；注释同步。
+- config 语言回 zh-CN（验收默认态）。
+- 验证：十一门全绿；build 绿；截图 r222（zh）+ r222en（en）。

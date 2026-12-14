@@ -17,7 +17,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <zui-vlayout id="svh" scrollbar="hide" spacing="4" style="height:60px;width:200px"><div id="svh0" size="40">a</div><div id="svh1" size="40">b</div><div id="svh2" size="40">c</div></zui-vlayout>
 <zui-hlayout id="sh" scrollbar="auto" spacing="4" style="height:30px;width:120px"><div id="sh0" size="80">x</div><div id="sh1" size="80">y</div></zui-hlayout>
 <script src="zui.js"></script>
-<script src="zuinative.js"></script>
+<script src="znative.js"></script>
 </body></html>`;
 (async () => {
     const b = await pw.chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });

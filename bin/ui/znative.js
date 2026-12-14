@@ -1,4 +1,75 @@
-/* ZTrayIt native-related kit layer (r214 split of zwin98ui.js): window chrome
+﻿// 原生桥接（沿用 ztkhack 协议，去 jQuery 依赖）
+// 页面 → 原生：window.callNative(name, args) 同步返回对象
+// 原生 → 页面：window.onXxx(jsonString)，页面函数自行 JSON.parse
+(function () {
+    "use strict";
+
+    var readyCbs = [];
+    var readyCalled = false;
+    var docReady = false;
+    var nativeReady = false;
+
+    window.onAllReady = function (cb) {
+        if (readyCalled) {
+            setTimeout(cb, 0);
+        } else {
+            readyCbs.push(cb);
+        }
+    };
+
+    function tryReady() {
+        if (!docReady || !nativeReady || readyCalled) return;
+        readyCalled = true;
+        for (var i = 0; i < readyCbs.length; i++) {
+            try { readyCbs[i](); } catch (e) { console.error(e); }
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        docReady = true;
+        tryReady();
+    });
+
+    window.onNativeReady = function () {
+        nativeReady = true;
+        tryReady();
+    };
+
+    window.callNative = function (name, args) {
+        if (!window.native) {
+            console.error("native object not ready");
+            return {};
+        }
+        var packed = { name: name, args: args || {} };
+        var resultString = window.native.callNative(JSON.stringify(packed));
+        try {
+            var r = JSON.parse(resultString);
+            return (r === null || r === undefined) ? {} : r;
+        } catch (e) {
+            console.error(e);
+            return {};
+        }
+    };
+
+    window.defineJsCall = function (name, cb) {
+        window[name] = function (jsonString) {
+            var arg = null;
+            if (jsonString) {
+                try { arg = JSON.parse(jsonString); } catch (e) { arg = jsonString; }
+            }
+            try { cb(arg); } catch (e) { console.error(e); }
+        };
+    };
+})();
+
+/* r205：开发开关封装进套件引导（业务 markup 不再裸写）：?zdev=1 置位 __ZTRAYIT_DEV，
+   开发态 document.write 加载 probe.js（与 _DEBUG 引导脚本一致）。 */
+(function () {
+    if (/[?&]zdev=1/.test(location.search)) window.__ZTRAYIT_DEV = true;
+    if (window.__ZTRAYIT_DEV) document.write('<script src="probe.js"><\/script>');
+})();
+
+/* ZTrayIt native layer (r222 merge of znative_bridge.js + zuinative.js): bridge + window chrome
    (titlebar buttons, maximize/restore glyph sync, drag resize handles, window state)
    plus the pure-browser fallback: when window.native is absent a stub native is
    installed (embedded zh-CN strings) so the UI renders in a plain browser; chrome
@@ -6,7 +77,7 @@
 (function (global) {
     var Z = global.ZUI;
     var I = global.__ZUI;
-    if (!I) throw new Error("zuinative.js requires zui.js first");
+    if (!I) throw new Error("znative.js requires zui.js first");
     var CLS = I.CLS, upgradeHost = I.upgradeHost;
 
     var FALLBACK_STRINGS = {"tooltip.self":"ZTrayIt","menu.options":"选项(O)...","menu.exit":"退出(X)","menu.restore":"还原窗口","menu.window-attributes":"窗口属性(W)...","menu.hide":"隐藏","menu.close":"关闭","menu.place-in-tray":"放入系统托盘","menu.edit-profile":"托管配置(E)...","tab.options":"全局","tab.windows":"托管窗口","tab.active-windows":"活动窗口","tab.profiles":"窗口配置","tab.logs":"日志","tab.about":"关于","option.single-click-activate":"托盘图标单击激活","option.minimize-when-foreground":"前台时点击图标最小化窗口","option.show-icon-only-when-minimized":"仅最小化时显示托盘图标","option.use-profile-name-as-tooltip":"用窗口配置名作提示文字","option.show-window-handler":"显示窗口句柄","option.shift-instead-of-ctrl":"快捷最小化用 Shift","option.self-tray-icon":"显示 ZTrayIt 自身托盘图标","option.run-at-startup":"开机自启","option.group-icons":"同应用图标合并","option.disable-quick-minimize":"禁用快速最小化","option.window-attributes-menu":"菜单显示窗口属性","option.status-monitor-fallback":"状态监控兜底","option.unhookable-extra-processing":"不可挂钩窗口额外处理","option.close-to-tray":"关闭时只放入托盘不退出应用","option.ui-classic":"Win98 紧凑界面风格","label.options-section":"全局选项","label.language":"界面语言","label.log-level":"日志级别","label.scan-interval":"扫描间隔（毫秒）","label.runtime-section":"运行时","column.title":"标题","column.app":"应用","column.class":"类名","column.position":"位置","column.handler":"句柄","column.profile":"窗口配置","column.state":"状态","column.actions":"操作","status.hidden":"已隐藏","status.visible":"可见","status.temporary":"临时","button.restore":"还原","button.refresh":"刷新","button.minimize-window":"最小化窗口","button.close-window":"关闭窗口","button.hide-window":"隐藏窗口","button.show-icon":"显示图标","button.hide-icon":"隐藏图标","button.manage-window":"放入托盘","button.config-window":"托管窗口","message.no-active-windows":"没有活动窗口","button.edit-profile":"托管配置","message.no-windows":"没有托管窗口","column.shell-icon":"图标","column.shell-hidden":"隐藏","option.shell-icons-removal":"启用多余 Shell 图标移除","label.shell-icons-list":"图标列表","message.no-shell-icons":"没有托盘图标","hint.shell-icons":"勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。","label.profiles":"窗口配置列表","button.new-profile":"新建","button.save-profile":"保存","button.delete-profile":"删除","button.enabled":"启用托管","button.show-in-tray":"放入托盘","button.open-log-folder":"打开日志目录","button.import-predef":"导入预定义窗口配置","button.export-settings":"导出设置","button.uninstall":"卸载","button.regen-guid":"重新生成 GUID","label.search":"搜索","label.finder":"窗口拾取器","label.finder-hint":"勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。","column.managed":"托管","column.icon":"图标","profile-section.basic":"基本信息","profile-section.flags":"窗口配置开关","profile-section.numeric":"数值与其他","label.guid":"GUID","profile.name":"配置名称","profile.app-name":"进程名","profile.class-pattern":"类名","profile.title-pattern":"标题","profile.icon-path":"图标文件","button.revert-profile":"取消修改","button.browse-icon":"选择","button.ok":"确定","button.cancel":"取消","tip.profile.name":"该窗口配置的标识名称","tip.profile.app-name":"进程 exe 文件名，如 NOTEPAD.EXE；大小写不敏感","tip.profile.class-pattern":"窗口类名匹配模式，支持 * 和 ? 通配符","tip.profile.title-pattern":"窗口标题匹配模式，支持 * 和 ? 通配符","tip.profile.icon-path":"托盘图标文件（*.ico/*.exe/*.dll）；空则使用窗口自带图标","tip.profile.complexity":"复杂度过滤阈值：子窗口数达到该值才托管；0 表示不过滤","tip.profile.transparency":"启动时透明度 0（不透明）- 9（最透明），拖动滑块调整","profile.icon-path-hint":"空 = 窗口图标","profile.created-at":"创建时间","profile.window-count":"托管窗口数","profile.start-minimized":"启动时最小化","profile.set-attributes-on-start":"启动时应用窗口属性","profile.topmost":"永远置顶","profile.layered":"分层窗口","profile.transparency":"透明度（0-9）","profile.handle-sdi":"处理 SDI 应用","profile.safe-mode":"安全模式","profile.unhookable-extra":"不可挂钩额外处理","profile.compat64-bit":"64 位兼容","profile.status-monitor-fallback":"状态监控兜底","profile.only-windows-with-children":"仅有子窗口的窗口","profile.lock-settings":"锁定设置","profile.use-profile-name-as-tooltip":"用名称作提示文字","profile.complexity-enabled":"复杂度过滤","profile.complexity":"复杂度值","logs.recent":"最近日志","logs.auto-refresh":"自动刷新","label.minimum-level":"当前级别","label.log-file":"日志文件","message.saved":"已保存","message.confirm-delete":"确定删除该窗口配置？","message.select-profile":"请选择窗口配置","message.app-name-required":"应用名不能为空","message.name-required":"名称不能为空","message.load-failed":"加载失败","message.imported":"已导入 %d 个窗口配置","message.exported":"已导出","message.uninstalled":"已卸载（删除配置与窗口配置库）","message.confirm-uninstall":"卸载：删除配置文件与窗口配置库？","message.regen-guid":"GUID 已重新生成","profile.start-maximized":"启动时最大化","profile.start-hidden":"启动时隐藏进托盘","profile.locked":"锁定","profile.dominant":"主导窗口配置","profile.hide-taskbar-always":"始终隐藏任务栏按钮","profile.use-polling":"轮询模式","profile.title-match":"标题匹配","profile.class-match":"类名匹配","profile.icon-from-profile":"使用窗口配置图标","profile.enabled":"启用托管","profile.show-in-tray":"放入托盘","profile-group.basic":"核心功能","option-group.window-other":"窗口与其他","profile-group.startup":"启动行为","profile-group.window":"窗口属性","profile-group.match":"匹配与过滤","profile-group.other":"匹配与其他","tip.single-click-activate":"单击托管窗口的托盘图标即激活（还原）该窗口","tip.minimize-when-foreground":"窗口已在前面时，点击托盘图标将其最小化","tip.show-icon-only-when-minimized":"仅在窗口最小化时显示托盘图标","tip.use-profile-name-as-tooltip":"托盘图标提示文字使用窗口配置名称","tip.show-window-handler":"提示文字中显示窗口句柄（0x…）","tip.shift-instead-of-ctrl":"快捷最小化操作改用 Shift 代替 Ctrl","tip.self-tray-icon":"显示 ZTrayIt 自身托盘图标","tip.run-at-startup":"开机自动启动（HKCU Run 键）","tip.group-icons":"同一应用的多个窗口合并为一个托盘图标","tip.disable-quick-minimize":"禁用 Ctrl/Shift 点击快捷最小化操作","tip.window-attributes-menu":"托盘菜单显示窗口属性子菜单","tip.status-monitor-fallback":"不可挂钩的窗口回退到状态监控轮询","tip.close-to-tray":"点主窗口关闭按钮时隐藏到托盘（显示自身托盘图标），应用不退出","tip.ui-classic":"界面切换为 Win98 对话框紧凑风格","tip.unhookable-extra-processing":"对不可挂钩窗口执行额外处理","tip.shell-icons-removal":"启用多余 Shell 托盘图标移除（NIS_HIDDEN）","tip.enabled":"启用该窗口配置的托管","tip.show-in-tray":"该配置的托管窗口放入托盘","tip.start-minimized":"启动时最小化托管窗口","tip.start-maximized":"启动时最大化托管窗口","tip.start-hidden":"启动时隐藏托管窗口进托盘","tip.hide-taskbar-always":"始终隐藏任务栏按钮","tip.transparency-enabled":"启动时应用透明度","tip.set-attributes-on-start":"启动时应用窗口属性（置顶/分层等）","tip.topmost":"窗口保持永远置顶","tip.layered":"使用分层窗口样式","tip.handle-sdi":"处理 SDI 单文档应用窗口","tip.safe-mode":"安全模式：跳过高级处理","tip.unhookable-extra":"不可挂钩窗口的额外处理","tip.compat64-bit":"64 位兼容：走 64 位挂钩路径","tip.title-match":"启用标题模式匹配","tip.class-match":"启用类名模式匹配","tip.only-windows-with-children":"仅托管有子窗口的窗口","tip.complexity-enabled":"启用复杂度过滤（子窗口数阈值）","tip.dominant":"视为主导窗口（应用主窗口）","tip.lock-settings":"锁定设置：启动时忽略属性修改","tip.locked":"锁定该窗口配置本身","tip.use-polling":"轮询模式：用轮询代替事件钩子","tip.icon-from-profile":"使用配置图标文件作为托盘图标","profile.transparency-enabled":"启动时设置透明度","about.author-label":"作者","about.home-label":"主页","about.re-label":"逆向依据","about.author":"cexer@qq.com（重实现）；原版 TrayIt! 作者 Igor Nys","about.re":"TrayIt! 4.6.5.5 反编译 + 资源解析（见 docs/zh_CN/feature_traceability.md）","about.help-text":"帮助：\n1) 勾选窗口配置的\"放入系统托盘\"后，该应用的窗口自动进托盘；\n2) Ctrl(或 Shift)+点击最小化按钮 = 临时进托盘；右键最小化按钮同效；\n3) 托盘图标左键还原、右键菜单含 隐藏/关闭/放入托盘开关/编辑窗口配置；\n4) \"活动窗口\"页可用 Finder Tool 点选桌面窗口定位句柄；\n5) 选项页可导入预定义窗口配置、导出设置、切换语言（免重启）。"};
