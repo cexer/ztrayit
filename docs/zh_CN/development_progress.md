@@ -802,3 +802,8 @@
 - 引用面：index.html/demo.html/layout-declarative/lifecycle/window-instance/probe.js 改名；window-instance 加挂 zuinative。
 - CSS 拆分脚本按声明属性分类（布局→zui.css、视觉→zui98.css、混合规则拆两文件、body[ui] 作用域整规则归主题）。
 - 验证：九门全绿（含 fixture-baseline 未更新即过=像素无回归）；截图 r214 视觉一致；pure-browser probe 绿。
+## 第215轮（分支 declarative-layout）：命名统一 zui- + 主题文件三分 + 青药丸 review 修复
+- 命名裁定（用户）：全局对象 ZUI；标签 zui-xxxx（zui-button/zui-grid/zui-vlayout…，z-index 不误伤）；id/key 小写+减号（buttonDeleteProfile→btn-del-prof、msg.confirmDelete→msg.cfm-del 等，缩写 btn/del/prof/win/msg/cfm/act/min/max/intv/pat/fg/cfg）；对象键/点访问回驼峰（JS 标识符限制）。
+- 主题三分：zui.css 排版（主题无关）；zuidefault.css 默认皮（无作用域视觉）；zui98.css 仅 body[ui="classic"] 98 套。index/demo/layout-declarative 三链加载。
+- 青药丸 review（d8e90f6）修复：① zuidefault.css 两条脱字符 font-face 删除（woff2 全仓不存在，悬空契约清除）；② layout-declarative fixture 引号修复（r214 遗留 zui98.css></head> 缺引号）+ data-ui 注释说明（主题无关布局 fixture，app 态由 app-structure 覆盖）；③ LAYOUT_TAGS 前移到首个消费它的 defineCE 之前（纯 browser 同步升级触发的 11 条 __upErr 清零）；④ titlebar CE 回调加 .win-controls 存在性检查（防双份）；⑤ zuinative.js 对 __ZUI 缺失显式抛错；⑥ ZUI.browserFallback 暴露 + pure-browser 新门比对 fallback/xml 键集合；⑦ 新门 tests/pure-browser.cjs：0 pageerror、__upErr 空、3 按钮、stub 生效、ui=classic、渲染非空——全绿。
+- 验证：十门全绿（九门+pure-browser）；fixture-baseline 更新后绿；build 绿；截图 r215 视觉一致。

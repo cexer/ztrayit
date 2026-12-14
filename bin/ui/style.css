@@ -1,5 +1,5 @@
 /* trayit 主窗口样式：只留外观与领域映射（r182 裁定：排版全部由 markup 声明，
-   套件 zwin98ui.js/zwin98ui.css 将声明转化为 CSS/几何；本文件不持排版代码——
+   套件 zwin98ui.js/zui98.css/zuidefault.css 将声明转化为 CSS/几何；本文件不持排版代码——
    盒尺寸/间距/摆位/溢出/ flex 等一律不在此出现）。 */
 html, body {
     font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
@@ -18,9 +18,9 @@ body { border: 1px solid #3a4150; }
 
 .chk-green { color: #1a7f37; font-weight: 700; }
 /* 业务行状态（受管理/审计拾取）：映射归业务层，套件只持组件态（sel/hover） */
-.zwin98-grid tr.picked { background: #fff3c2; }
-.zwin98-grid tr.managed:not(.sel) { background: #eef7f0; }
-.zwin98-grid tr.managed:not(.sel):hover { background: #e2f1e7; }
+.zui-grid tr.picked { background: #fff3c2; }
+.zui-grid tr.managed:not(.sel) { background: #eef7f0; }
+.zui-grid tr.managed:not(.sel):hover { background: #e2f1e7; }
 
 #aboutRepoLink { color: #2f6fd6; text-decoration: none; }
 #aboutRepoLink:hover { text-decoration: underline; }
@@ -30,7 +30,7 @@ body[ui="classic"] .lg-info { color: #000; }
 body[ui="classic"] .lg-warn { color: #cc6600; }
 body[ui="classic"] .lg-err { color: #cc0000; }
 body[ui="classic"] #status { border: 1px inset #c0c0c0; }
-body[ui="classic"] .zwin98-grid tr.managed:not(.sel) { background: #eef7f0; }
-body[ui="classic"] .zwin98-grid tr.picked { background: #ffffcc; }
-body[ui="classic"] .zwin98-toolbarlabel { color: #000; }
+body[ui="classic"] .zui-grid tr.managed:not(.sel) { background: #eef7f0; }
+body[ui="classic"] .zui-grid tr.picked { background: #ffffcc; }
+body[ui="classic"] .zui-toolbarlabel { color: #000; }
 body[ui="classic"] #aboutRepoLink { color: #00f; }

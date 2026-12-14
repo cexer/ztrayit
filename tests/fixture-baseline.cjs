@@ -47,7 +47,7 @@ async function capturePage(page, tab) {
     await page.waitForTimeout(170);
     if (tab === "profiles") {
         /* 选中首个配置并展开编辑器（不止切页）。 */
-        await page.evaluate(() => { const li = document.querySelector("#profileList li"); if (li) { const m = li.querySelector(".profile-main") || li; m.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+        await page.evaluate(() => { const li = document.querySelector("#prof-list li"); if (li) { const m = li.querySelector(".profile-main") || li; m.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
         await page.waitForTimeout(170);
     }
     return page.evaluate(() => {
@@ -55,13 +55,13 @@ async function capturePage(page, tab) {
         const box = el => { if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
         const real = el => el ? (el.__inner || el.querySelector("button,input,select,textarea,nav,pre") || el) : null;
         const cs = (el, props) => { if (!el) return null; const s = getComputedStyle(el); const o = {}; props.forEach(p => o[p] = s[p]); return o; };
-        const strip = document.querySelector("zwin98-tabstrip");
+        const strip = document.querySelector("zui-tabstrip");
         const stripNav = strip ? (strip.__inner || strip.querySelector("nav")) : null;
         const th = act ? act.querySelector("thead th") : null;
         const table = act ? act.querySelector("table") : null;
-        const scan = real(document.getElementById("scanInterval"));
-        const closeBtn = real(document.querySelector(".zwin98-titlebtn--close"));
-        const editor = document.getElementById("profileEditor");
+        const scan = real(document.getElementById("scan-interval"));
+        const closeBtn = real(document.querySelector(".zui-titlebtn--close"));
+        const editor = document.getElementById("profile-editor");
         return {
             activePage: act ? act.id : null,
             pageBox: box(act),
@@ -109,7 +109,7 @@ async function capturePage(page, tab) {
             await page.evaluate(() => { const e = document.querySelector('[bind="windows"]'); if (e) (e.__inner || e).click(); });
             await page.waitForTimeout(160);
             const btnPt = await page.evaluate(() => {
-                const b = document.querySelector("#buttonRefreshWindows");
+                const b = document.querySelector("#btn-refresh-windows");
                 if (!b) return null; const el = b.__inner || b; const r = el.getBoundingClientRect();
                 return [r.left + r.width / 2, r.top + r.height / 2];
             });
@@ -118,12 +118,12 @@ async function capturePage(page, tab) {
                 await page.mouse.move(btnPt[0], btnPt[1]);
                 await page.mouse.down();
                 perTheme.pressed.duringDown = await page.evaluate(() => {
-                    const b = document.querySelector("#buttonRefreshWindows"); const el = b.__inner || b;
+                    const b = document.querySelector("#btn-refresh-windows"); const el = b.__inner || b;
                     return getComputedStyle(el).backgroundColor;
                 });
                 await page.mouse.up();
                 perTheme.pressed.afterUp = await page.evaluate(() => {
-                    const b = document.querySelector("#buttonRefreshWindows"); const el = b.__inner || b;
+                    const b = document.querySelector("#btn-refresh-windows"); const el = b.__inner || b;
                     return getComputedStyle(el).backgroundColor;
                 });
             }

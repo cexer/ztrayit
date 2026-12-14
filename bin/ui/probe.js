@@ -70,14 +70,14 @@ function __probeInner() {
         var logSelect = "n/a";
         var logLayout = "n/a";
         try {
-            var lt = document.querySelector("zwin98-textbox");
+            var lt = document.querySelector("zui-textbox");
             logSelect = lt ? getComputedStyle(lt).userSelect : "no-el";
         } catch (e6) { logSelect = "err:" + e6.message; }
         try {
             var prevTabL = Z.activeTab();
             if (prevTabL !== "logs") switchTab("logs");
-            var lt2 = document.getElementById("logText");
-            var ls2 = document.getElementById("logSection");
+            var lt2 = document.getElementById("log-text");
+            var ls2 = document.getElementById("log-section");
             var pg2 = document.getElementById("page-logs");
             var mn2 = document.querySelector("main");
             function rr2(el) { var b = el.getBoundingClientRect(); return Math.round(b.left) + ".." + Math.round(b.right) + "h" + Math.round(b.height); }
@@ -95,13 +95,13 @@ function __probeInner() {
         var activeTabDbg = "n/a";
         try {
             handleAudit = "resizes=" + document.querySelectorAll(".th-resize").length +
-                " awInit=" + ($("awTable") ? $("awTable").getAttribute("data-drag-init") : "noel") +
-                " winInit=" + ($("winTable") ? $("winTable").getAttribute("data-drag-init") : "noel") +
-                " shellInit=" + ($("shellTable") ? $("shellTable").getAttribute("data-drag-init") : "noel");
-            var actTbl = $("awTable");
+                " awInit=" + ($("aw-table") ? $("aw-table").getAttribute("data-drag-init") : "noel") +
+                " winInit=" + ($("win-table") ? $("win-table").getAttribute("data-drag-init") : "noel") +
+                " shellInit=" + ($("shell-table") ? $("shell-table").getAttribute("data-drag-init") : "noel");
+            var actTbl = $("aw-table");
             actName = "aw";
-            if (Z.activeTab() === "windows") { actTbl = $("winTable"); actName = "win"; }
-            else if (Z.activeTab() === "options") { actTbl = $("shellTable"); actName = "shell"; }
+            if (Z.activeTab() === "windows") { actTbl = $("win-table"); actName = "win"; }
+            else if (Z.activeTab() === "options") { actTbl = $("shell-table"); actName = "shell"; }
             var actTh0 = actTbl ? actTbl.querySelectorAll("thead th")[0] : null;
             var actHd = actTh0 ? actTh0.querySelector(".th-resize") : null;
             activeTabDbg = String(Z.activeTab());
@@ -141,8 +141,8 @@ function __probeInner() {
             }
             var prevT3 = Z.activeTab();
             switchTab("windows");
-            var r1 = dragTable("winTable", 40);
-            var r2 = dragTable("shellTable", -30);
+            var r1 = dragTable("win-table", 40);
+            var r2 = dragTable("shell-table", -30);
             if (prevT3 !== Z.activeTab()) switchTab(prevT3);
             resizeAll = r1 + " " + r2;
         } catch (e9) { resizeAll = "err:" + e9.message; }
@@ -184,19 +184,19 @@ function __probeInner() {
             }
             var prevM = Z.activeTab();
             var parts = [];
-            var t = $("awTable");
+            var t = $("aw-table");
             switchTab("activewin");
             var n = t.querySelectorAll("thead th").length;
             var s = "aw:";
             for (var ci = 0; ci < n; ci++) s += " c" + ci + dragCol(t, ci, 40) + "," + dragCol(t, ci, -40);
             parts.push(s);
-            var t2 = $("winTable");
+            var t2 = $("win-table");
             switchTab("windows");
             var n2 = t2.querySelectorAll("thead th").length;
             var s2 = "win:";
             for (var cj = 0; cj < n2; cj++) s2 += " c" + cj + dragCol(t2, cj, 40) + "," + dragCol(t2, cj, -40);
             parts.push(s2);
-            var t3 = $("shellTable");
+            var t3 = $("shell-table");
             var n3 = t3.querySelectorAll("thead th").length;
             var s3 = "shell:";
             for (var ck = 0; ck < n3; ck++) s3 += " c" + ck + dragCol(t3, ck, 40) + "," + dragCol(t3, ck, -40);
@@ -206,32 +206,32 @@ function __probeInner() {
         } catch (e11) { matrixTest = "err:" + e11.message; }
         try {
             var ls = [];
-            var lids = ["awScroll", "winScroll"];
+            var lids = ["aw-scroll", "win-scroll"];
             for (var li = 0; li < lids.length; li++) {
                 var le = $(lids[li]);
                 if (!le) { ls.push(lids[li] + ":none"); continue; }
                 var lt = le.querySelector("table");
                 ls.push(lids[li] + ":cw" + le.clientWidth + "/sw" + le.scrollWidth + "/ch" + le.clientHeight + "/sh" + le.scrollHeight + " ox=" + getComputedStyle(le).overflowX + " tbl=" + (lt ? lt.offsetWidth + "/" + lt.style.width : "-"));
             }
-            var le3 = $("shellTable").parentNode;
-            ls.push("shell:cw" + le3.clientWidth + "/sw" + le3.scrollWidth + " ox=" + getComputedStyle(le3).overflowX + " tbl=" + $("shellTable").offsetWidth + "/" + $("shellTable").style.width);
+            var le3 = $("shell-table").parentNode;
+            ls.push("shell:cw" + le3.clientWidth + "/sw" + le3.scrollWidth + " ox=" + getComputedStyle(le3).overflowX + " tbl=" + $("shell-table").offsetWidth + "/" + $("shell-table").style.width);
             listScroll = ls.join(" | ");
         } catch (e12) { listScroll = "err:" + e12.message; }
         try {
-            var og = document.querySelectorAll("#optChecks zwin98-group").length;
-            var oc = document.querySelectorAll("#optChecks input[opt]").length;
+            var og = document.querySelectorAll("#opt-checks zui-group").length;
+            var oc = document.querySelectorAll("#opt-checks input[opt]").length;
             optCheck = "groups=" + og + " checks=" + oc;
         } catch (e13) { optCheck = "err:" + e13.message; }
         try {
             var prevO = Z.activeTab();
             if (prevO !== "options") switchTab("options");
             var pg = $("page-options");
-            var ah = $("aboutHelp");
+            var ah = $("about-help");
             optFit = "page sh" + pg.scrollHeight + "/ch" + pg.clientHeight + " aboutH " + ah.clientHeight + "/sh" + ah.scrollHeight;
             if (prevO !== "options") switchTab(prevO);
         } catch (e14) { optFit = "err:" + e14.message; }
         try {
-            var pairs = [["awTable", "awColWidths"], ["winTable", "winColWidths"], ["shellTable", "shellColWidths"]];
+            var pairs = [["aw-table", "awColWidths"], ["win-table", "winColWidths"], ["shell-table", "shellColWidths"]];
             var cm = [];
             for (var pi = 0; pi < pairs.length; pi++) {
                 var cs2 = $(pairs[pi][0]).querySelectorAll("colgroup col");
@@ -293,8 +293,8 @@ function __probeInner() {
             // setUiPrefs 双写验证新配置格式落盘
             var sw0 = (uiPrefsEcho && uiPrefsEcho.splitWidth) || 300;
             var aw0 = Z.awColWidthsValue();
-            var win0 = Z.tableWidths($("winTable"));
-            var shell0 = Z.tableWidths($("shellTable"));
+            var win0 = Z.tableWidths($("win-table"));
+            var shell0 = Z.tableWidths($("shell-table"));
             call("setUiPrefs", { splitWidth: sw0 <= 599 ? sw0 + 1 : sw0 - 1, awColWidths: aw0, winColWidths: win0, shellColWidths: shell0 });
             call("setUiPrefs", { splitWidth: sw0, awColWidths: aw0, winColWidths: win0, shellColWidths: shell0 });
         } catch (e3) { iconStats = "err:" + e3.message; }
@@ -318,7 +318,7 @@ function __probeInner() {
         try {
             var prevTab2 = Z.activeTab();
             switchTab("activewin");
-            var tbl = $("awTable");
+            var tbl = $("aw-table");
             var cols = tbl.querySelectorAll("colgroup col");
             var ths = tbl.querySelectorAll("thead th");
             if (ths.length >= 2 && cols.length >= 2) {
@@ -386,10 +386,10 @@ function __probeInner() {
         try {
             var tabG = Z.activeTab();
             if (tabG !== "options") switchTab("options");
-            var grpsG = $("optChecks").querySelectorAll("zwin98-group");
+            var grpsG = $("opt-checks").querySelectorAll("zui-group");
             var partsG = [];
             for (var giG = 0; giG < grpsG.length && giG < 2; giG++) {
-                var contG = grpsG[giG].querySelector("zwin98-optgrid");
+                var contG = grpsG[giG].querySelector("zui-optgrid");
                 var rowDivs = contG.querySelectorAll(".opt-row");
                 var rowInfo = "rows=" + rowDivs.length + " disp=" + getComputedStyle(contG).display;
                 if (rowDivs.length) rowInfo += " first=" + rowDivs[0].children.length + " fd=" + getComputedStyle(rowDivs[0]).display;
@@ -397,7 +397,7 @@ function __probeInner() {
                     rowInfo += " cellDisp=" + getComputedStyle(rowDivs[0].children[0]).display;
                 partsG.push(rowInfo);
                 var clG = contG.getBoundingClientRect().left;
-                var labsG = contG.querySelectorAll("zwin98-checkrow");
+                var labsG = contG.querySelectorAll("zui-checkrow");
                 var ppG = [];
                 for (var liG = 0; liG < labsG.length; liG++) {
                     var rrG = labsG[liG].getBoundingClientRect();
@@ -409,28 +409,28 @@ function __probeInner() {
             if (tabG !== Z.activeTab()) switchTab(tabG);
         } catch (eG) { gridDbg = "err:" + eG.message; }
         window.__fixDbg = "";
-        ZW98UI.fixOptSpans($("optChecks"));
-        ZW98UI.fixOptSpans($("pfFlags"));
+        ZUI.fixOptSpans($("opt-checks"));
+        ZUI.fixOptSpans($("pfFlags"));
         var wideDbg = "n/a";
         try {
             function wideStat(sel) {
                 var root = $(sel);
                 if (!root) return "no-el";
-                var labs = root.querySelectorAll("zwin98-checkrow");
+                var labs = root.querySelectorAll("zui-checkrow");
                 if (!labs.length) return "empty";
                 var nWide = 0, nWrap = 0;
                 for (var wi = 0; wi < labs.length; wi++) {
                     if (labs[wi].style.gridColumn) nWide++;
-                    var t = labs[wi].querySelector("zwin98-opttext");
+                    var t = labs[wi].querySelector("zui-opttext");
                     if (t && (t.offsetHeight > 26 || t.getClientRects().length > 1)) nWrap++;
                 }
                 return "wide=" + nWide + " wrap=" + nWrap;
             }
             var curTabW = Z.activeTab();
             if (curTabW !== "options") switchTab("options");
-            var optStat = wideStat("optChecks");
+            var optStat = wideStat("opt-checks");
             if (curTabW !== "profiles") switchTab("profiles");
-            var pfLi2 = document.querySelectorAll("#profileList .profile-main");
+            var pfLi2 = document.querySelectorAll("#prof-list .profile-main");
             if (pfLi2.length) pfLi2[0].click();
             else Z.fillProfileForm({ name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0 });
             var pfStat = wideStat("pfFlags");
@@ -494,7 +494,7 @@ function __probeInner() {
                             if (ce2[ci].offsetWidth > 850) ws2.push((ce2[ci].id || ce2[ci].className) + ":" + ce2[ci].offsetWidth);
                         detO = " wide=" + (ws2.join(";") || "none");
                     }
-                    if (oel.id === "winScroll") {
+                    if (oel.id === "win-scroll") {
                         var ce = oel.firstElementChild;
                         detO = " child=" + (ce ? ce.tagName + "#" + ce.id + " ow=" + ce.offsetWidth + " stw=" + (ce.style ? ce.style.width : "-") : "none");
                         var ths = oel.querySelectorAll("thead th");
@@ -517,7 +517,7 @@ function __probeInner() {
         } catch (eP) { }
         var og = "n/a";
         try {
-            var oc = $("optChecks");
+            var oc = $("opt-checks");
             var fs = oc ? oc.children : [];
             var l2 = [];
             for (var fi = 0; fi < fs.length; fi++) {
@@ -549,13 +549,13 @@ function __probeInner() {
             version: Z.boot() ? Z.boot().version : null,
             stringsCount: (Z.boot() && Z.boot().strings) ? Object.keys(Z.boot().strings).length : 0,
             tabs: tabs,
-            optionChecks: document.querySelectorAll("#optChecks label").length,
-            languageOptions: document.querySelectorAll("#languageSelect option").length,
-            logLevelOptions: document.querySelectorAll("#logLevelSelect option").length,
-            windowRows: document.querySelectorAll("#winRows tr").length,
-            activeWindowRows: document.querySelectorAll("#awRows tr").length,
-            profileItems: document.querySelectorAll("#profileList li").length,
-            profileDelButtons: document.querySelectorAll("#profileList .profile-del").length,
+            optionChecks: document.querySelectorAll("#opt-checks label").length,
+            languageOptions: document.querySelectorAll("#lang-select option").length,
+            logLevelOptions: document.querySelectorAll("#log-level-select option").length,
+            windowRows: document.querySelectorAll("#win-rows tr").length,
+            activeWindowRows: document.querySelectorAll("#aw-rows tr").length,
+            profileItems: document.querySelectorAll("#prof-list li").length,
+            profileDelButtons: document.querySelectorAll("#prof-list .profile-del").length,
             shellIcons: shellRoundTrip,
             activeWindowIcons: iconStats,
             uiPrefs: uiPrefsEcho,
@@ -588,17 +588,17 @@ function __probeInner() {
                                 + " disp=" + getComputedStyle(el).display;
                         }
                         return "upErr=" + (window.__upErr || "none")
-                            + " footer=" + rr($("footerBar"))
+                            + " footer=" + rr($("footer-bar"))
                             + " head=" + rr(document.querySelector("header"))
-                            + " strip=" + rr(document.querySelector("zwin98-tabstrip").firstElementChild)
-                            + " footIn=" + rr(document.querySelector("zwin98-statusbar").__inner)
-                            + " statusHost=" + rr(document.querySelector("zwin98-statusbar"))
-                            + " pre=" + rr($("aboutHelp"))
+                            + " strip=" + rr(document.querySelector("zui-tabstrip").firstElementChild)
+                            + " footIn=" + rr(document.querySelector("zui-statusbar").__inner)
+                            + " statusHost=" + rr(document.querySelector("zui-statusbar"))
+                            + " pre=" + rr($("about-help"))
                             + " main=" + rr(document.querySelector("main"))
                             + " body=" + rr(document.body);
                     })()
                         + " tb2=" + (function () {
-                            var hs = document.querySelectorAll("zwin98-titlebtn");
+                            var hs = document.querySelectorAll("zui-titlebtn");
                             var out = [];
                             for (var i = 0; i < hs.length; i++) {
                                 var b = hs[i].__inner;
@@ -623,9 +623,9 @@ function __probeInner() {
                                     + "." + (e.parentElement.getAttribute("class") || "-");
                             } catch (e2) { return "err"; }
                         })()
-                        + " tbar=" + innerOf("zwin98-titlebar")
+                        + " tbar=" + innerOf("zui-titlebar")
                         + " tb=" + (function () {
-                            var hs = document.querySelectorAll("zwin98-titlebtn");
+                            var hs = document.querySelectorAll("zui-titlebtn");
                             var out = [];
                             for (var i = 0; i < hs.length; i++) {
                                 out.push(i + ":" + (hs[i].__done ? 1 : 0)
@@ -634,12 +634,12 @@ function __probeInner() {
                             }
                             return out.join(" ");
                         })()
-                        + " tab0=" + innerOf("zwin98-tab")
+                        + " tab0=" + innerOf("zui-tab")
                         + " scan=" + (function () {
-                            var s = $("scanInterval");
+                            var s = $("scan-interval");
                             return s ? s.tagName + "." + s.className + " val=" + s.value : "none";
                         })()
-                        + " about=" + innerOf("#aboutSection zwin98-sunken, zwin98-sunken#aboutHelp");
+                        + " about=" + innerOf("#about-section zui-sunken, zui-sunken#about-help");
                 } catch (e) { return "err:" + e.message; }
             })(),
             optFit: optFit,
@@ -680,8 +680,8 @@ function __probeInner() {
                 try {
                     var mn = document.querySelector("main");
                     var mb = mn.getBoundingClientRect();
-                    var fb = document.getElementById("footerBar").getBoundingClientRect();
-                    var ph = document.getElementById("aboutHelp").getBoundingClientRect();
+                    var fb = document.getElementById("footer-bar").getBoundingClientRect();
+                    var ph = document.getElementById("about-help").getBoundingClientRect();
                     return "main=" + Math.round(mb.top) + "," + Math.round(mb.height) +
                         " scroll=" + mn.scrollHeight +
                         " footer=" + Math.round(fb.top) +
@@ -692,7 +692,7 @@ function __probeInner() {
             contextMenuProbe: (function () {
                 try {
                     Z.menu().show(50, 50, [{ label: "A" }, { sep: true }, { label: "B" }]);
-                    var cm = document.querySelector("zwin98-menu");
+                    var cm = document.querySelector("zui-menu");
                     var cs = getComputedStyle(cm);
                     var cr = cm.getBoundingClientRect();
                     var r = "pos=" + cs.position + " disp=" + cs.display + " rect=" + Math.round(cr.left) + "," + Math.round(cr.top) + "," + Math.round(cr.width) + "x" + Math.round(cr.height);
@@ -703,7 +703,7 @@ function __probeInner() {
             confirmProbe: (function () {
                 try {
                     Z.showConfirm("probe-msg", function () { });
-                    var cd = document.getElementById("confirmDeleteProfile");
+                    var cd = document.getElementById("cfm-del-prof");
                     var cs = getComputedStyle(cd);
                     var cr = cd.getBoundingClientRect();
                     var msg = cd.querySelector(".confirm-msg");
@@ -721,11 +721,11 @@ function __probeInner() {
             riotLife: (function () {
                 try {
                     if (typeof window.renderOptions !== "function") return "no-render";
-                    var before = document.querySelectorAll("#optChecks zwin98-group").length;
+                    var before = document.querySelectorAll("#opt-checks zui-group").length;
                     window.renderOptions();
-                    var mid = document.querySelectorAll("#optChecks zwin98-group").length;
+                    var mid = document.querySelectorAll("#opt-checks zui-group").length;
                     window.renderOptions();
-                    var after = document.querySelectorAll("#optChecks zwin98-group").length;
+                    var after = document.querySelectorAll("#opt-checks zui-group").length;
                     var hosts = document.querySelectorAll("#page-options > ztrayit-options").length;
                     return "repeat=" + before + "/" + mid + "/" + after
                         + " hosts=" + hosts + " err=" + (window.__riotErr || "none");
@@ -733,9 +733,9 @@ function __probeInner() {
             })(),
             optDbg: (function () {
                 try {
-                    var oc = $("optChecks");
+                    var oc = $("opt-checks");
                     var s = "optKids=" + (oc ? oc.childElementCount : -1);
-                    var gs = document.querySelectorAll("#optChecks zwin98-group");
+                    var gs = document.querySelectorAll("#opt-checks zui-group");
                     s += " flagGroups=" + gs.length;
                     for (var gi = 0; gi < gs.length && gi < 2; gi++) {
                         var g = gs[gi];
@@ -747,19 +747,19 @@ function __probeInner() {
                     return s;
                 } catch (e) { return "err:" + e.message; }
             })(),
-            domDbg: "gridHosts=" + document.querySelectorAll("zwin98-grid").length
-                + " innerTables=" + document.querySelectorAll("zwin98-grid table").length
-                + " winRows=" + ($("winRows") ? "y" : "n")
-                + " winTblTag=" + ($("winTable") ? $("winTable").tagName : "-")
-                + " ZW98=" + (window.ZW98UI ? 1 : 0)
+            domDbg: "gridHosts=" + document.querySelectorAll("zui-grid").length
+                + " innerTables=" + document.querySelectorAll("zui-grid table").length
+                + " win-rows=" + ($("win-rows") ? "y" : "n")
+                + " winTblTag=" + ($("win-table") ? $("win-table").tagName : "-")
+                + " ZW98=" + (window.ZUI ? 1 : 0)
                 + " ce=" + (window.customElements ? 1 : 0)
                 + " hostKids=" + (function () {
-                    var h = document.querySelector("zwin98-grid");
+                    var h = document.querySelector("zui-grid");
                     return h ? h.childElementCount : -1;
                 })(),
             cbToggle: (function () {
                 try {
-                    var cb0 = document.querySelector("#optChecks input[opt]");
+                    var cb0 = document.querySelector("#opt-checks input[opt]");
                     if (!cb0) return "no-el";
                     var b = cb0.checked;
                     cb0.click();

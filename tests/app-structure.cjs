@@ -55,8 +55,8 @@ function mockInit(classic) {
 
             /* 顶部页签条存在且可见（宿主 display:contents，可见层为内部 nav）。 */
             const tabStrip = await page.evaluate(() => {
-                const strip = document.querySelector("zwin98-tabstrip");
-                const tabs = strip ? [...strip.querySelectorAll("zwin98-tab")].map(t => t.getAttribute("bind")) : [];
+                const strip = document.querySelector("zui-tabstrip");
+                const tabs = strip ? [...strip.querySelectorAll("zui-tab")].map(t => t.getAttribute("bind")) : [];
                 const nav = strip ? (strip.__inner || strip) : null;
                 const r = nav ? nav.getBoundingClientRect() : null;
                 const visible = !!(nav && r && r.height > 0 && getComputedStyle(nav).display !== "none");
@@ -75,13 +75,13 @@ function mockInit(classic) {
             await page.evaluate(() => { const e = document.querySelector('[bind="options"]'); if (e) (e.__inner || e).click(); });
             await page.waitForTimeout(200);
             const struct = await page.evaluate(() => {
-                const groups = [...document.querySelectorAll("#page-options zwin98-group")].map(h => ({
+                const groups = [...document.querySelectorAll("#page-options zui-group")].map(h => ({
                     hostKids: [...h.children].map(x => x.tagName),
                     contentInside: h.__inner ? [...h.__inner.children].filter(x => x.tagName !== "LEGEND").length > 0 : false,
                 }));
                 /* r197：formfield 退役——表单行 label[for] 经套件重定向真实控件 */
                 /* r200：关于区 hlayout 行标签无 for（纯文本行），绑定断言只计声明 for 者 */
-                const fields = [...document.querySelectorAll("#page-options zwin98-hlayout > label[for]")].map(l => {
+                const fields = [...document.querySelectorAll("#page-options zui-hlayout > label[for]")].map(l => {
                     const t = document.getElementById(l.htmlFor);
                     return { bound: !!t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName), hasLabelEl: l.textContent.length > 0 };
                 });
@@ -91,7 +91,7 @@ function mockInit(classic) {
 
             const geom = await page.evaluate(() => {
                 const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
-                const hd = r(".zwin98-titlebar"); const ts = r(".zwin98-tabstrip"); const wc = r(".win-controls");
+                const hd = r(".zui-titlebar"); const ts = r(".zui-tabstrip"); const wc = r(".win-controls");
                 return {
                     headerTop: hd ? hd.top : null, headerBottom: hd ? hd.bottom : null, headerRight: hd ? hd.right : null,
                     tabstripTop: ts ? ts.top : null, tabstripBottom: ts ? ts.bottom : null, winControlsRight: wc ? wc.right : null,
@@ -101,23 +101,23 @@ function mockInit(classic) {
 
             /* 两主题真实坐标交互：标题栏拖动命中/页签选择/系统按钮（非重叠断言，证明交互保留）。 */
             await page.evaluate(() => { window.__calls = []; });
-            const hr = await page.evaluate(() => { const r = document.querySelector(".zwin98-titlebar").getBoundingClientRect(); return { x: 50, y: r.y + r.height / 2 }; });
+            const hr = await page.evaluate(() => { const r = document.querySelector(".zui-titlebar").getBoundingClientRect(); return { x: 50, y: r.y + r.height / 2 }; });
             await page.mouse.move(hr.x, hr.y); await page.mouse.down(); await page.mouse.up();
             const dragN = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "windowCommand" && q.args && q.args.command === "dragMove").length);
             await page.evaluate(() => { const t = document.querySelector('[bind="windows"]'); (t.__inner || t).click(); });
             await page.waitForTimeout(150);
             const tabActive = await page.evaluate(() => { const p = document.getElementById("page-windows"); return !!p && (p.classList.contains("active") || getComputedStyle(p).display !== "none"); });
             await page.evaluate(() => { window.__calls = []; });
-            await page.locator(".zwin98-titlebtn--close button").click();
+            await page.locator(".zui-titlebtn--close button").click();
             const closeN = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "windowCommand" && q.args && q.args.command === "close").length);
 
             /* 声明式表头：columns 属性由组件生成 colgroup+thead；resize 手柄组件注入；业务标记无 raw thead */
             const gridHdr = await page.evaluate(() => {
                 const out = {};
-                [["aw", "#awTable"], ["win", "#winTable"], ["shell", "#shellTable"]].forEach(pair => {
+                [["aw", "#aw-table"], ["win", "#win-table"], ["shell", "#shell-table"]].forEach(pair => {
                     const k = pair[0], table = document.querySelector(pair[1]);
                     if (!table) { out[k] = null; return; }
-                    const gridHost = table.closest("zwin98-grid");
+                    const gridHost = table.closest("zui-grid");
                     const spec = (gridHost.__grid && gridHost.__grid.columns) || [];
                     const ths = [...table.querySelectorAll("thead th")];
                     const firstSpan = ths[0] ? ths[0].querySelector("span") : null;
@@ -137,18 +137,18 @@ function mockInit(classic) {
                 return e ? getComputedStyle(e).opacity : null;
             });
             const declState = await page.evaluate(() => ({
-                columnsLeft: document.querySelectorAll("zwin98-column").length,
-                listboxInGridPages: document.querySelectorAll("#page-windows zwin98-listbox, #page-activewin zwin98-listbox").length,
-                tabMirror: [...document.querySelectorAll("zwin98-tab")].every(t => !!t.getAttribute("bind")),
-                pageMirror: [...document.querySelectorAll("zwin98-tabpage")].every(t => !!t.getAttribute("bind")),
+                columnsLeft: document.querySelectorAll("zui-column").length,
+                listboxInGridPages: document.querySelectorAll("#page-windows zui-listbox, #page-activewin zui-listbox").length,
+                tabMirror: [...document.querySelectorAll("zui-tab")].every(t => !!t.getAttribute("bind")),
+                pageMirror: [...document.querySelectorAll("zui-tabpage")].every(t => !!t.getAttribute("bind")),
             }));
             const idxSrc = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
             const noRawThead = !/<thead>/.test(idxSrc);
-            const noRawBtnTag = !/<zwin98-btn[ >]/.test(idxSrc);
-            const noRawButtonSpan = !/<zwin98-button[^>]*><span/.test(idxSrc);
+            const noRawBtnTag = !/<zui-btn[ >]/.test(idxSrc);
+            const noRawButtonSpan = !/<zui-button[^>]*><span/.test(idxSrc);
             const btnLabels = await page.evaluate(() => {
                 const out = {};
-                ["buttonRefreshActive", "buttonBrowseIcon", "buttonSaveProfile", "buttonRevertProfile", "buttonDeleteProfile", "buttonOpenLogFolder"].forEach(id => {
+                ["btn-refresh-active", "btn-browse-icon", "btn-save-prof", "btn-revert-prof", "btn-del-prof", "btn-open-log-folder"].forEach(id => {
                     const host = document.getElementById(id);
                     const inner = host ? host.querySelector("button") : null;
                     const span = inner ? inner.querySelector("span") : null;

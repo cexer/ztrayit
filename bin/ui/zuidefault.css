@@ -1,0 +1,271 @@
+/* ZTrayIt ZUI default theme (flat skin): non-scoped visuals; classic overrides via body[ui] scope. */
+:root {
+    --surface:#c0c0c0;
+    --desktop:#008080;
+    --text:#000;
+    --highlight:#fff;
+    --light:#dfdfdf;
+    --shadow:#808080;
+    --dark:#000;
+    --navy:#000080;
+    --title-end:#1084d0;
+    --selection:#000080;
+    --font:'MS Sans Serif',Tahoma,Arial,sans-serif;
+    --ui-font-size:11px;
+    --taskbar-height:28px;
+}
+.zui-menu button .zw-menu-check {
+    text-align: center;
+}
+zui-textbox, zui-toolbarlabel, zui-label,
+    zui-splitter {
+    display: block;
+}
+zui-hlayout > label {
+    color: #000;
+}
+.zui-titlebar {
+    font-weight: 600;
+    font-size: 15px;
+}
+.zui-titlebar span {
+    font-weight: 400;
+    font-size: 11px;
+    opacity: 0.7;
+}
+.zui-titlebar img {
+    border-radius: 3px;
+}
+.zui-tab {
+    border: 0;
+    background: transparent;
+    color: #cfd3da;
+    border-radius: 6px;
+    font-size: 13px;
+}
+.zui-tab:hover {
+    background: #3a4150;
+    color: #fff;
+}
+.zui-tab.active {
+    background: #4c8dff;
+    color: #fff;
+}
+.zui-tab svg {
+    fill: currentColor;
+}
+.zui-button svg {
+    fill: currentColor;
+}
+.win-btn {
+    border: 0;
+    background: transparent;
+    color: #cfd3da;
+    font-size: 16px;
+    line-height: 30px;
+    border-radius: 4px;
+    user-select: none;
+}
+.win-btn:focus {
+    outline: none;
+    background: transparent;
+}
+.win-btn:hover {
+    background: #3a4150;
+    color: #fff;
+}
+.win-btn svg {
+    fill: currentColor;
+}
+.win-close:hover {
+    background: #e81123;
+    color: #fff;
+}
+.zui-group {
+    border: 1px solid #d8dbe2;
+    border-radius: 8px;
+    background: #fff;
+}
+legend {
+    color: #444;
+    font-weight: 600;
+}
+.zui-toolbarlabel {
+    font-weight: 600;
+    color: #444;
+}
+.zui-hlayout zui-select > select, .zui-hlayout zui-input > input,
+.zui-hlayout zui-select > input, .zui-hlayout zui-input > select,
+.zui-hlayout > select, .zui-hlayout > input[type="text"], .zui-hlayout > input[type="number"] {
+    border: 1px solid #c6cad2;
+    border-radius: 0;
+    font-size: 13px;
+    background: #fff;
+}
+.zui-checkrow-label {
+    line-height: 14px;
+}
+.confirm-title {
+    font-weight: 600;
+    color: #333;
+}
+.zui-iconcell input[type="text"] {
+    border: 1px solid #c6cad2;
+    border-radius: 0;
+    font-size: 13px;
+    background: #fff;
+}
+.zui-rangecell > zui-label {
+    text-align: center;
+}
+.zui-grid-empty {
+    color: #888;
+}
+.zui-splitter {
+    background: transparent;
+}
+.zui-splitter:hover {
+    background: #c6cad2;
+}
+.zui-listbox {
+    border: 1px solid #d8dbe2;
+    border-radius: 8px;
+    background: #fff;
+}
+.zui-listbox ul {
+    list-style: none;
+}
+.zui-listbox li {
+    border-bottom: 1px solid #eef0f3;
+    list-style: none;
+}
+.zui-listbox li.selected {
+    background: #e3edff;
+}
+.zui-button--icon {
+    font-size: 14px;
+    line-height: 1;
+    color: #888;
+    border-radius: 4px;
+}
+zui-vlayout {
+    overflow-clip-margin: 2px;
+}
+zui-hlayout {
+    overflow-clip-margin: 2px;
+}
+zui-vlayout[scrollbar="hide"] {
+    overflow-clip-margin: 2px;
+}
+zui-hlayout[scrollbar="hide"] {
+    overflow-clip-margin: 2px;
+}
+.zui-textbox {
+    background: #1e222a;
+    color: #d5d9e0;
+    border-radius: 8px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    user-select: text;
+}
+.zui-menu {
+    background: #fff;
+    border: 1px solid #c6cad2;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.zui-menu button {
+    border: 0;
+    border-radius: 0;
+    text-align: left;
+    background: transparent;
+}
+.zui-menu button:hover {
+    background: #eef1f5;
+}
+.zui-sep {
+    background: #e3e6eb;
+}
+zui-confirm {
+    background: rgba(20, 24, 32, 0.35);
+}
+.confirm-box {
+    background: #fff;
+    border: 1px solid #c6cad2;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.confirm-msg {
+    color: #333;
+    line-height: 1.5;
+}
+.zui-tag {
+    background: #ffe3c2;
+    color: #8a5200;
+    border-radius: 4px;
+    font-size: 11px;
+}
+button {
+    border: 1px solid #c6cad2;
+    background: #fff;
+    color: #333;
+    border-radius: 5px;
+    font-size: 13px;
+}
+button:hover {
+    background: #eef1f5;
+}
+button:active {
+    background: #dfe3e9;
+}
+button:disabled {
+    opacity: 0.45;
+}
+button:disabled:hover {
+    background: #fff;
+}
+.zui-grid tr:hover {
+    background: #f2f6fc;
+}
+.zui-grid tr.sel {
+    background: #e3edff;
+}
+.zui-grid tr.sel:hover {
+    background: #dbe7fb;
+}
+zui-grid {
+    border: 1px solid #d8dbe2;
+    border-radius: 8px;
+    background: #fff;
+}
+table.zui-grid {
+    background: #fff;
+}
+.zui-grid th, .zui-grid td {
+    border-bottom: 1px solid #e3e6eb;
+    text-align: left;
+}
+.zui-grid th {
+    background: #eef0f4;
+    color: #444;
+    font-weight: 600;
+}
+.zui-grid th + th {
+    border-left: 1px solid #c9cdd6;
+}
+.zui-grid td.empty-cell {
+    color: #888;
+    text-align: center;
+}
+.zui-grid--fixed td + td {
+    border-left: 1px solid #eceef2;
+}
+.mono {
+    font-family: Consolas, "Courier New", monospace;
+}
+body, label, button, th, .zui-toolbarlabel, .legend {
+    user-select: none;
+}
+input, select, textarea {
+    user-select: text;
+}

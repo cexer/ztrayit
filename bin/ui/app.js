@@ -1,4 +1,4 @@
-// trayit 主窗口逻辑：选项 / 托管窗口 / Profile 编辑器 / 日志
+﻿// trayit 主窗口逻辑：选项 / 托管窗口 / Profile 编辑器 / 日志
 (function () {
     "use strict";
 
@@ -22,7 +22,7 @@
 
     var OPT_GROUPS = [
         { label: "pfGroup.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
-        { label: "optGroup.winOther", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray"] }
+        { label: "optGroup.win-other", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray"] }
     ];
 
     var PROFILE_FLAG_KEYS = [
@@ -36,7 +36,7 @@
 
     var FLAG_GROUPS = [
         { label: "pfGroup.basic", keys: ["enabled", "showInTray", "startMinimized", "startMaximized", "startHidden", "hideTaskbarAlways", "transparencyEnabled"] },
-        { label: "pfGroup.window", keys: ["setAttrsOnStart", "topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
+        { label: "pfGroup.win", keys: ["setAttrsOnStart", "topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
         { label: "pfGroup.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
     ];
 
@@ -61,7 +61,7 @@
 
     /* 窗口尺寸变化重排归 ui（startupOrchestrate 订阅 resize）。 */
 
-    // 失焦态/窗口 chrome 能力已入 zwin98ui.js（ZW98UI.initWindowChrome）
+    // 失焦态/窗口 chrome 能力已入 zuinative.js（ZUI.initWindowChrome）
 
     // 主题切换后清除保存的内联列宽并按新容器宽度重算，避免横向溢出滚动条
     // 领域入口收普通数据（不依赖 Event/Element/this）；ui 层读 DOM 后传入。
@@ -91,13 +91,13 @@
 
     function onExportSettings() {
         var r = call("exportSettings", {});
-        setStatus((r && r.ok) ? T("msg.exported") : T("msg.loadFailed"));
+        setStatus((r && r.ok) ? T("msg.exported") : T("msg.load-failed"));
     }
 
     /* 卸载确认交互归 ui（按钮→ui 确认→回调领域卸载）；app 为纯领域操作。 */
     function onUninstall() {
         var r = call("uninstall", {});
-        setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.loadFailed"));
+        setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.load-failed"));
     }
 
     /* riot 重挂后对新节点补绑与填充（元素每次挂载都是新的，不会重复绑定） */
@@ -152,27 +152,27 @@
         if (!row) return [];
         var items = [];
         var t = row.table;
-        if (t === "awRows") {
+        if (t === "aw-rows") {
             items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.minimizeWin"), action: "minimize", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.closeWin"), action: "close", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.minimize-win"), action: "minimize", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.close-win"), action: "close", hwnd: row.hwnd });
             items.push({ sep: true });
-            if (row.managed && row.profile) items.push({ table: t, label: T("btn.editProfile"), action: "openProfile", profile: row.profile });
+            if (row.managed && row.profile) items.push({ table: t, label: T("btn.edit-prof"), action: "openProfile", profile: row.profile });
             else {
-                items.push({ table: t, label: T("btn.manageWin"), action: "manageWindow", hwnd: row.hwnd });
-                items.push({ table: t, label: T("btn.configWin"), action: "configWindow", hwnd: row.hwnd });
+                items.push({ table: t, label: T("btn.manage-win"), action: "manageWindow", hwnd: row.hwnd });
+                items.push({ table: t, label: T("btn.config-win"), action: "configWindow", hwnd: row.hwnd });
             }
-        } else if (t === "winRows") {
+        } else if (t === "win-rows") {
             items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
-            if (!row.hidden) items.push({ table: t, label: T("btn.hideWin"), action: "hide", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.closeWin"), action: "close", hwnd: row.hwnd });
+            if (!row.hidden) items.push({ table: t, label: T("btn.hide-win"), action: "hide", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.close-win"), action: "close", hwnd: row.hwnd });
             if (row.profile) {
                 items.push({ sep: true });
-                items.push({ table: t, label: T("btn.showInTray") + (row.showTray ? " ✓" : ""), action: "toggleShowTray", profile: row.profile, value: !row.showTray });
-                items.push({ table: t, label: T("btn.editProfile"), action: "openProfile", profile: row.profile });
+                items.push({ table: t, label: T("btn.show-in-tray") + (row.showTray ? " ✓" : ""), action: "toggleShowTray", profile: row.profile, value: !row.showTray });
+                items.push({ table: t, label: T("btn.edit-prof"), action: "openProfile", profile: row.profile });
             }
-        } else if (t === "shellRows" && row.iconKey) {
-            items.push({ table: t, label: row.hidden ? T("btn.showIcon") : T("btn.hideIcon"), action: "toggleShellIcon", iconKey: row.iconKey, hidden: !row.hidden });
+        } else if (t === "shell-rows" && row.iconKey) {
+            items.push({ table: t, label: row.hidden ? T("btn.show-icon") : T("btn.hide-icon"), action: "toggleShellIcon", iconKey: row.iconKey, hidden: !row.hidden });
         }
         return items;
     }
@@ -181,7 +181,7 @@
         switch (item.action) {
             case "restore": case "minimize": case "close": case "hide":
                 call("windowAction", { hwnd: item.hwnd, action: item.action });
-                if (item.table === "winRows") refreshWindows(); else refreshActiveLater();
+                if (item.table === "win-rows") refreshWindows(); else refreshActiveLater();
                 break;
             case "openProfile": call("openProfile", { name: item.profile }); break;
             case "manageWindow": { var r = call("manageWindow", { hwnd: item.hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } break;
@@ -201,7 +201,7 @@
        restoreColWidths）的 DOM 测量已移至 ui.js（window.*）；app.js 只编排调用。 */
 
     /* 托管窗口列表的 DOM 构建已迁 ui 层（视图职责）；app 只提供领域数据与委托入口。
-       通用单元格（td.clip / img.icon16）归套件 ZW98UI.gridCell/iconCell。 */
+       通用单元格（td.clip / img.icon16）归套件 ZUI.gridCell/iconCell。 */
     function renderWindows() {
         emitD("windows");
     }
@@ -265,8 +265,8 @@
 
     function saveProfile(profileData) {
         var p = profileData || {};
-        if (!p.name) { setStatus(T("msg.nameRequired")); return; }
-        if (!p.appName) { setStatus(T("msg.appNameRequired")); return; }
+        if (!p.name) { setStatus(T("msg.name-required")); return; }
+        if (!p.appName) { setStatus(T("msg.app-name-required")); return; }
         var orig = SEL_PROFILE;
         var r = call("saveProfile", { profile: p, origName: orig || "" });
         if (r && r.ok) {
@@ -275,7 +275,7 @@
             refreshProfiles(true);
             emitD("form");
         } else {
-            setStatus((r && r.error) || T("msg.loadFailed"));
+            setStatus((r && r.error) || T("msg.load-failed"));
         }
     }
 
@@ -303,7 +303,7 @@
             refreshProfiles(false);
             refreshWindows();
         } else {
-            setStatus((r && r.error) || T("msg.loadFailed"));
+            setStatus((r && r.error) || T("msg.load-failed"));
         }
         return r;
     }

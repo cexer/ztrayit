@@ -122,24 +122,24 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
             if (!active.tabActive || !active.pageActive) report.pages[key] = { activePage: active, fail: "active-page-mismatch" };
             if (tab === "profiles") {
                 const initial = await page.evaluate(() => {
-                    const ed = document.getElementById("profileEditor");
+                    const ed = document.getElementById("profile-editor");
                     return { editorVisible: ed ? (!ed.classList.contains("hidden") && getComputedStyle(ed).display !== "none") : false };
                 });
                 await page.screenshot({ path: path.join(outDir, file + "-initial.png") });
                 const sel = await page.evaluate(() => {
-                    const el = document.querySelector("#profileList .profile-main") || document.querySelector("#profileList li");
+                    const el = document.querySelector("#prof-list .profile-main") || document.querySelector("#prof-list li");
                     if (!el) return { err: "no-profile-row" };
                     (el.__inner || el).click(); return { ok: true };
                 });
                 await page.waitForTimeout(280);
                 const fields = await page.evaluate(() => {
-                    const ed = document.getElementById("profileEditor");
+                    const ed = document.getElementById("profile-editor");
                     const v = id => { const e = document.getElementById(id); return e ? (e.value !== undefined ? e.value : e.textContent.trim()) : null; };
-                    const flags = document.getElementById("pfFlags") || document.getElementById("profileEditor");
+                    const flags = document.getElementById("pfFlags") || document.getElementById("profile-editor");
                     const keys = flags ? Array.prototype.map.call(flags.querySelectorAll("input[type=checkbox]"), c => (c.name || c.id || c.getAttribute("data-key") || "?") + "=" + (c.checked ? "1" : "0")) : [];
                     return {
                         editorVisible: ed ? (!ed.classList.contains("hidden") && getComputedStyle(ed).display !== "none") : false,
-                        pfName: v("pfName"), pfAppName: v("pfAppName"), flagStates: keys,
+                        pfName: v("pf-name"), pfAppName: v("pf-app-name"), flagStates: keys,
                     };
                 });
                 await page.screenshot({ path: path.join(outDir, file + ".png") });

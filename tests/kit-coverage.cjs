@@ -34,18 +34,18 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
         const form = await page.evaluate(() => {
             /* r197：formfield 退役——h/v layout 组合行 + markup label[for] 绑定 */
             const mk = (id, tag) => {
-                const row = document.createElement('zwin98-hlayout');
+                const row = document.createElement('zui-hlayout');
                 row.innerHTML = '<label for="' + id + '">L' + id + '</label>'
-                    + '<zwin98-' + tag + ' id="' + id + '"></zwin98-' + tag + '>';
+                    + '<zui-' + tag + ' id="' + id + '"></zui-' + tag + '>';
                 document.body.appendChild(row);
-                ZW98UI.upgrade(row);
-                ZW98UI.upgrade(row.querySelector('zwin98-' + tag));
+                ZUI.upgrade(row);
+                ZUI.upgrade(row.querySelector('zui-' + tag));
                 return row;
             };
             const a = mk('ta', 'input'), b = mk('tb', 'select');
             const res = [a, b].map(row => {
                 const l = row.querySelector('label');
-                const host = row.querySelector('zwin98-input, zwin98-select');
+                const host = row.querySelector('zui-input, zui-select');
                 const ctl = host.__inner;
                 l.click();
                 return { for: l.htmlFor, control: l.control ? l.control.tagName : null, focused: document.activeElement === ctl, dup: host.id === ctl.id };
@@ -58,14 +58,14 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
 
         const nested = await page.evaluate(() => {
             const host = document.createElement('div');
-            host.innerHTML = '<zwin98-tabstrip><zwin98-tab bind="a" active>A</zwin98-tab><zwin98-tab bind="b">B</zwin98-tab></zwin98-tabstrip>'
-                + '<zwin98-tabpage bind="a" active>OA</zwin98-tabpage>'
-                + '<zwin98-tabpage bind="b">OB<div id="innerN"><zwin98-tabstrip><zwin98-tab bind="a" active>NA</zwin98-tab><zwin98-tab bind="b">NB</zwin98-tab></zwin98-tabstrip>'
-                + '<zwin98-tabpage bind="a" active>NA</zwin98-tabpage><zwin98-tabpage bind="b">NB</zwin98-tabpage></div></zwin98-tabpage>';
+            host.innerHTML = '<zui-tabstrip><zui-tab bind="a" active>A</zui-tab><zui-tab bind="b">B</zui-tab></zui-tabstrip>'
+                + '<zui-tabpage bind="a" active>OA</zui-tabpage>'
+                + '<zui-tabpage bind="b">OB<div id="innerN"><zui-tabstrip><zui-tab bind="a" active>NA</zui-tab><zui-tab bind="b">NB</zui-tab></zui-tabstrip>'
+                + '<zui-tabpage bind="a" active>NA</zui-tabpage><zui-tabpage bind="b">NB</zui-tabpage></div></zui-tabpage>';
             document.body.appendChild(host);
-            const ups = host.querySelectorAll('zwin98-tabstrip, zwin98-tab, zwin98-tabpage');
-            for (let u = 0; u < ups.length; u++) ZW98UI.upgrade(ups[u]);
-            ZW98UI.showPageIn(host, 'b');
+            const ups = host.querySelectorAll('zui-tabstrip, zui-tab, zui-tabpage');
+            for (let u = 0; u < ups.length; u++) ZUI.upgrade(ups[u]);
+            ZUI.showPageIn(host, 'b');
             const outer = [...host.querySelectorAll(':scope > .page')].map(p => p.getAttribute('bind') + (p.hasAttribute('active') ? '+a' : '-a') + (p.classList.contains('active') ? '+c' : '-c'));
             const inner = [...host.querySelectorAll('#innerN .page')].map(p => p.getAttribute('bind') + (p.hasAttribute('active') ? '+a' : '-a'));
             host.remove();
@@ -77,7 +77,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
         const chk = await page.evaluate(() => {
             const c = document.getElementById('chk1').__inner;
             let n = 0; c.addEventListener('change', () => n++);
-            const t = document.querySelector('zwin98-checkrow .zwin98-opttext');
+            const t = document.querySelector('zui-checkrow .zui-opttext');
             const before = c.checked; t.click();
             return { toggled: c.checked !== before, changes: n };
         });
@@ -96,7 +96,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
             const tick = () => new Promise(r => setTimeout(r, 60));
             const btn = document.getElementById('toggleEmpty').__inner;
             btn.click(); await tick();
-            const emptyEl = document.querySelector('zwin98-grid[empty] .zwin98-grid-empty');
+            const emptyEl = document.querySelector('zui-grid[empty] .zui-grid-empty');
             const s1 = { tableHidden: document.getElementById('demoTable').hasAttribute('visible'), emptyShown: emptyEl && !emptyEl.hasAttribute('visible') };
             btn.click(); await tick();
             const s2 = { tableShown: !document.getElementById('demoTable').hasAttribute('visible'), emptyHidden: emptyEl && emptyEl.hasAttribute('visible') };
@@ -174,7 +174,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
             && drag.widened && drag.minOk && drag.cb === 1, { geom, drag });
 
         const themes = await page.evaluate(() => {
-            const tb = document.querySelector('.zwin98-titlebar');
+            const tb = document.querySelector('.zui-titlebar');
             const web = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
             document.getElementById('themeBtn').click();
             const cls = document.body.getAttribute('ui');
@@ -189,7 +189,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
 
         /* 声明/工厂 variant 一致性 + 属性更新（组件内部维护 modifier class）。 */
         const variant = await page.evaluate(() => new Promise(res => {
-            const d = document.createElement('zwin98-button');
+            const d = document.createElement('zui-button');
             d.setAttribute('variant', 'icon'); d.textContent = '×';
             document.body.appendChild(d);
             setTimeout(() => {
@@ -197,27 +197,27 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
                 d.setAttribute('variant', 'primary');
                 setTimeout(() => {
                     const declCls2 = d.__inner ? d.__inner.className : null;
-                    const facCls = ZW98UI.button('×', { variant: 'icon' }).className;
+                    const facCls = ZUI.button('×', { variant: 'icon' }).className;
                     res({ declCls, declCls2, facCls });
                 }, 40);
             }, 40);
         }));
         push('variant-declaration-factory-consistency',
-            variant.declCls === variant.facCls && /(^| )zwin98-button--icon( |$)/.test(variant.declCls)
-            && /(^| )zwin98-button--primary( |$)/.test(variant.declCls2)
-            && !/zwin98-button--icon/.test(variant.declCls2), variant);
+            variant.declCls === variant.facCls && /(^| )zui-button--icon( |$)/.test(variant.declCls)
+            && /(^| )zui-button--primary( |$)/.test(variant.declCls2)
+            && !/zui-button--icon/.test(variant.declCls2), variant);
 
         /* 套件图标注入（插入后补写 icon，模拟 Riot 时序）：每按钮恰一个正确图标。 */
         const icons = await page.evaluate(() => new Promise(res => {
             const want = { import: "M7 2h2v5h2.5L8 10.5 4.5 7H7zM3 12h10v2H3z", export: "M8 4l3.5 3.5h-7zM7 7.5h2v4H7zM3 13h10v1.5H3z", uninstall: "M6 2h4v1.5h3.5V6h-11V3.5H6zM4.5 7.5h7L10.5 14h-5z" };
             const out = {};
             Object.keys(want).forEach(k => {
-                const h = document.createElement('zwin98-button'); h.textContent = k; document.body.appendChild(h);
+                const h = document.createElement('zui-button'); h.textContent = k; document.body.appendChild(h);
                 h.setAttribute('icon', k);
             });
             setTimeout(() => {
                 Object.keys(want).forEach((k, i) => {
-                    const h = document.body.querySelectorAll('zwin98-button')[document.body.querySelectorAll('zwin98-button').length - 3 + i];
+                    const h = document.body.querySelectorAll('zui-button')[document.body.querySelectorAll('zui-button').length - 3 + i];
                     const svgs = h && h.__inner ? h.__inner.querySelectorAll('svg[data-kit-icon]') : [];
                     out[k] = { count: svgs.length, d: svgs[0] && svgs[0].querySelector('path') ? svgs[0].querySelector('path').getAttribute('d') : null };
                     out[k].ok = out[k].count === 1 && out[k].d === want[k];

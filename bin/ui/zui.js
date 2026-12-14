@@ -1,32 +1,32 @@
-﻿/* ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
+﻿/* ZTrayIt ZUI core (r215 split): theme-neutral framework; visuals in zui98.css/zuidefault.css; native chrome in zuinative.js.\n   Legacy header: ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
    样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
-   app.js 只调 ZW98UI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
-   自定义元素（<zwin98-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件
+   app.js 只调 ZUI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
+   自定义元素（<zui-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件
    与组件类收进内部元素并转发属性（含 MutationObserver 后置转发）；自类型宿主
    （listbox/menu）自身即盒。JS 工厂路径产出带组件类的原生元素，两路径类名一致。 */
 (function (global) {
     var CLS = {
-        windowframe: "zwin98-windowframe",
-        tab: "tab zwin98-tab",
-        tabActive: "tab zwin98-tab active",
-        tabstrip: "zwin98-tabstrip",
-        titlebar: "zwin98-titlebar",
-        titlebtn: "zwin98-titlebtn",
-        panel: "zwin98-panel",
-        group: "zwin98-group",
-        sunken: "zwin98-sunken",
-        grid: "zwin98-grid",
-        btn: "zwin98-button",
-        field: "zwin98-field",
-        check: "zwin98-check",
-        slider: "zwin98-slider",
-        tag: "zwin98-tag",
-        menu: "zwin98-menu",
-        menuHidden: "zwin98-menu",
-        listbox: "zwin98-listbox",
-        sep: "zwin98-sep",
-        confirm: "zwin98-confirm",
-        statusbar: "zwin98-statusbar"
+        windowframe: "zui-windowframe",
+        tab: "tab zui-tab",
+        tabActive: "tab zui-tab active",
+        tabstrip: "zui-tabstrip",
+        titlebar: "zui-titlebar",
+        titlebtn: "zui-titlebtn",
+        panel: "zui-panel",
+        group: "zui-group",
+        sunken: "zui-sunken",
+        grid: "zui-grid",
+        btn: "zui-button",
+        field: "zui-field",
+        check: "zui-check",
+        slider: "zui-slider",
+        tag: "zui-tag",
+        menu: "zui-menu",
+        menuHidden: "zui-menu",
+        listbox: "zui-listbox",
+        sep: "zui-sep",
+        confirm: "zui-confirm",
+        statusbar: "zui-statusbar"
     };
 
     function el(tag, cls, text) {
@@ -36,7 +36,7 @@
         return e;
     }
 
-    /* 分组框：fieldset.zwin98-group + legend */
+    /* 分组框：fieldset.zui-group + legend */
     function group(labelText) {
         var fs = el("fieldset", CLS.group);
         fs.appendChild(el("legend", null, labelText));
@@ -52,7 +52,7 @@
     function button(label, opts) {
         var b = el("button", CLS.btn, label);
         /* 工厂路径：业务传公共 variant（如 icon），组件维护 modifier class。 */
-        if (opts && opts.variant) b.classList.add("zwin98-button--" + opts.variant);
+        if (opts && opts.variant) b.classList.add("zui-button--" + opts.variant);
         return b;
     }
     function tag(text) { return el("span", CLS.tag, text); }
@@ -60,7 +60,7 @@
 
     /* 列表框容器（沉框+行选中态，自类型宿主即盒）与配置列表行 */
     function listbox(baseCls) {
-        return el("zwin98-listbox", (baseCls ? baseCls + " " : "") + CLS.listbox);
+        return el("zui-listbox", (baseCls ? baseCls + " " : "") + CLS.listbox);
     }
     function listItem(selected) { return el("li", selected ? "selected" : null); }
 
@@ -92,7 +92,7 @@
             tabs[i].className = (tabs[i].getAttribute("bind") === name) ? CLS.tabActive : CLS.tab;
     }
 
-    /* 窗口焦点失焦态（.zwin98-windowframe.inactive） */
+    /* 窗口焦点失焦态（.zui-windowframe.inactive） */
 
     /* ---------- 自定义元素封装 ----------
        本环境（WebView2）实测 custom element 反应（connectedCallback）不触发，
@@ -103,7 +103,7 @@
         "min", "max", "step", "type", "style", "tabindex", "label"];
     var UPGRADERS = {};
 
-    /* 窗口系统按钮字形与规格：buttons="min|max|close" 由 zwin98-titlebar 属性指定。
+    /* 窗口系统按钮字形与规格：buttons="min|max|close" 由 zui-titlebar 属性指定。
        max 按钮持有最大化/恢复两种字形，由窗口实例按状态切换（业务不内嵌 SVG）。 */
 
     /* 通用图标字形：业务只写 icon="name"，矢量 path 归套件管。 */
@@ -240,9 +240,9 @@
         for (var i = 0; i < kids.length; i++) {
             var k = kids[i];
             var tg = (k.tagName || "").toLowerCase();
-            if (tg !== "zwin98-menuitem" && tg !== "zwin98-menusep") continue;
+            if (tg !== "zui-menuitem" && tg !== "zui-menusep") continue;
             if (!evalWhen(k.getAttribute("visible") || k.getAttribute("when"), row)) continue;
-            if (tg === "zwin98-menusep") { out.push({ sep: true }); continue; }
+            if (tg === "zui-menusep") { out.push({ sep: true }); continue; }
             var valExpr = k.getAttribute("value");
             var val = valExpr ? evalTermVal(valExpr, row) : undefined;
             var title = k.getAttribute("title") || "";
@@ -278,7 +278,7 @@
         if (host.__ctxBound) return;
         host.__ctxBound = true;
         host.addEventListener("contextmenu", function (e) {
-            if (e.target && e.target.closest && e.target.closest("zwin98-textbox")) return;
+            if (e.target && e.target.closest && e.target.closest("zui-textbox")) return;
             var tr = e.target && e.target.closest ? e.target.closest("tr") : null;
             var menu = document.getElementById(host.getAttribute("contextmenu") || "");
             if (!tr || !menu) return;
@@ -290,7 +290,7 @@
     }
     function contextMenuSelect(sel, fn) {
         var menus;
-        if (sel === null || sel === undefined || sel === "*") menus = document.querySelectorAll("zwin98-menu");
+        if (sel === null || sel === undefined || sel === "*") menus = document.querySelectorAll("zui-menu");
         else if (typeof sel === "string") menus = [document.getElementById(sel)];
         else menus = [sel];
         for (var i = 0; i < menus.length; i++) if (menus[i]) menus[i].__menuSelect = fn;
@@ -427,7 +427,7 @@
                 host.__release = null; host.__rewire = null;
             };
             if (post) post(host, inner);
-            /* 公共 variant 属性 → 组件内部维护 modifier class（声明路径与工厂 ZW98UI.button({variant}) 一致）。 */
+            /* 公共 variant 属性 → 组件内部维护 modifier class（声明路径与工厂 ZUI.button({variant}) 一致）。 */
             var varPrefix = kitCls + "--";
             var applyVariant = function (target, variant) {
                 var keep = [];
@@ -527,22 +527,22 @@
             inner.appendChild(sp);
         }
     }
-    defineCE("zwin98-button", "button", "zwin98-button", null, function (host, inner) {
+    defineCE("zui-button", "button", "zui-button", null, function (host, inner) {
         injectIcon(inner, host.getAttribute("icon"));
         ensureLabelSpan(host, inner);
     });
-    defineCE("zwin98-check", "input", "zwin98-check", "checkbox", function (host, inner) {
+    defineCE("zui-check", "input", "zui-check", "checkbox", function (host, inner) {
         /* 裸 check + title：组件自包 label+文本行（等价 checkrow，点文案/空格/禁用同原生）；
            在 checkrow 内或无 title 时保持裸复选框/既有结构；tip 属性作行悬浮文案。
            title 可能晚于升级到达（riot 属性补丁），观察补建。 */
         var build = function () {
             var key = host.getAttribute("title");
             if (!key || !host.__inner) return;
-            if (host.parentElement && host.parentElement.tagName === "ZWIN98-CHECKROW") return;
+            if (host.parentElement && host.parentElement.tagName === "ZUI-CHECKROW") return;
             if (host.__row) return;
-            host.classList.add("zwin98-checkrow");
+            host.classList.add("zui-checkrow");
             var label = document.createElement("label");
-            label.className = "zwin98-checkrow-label";
+            label.className = "zui-checkrow-label";
             host.appendChild(label);
             host.__row = label;
             label.appendChild(inner);
@@ -578,10 +578,10 @@
         var labs = document.querySelectorAll('label[for="' + host.id + '"]');
         for (var i = 0; i < labs.length; i++) labs[i].setAttribute("for", inner.id);
     }
-    defineCE("zwin98-input", "input", "zwin98-field", null, function (host, inner) { bindFieldLabel(host, inner); });
-    defineCE("zwin98-select", "select", "zwin98-field", null, function (host, inner) { bindFieldLabel(host, inner); });
+    defineCE("zui-input", "input", "zui-field", null, function (host, inner) { bindFieldLabel(host, inner); });
+    defineCE("zui-select", "select", "zui-field", null, function (host, inner) { bindFieldLabel(host, inner); });
     /* 滑杆：可选 output 关联数值显示（id），程序设值与用户 input 都同步该显示。 */
-    defineCE("zwin98-slider", "input", "zwin98-slider", "range", function (host, inner) {
+    defineCE("zui-slider", "input", "zui-slider", "range", function (host, inner) {
         bindFieldLabel(host, inner);
         inner.addEventListener("input", function () { syncSliderOutput(host, inner); });
     });
@@ -596,7 +596,8 @@
         inner.value = value;
         syncSliderOutput(el, inner);
     }
-    defineCE("zwin98-group", "fieldset", "zwin98-group", null, function (host, inner) {
+    var LAYOUT_TAGS = { "ZUI-VLAYOUT": 1, "ZUI-HLAYOUT": 1, "ZUI-TABLAYOUT": 1 };
+    defineCE("zui-group", "fieldset", "zui-group", null, function (host, inner) {
         /* 组件内填充：宿主保持 contents（引擎几何落 fieldset）；fieldset 内纵向
            flex 使 fill 子控件（textbox 等）填满剩余（历史形态） */
         /* 清除历史架构遗留的内联几何（引擎曾直接放置 fieldset） */
@@ -605,7 +606,7 @@
         inner.style.left = "";
         inner.style.height = "";
         inner.style.width = "";
-        /* 组内纵向 flex 与 fill 子控件契约归套件 CSS（.zwin98-group 规则），
+        /* 组内纵向 flex 与 fill 子控件契约归套件 CSS（.zui-group 规则），
            业务/桥接层不写内联排版（r182 裁定）；内边距声明走通用 padding 属性
            （r186，upgradeHost 统一转化，未声明取套件默认 6px 8px 8px） */
         /* 升级前引擎可能已对旧子盒写入内联几何：清除以免污染内容测量 */
@@ -622,7 +623,7 @@
         while (p && guard++ < 6 && !LAYOUT_TAGS[p.tagName]) p = p.parentElement;
         if (p && p.__resync) p.__resync();
     });
-    defineCE("zwin98-tab", "button", "tab zwin98-tab", null, function (host, inner) {
+    defineCE("zui-tab", "button", "tab zui-tab", null, function (host, inner) {
         injectIcon(inner, host.getAttribute("icon"));
         /* bind 镜像到内层按钮（裸名）：套件/门禁按 bind 选择内层控件 */
         if (!inner.hasAttribute("bind")) inner.setAttribute("bind", host.getAttribute("bind") || "");
@@ -630,15 +631,15 @@
         /* 声明式页签：组件自响应点击（同步 active + 发事件），业务只接领域动作。 */
         inner.addEventListener("click", function () {
             var name = host.getAttribute("bind");
-            var strip = host.closest ? host.closest("zwin98-tabstrip") : null;
+            var strip = host.closest ? host.closest("zui-tabstrip") : null;
             if (strip) selectTabIn(strip, name);
-            host.dispatchEvent(new CustomEvent("zwin98-tabselect", { bubbles: true, detail: { name: name } }));
+            host.dispatchEvent(new CustomEvent("zui-tabselect", { bubbles: true, detail: { name: name } }));
         });
     });
-    defineCE("zwin98-titlebtn", "button", "win-btn zwin98-titlebtn", null);
-    defineCE("zwin98-tabstrip", "nav", "zwin98-tabstrip", null);
-    defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
-        if (host.hasAttribute("buttons") && global.__ZUI && global.__ZUI.buildTitleButtons) global.__ZUI.buildTitleButtons(inner, host.getAttribute("buttons"));
+    defineCE("zui-titlebtn", "button", "win-btn zui-titlebtn", null);
+    defineCE("zui-tabstrip", "nav", "zui-tabstrip", null);
+    defineCE("zui-titlebar", "span", "zui-titlebar", null, function (host, inner) {
+        if (host.hasAttribute("buttons") && global.__ZUI && global.__ZUI.buildTitleButtons && !inner.querySelector(".win-controls")) global.__ZUI.buildTitleButtons(inner, host.getAttribute("buttons"));
         /* r205：icon= 声明——套件字形名插 svg；其余值建同 id 的 img 槽（业务运行期填 src） */
         var ic = host.getAttribute("icon");
         if (ic) {
@@ -650,12 +651,12 @@
             }
         }
     });
-    /* r205：窗口组件——有 zwin98-titlebar 子节点即作标题栏；无子节点但声明
+    /* r205：窗口组件——有 zui-titlebar 子节点即作标题栏；无子节点但声明
        icon/buttons（任一即依赖）则内部创建标题栏；皆无则无标题栏窗口 */
-    defineSelfCE("zwin98-window", "zwin98-window");
+    defineSelfCE("zui-window", "zui-window");
     (function () {
-        var baseWin = UPGRADERS["zwin98-window"];
-        UPGRADERS["zwin98-window"] = function (host) {
+        var baseWin = UPGRADERS["zui-window"];
+        UPGRADERS["zui-window"] = function (host) {
             baseWin(host);
             /* r206：resizable="true|false"（默认 true）——拖拽 resizer 仅在 true 时创建；
                升级与 createWindow（boot）先后不定：false 时标记开关并撤除已建 resizer */
@@ -670,11 +671,11 @@
                     document.body.__resizeHandles = [];
                 }
             }
-            var tb = host.querySelector("zwin98-titlebar");
+            var tb = host.querySelector("zui-titlebar");
             if (!tb) {
                 var icon = host.getAttribute("icon"), buttons = host.getAttribute("buttons");
                 if (icon || buttons) {
-                    tb = document.createElement("zwin98-titlebar");
+                    tb = document.createElement("zui-titlebar");
                     if (icon) tb.setAttribute("icon", icon);
                     if (buttons) tb.setAttribute("buttons", buttons);
                     host.insertBefore(tb, host.firstChild);
@@ -683,19 +684,19 @@
             }
         };
     })();
-    defineCE("zwin98-panel", "main", "zwin98-panel", null, function (host, inner) {
-        // 面板=页签控件：页签条留顶部，其余子元素包进内容区 .zwin98-panel-body（承载边框/内边距）
+    defineCE("zui-panel", "main", "zui-panel", null, function (host, inner) {
+        // 面板=页签控件：页签条留顶部，其余子元素包进内容区 .zui-panel-body（承载边框/内边距）
         var tabstrip = null;
         var rest = [];
         for (var i = 0; i < inner.children.length; i++) {
             var child = inner.children[i];
-            if ((child.tagName || "").toLowerCase() === "zwin98-tabstrip") tabstrip = child;
+            if ((child.tagName || "").toLowerCase() === "zui-tabstrip") tabstrip = child;
             else rest.push(child);
         }
         if (tabstrip) {
             inner.insertBefore(tabstrip, inner.firstChild);
             var body = document.createElement("div");
-            body.className = "zwin98-panel-body";
+            body.className = "zui-panel-body";
             for (var j = 0; j < rest.length; j++) body.appendChild(rest[j]);
             inner.appendChild(body);
         }
@@ -703,29 +704,29 @@
     /* 表格组件自动接线：声明 selectable/resizable/empty 后组件自管行委托、
        列宽、空态与截断；动态插入/重绘行自然生效且不重复绑定。业务只提供
        数据/renderer/操作与持久化回调（gridController().onResize/onRowSelect）。 */
-    UPGRADERS["zwin98-grid"] = function (host) {
+    UPGRADERS["zui-grid"] = function (host) {
         /* 表格自包含：业务不手写占位 table——未提供时组件自生成 table+tbody
            （id 经 table-id/rows-id 声明）；列声明两种：columns 属性或
-           <zwin98-column width title> 子节点（读取后消费移除）；宿主自身即滚动视口。 */
+           <zui-column width title> 子节点（读取后消费移除）；宿主自身即滚动视口。 */
         var table = null;
         var kids = host.children;
         for (var i = 0; i < kids.length; i++)
             if ((kids[i].tagName || "").toLowerCase() === "table") { table = kids[i]; break; }
         var colKids = [];
-        var ck = host.querySelectorAll("zwin98-column");
+        var ck = host.querySelectorAll("zui-column");
         for (var c = 0; c < ck.length; c++) colKids.push(ck[c]);
         if (!table) {
             table = document.createElement("table");
             if (host.getAttribute("table-id")) table.setAttribute("id", host.getAttribute("table-id"));
             host.insertBefore(table, host.firstChild);
         }
-        table.classList.add("zwin98-grid");
+        table.classList.add("zui-grid");
         /* 声明路径：宿主公共属性（layout/variant 等）→ 组件 modifier class；业务不写 w98/zwin98 实现类 */
         var lay = host.getAttribute("layout");
-        if (lay) table.classList.add("zwin98-grid--" + lay);
+        if (lay) table.classList.add("zui-grid--" + lay);
         var varr = host.getAttribute("variant");
-        if (varr) table.classList.add("zwin98-grid--" + varr);
-        /* 列声明：columns 属性优先；否则 zwin98-column 子节点（width/title），消费后移除 */
+        if (varr) table.classList.add("zui-grid--" + varr);
+        /* 列声明：columns 属性优先；否则 zui-column 子节点（width/title），消费后移除 */
         var colSpec = host.getAttribute("columns");
         if (!colSpec && colKids.length) {
             var ps = [];
@@ -798,13 +799,13 @@
             }
         }
         /* r202：empty= 声明占位文案 i18n 键；占位元素由 grid 内部生成持有
-           （zwin98-empty 组件退役），显隐随行数同步 */
+           （zui-empty 组件退役），显隐随行数同步 */
         var emptyKey = host.getAttribute("empty");
         if (emptyKey && tbody) {
             var emptyEl = host.__emptyEl;
             if (!emptyEl) {
                 emptyEl = document.createElement("div");
-                emptyEl.className = "zwin98-grid-empty";
+                emptyEl.className = "zui-grid-empty";
                 host.appendChild(emptyEl);
                 host.__emptyEl = emptyEl;
             }
@@ -842,32 +843,32 @@
             host.__release = null; host.__rewire = null;
         };
     };
-    registerCE("zwin98-grid");
+    registerCE("zui-grid");
     /* 声明式列占位：grid upgrader 读取 width/title 后消费移除，自身无结构 */
-    UPGRADERS["zwin98-column"] = function () { };
-    registerCE("zwin98-column");
+    UPGRADERS["zui-column"] = function () { };
+    registerCE("zui-column");
     function gridController(el) {
         if (!el) return null;
         if (!el.__done) upgradeHost(el);
         return el.__grid || null;
     }
-    defineCE("zwin98-sunken", "pre", "zwin98-sunken", null);
-    defineCE("zwin98-statusbar", "footer", "zwin98-statusbar", null);
-    defineCE("zwin98-editbox", "textarea", "zwin98-editbox", null);
-    defineSelfCE("zwin98-listbox", "zwin98-listbox");
-    defineSelfCE("zwin98-menu", "zwin98-menu");
-    defineSelfCE("zwin98-textbox", "zwin98-textbox");
-    defineSelfCE("zwin98-toolbar", "zwin98-toolbar");
-    defineSelfCE("zwin98-toolbarlabel", "zwin98-toolbarlabel");
+    defineCE("zui-sunken", "pre", "zui-sunken", null);
+    defineCE("zui-statusbar", "footer", "zui-statusbar", null);
+    defineCE("zui-editbox", "textarea", "zui-editbox", null);
+    defineSelfCE("zui-listbox", "zui-listbox");
+    defineSelfCE("zui-menu", "zui-menu");
+    defineSelfCE("zui-textbox", "zui-textbox");
+    defineSelfCE("zui-toolbar", "zui-toolbar");
+    defineSelfCE("zui-toolbarlabel", "zui-toolbarlabel");
 
     /* 复选行：包一层真实 <label> 关联复选框，文案点击/空格/禁用与原生一致，
        且只触发一次 change。Riot 挂载可能晚于 upgrade：用同步+观察器把后到子节点
        归入 label，保持嵌套关联（label 内首个可标记控件即关联控件）。 */
-    UPGRADERS["zwin98-checkrow"] = function (host) {
-        host.classList.add("zwin98-checkrow");
+    UPGRADERS["zui-checkrow"] = function (host) {
+        host.classList.add("zui-checkrow");
         if (host.__label) return;
         var label = document.createElement("label");
-        label.className = "zwin98-checkrow-label";
+        label.className = "zui-checkrow-label";
         host.appendChild(label);
         host.__label = label;
         var sync = function () {
@@ -880,13 +881,13 @@
         new MutationObserver(sync).observe(host, { childList: true });
         host.__syncLabel = sync;
     };
-    registerCE("zwin98-checkrow");
+    registerCE("zui-checkrow");
     /* TileLayout：行/列间距由 markup 声明；列数不固定——colwidth 声明每列
        目标宽度（px），列数按容器当前宽度实时计算（宽度变化经 ResizeObserver
        重算）；轨道用 minmax(0,1fr) 均分余量，避免固定 px 轨道经 fieldset 的
        min-content 内禀宽度把组盒撑破 50% 分栏。columns 显式声明时优先。 */
-    UPGRADERS["zwin98-tilelayout"] = function (host) {
-        host.classList.add("zwin98-tilelayout");
+    UPGRADERS["zui-tilelayout"] = function (host) {
+        host.classList.add("zui-tilelayout");
         var apply = function () {
             var rg = host.getAttribute("rowgap"), cg = host.getAttribute("colgap");
             var cgpx = parseInt(cg, 10) || 0;
@@ -909,10 +910,10 @@
         host.__tileRO = new ResizeObserver(apply);
         host.__tileRO.observe(host);
     };
-    registerCE("zwin98-tilelayout");
-    defineSelfCE("zwin98-opttext", "zwin98-opttext");
-    defineSelfCE("zwin98-iconcell", "zwin98-iconcell");
-    defineSelfCE("zwin98-rangecell", "zwin98-rangecell");
+    registerCE("zui-tilelayout");
+    defineSelfCE("zui-opttext", "zui-opttext");
+    defineSelfCE("zui-iconcell", "zui-iconcell");
+    defineSelfCE("zui-rangecell", "zui-rangecell");
 
     /* 通用文本标签：字号/颜色/字体/字重/外边距经属性设置（单主题 win98，
        纯数字 size 自动补 px）；wrap="break"/nowrap 为换行修饰。 */
@@ -930,18 +931,18 @@
         if (wrap === "break") st.wordBreak = "break-all";
         if (host.hasAttribute("nowrap")) st.whiteSpace = "nowrap";
     }
-    UPGRADERS["zwin98-label"] = function (host) {
-        host.classList.add("zwin98-label");
+    UPGRADERS["zui-label"] = function (host) {
+        host.classList.add("zui-label");
         applyLabelStyle(host);
         new MutationObserver(function () { applyLabelStyle(host); }).observe(host, {
             attributes: true,
             attributeFilter: ["size", "color", "font", "weight", "margin", "wrap", "nowrap"]
         });
     };
-    registerCE("zwin98-label");
+    registerCE("zui-label");
 
     /* ---------- duilib 式声明布局（r171 分支 declarative-layout） ----------
-       zwin98-vlayout / zwin98-hlayout / zwin98-tablayout：排版参数全部走属性声明，
+       zui-vlayout / zui-hlayout / zui-tablayout：排版参数全部走属性声明，
        引擎复现 duilib SetPos 语义并把几何写为内联样式；CSS 只管外观。
        容器属性：spacing（子项间距 px）、padding（1/2/3/4 值 px）。
        子项属性 size："N"＝固定 px；"N%"＝百分比（基数＝主轴扣除 spacing 后余量）；
@@ -968,11 +969,11 @@
         var num = function (x, d) { return x === null ? d : (parseFloat(x) || 0); };
         return [num(e[0], def[0]), num(e[3], def[1]), num(e[2], def[2]), num(e[1], def[3])];
     }
-    var LAYOUT_TAGS = { "ZWIN98-VLAYOUT": 1, "ZWIN98-HLAYOUT": 1, "ZWIN98-TABLAYOUT": 1 };
+    var LAYOUT_TAGS = { "ZUI-VLAYOUT": 1, "ZUI-HLAYOUT": 1, "ZUI-TABLAYOUT": 1 };
     /* 嵌套布局的内容主轴尺寸（duilib EstimateSize 的递归等价）：
        布局宿主＝子项内容递归和/最大＋spacing＋padding；fill 计 0（余量后均分）；
        百分比以宿主当前主轴为基数；非布局元素取流式测量值。 */
-    /* 宿主可能为 inline/contents 无盒（如 zwin98-group 宿主）：清掉内联几何后
+    /* 宿主可能为 inline/contents 无盒（如 zui-group 宿主）：清掉内联几何后
        回退测首元素子盒的内容尺寸（防自增强：上一轮内联高污染本轮测量）。 */
     /* 内容边缘＝子项 rect 并集；被宿主填满（fill）的子盒递归穿透取其内容，
        避免"引擎给定高＝内容高"的自指（duilib EstimateSize＝内容测量） */
@@ -1020,7 +1021,7 @@
         var pd = layoutPadding(el);
         /* 百分比基数＝父级可用主轴（duilib EstimateSize 以传入可用矩形解析百分比） */
         var main = avail || (vertical ? el.clientHeight : el.clientWidth);
-        var elVert = el.tagName === "ZWIN98-VLAYOUT";
+        var elVert = el.tagName === "ZUI-VLAYOUT";
         var along = vertical === elVert;
         var sum = 0, mx = 0;
         for (i = 0; i < kids.length; i++) {
@@ -1197,7 +1198,7 @@
     /* 确认框控制器：title/正文/按钮声明来自宿主属性与文本，升级后收进内部节点 */
     function defineBoxLayout(tag, vertical) {
         UPGRADERS[tag] = function (host) {
-            host.classList.add(vertical ? "zwin98-vlayout" : "zwin98-hlayout");
+            host.classList.add(vertical ? "zui-vlayout" : "zui-hlayout");
             var sig = "";
             var run = function () {
                 try { relayoutBox(host, vertical); }
@@ -1245,13 +1246,13 @@
         };
         registerCE(tag);
     }
-    defineBoxLayout("zwin98-vlayout", true);
-    defineBoxLayout("zwin98-hlayout", false);
+    defineBoxLayout("zui-vlayout", true);
+    defineBoxLayout("zui-hlayout", false);
 
     /* TabLayout（duilib CTabLayoutUI 语义）：容器内仅选中子项可见并充满宿主；
-       选中态与 zwin98-tabselect 事件同步（bind 名匹配子项）。 */
-    UPGRADERS["zwin98-tablayout"] = function (host) {
-        host.classList.add("zwin98-tablayout");
+       选中态与 zui-tabselect 事件同步（bind 名匹配子项）。 */
+    UPGRADERS["zui-tablayout"] = function (host) {
+        host.classList.add("zui-tablayout");
         /* flex column：选中页作为 .page.active（flex 1 1 auto）充满宿主 */
         host.style.display = "flex";
         host.style.flexDirection = "column";
@@ -1268,7 +1269,7 @@
             /* 显示当帧同步重排页内布局宿主：切页不经过旧几何→新几何的两帧抖动 */
             if (idx >= 0 && kids[idx]) {
                 var resyncAll = function () {
-                    var ls = kids[idx].querySelectorAll("zwin98-vlayout, zwin98-hlayout");
+                    var ls = kids[idx].querySelectorAll("zui-vlayout, zui-hlayout");
                     for (var q = 0; q < ls.length; q++)
                         if (ls[q].__resync) ls[q].__resync();
                 };
@@ -1291,21 +1292,21 @@
             }
             return false;
         };
-        document.addEventListener("zwin98-tabselect", function (e) {
+        document.addEventListener("zui-tabselect", function (e) {
             if (host.__released) return;
             host.__select(e.detail && e.detail.name);
         });
         var sel = parseInt(host.getAttribute("selected"), 10);
         apply(isNaN(sel) ? 0 : sel);
     };
-    registerCE("zwin98-tablayout");
-    defineSelfCE("zwin98-split", "zwin98-split");
-    defineSelfCE("zwin98-splitleft", "zwin98-splitleft");
-    defineSelfCE("zwin98-splitright", "zwin98-splitright");
+    registerCE("zui-tablayout");
+    defineSelfCE("zui-split", "zui-split");
+    defineSelfCE("zui-splitleft", "zui-splitleft");
+    defineSelfCE("zui-splitright", "zui-splitright");
     /* 分栏拖拽条：套件自动绑定到前一个兄弟（左栏）；拖拽结束回调业务
        window.__onSplitterResize(width) 做持久化，业务无需再调 bindSplitDivider。 */
-    UPGRADERS["zwin98-splitter"] = function (host) {
-        host.classList.add("zwin98-splitter");
+    UPGRADERS["zui-splitter"] = function (host) {
+        host.classList.add("zui-splitter");
         if (host.__splitter) return;
         var ctrl = { host: host, left: null, onResize: null };
         host.__splitter = ctrl;
@@ -1323,16 +1324,16 @@
         if (!el.__done) upgradeHost(el);
         return el.__splitter || null;
     }
-    registerCE("zwin98-splitter");
+    registerCE("zui-splitter");
 
     /* 声明式菜单项：title/label 即可见文本（无子节点时），并保留 tooltip。 */
-    defineCE("zwin98-menuitem", "button", "", null, function (host, inner) {
+    defineCE("zui-menuitem", "button", "", null, function (host, inner) {
         if (!inner.textContent && !inner.firstElementChild) {
             inner.textContent = host.getAttribute("title") || host.getAttribute("label") || "";
         }
         if (host.hasAttribute("title")) inner.setAttribute("title", host.getAttribute("title"));
     });
-    defineCE("zwin98-menusep", "div", "zwin98-sep");
+    defineCE("zui-menusep", "div", "zui-sep");
     /* 确认对话框（实例化）：宿主=遮罩层；标题/消息/按钮由套件生成。按钮语义名
        来自 buttons 属性或 setButtons；标签与标题由业务经公共接口注入（套件不
        引用业务 i18n 键）。点击按钮按语义名回调 onResult(name)。 */
@@ -1380,17 +1381,17 @@
             })(decls[i]);
         }
     }
-    UPGRADERS["zwin98-confirm"] = function (host) {
+    UPGRADERS["zui-confirm"] = function (host) {
         host.classList.add("confirm-mask");
         var declTitle = host.getAttribute("title") || "";
         var declBody = (host.textContent || "").replace(/^\s+|\s+$/g, "");
         var declBtns = [];
-        var ck = host.querySelectorAll(":scope > zwin98-button");
+        var ck = host.querySelectorAll(":scope > zui-button");
         for (var ci = 0; ci < ck.length; ci++)
             declBtns.push({ sem: ck[ci].getAttribute("for") || "", label: ck[ci].getAttribute("label") || "", onclick: ck[ci].getAttribute("onclick") || "" });
         while (host.firstChild) host.removeChild(host.firstChild);
         var box = document.createElement("div");
-        box.className = "confirm-box zwin98-confirm";
+        box.className = "confirm-box zui-confirm";
         var title = document.createElement("div");
         title.className = "confirm-title";
         var msg = document.createElement("div");
@@ -1459,9 +1460,9 @@
         if (el) el.__confirmCall = map || null;
     }
 
-    registerCE("zwin98-confirm");
+    registerCE("zui-confirm");
     /* 页：active 用宿主属性声明，套件同步自身 class（组件自管状态与范围）。 */
-    UPGRADERS["zwin98-tabpage"] = function (host) {
+    UPGRADERS["zui-tabpage"] = function (host) {
         host.classList.add("page");
         if (host.__activeSynced) return;
         host.__activeSynced = true;
@@ -1472,7 +1473,7 @@
         sync();
         new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ["active"] });
     };
-    registerCE("zwin98-tabpage");
+    registerCE("zui-tabpage");
 
     /* 窗口八边缩放柄：业务无关，由套件生成（业务标记不再手写 8 个 div） */
     /* 窗口八边缩放柄：由窗口实例按需生成到指定 root（不再在套件加载时隐式写 body）。 */
@@ -1555,8 +1556,8 @@
         for (var i = 0; i < items.length; i++) {
             (function (it) {
                 var node = it.sep
-                    ? document.createElement("zwin98-menusep")
-                    : document.createElement("zwin98-menuitem");
+                    ? document.createElement("zui-menusep")
+                    : document.createElement("zui-menuitem");
                 if (!it.sep) {
                     var ckSpan = document.createElement("span");
                     ckSpan.className = "zw-menu-check";
@@ -1580,16 +1581,16 @@
         m.style.left = Math.max(4, Math.min(x, window.innerWidth - menuWidth - 4)) + "px";
         m.style.top = Math.max(4, Math.min(y, window.innerHeight - menuHeight - 4)) + "px";
     }
-    /* r207：多菜单声明——隐藏与自动隐藏遍历全部 zwin98-menu */
+    /* r207：多菜单声明——隐藏与自动隐藏遍历全部 zui-menu */
     function hideContextMenu() {
-        var ms = document.querySelectorAll("zwin98-menu");
+        var ms = document.querySelectorAll("zui-menu");
         for (var i = 0; i < ms.length; i++) ms[i].setAttribute("visible", "false");
     }
     function initContextMenuAutoHide() {
         if (document.__ctxAutoHide) return;
         document.__ctxAutoHide = true;
         document.addEventListener("mousedown", function (e) {
-            var ms = document.querySelectorAll("zwin98-menu");
+            var ms = document.querySelectorAll("zui-menu");
             for (var i = 0; i < ms.length; i++) {
                 var m = ms[i];
                 if (m.getAttribute("visible") !== "false" && !m.contains(e.target)) hideContextMenu();
@@ -1603,8 +1604,8 @@
         for (var i = 0; i < items.length; i++) {
             (function (it) {
                 var node = it.sep
-                    ? document.createElement("zwin98-menusep")
-                    : document.createElement("zwin98-menuitem");
+                    ? document.createElement("zui-menusep")
+                    : document.createElement("zui-menuitem");
                 if (!it.sep) {
                     var ckSpan = document.createElement("span");
                     ckSpan.className = "zw-menu-check";
@@ -1627,7 +1628,7 @@
     function showMenuAt(m, x, y, items, onSelect) {
         if (!m) return;
         if (!m.__menuDecl) {
-            var dk = m.querySelectorAll(":scope > zwin98-menuitem, :scope > zwin98-menusep");
+            var dk = m.querySelectorAll(":scope > zui-menuitem, :scope > zui-menusep");
             if (dk.length) m.__menuDecl = Array.prototype.slice.call(dk);
         }
         m.__openSelect = typeof onSelect === "function" ? onSelect : null;
@@ -1765,7 +1766,7 @@
         return n ? n.clientWidth : 0;
     }
     function refloatGrids(root) {
-        var hosts = (root || document).querySelectorAll("zwin98-grid");
+        var hosts = (root || document).querySelectorAll("zui-grid");
         for (var i = 0; i < hosts.length; i++) {
             var g = hosts[i];
             if (!g.__done) upgradeHost(g);
@@ -1905,7 +1906,7 @@
     /* 表格组件的空态/显隐协调：表格与空态提示一起切换。 */
     /* r202：i18n 换表后刷新各 grid 内部占位文案 */
     function applyEmptyTexts() {
-        var gs = document.querySelectorAll("zwin98-grid[empty]");
+        var gs = document.querySelectorAll("zui-grid[empty]");
         for (var i = 0; i < gs.length; i++) {
             var h = gs[i], k = h.getAttribute("empty");
             if (h.__emptyEl) h.__emptyEl.textContent = window.T ? window.T(k) : k;
@@ -1936,7 +1937,7 @@
     /* 页切换：active 属性为唯一状态源（内部 class 由组件 observer 同步）；
        按最近 tabstrip 容器作用域，嵌套/同名多实例互不影响。 */
     function selectTabIn(stripEl, name) {
-        var tabs = stripEl.querySelectorAll("zwin98-tab");
+        var tabs = stripEl.querySelectorAll("zui-tab");
         for (var i = 0; i < tabs.length; i++) {
             var on = (tabs[i].getAttribute("bind") === name);
             setAttr(tabs[i], "active", on);
@@ -1945,7 +1946,7 @@
             if (inner) setPageActive(inner, on);
         }
         var panel = stripEl.parentNode;
-        var body = panel ? (panel.querySelector(".zwin98-panel-body") || panel) : null;
+        var body = panel ? (panel.querySelector(".zui-panel-body") || panel) : null;
         if (!body) return;
         var pages = body.querySelectorAll(":scope > .page");
         for (var j = 0; j < pages.length; j++) {
@@ -1954,7 +1955,7 @@
             setPageActive(pages[j], pon);
         }
         /* class 切页同步 TabLayout 选中（inline display 由 apply 管理） */
-        var tlay = panel ? panel.querySelector("zwin98-tablayout") : null;
+        var tlay = panel ? panel.querySelector("zui-tablayout") : null;
         if (tlay && tlay.__tlSelect) tlay.__tlSelect(name);
     }
     function showPageIn(root, name) {
@@ -1963,8 +1964,8 @@
         if (pages0.length) {
             var body0 = pages0[0].parentNode;
             var strip0 = body0 && body0.querySelector
-                ? (body0.querySelector(":scope > zwin98-tabstrip")
-                    || (body0.parentNode ? body0.parentNode.querySelector(":scope > zwin98-tabstrip") : null))
+                ? (body0.querySelector(":scope > zui-tabstrip")
+                    || (body0.parentNode ? body0.parentNode.querySelector(":scope > zui-tabstrip") : null))
                 : null;
             if (strip0) { selectTabIn(strip0, name); return; }
         }
@@ -1982,7 +1983,7 @@
                 setPageActive(pages[j], false);
         }
         /* 无 tabstrip 归属时的兜底：class 切页同步 TabLayout 选中 */
-        var tlay2 = root.querySelector ? root.querySelector("zwin98-tablayout") : null;
+        var tlay2 = root.querySelector ? root.querySelector("zui-tablayout") : null;
         if (tlay2 && tlay2.__tlSelect) tlay2.__tlSelect(name);
     }
     function setPageActive(el, on) {
@@ -2000,7 +2001,7 @@
     scanRoot(document);
 
     global.__ZUI = { CLS: CLS, upgradeHost: upgradeHost, registerCE: registerCE, el: el, tag: tag };
-    global.ZW98UI = {
+    global.ZUI = {
         CLS: CLS,
         el: el,
         group: group,

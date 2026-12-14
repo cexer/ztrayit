@@ -25,22 +25,22 @@ const KIT = path.resolve(__dirname, "../bin/ui/zui.js");
         const out = {};
 
         /* 1. 连接前设值回放 */
-        const pre = document.createElement("zwin98-input");
+        const pre = document.createElement("zui-input");
         pre.value = "before-connect";
         a.appendChild(pre);
         out.preConnectValue = pre.value;
 
         /* 2. focus 不递归（新建未连接 + 已连接） */
-        const lb = document.createElement("zwin98-listbox");
+        const lb = document.createElement("zui-listbox");
         try { lb.focus(); out.focusFresh = "ok"; } catch (e) { out.focusFresh = e.name; }
-        const fi = document.createElement("zwin98-input"); a.appendChild(fi);
+        const fi = document.createElement("zui-input"); a.appendChild(fi);
         try { fi.focus(); out.focusConnected = "ok"; } catch (e) { out.focusConnected = e.name; }
 
         /* 3. 同文档 reparent：移动后保持 value 与按钮文案 */
-        const input = document.createElement("zwin98-input");
+        const input = document.createElement("zui-input");
         input.setAttribute("value", "initial"); a.appendChild(input);
         input.value = "user-edited";
-        const btn = document.createElement("zwin98-button"); btn.textContent = "Save"; a.appendChild(btn);
+        const btn = document.createElement("zui-button"); btn.textContent = "Save"; a.appendChild(btn);
         await tick();
         b.appendChild(input); b.appendChild(btn);
         await tick();
@@ -56,8 +56,8 @@ const KIT = path.resolve(__dirname, "../bin/ui/zui.js");
         out.reconnectedValue = input.value;
 
         /* 5. group 移除再挂回，内部子节点不丢失 */
-        const group = document.createElement("zwin98-group");
-        group.innerHTML = '<zwin98-input id="inside"></zwin98-input>';
+        const group = document.createElement("zui-group");
+        group.innerHTML = '<zui-input id="inside"></zui-input>';
         a.appendChild(group); await tick();
         const childBefore = !!group.querySelector("#inside");
         group.remove(); a.appendChild(group); await tick();
@@ -65,30 +65,30 @@ const KIT = path.resolve(__dirname, "../bin/ui/zui.js");
         out.groupRemount = { childBefore, childAfter };
 
         /* 6. grid 控制器重挂后单次触发 */
-        const grid = document.createElement("zwin98-grid");
+        const grid = document.createElement("zui-grid");
         grid.setAttribute("selectable", "");
         grid.innerHTML = '<table><tbody><tr><td>row</td></tr></tbody></table>';
         a.appendChild(grid); await tick();
         let oldCalls = 0, newCalls = 0;
-        ZW98UI.gridController(grid).onRowSelect = () => oldCalls++;
+        ZUI.gridController(grid).onRowSelect = () => oldCalls++;
         grid.remove(); a.appendChild(grid); await tick();
-        ZW98UI.gridController(grid).onRowSelect = () => newCalls++;
+        ZUI.gridController(grid).onRowSelect = () => newCalls++;
         grid.querySelector("tr").click(); await tick();
         out.gridCallbacks = { oldCalls, newCalls };
 
         /* 7. 真正脱离文档→observer/监听回收；重挂→重连且不重复接线 */
-        const g2 = document.createElement("zwin98-grid");
+        const g2 = document.createElement("zui-grid");
         g2.setAttribute("selectable", "");
         g2.innerHTML = '<table><tbody><tr><td>x</td></tr></tbody></table>';
         b.appendChild(g2); await tick();
         let beforeDetach = 0, afterRewire = 0;
-        ZW98UI.gridController(g2).onRowSelect = () => beforeDetach++;
+        ZUI.gridController(g2).onRowSelect = () => beforeDetach++;
         g2.remove();
         await tick(80);                                   /* 让延迟 GC 触发 __release */
         out.releasedAfterDetach = !!g2.__released;
         b.appendChild(g2); await tick();                   /* 重挂触发 __rewire */
         out.rewired = !g2.__released;
-        ZW98UI.gridController(g2).onRowSelect = () => afterRewire++;
+        ZUI.gridController(g2).onRowSelect = () => afterRewire++;
         g2.querySelector("tr").click(); await tick();
         out.singleFireAfterRewire = afterRewire;          /* 重挂后一次点击只触发一次 */
         return out;

@@ -1,4 +1,4 @@
-/* r171 声明布局门禁：zwin98-vlayout/hlayout/tablayout 复现 duilib SetPos 语义
+/* r171 声明布局门禁：zui-vlayout/hlayout/tablayout 复现 duilib SetPos 语义
    （固定/百分比/剩余均分+末子取余、spacing、交叉轴拉伸、tab 选中可见）。 */
 const pw = require("playwright-core");
 const path = require("path");
@@ -6,15 +6,16 @@ const ROOT = path.join(__dirname, "..");
 const WEB = path.join(ROOT, "bin", "ui");
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="zui.css">
-    <link rel="stylesheet" href="zui98.css></head>
-<body data-ui="classic">
-<zwin98-vlayout id="vl" spacing="4" style="height:200px;width:400px"><div id="c0" size="30">a</div><div id="c1" size="fill">b</div><div id="c2" size="fill">c</div></zwin98-vlayout>
-<zwin98-vlayout id="pc" spacing="4" style="height:200px;width:400px"><div id="p0" size="25%">x</div><div id="p1" size="fill">y</div><div id="p2" size="fill">z</div></zwin98-vlayout>
-<zwin98-hlayout id="hl" style="width:300px;height:40px"><div id="h0" size="50">h</div><div id="h1" size="fill">i</div></zwin98-hlayout>
-<zwin98-tablayout id="tl" style="height:60px;width:200px"><div id="t0" bind="a">A</div><div id="t1" bind="b">B</div><div id="t2" bind="c">C</div></zwin98-tablayout>
-<zwin98-vlayout id="sv" scrollbar="auto" spacing="4" style="height:60px;width:200px"><div id="sv0" size="40">a</div><div id="sv1" size="40">b</div><div id="sv2" size="40">c</div></zwin98-vlayout>
-<zwin98-vlayout id="svh" scrollbar="hide" spacing="4" style="height:60px;width:200px"><div id="svh0" size="40">a</div><div id="svh1" size="40">b</div><div id="svh2" size="40">c</div></zwin98-vlayout>
-<zwin98-hlayout id="sh" scrollbar="auto" spacing="4" style="height:30px;width:120px"><div id="sh0" size="80">x</div><div id="sh1" size="80">y</div></zwin98-hlayout>
+    <link rel="stylesheet" href="zuidefault.css">
+    <link rel="stylesheet" href="zui98.css"></head>
+<body data-ui="classic"> <!-- theme-neutral layout fixture: theme CSS intentionally inactive; app-state (ui=classic) covered by app-structure -->
+<zui-vlayout id="vl" spacing="4" style="height:200px;width:400px"><div id="c0" size="30">a</div><div id="c1" size="fill">b</div><div id="c2" size="fill">c</div></zui-vlayout>
+<zui-vlayout id="pc" spacing="4" style="height:200px;width:400px"><div id="p0" size="25%">x</div><div id="p1" size="fill">y</div><div id="p2" size="fill">z</div></zui-vlayout>
+<zui-hlayout id="hl" style="width:300px;height:40px"><div id="h0" size="50">h</div><div id="h1" size="fill">i</div></zui-hlayout>
+<zui-tablayout id="tl" style="height:60px;width:200px"><div id="t0" bind="a">A</div><div id="t1" bind="b">B</div><div id="t2" bind="c">C</div></zui-tablayout>
+<zui-vlayout id="sv" scrollbar="auto" spacing="4" style="height:60px;width:200px"><div id="sv0" size="40">a</div><div id="sv1" size="40">b</div><div id="sv2" size="40">c</div></zui-vlayout>
+<zui-vlayout id="svh" scrollbar="hide" spacing="4" style="height:60px;width:200px"><div id="svh0" size="40">a</div><div id="svh1" size="40">b</div><div id="svh2" size="40">c</div></zui-vlayout>
+<zui-hlayout id="sh" scrollbar="auto" spacing="4" style="height:30px;width:120px"><div id="sh0" size="80">x</div><div id="sh1" size="80">y</div></zui-hlayout>
 <script src="zui.js"></script>
 <script src="zuinative.js"></script>
 </body></html>`;
@@ -44,10 +45,10 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         push("hlayout fixed+split+stretch", m.hl[0][0] === 50 && m.hl[1][0] === 250 && m.hl[0][1] === 40, m.hl);
         const sel = await p.evaluate(() => {
             document.getElementById("tl").setAttribute("selected", "1");
-            document.querySelectorAll("zwin98-tablayout").forEach(h => h.__select && h.__select("b"));
+            document.querySelectorAll("zui-tablayout").forEach(h => h.__select && h.__select("b"));
             const vis = id => getComputedStyle(document.getElementById(id)).display !== "none";
             const s1 = { t0: vis("t0"), t1: vis("t1"), t2: vis("t2") };
-            document.dispatchEvent(new CustomEvent("zwin98-tabselect", { detail: { name: "c" } }));
+            document.dispatchEvent(new CustomEvent("zui-tabselect", { detail: { name: "c" } }));
             const s2 = { t0: vis("t0"), t1: vis("t1"), t2: vis("t2") };
             return { s1, s2 };
         });
@@ -79,13 +80,13 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         /* r184 启动收敛：不切页签，首屏布局宿主即须收敛（hlayout 两列各就各位）；
            竞态自愈轮询等待，2s 上限 */
         await p2.waitForFunction(() => {
-            const hl = document.querySelector("#optLayout > zwin98-hlayout");
+            const hl = document.querySelector("#opt-layout > zui-hlayout");
             if (!hl) return false;
             const rt = hl.children[1];
             return !!rt && !!rt.style.position;
         }, { timeout: 2000 });
         const boot = await p2.evaluate(() => {
-            const hl = document.querySelector("#optLayout > zwin98-hlayout");
+            const hl = document.querySelector("#opt-layout > zui-hlayout");
             const a = hl.children[0].getBoundingClientRect();
             const b2 = hl.children[1].getBoundingClientRect();
             return { ax: Math.round(a.x), aw: Math.round(a.width), bx: Math.round(b2.x), bw: Math.round(b2.width) };
@@ -96,15 +97,15 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             const wait = ms => new Promise(r => setTimeout(r, ms));
             const rect = sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.height)]; };
             const clickTab = name => {
-                const h = document.querySelector('zwin98-tab[bind="' + name + '"]');
+                const h = document.querySelector('zui-tab[bind="' + name + '"]');
                 const t = h && (h.querySelector("button") || h);
                 if (t) t.click();
             };
             const out = [];
             for (let k = 0; k < 4; k++) {
-                clickTab("profiles"); await wait(200); out.push(["p" + k, rect("#profileList")]);
-                clickTab("options"); await wait(200); out.push(["o" + k, rect("#optChecks fieldset"), document.querySelectorAll("#optChecks input[type=checkbox]").length]);
-                clickTab("logs"); await wait(150); clickTab("options"); await wait(200); out.push(["o2-" + k, rect("#optChecks fieldset"), document.querySelectorAll("#optChecks input[type=checkbox]").length]);
+                clickTab("profiles"); await wait(200); out.push(["p" + k, rect("#prof-list")]);
+                clickTab("options"); await wait(200); out.push(["o" + k, rect("#opt-checks fieldset"), document.querySelectorAll("#opt-checks input[type=checkbox]").length]);
+                clickTab("logs"); await wait(150); clickTab("options"); await wait(200); out.push(["o2-" + k, rect("#opt-checks fieldset"), document.querySelectorAll("#opt-checks input[type=checkbox]").length]);
             }
             return { out };
         });
@@ -117,13 +118,13 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const det = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(250);
-            const li = document.querySelector("#profileList li");
+            const li = document.querySelector("#prof-list li");
             if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
             await wait(250);
             window.switchTab("options"); await wait(350);
-            const e = document.querySelector("#optChecks fieldset");
+            const e = document.querySelector("#opt-checks fieldset");
             const r = e ? e.getBoundingClientRect() : null;
-            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#optChecks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#optChecks .zwin98-tilelayout")).rowGap, pfTiles: document.querySelectorAll("#profileEditor .zwin98-tilelayout").length, pfChecks: document.querySelectorAll("#profileEditor input[data-pf]").length };
+            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#opt-checks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#opt-checks .zui-tilelayout")).rowGap, pfTiles: document.querySelectorAll("#profile-editor .zui-tilelayout").length, pfChecks: document.querySelectorAll("#profile-editor input[data-pf]").length };
         });
         push("select-then-back options flag groups", det.fs && det.fs[1] > 60 && det.checks === 15, det);
         push("tilelayout declarative rowgap", det.rowGap === "6px", det);
@@ -138,9 +139,9 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
                 cols: getComputedStyle(t).gridTemplateColumns.split(" ").length
             }));
             window.switchTab("profiles"); await wait(350);
-            const pf = grab("#profileEditor .zwin98-tilelayout");
+            const pf = grab("#profile-editor .zui-tilelayout");
             window.switchTab("options"); await wait(350);
-            return { pf, ok: grab("#optChecks .zwin98-tilelayout") };
+            return { pf, ok: grab("#opt-checks .zui-tilelayout") };
         });
         const allTiles = tiles.pf.concat(tiles.ok);
         const colsOk = t => t.cw === "140" && t.w > 0 && t.cols === Math.max(1, Math.floor((t.w + 8) / (parseInt(t.cw, 10) + 8)));
@@ -149,7 +150,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const narrow = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(450);
-            return Array.prototype.map.call(document.querySelectorAll("#profileEditor .zwin98-tilelayout"), t => ({
+            return Array.prototype.map.call(document.querySelectorAll("#profile-editor .zui-tilelayout"), t => ({
                 w: t.clientWidth, cols: getComputedStyle(t).gridTemplateColumns.split(" ").length
             }));
         });
@@ -163,10 +164,10 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(400);
             /* r199：pfFlags 包裹退役后复选组直挂编辑器，按 tilelayout 回溯取三组 */
-            const fs = Array.prototype.map.call(document.querySelectorAll("#profileEditor .zwin98-tilelayout"), t => t.closest("fieldset")).map(f => {
+            const fs = Array.prototype.map.call(document.querySelectorAll("#profile-editor .zui-tilelayout"), t => t.closest("fieldset")).map(f => {
                 const r = f.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.bottom)];
             });
-            const pb = document.querySelector(".zwin98-panel-body");
+            const pb = document.querySelector(".zui-panel-body");
             const pa = document.querySelector(".page.active");
             return { fs, ovPanel: getComputedStyle(pb).overflowY, ovPage: getComputedStyle(pa).overflowY };
         });
@@ -197,8 +198,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const decls = await p2.evaluate(() => {
             const at = id => { const e = document.getElementById(id); return e ? e.getAttribute("spacing") : null; };
             const tg = document.getElementById("pfFlags");
-            const ah = document.getElementById("aboutHelp");
-            return { ed: at("profileEditor"), pfTag: tg ? tg.tagName : null, pf: tg ? tg.getAttribute("spacing") : null, help: ah ? ah.getAttribute("size") : null };
+            const ah = document.getElementById("about-help");
+            return { ed: at("profile-editor"), pfTag: tg ? tg.tagName : null, pf: tg ? tg.getAttribute("spacing") : null, help: ah ? ah.getAttribute("size") : null };
         });
         /* r199：用户退役 pfFlags 中间 vlayout（复选组直挂编辑器），断言对齐 */
         push("markup-declared editor layout (pfFlags wrapper retired)", decls.ed === "8" && decls.pfTag === null && decls.pf === null && decls.help === null, decls);
@@ -207,7 +208,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         push("size=fill redundant declarations retired (default fill)", fillHits === 0, fillHits);
         /* r200 裁定：formrow/editor 组件退役（h/v layout 组合与 scroll 声明承接） */
         const retired200 = ["index.html", "demo.html"].reduce((n, f) =>
-            n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zwin98-formrow|zwin98-editor/g) || []).length, 0);
+            n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zui-formrow|zui-editor/g) || []).length, 0);
         push("formrow/editor retired (h/v combos + scrollbar declaration)", retired200 === 0, retired200);
         /* r200：scroll="visible|auto|hide" 按 h/v 各自主轴方向生效（合成宿主验证） */
         const scr = await p.evaluate(() => {
@@ -221,25 +222,25 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             };
         });
         const scr2 = await p2.evaluate(() => {
-            const pe = document.getElementById("profileEditor");
+            const pe = document.getElementById("profile-editor");
             return pe ? { oy: getComputedStyle(pe).overflowY, attr: pe.getAttribute("scrollbar") } : null;
         });
         push("scrollbar declaration directional per axis", scr.svOy === "auto" && scr.svCanY === true && scr.svhOy === "clip" && scr.shOx === "auto" && scr.shCanX === true, scr);
         push("scrollbar default hide (undeclared h/v clip main axis)", scr.defV === "clip" && scr.defH === "clip", scr);
-        /* r202：用户活改曾两度移除 #profileEditor 的 scrollbar 声明——门禁只验
+        /* r202：用户活改曾两度移除 #profile-editor 的 scrollbar 声明——门禁只验
            "声明与计算一致"（声明 auto→纵滚；未声明→默认 hide 裁剪），不强制取值 */
         push("scrollbar declaration consistent with computed", !!scr2 && ((scr2.attr === "auto" && scr2.oy === "auto") || (scr2.attr === null && scr2.oy === "clip")), scr2);
         /* r197 裁定：formgrid/formfield 组件退役，表单行以 h/v layout 组合表达 */
         const retiredHits = ["index.html", "demo.html"].reduce((n, f) =>
-            n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zwin98-form(grid|field)/g) || []).length, 0);
+            n + (fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").match(/zui-form(grid|field)/g) || []).length, 0);
         push("formgrid/formfield retired (h/v layout combos)", retiredHits === 0, retiredHits);
 
         /* r183 等分剩余裁定：hlayout 内设 % 者按声明、未设者均分剩余（扣 spacing） */
         const split = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("options"); await wait(450);
-            const hl = document.querySelector("#optLayout > zwin98-hlayout");
-            const a = document.getElementById("optChecks");
+            const hl = document.querySelector("#opt-layout > zui-hlayout");
+            const a = document.getElementById("opt-checks");
             const b2 = hl.children[1];
             return {
                 hlW: hl.clientWidth, sp: parseInt(hl.getAttribute("spacing"), 10) || 0,
@@ -254,11 +255,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 
         /* r187 左右底对齐：左栏复选组 fill 充满至 hlayout 底边（与右栏同底） */
         const align = await p2.evaluate(() => {
-            const oc = document.getElementById("optChecks");
+            const oc = document.getElementById("opt-checks");
             const fs = oc.querySelectorAll("fieldset");
             const ocR = oc.getBoundingClientRect();
             const lastR = fs[fs.length - 1].getBoundingClientRect();
-            const right = document.querySelector("#optLayout > zwin98-hlayout > zwin98-vlayout:nth-child(2)");
+            const right = document.querySelector("#opt-layout > zui-hlayout > zui-vlayout:nth-child(2)");
             const rightFs = right.querySelector("fieldset").getBoundingClientRect();
             return { ocB: Math.round(ocR.bottom), lastB: Math.round(lastR.bottom), rightB: Math.round(rightFs.bottom) };
         });
@@ -267,7 +268,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         /* r186 padding 共用声明：组件宿主写 padding 属性即转化内盒内边距，移除即还原 */
         const padt = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
-            const b = document.querySelector("#page-options zwin98-button");
+            const b = document.querySelector("#page-options zui-button");
             const box = b.__inner || b;
             const before = getComputedStyle(box).paddingTop + "/" + getComputedStyle(box).paddingLeft;
             b.setAttribute("padding", "7px 9px");
@@ -283,7 +284,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         /* r192 占位符 "?"：该边不覆盖套件默认（"? 4"＝上下默认、左右 4px） */
         const dash = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
-            const b = document.querySelector("#page-options zwin98-button");
+            const b = document.querySelector("#page-options zui-button");
             const box = b.__inner || b;
             const cs0 = getComputedStyle(box);
             const d = { t: cs0.paddingTop, b: cs0.paddingBottom };
@@ -297,11 +298,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         });
         push("padding dash placeholder keeps defaults", dash.after.t === dash.d.t && dash.after.b === dash.d.b && dash.after.l === "4px" && dash.after.r === "4px", dash);
 
-        /* r189 布局宿主 padding 两轴生效＋裸数字按 px：optLayout 加 "10 20"
+        /* r189 布局宿主 padding 两轴生效＋裸数字按 px：opt-layout 加 "10 20"
            后子盒左移 20、宽减 20；移除即还原 */
         const padEff = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
-            const ol = document.getElementById("optLayout");
+            const ol = document.getElementById("opt-layout");
             const kid = ol.children[0];
             const olR0 = ol.getBoundingClientRect();
             const kidR0 = kid.getBoundingClientRect();
@@ -324,7 +325,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const shell = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("windows"); await wait(450);
-            const g = document.querySelector("#shellBox zwin98-grid");
+            const g = document.querySelector("#shell-box zui-grid");
             return Math.round(g.getBoundingClientRect().height);
         });
         push("shell icon list visible (fill in group)", shell > 20, shell);
@@ -334,7 +335,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         });
         await p2.setViewportSize({ width: 640, height: 600 });
         await p2.waitForTimeout(450);
-        const rsz = await p2.evaluate(() => Math.round(document.getElementById("optChecks").getBoundingClientRect().width));
+        const rsz = await p2.evaluate(() => Math.round(document.getElementById("opt-checks").getBoundingClientRect().width));
         await p2.setViewportSize({ width: 880, height: 637 });
         await p2.waitForTimeout(450);
         push("window resize triggers relayout", rsz < 500, rsz);
@@ -344,16 +345,16 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const spacer = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(400);
-            const li = document.querySelector("#profileList li");
+            const li = document.querySelector("#prof-list li");
             if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
             await wait(400);
-            const ed = document.getElementById("profileEditor");
+            const ed = document.getElementById("profile-editor");
             /* r198：占位盒位置归用户声明（现位于数值组与工具条之间），按标签取 */
             return Math.round([...ed.children].find(c => c.tagName === "DIV").getBoundingClientRect().height);
         });
         await p2.setViewportSize({ width: 880, height: 850 });
         await p2.waitForTimeout(450);
-        const spacer2 = await p2.evaluate(() => Math.round([...document.getElementById("profileEditor").children].find(c => c.tagName === "DIV").getBoundingClientRect().height));
+        const spacer2 = await p2.evaluate(() => Math.round([...document.getElementById("profile-editor").children].find(c => c.tagName === "DIV").getBoundingClientRect().height));
         await p2.setViewportSize({ width: 880, height: 637 });
         await p2.waitForTimeout(450);
         push("spacer absorbs remainder on resize", spacer2 - spacer > 100, { spacer, spacer2 });
