@@ -843,3 +843,8 @@
 ## 第223轮（分支 declarative-layout）：适配用户 zlibs 目录迁移
 - 用户将套件文件移入 bin/ui/zlibs/（zi18n.js/znative.js/zui.js/zui.css/zui98.css/zuidefault.css/zui-LICENSE.txt）；适配引用面：index.html/demo.html/layout-declarative 的 link/script 前缀 zlibs/；lifecycle/window-instance KIT 路径；domain-vm zi18n 路径；probe.js link 查询；layout-declarative 业务 js 扫描列表；index.html 残留 znative_bridge 标签清除（r222 漏网）。
 - 验证：十二门全绿（含 domain-vm）；build 绿；截图 r223。
+## 第224轮（分支 declarative-layout）：修复关闭按钮右上方区域被 resizer 抢占
+- 用户报告：鼠标在关闭按钮右上方区域无法点击，触发 resizer 响应。
+- 根因：.window-resize-handle z-index 90 固定定位覆盖标题栏角区；topRight 角柄 10×10 与关闭按钮右上角重叠，top 边柄 6px 横条覆盖按钮顶边 → 点击被 handle 截获。
+- 修复：zui.css .win-controls 加 position: relative; z-index: 91，按钮组高于全部边柄；边柄在按钮盒之外仍可拖拽。
+- 验证：tmp/probe-r224.cjs 命中测试——修复前 4 点全命中 window-resize-handle，修复后 4 点全命中关闭按钮；十二门全绿；截图 r224。

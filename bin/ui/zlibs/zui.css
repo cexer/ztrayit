@@ -89,6 +89,8 @@ zui-splitright {
     margin-left: auto;
     display: flex;
     gap: 4px;
+    position: relative;
+    z-index: 91;
 }
 .win-btn {
     width: 46px;
