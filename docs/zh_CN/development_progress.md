@@ -821,3 +821,8 @@
 - i18n 键前缀：btn.→button.、lbl.→label.、opt.→option.、msg.→message.、col.→column.、st.→status.、pf.→profile.、tip.pf.→tip.profile.、pf-group./pf-section./opt-group.→profile-group./profile-section./option-group.（xml+FALLBACK+JS label 三源同步，fallback 重生成 196 键）。
 - 测试硬编码前缀正则同步：app-structure buttonLabelsFromHostTitle 的 /^btn\./→/^button\./。
 - 验证：十门全绿。
+## 第219轮（分支 declarative-layout）：审看流程裁定 + bin/lang 陈旧键表修复
+- 流程裁定（用户）：开发期审查/截图送青药丸合审；最终完成才 @用户 验收。
+- 失实发现：native 从 bin/lang/zh-CN.xml 读键表（main.cpp:138 exeDir/lang；build.bat:36 xcopy src/lang→bin/lang）。r216-r218 改名后未重构建 → bin/lang 陈旧（pf.enabled/tab.act-wins 旧键）→ 原生应用改名键显 raw key（r219 截图）；重建后 bin/lang 刷新，r220 截图全译（基本信息/启用托管/保存/删除等）。
+- 探针假象澄清：纯 browser 探针未调 onNativeReady → boot 不跑 → ZI18N 空表 raw key；与门（pure-browser 走 zuinative stub 自调 onNativeReady）不冲突；临时 console.log 已撤。
+- 验证：重建绿；六门复跑绿；截图 r220 全译。
