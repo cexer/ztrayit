@@ -848,3 +848,11 @@
 - 根因：.window-resize-handle z-index 90 固定定位覆盖标题栏角区；topRight 角柄 10×10 与关闭按钮右上角重叠，top 边柄 6px 横条覆盖按钮顶边 → 点击被 handle 截获。
 - 修复：zui.css .win-controls 加 position: relative; z-index: 91，按钮组高于全部边柄；边柄在按钮盒之外仍可拖拽。
 - 验证：tmp/probe-r224.cjs 命中测试——修复前 4 点全命中 window-resize-handle，修复后 4 点全命中关闭按钮；十二门全绿；截图 r224。
+## 第225轮（分支 declarative-layout）：修复 resizer 卡死态（误触发 + 不响应）
+- 用户实机两症状：拖边柄不响应；随便点哪里后鼠标移动即触发 resize。
+- 根因判定：startResize/dragMove 命令经异步桥到达 native 时手势可能已结束（mouseup 先于 begin 处理）→ beginManualResize 置 active + SetCapture(ghost) 卡死：ghost 捕获吞掉后续 mousedown（边柄不响应），ghost wndproc 的 WM_MOUSEMOVE 持续 _updateManualResize（任意移动都 resize）。
+- 修复（web_window.cpp）：beginManualMove/beginManualResize 入口 GetAsyncKeyState(VK_LBUTTON) 校验按钮仍按下否则跳过；_updateManualMove/_updateManualResize 自愈：active 但按钮已释放立即 _endManualMove/_endManualResize(true)。
+- 保留 r224 .win-controls z-index 91（关闭按钮右上可点）。
+- 验证：tmp/probe-r225b.cjs 纯 browser 接线探针——边柄 mousedown → startResize edge=left；关闭按钮 mousedown → 无 resize；标题栏 mousedown → dragMove；十二门全绿；build 绿。
+- 留证：native R225 beginMove/beginResize/endMove/endResize trace log 保留，实机复现时可读日志定位。
+- 说明：本会话窗口隐藏（vis=False），SendInput/PostMessage 输入回放不可靠（SendInput 实测 DEAD），实机以用户复测为准。

@@ -1,4 +1,4 @@
-﻿#include "web_window.h"
+#include "web_window.h"
 
 
 #include "log_service.h"
@@ -1973,6 +1973,10 @@ void ZWebWindow2::beginManualMove()
 {
     if (!m_hwnd || !IsWindow(m_hwnd))
         return;
+    /* r225: 命令经异步桥到达时手势可能已结束（mouseup 先于 begin 处理），
+       否则 ghost 捕获卡死：后续任意鼠标移动都触发 move/resize。 */
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+        return;
 
     GetCursorPos(&m_manualMoveStartCursor);
     GetWindowRect(m_hwnd, &m_manualMoveStartRect);
@@ -1980,6 +1984,7 @@ void ZWebWindow2::beginManualMove()
     _ensureMoveResizeGhostWindow();
     _updateMoveResizeGhostWindow(m_manualMoveCurrentRect);
     m_manualMoveActive = true;
+    ZINFO(ZTEXT("R225 beginMove"));
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
 }
 
@@ -2036,6 +2041,8 @@ void ZWebWindow2::beginManualResize(int hitTest)
         m_manualResizeHitTest != HTBOTTOMLEFT &&
         m_manualResizeHitTest != HTBOTTOMRIGHT)
         return;
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+        return;
 
     GetCursorPos(&m_manualResizeStartCursor);
     GetWindowRect(m_hwnd, &m_manualResizeStartRect);
@@ -2043,6 +2050,7 @@ void ZWebWindow2::beginManualResize(int hitTest)
     _ensureMoveResizeGhostWindow();
     _updateMoveResizeGhostWindow(m_manualResizeCurrentRect);
     m_manualResizeActive = true;
+    ZINFO(ZTEXT("R225 beginResize hit=%d"), hitTest);
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
 }
 
@@ -2224,6 +2232,11 @@ void ZWebWindow2::_updateManualMove()
 
     if (!m_manualMoveActive || !m_hwnd || !IsWindow(m_hwnd))
         return;
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+    {
+        _endManualMove(true);
+        return;
+    }
 
     GetCursorPos(&current);
     dx = current.x - m_manualMoveStartCursor.x;
@@ -2241,6 +2254,7 @@ void ZWebWindow2::_endManualMove(bool releaseCaptureFlag)
     if (!m_manualMoveActive)
         return;
     m_manualMoveActive = false;
+    ZINFO(ZTEXT("R225 endMove"));
     if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))
         ReleaseCapture();
     if (m_moveResizeGhostHwnd && IsWindow(m_moveResizeGhostHwnd))
@@ -2271,6 +2285,12 @@ void ZWebWindow2::_updateManualResize()
 
     if (!m_manualResizeActive || !m_hwnd || !IsWindow(m_hwnd))
         return;
+    /* r225 自愈：按钮已释放却仍 active（捕获/消息路由丢失 mouseup）则立即收尾。 */
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+    {
+        _endManualResize(true);
+        return;
+    }
 
     GetCursorPos(&current);
     dx = current.x - m_manualResizeStartCursor.x;
@@ -2326,6 +2346,7 @@ void ZWebWindow2::_endManualResize(bool releaseCaptureFlag)
     if (!m_manualResizeActive)
         return;
     m_manualResizeActive = false;
+    ZINFO(ZTEXT("R225 endResize"));
     m_manualResizeHitTest = Z_WEB_MOVE_RESIZE_HIT_NONE;
     if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))
         ReleaseCapture();
