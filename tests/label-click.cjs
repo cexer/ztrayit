@@ -38,7 +38,7 @@ const INIT = ({ classic, xml }) => {
 function attachChange(page) {
     return page.evaluate(() => {
         window.__changes = 0;
-        const c = document.querySelector('#opt-checks input[opt="singleClickActivate"]');
+        const c = document.querySelector('#option-checks input[opt="singleClickActivate"]');
         if (!c) return false;
         /* 静态 markup 重挂不换节点：监听器只挂一次，计数由 __changes 重置 */
         if (!c.__chg) { c.__chg = true; c.addEventListener("change", () => { window.__changes++; }); }
@@ -48,7 +48,7 @@ function attachChange(page) {
 
 function probe(page) {
     return page.evaluate(() => {
-        const c = document.querySelector('#opt-checks input[opt="singleClickActivate"]');
+        const c = document.querySelector('#option-checks input[opt="singleClickActivate"]');
         const label = c.closest("label") || (c.closest("zui-check") || c).querySelector("label");
         const row = (label && label.parentElement) || c;
         const text = label ? label.querySelector("span") : row.querySelector("zui-opttext");
@@ -67,7 +67,7 @@ function probe(page) {
 
 function after(page) {
     return page.evaluate(() => ({
-        checked: document.querySelector('#opt-checks input[opt="singleClickActivate"]').checked,
+        checked: document.querySelector('#option-checks input[opt="singleClickActivate"]').checked,
         changes: window.__changes,
         requests: window.__calls.filter(q => q.name === "setOptions").length,
     }));
@@ -106,7 +106,7 @@ async function runTheme(browser, classic, name) {
     ok(af.requests === 2, name + ": second text click setOptions=" + af.requests);
 
     /* disabled：文案点击不切换、不 change */
-    await page.evaluate(() => { document.querySelector('#opt-checks input[opt="singleClickActivate"]').disabled = true; });
+    await page.evaluate(() => { document.querySelector('#option-checks input[opt="singleClickActivate"]').disabled = true; });
     st = await probe(page);
     const chBefore = af.changes, rqBefore = af.requests;
     st = await probe(page); /* 声明布局收敛后再取坐标 */
@@ -116,10 +116,10 @@ async function runTheme(browser, classic, name) {
     ok(af.checked === false, name + ": disabled text click toggled");
     ok(af.changes === chBefore, name + ": disabled text click change fired");
     ok(af.requests === rqBefore, name + ": disabled text click setOptions fired");
-    await page.evaluate(() => { document.querySelector('#opt-checks input[opt="singleClickActivate"]').disabled = false; });
+    await page.evaluate(() => { document.querySelector('#option-checks input[opt="singleClickActivate"]').disabled = false; });
 
     /* 空格：单次 change */
-    await page.evaluate(() => document.querySelector('#opt-checks input[opt="singleClickActivate"]').focus());
+    await page.evaluate(() => document.querySelector('#option-checks input[opt="singleClickActivate"]').focus());
     await page.keyboard.press("Space");
     await page.waitForTimeout(120);
     af = await after(page);

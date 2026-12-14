@@ -139,7 +139,7 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
                     const keys = flags ? Array.prototype.map.call(flags.querySelectorAll("input[type=checkbox]"), c => (c.name || c.id || c.getAttribute("data-key") || "?") + "=" + (c.checked ? "1" : "0")) : [];
                     return {
                         editorVisible: ed ? (!ed.classList.contains("hidden") && getComputedStyle(ed).display !== "none") : false,
-                        pfName: v("pf-name"), pfAppName: v("pf-app-name"), flagStates: keys,
+                        pfName: v("profile-name"), pfAppName: v("profile-app-name"), flagStates: keys,
                     };
                 });
                 await page.screenshot({ path: path.join(outDir, file + ".png") });

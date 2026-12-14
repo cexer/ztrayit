@@ -180,7 +180,7 @@ function mockInit(classic) {
                 gridHeaderResizeHandles: ["aw", "win", "shell"].every(k => gridHdr[k] && gridHdr[k].handles === gridHdr[k].thCount),
                 gridNoRawTheadMarkup: noRawThead,
                 buttonTagRenamed: noRawBtnTag,
-                buttonLabelsFromHostTitle: noRawButtonSpan && Object.values(btnLabels).every(v => v && v.text === v.want && /^btn\./.test(v.title)),
+                buttonLabelsFromHostTitle: noRawButtonSpan && Object.values(btnLabels).every(v => v && v.text === v.want && /^button\./.test(v.title)),
                 sysBtnsNotTinted: theme !== "classic" || wcOp === "1",
                 declarativeBindings: declState.columnsLeft === 0 && declState.listboxInGridPages === 0 && declState.tabMirror && declState.pageMirror,
                 noPageerror: errs.length === 0,

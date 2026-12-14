@@ -80,13 +80,13 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         /* r184 启动收敛：不切页签，首屏布局宿主即须收敛（hlayout 两列各就各位）；
            竞态自愈轮询等待，2s 上限 */
         await p2.waitForFunction(() => {
-            const hl = document.querySelector("#opt-layout > zui-hlayout");
+            const hl = document.querySelector("#option-layout > zui-hlayout");
             if (!hl) return false;
             const rt = hl.children[1];
             return !!rt && !!rt.style.position;
         }, { timeout: 2000 });
         const boot = await p2.evaluate(() => {
-            const hl = document.querySelector("#opt-layout > zui-hlayout");
+            const hl = document.querySelector("#option-layout > zui-hlayout");
             const a = hl.children[0].getBoundingClientRect();
             const b2 = hl.children[1].getBoundingClientRect();
             return { ax: Math.round(a.x), aw: Math.round(a.width), bx: Math.round(b2.x), bw: Math.round(b2.width) };
@@ -104,8 +104,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             const out = [];
             for (let k = 0; k < 4; k++) {
                 clickTab("profiles"); await wait(200); out.push(["p" + k, rect("#profile-list")]);
-                clickTab("options"); await wait(200); out.push(["o" + k, rect("#opt-checks fieldset"), document.querySelectorAll("#opt-checks input[type=checkbox]").length]);
-                clickTab("logs"); await wait(150); clickTab("options"); await wait(200); out.push(["o2-" + k, rect("#opt-checks fieldset"), document.querySelectorAll("#opt-checks input[type=checkbox]").length]);
+                clickTab("options"); await wait(200); out.push(["o" + k, rect("#option-checks fieldset"), document.querySelectorAll("#option-checks input[type=checkbox]").length]);
+                clickTab("logs"); await wait(150); clickTab("options"); await wait(200); out.push(["o2-" + k, rect("#option-checks fieldset"), document.querySelectorAll("#option-checks input[type=checkbox]").length]);
             }
             return { out };
         });
@@ -122,9 +122,9 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
             await wait(250);
             window.switchTab("options"); await wait(350);
-            const e = document.querySelector("#opt-checks fieldset");
+            const e = document.querySelector("#option-checks fieldset");
             const r = e ? e.getBoundingClientRect() : null;
-            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#opt-checks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#opt-checks .zui-tilelayout")).rowGap, pfTiles: document.querySelectorAll("#profile-editor .zui-tilelayout").length, pfChecks: document.querySelectorAll("#profile-editor input[data-pf]").length };
+            return { fs: r ? [Math.round(r.y), Math.round(r.height)] : null, checks: document.querySelectorAll("#option-checks input[type=checkbox]").length, rowGap: getComputedStyle(document.querySelector("#option-checks .zui-tilelayout")).rowGap, pfTiles: document.querySelectorAll("#profile-editor .zui-tilelayout").length, pfChecks: document.querySelectorAll("#profile-editor input[data-profile]").length };
         });
         push("select-then-back options flag groups", det.fs && det.fs[1] > 60 && det.checks === 15, det);
         push("tilelayout declarative rowgap", det.rowGap === "6px", det);
@@ -141,7 +141,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             window.switchTab("profiles"); await wait(350);
             const pf = grab("#profile-editor .zui-tilelayout");
             window.switchTab("options"); await wait(350);
-            return { pf, ok: grab("#opt-checks .zui-tilelayout") };
+            return { pf, ok: grab("#option-checks .zui-tilelayout") };
         });
         const allTiles = tiles.pf.concat(tiles.ok);
         const colsOk = t => t.cw === "140" && t.w > 0 && t.cols === Math.max(1, Math.floor((t.w + 8) / (parseInt(t.cw, 10) + 8)));
@@ -239,8 +239,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const split = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("options"); await wait(450);
-            const hl = document.querySelector("#opt-layout > zui-hlayout");
-            const a = document.getElementById("opt-checks");
+            const hl = document.querySelector("#option-layout > zui-hlayout");
+            const a = document.getElementById("option-checks");
             const b2 = hl.children[1];
             return {
                 hlW: hl.clientWidth, sp: parseInt(hl.getAttribute("spacing"), 10) || 0,
@@ -255,11 +255,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 
         /* r187 左右底对齐：左栏复选组 fill 充满至 hlayout 底边（与右栏同底） */
         const align = await p2.evaluate(() => {
-            const oc = document.getElementById("opt-checks");
+            const oc = document.getElementById("option-checks");
             const fs = oc.querySelectorAll("fieldset");
             const ocR = oc.getBoundingClientRect();
             const lastR = fs[fs.length - 1].getBoundingClientRect();
-            const right = document.querySelector("#opt-layout > zui-hlayout > zui-vlayout:nth-child(2)");
+            const right = document.querySelector("#option-layout > zui-hlayout > zui-vlayout:nth-child(2)");
             const rightFs = right.querySelector("fieldset").getBoundingClientRect();
             return { ocB: Math.round(ocR.bottom), lastB: Math.round(lastR.bottom), rightB: Math.round(rightFs.bottom) };
         });
@@ -298,11 +298,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         });
         push("padding dash placeholder keeps defaults", dash.after.t === dash.d.t && dash.after.b === dash.d.b && dash.after.l === "4px" && dash.after.r === "4px", dash);
 
-        /* r189 布局宿主 padding 两轴生效＋裸数字按 px：opt-layout 加 "10 20"
+        /* r189 布局宿主 padding 两轴生效＋裸数字按 px：option-layout 加 "10 20"
            后子盒左移 20、宽减 20；移除即还原 */
         const padEff = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
-            const ol = document.getElementById("opt-layout");
+            const ol = document.getElementById("option-layout");
             const kid = ol.children[0];
             const olR0 = ol.getBoundingClientRect();
             const kidR0 = kid.getBoundingClientRect();
@@ -335,7 +335,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         });
         await p2.setViewportSize({ width: 640, height: 600 });
         await p2.waitForTimeout(450);
-        const rsz = await p2.evaluate(() => Math.round(document.getElementById("opt-checks").getBoundingClientRect().width));
+        const rsz = await p2.evaluate(() => Math.round(document.getElementById("option-checks").getBoundingClientRect().width));
         await p2.setViewportSize({ width: 880, height: 637 });
         await p2.waitForTimeout(450);
         push("window resize triggers relayout", rsz < 500, rsz);

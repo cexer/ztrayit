@@ -218,8 +218,8 @@ function __probeInner() {
             listScroll = ls.join(" | ");
         } catch (e12) { listScroll = "err:" + e12.message; }
         try {
-            var og = document.querySelectorAll("#opt-checks zui-group").length;
-            var oc = document.querySelectorAll("#opt-checks input[opt]").length;
+            var og = document.querySelectorAll("#option-checks zui-group").length;
+            var oc = document.querySelectorAll("#option-checks input[opt]").length;
             optCheck = "groups=" + og + " checks=" + oc;
         } catch (e13) { optCheck = "err:" + e13.message; }
         try {
@@ -386,7 +386,7 @@ function __probeInner() {
         try {
             var tabG = Z.activeTab();
             if (tabG !== "options") switchTab("options");
-            var grpsG = $("opt-checks").querySelectorAll("zui-group");
+            var grpsG = $("option-checks").querySelectorAll("zui-group");
             var partsG = [];
             for (var giG = 0; giG < grpsG.length && giG < 2; giG++) {
                 var contG = grpsG[giG].querySelector("zui-optgrid");
@@ -409,7 +409,7 @@ function __probeInner() {
             if (tabG !== Z.activeTab()) switchTab(tabG);
         } catch (eG) { gridDbg = "err:" + eG.message; }
         window.__fixDbg = "";
-        ZUI.fixOptSpans($("opt-checks"));
+        ZUI.fixOptSpans($("option-checks"));
         ZUI.fixOptSpans($("pfFlags"));
         var wideDbg = "n/a";
         try {
@@ -428,7 +428,7 @@ function __probeInner() {
             }
             var curTabW = Z.activeTab();
             if (curTabW !== "options") switchTab("options");
-            var optStat = wideStat("opt-checks");
+            var optStat = wideStat("option-checks");
             if (curTabW !== "profiles") switchTab("profiles");
             var pfLi2 = document.querySelectorAll("#profile-list .profile-main");
             if (pfLi2.length) pfLi2[0].click();
@@ -517,7 +517,7 @@ function __probeInner() {
         } catch (eP) { }
         var og = "n/a";
         try {
-            var oc = $("opt-checks");
+            var oc = $("option-checks");
             var fs = oc ? oc.children : [];
             var l2 = [];
             for (var fi = 0; fi < fs.length; fi++) {
@@ -549,7 +549,7 @@ function __probeInner() {
             version: Z.boot() ? Z.boot().version : null,
             stringsCount: (Z.boot() && Z.boot().strings) ? Object.keys(Z.boot().strings).length : 0,
             tabs: tabs,
-            optionChecks: document.querySelectorAll("#opt-checks label").length,
+            optionChecks: document.querySelectorAll("#option-checks label").length,
             languageOptions: document.querySelectorAll("#language-select option").length,
             logLevelOptions: document.querySelectorAll("#log-level-select option").length,
             windowRows: document.querySelectorAll("#window-rows tr").length,
@@ -721,11 +721,11 @@ function __probeInner() {
             riotLife: (function () {
                 try {
                     if (typeof window.renderOptions !== "function") return "no-render";
-                    var before = document.querySelectorAll("#opt-checks zui-group").length;
+                    var before = document.querySelectorAll("#option-checks zui-group").length;
                     window.renderOptions();
-                    var mid = document.querySelectorAll("#opt-checks zui-group").length;
+                    var mid = document.querySelectorAll("#option-checks zui-group").length;
                     window.renderOptions();
-                    var after = document.querySelectorAll("#opt-checks zui-group").length;
+                    var after = document.querySelectorAll("#option-checks zui-group").length;
                     var hosts = document.querySelectorAll("#page-options > ztrayit-options").length;
                     return "repeat=" + before + "/" + mid + "/" + after
                         + " hosts=" + hosts + " err=" + (window.__riotErr || "none");
@@ -733,9 +733,9 @@ function __probeInner() {
             })(),
             optDbg: (function () {
                 try {
-                    var oc = $("opt-checks");
+                    var oc = $("option-checks");
                     var s = "optKids=" + (oc ? oc.childElementCount : -1);
-                    var gs = document.querySelectorAll("#opt-checks zui-group");
+                    var gs = document.querySelectorAll("#option-checks zui-group");
                     s += " flagGroups=" + gs.length;
                     for (var gi = 0; gi < gs.length && gi < 2; gi++) {
                         var g = gs[gi];
@@ -759,7 +759,7 @@ function __probeInner() {
                 })(),
             cbToggle: (function () {
                 try {
-                    var cb0 = document.querySelector("#opt-checks input[opt]");
+                    var cb0 = document.querySelector("#option-checks input[opt]");
                     if (!cb0) return "no-el";
                     var b = cb0.checked;
                     cb0.click();

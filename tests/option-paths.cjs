@@ -60,16 +60,16 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
             push(tag + "-loglevel-once-string", lvl.length === 1 && lvl[0].args.level === "DEBUG", lvl);
 
             /* 复选框：恰一次 setOptions，payload 含所选键 true */
-            await page.evaluate(() => { window.__calls = []; const c = document.querySelector("#opt-checks input[opt]"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
+            await page.evaluate(() => { window.__calls = []; const c = document.querySelector("#option-checks input[opt]"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
             await page.waitForTimeout(120);
             let opt = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "setOptions"));
-            const firstKey = await page.evaluate(() => (document.querySelector("#opt-checks input[opt]") || {}).getAttribute && document.querySelector("#opt-checks input[opt]").getAttribute("opt"));
+            const firstKey = await page.evaluate(() => (document.querySelector("#option-checks input[opt]") || {}).getAttribute && document.querySelector("#option-checks input[opt]").getAttribute("opt"));
             push(tag + "-checkbox-once-value", opt.length === 1 && opt[0].args.options && opt[0].args.options[firstKey] === true, { count: opt.length, key: firstKey, args: opt[0] && opt[0].args });
 
             /* riot 选项路径：勾选 DOM 复选框（触发 onRiotOption）→ setOptions 含所选值 */
             await page.evaluate(() => {
                 window.__calls = [];
-                const c = document.querySelector('#opt-checks input[opt="singleClickActivate"]');
+                const c = document.querySelector('#option-checks input[opt="singleClickActivate"]');
                 if (c) { c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }
                 else window.onRiotOption("singleClickActivate", true);
             });
@@ -84,14 +84,14 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
             push(tag + "-scaninterval-value", si.length === 1 && si[0].args.scanIntervalMs === 5000, si);
 
             /* 保存配置：恰一次 saveProfile，payload 为普通表单数据 */
-            await page.evaluate(() => { window.__calls = []; document.getElementById("pf-name").value = "Review fixture"; document.getElementById("pf-app-name").value = "NOTEPAD.EXE"; document.getElementById("button-save-profile").click(); });
+            await page.evaluate(() => { window.__calls = []; document.getElementById("profile-name").value = "Review fixture"; document.getElementById("profile-app-name").value = "NOTEPAD.EXE"; document.getElementById("button-save-profile").click(); });
             await page.waitForTimeout(150);
             let sv = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "saveProfile"));
             push(tag + "-saveprofile-plain-data", sv.length === 1 && sv[0].args.profile && sv[0].args.profile.name === "Review fixture", sv);
 
             /* 单主题 win98：无 uiClassic 复选框，body 恒为 classic（用户裁定）。 */
             const t0 = await page.evaluate(() => ({
-                checked: (document.querySelector('#opt-checks input[opt="uiClassic"]') || {}).checked ?? null,
+                checked: (document.querySelector('#option-checks input[opt="uiClassic"]') || {}).checked ?? null,
                 theme: document.body.getAttribute("ui"),
             }));
             push(tag + "-win98-single-theme", t0.checked === null && t0.theme === "classic", { t0 });

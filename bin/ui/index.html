@@ -26,58 +26,58 @@
 				<zui-tablayout>
 					<!-- 选项页纵向两区：上＝设置双栏区，下＝关于区 -->
 					<zui-tabpage id="page-options" active bind="options" padding="2">
-						<zui-vlayout id="opt-layout" spacing="5">
+						<zui-vlayout id="option-layout" spacing="5">
 							<!-- 双栏：左＝复选列，右＝运行时设置列 -->
 							<zui-hlayout spacing="5" size="190">
 								<!-- 左栏：核心功能/窗口与其他两个复选组 -->
-								<zui-vlayout id="opt-checks" spacing="5" size="65%">
+								<zui-vlayout id="option-checks" spacing="5" size="65%">
 									<!-- 核心功能组：托盘图标/最小化/开机等检查项 -->
-									<zui-group label="pf-group.basic">
+									<zui-group label="profile-group.basic">
 										<zui-tilelayout colwidth="140" rowgap="6" colgap="8">
-											<zui-check opt="singleClickActivate" title="opt.single-click-activate"></zui-check>
-											<zui-check opt="minimizeWhenForeground" title="opt.minimize-when-foreground"></zui-check>
-											<zui-check opt="showIconOnlyWhenMinimized" title="opt.show-icon-only-when-minimized"></zui-check>
-											<zui-check opt="shiftInsteadOfCtrl" title="opt.shift-instead-of-ctrl"></zui-check>
-											<zui-check opt="disableQuickMinimize" title="opt.disable-quick-minimize"></zui-check>
-											<zui-check opt="selfTrayIcon" title="opt.self-tray-icon"></zui-check>
-											<zui-check opt="runAtStartup" title="opt.run-at-startup"></zui-check>
-											<zui-check opt="groupIcons" title="opt.group-icons"></zui-check>
+											<zui-check opt="singleClickActivate" title="option.single-click-activate"></zui-check>
+											<zui-check opt="minimizeWhenForeground" title="option.minimize-when-foreground"></zui-check>
+											<zui-check opt="showIconOnlyWhenMinimized" title="option.show-icon-only-when-minimized"></zui-check>
+											<zui-check opt="shiftInsteadOfCtrl" title="option.shift-instead-of-ctrl"></zui-check>
+											<zui-check opt="disableQuickMinimize" title="option.disable-quick-minimize"></zui-check>
+											<zui-check opt="selfTrayIcon" title="option.self-tray-icon"></zui-check>
+											<zui-check opt="runAtStartup" title="option.run-at-startup"></zui-check>
+											<zui-check opt="groupIcons" title="option.group-icons"></zui-check>
 										</zui-tilelayout>
 									</zui-group>
 									<!-- 窗口与其他组：窗口行为等检查项 -->
-									<zui-group label="opt-group.win-other">
+									<zui-group label="option-group.win-other">
 										<zui-tilelayout colwidth="140" rowgap="6" colgap="8">
-											<zui-check opt="showWindowHandler" title="opt.show-window-handler"></zui-check>
-											<zui-check opt="windowAttributesMenu" title="opt.window-attributes-menu"></zui-check>
-											<zui-check opt="statusMonitorFallback" title="opt.status-monitor-fallback"></zui-check>
-											<zui-check opt="unhookableExtraProcessing" title="opt.unhookable-extra-processing"></zui-check>
-											<zui-check opt="useProfileNameAsTooltip" title="opt.use-profile-name-as-tooltip"></zui-check>
-											<zui-check opt="shellIconsRemoval" title="opt.shell-icons-removal"></zui-check>
-											<zui-check opt="closeToTray" title="opt.close-to-tray"></zui-check>
+											<zui-check opt="showWindowHandler" title="option.show-window-handler"></zui-check>
+											<zui-check opt="windowAttributesMenu" title="option.window-attributes-menu"></zui-check>
+											<zui-check opt="statusMonitorFallback" title="option.status-monitor-fallback"></zui-check>
+											<zui-check opt="unhookableExtraProcessing" title="option.unhookable-extra-processing"></zui-check>
+											<zui-check opt="useProfileNameAsTooltip" title="option.use-profile-name-as-tooltip"></zui-check>
+											<zui-check opt="shellIconsRemoval" title="option.shell-icons-removal"></zui-check>
+											<zui-check opt="closeToTray" title="option.close-to-tray"></zui-check>
 										</zui-tilelayout>
 									</zui-group>
 								</zui-vlayout>
 								<!-- 右栏：运行时设置（语言/日志级别/扫描间隔/工具条） -->
 								<zui-vlayout>
-									<zui-group label="lbl.runtime-section">
+									<zui-group label="label.runtime-section">
 										<zui-vlayout spacing="3" size="72">
 											<zui-hlayout spacing="6" size="22">
-												<label title="lbl.language" for="language-select" size="88"></label>
+												<label title="label.language" for="language-select" size="88"></label>
 												<zui-select id="language-select"></zui-select>
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="lbl.log-level" for="log-level-select" size="88"></label>
+												<label title="label.log-level" for="log-level-select" size="88"></label>
 												<zui-select id="log-level-select"></zui-select>
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="lbl.scan-interval" for="scan-interval" size="88"></label>
+												<label title="label.scan-interval" for="scan-interval" size="88"></label>
 												<zui-input type="number" id="scan-interval" min="500" max="60000" step="100"></zui-input>
 											</zui-hlayout>
 										</zui-vlayout>
 										<zui-toolbar>
-											<zui-button id="button-import-predef" icon="import" title="btn.import-predef"></zui-button>
-											<zui-button id="button-export-settings" icon="export" title="btn.export-settings"></zui-button>
-											<zui-button id="button-uninstall" icon="uninstall" title="btn.uninstall" confirm="confirm-uninstall"></zui-button>
+											<zui-button id="button-import-predef" icon="import" title="button.import-predef"></zui-button>
+											<zui-button id="button-export-settings" icon="export" title="button.export-settings"></zui-button>
+											<zui-button id="button-uninstall" icon="uninstall" title="button.uninstall" confirm="confirm-uninstall"></zui-button>
 										</zui-toolbar>
 									</zui-group>
 								</zui-vlayout>
@@ -113,17 +113,17 @@
 						<!-- 纵向：搜索工具条/提示标签/活动窗口表 -->
 						<zui-vlayout spacing="6">
 							<zui-toolbar size="23">
-								<zui-input type="text" id="active-window-search" placeholder="lbl.search" style="width:220px"></zui-input>
-								<zui-check id="active-window-finder" title="lbl.finder"></zui-check>
-								<zui-button id="button-refresh-active" icon="refresh" title="btn.refresh"></zui-button>
+								<zui-input type="text" id="active-window-search" placeholder="label.search" style="width:220px"></zui-input>
+								<zui-check id="active-window-finder" title="label.finder"></zui-check>
+								<zui-button id="button-refresh-active" icon="refresh" title="button.refresh"></zui-button>
 							</zui-toolbar>
-							<zui-label size="11" color="#808080" margin="0 2px" title="lbl.finder-hint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zui-label>
-							<zui-grid id="active-window-scroll" table-id="active-window-table" rows-id="active-window-rows" selectable resizable empty="msg.no-windows" contextmenu="menu-active-window-rows" layout="fixed">
-								<zui-column width="36" title="col.title"></zui-column>
-								<zui-column width="22" title="col.class"></zui-column>
-								<zui-column width="18" title="col.app"></zui-column>
-								<zui-column width="14" title="col.position"></zui-column>
-								<zui-column width="10" title="col.handler"></zui-column>
+							<zui-label size="11" color="#808080" margin="0 2px" title="label.finder-hint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zui-label>
+							<zui-grid id="active-window-scroll" table-id="active-window-table" rows-id="active-window-rows" selectable resizable empty="message.no-windows" contextmenu="menu-active-window-rows" layout="fixed">
+								<zui-column width="36" title="column.title"></zui-column>
+								<zui-column width="22" title="column.class"></zui-column>
+								<zui-column width="18" title="column.app"></zui-column>
+								<zui-column width="14" title="column.position"></zui-column>
+								<zui-column width="10" title="column.handler"></zui-column>
 							</zui-grid>
 						</zui-vlayout>
 					</zui-tabpage>
@@ -132,20 +132,20 @@
 						<!-- 纵向：刷新工具条/托管窗口主表/托盘图标壳表组 -->
 						<zui-vlayout spacing="6">
 							<zui-toolbar size="23">
-								<zui-button id="button-refresh-windows" icon="refresh" title="btn.refresh"></zui-button>
+								<zui-button id="button-refresh-windows" icon="refresh" title="button.refresh"></zui-button>
 							</zui-toolbar>
-							<zui-grid id="window-scroll" table-id="window-table" rows-id="window-rows" selectable resizable empty="msg.no-windows" contextmenu="menu-window-rows" layout="fixed">
-								<zui-column width="32" title="col.title"></zui-column>
-								<zui-column width="16" title="col.app"></zui-column>
-								<zui-column width="18" title="col.prof"></zui-column>
-								<zui-column width="14" title="col.state"></zui-column>
-								<zui-column width="20" title="col.actions"></zui-column>
+							<zui-grid id="window-scroll" table-id="window-table" rows-id="window-rows" selectable resizable empty="message.no-windows" contextmenu="menu-window-rows" layout="fixed">
+								<zui-column width="32" title="column.title"></zui-column>
+								<zui-column width="16" title="column.app"></zui-column>
+								<zui-column width="18" title="column.prof"></zui-column>
+								<zui-column width="14" title="column.state"></zui-column>
+								<zui-column width="20" title="column.actions"></zui-column>
 							</zui-grid>
 							<!-- 壳表组：托盘图标壳列表（图标/隐藏列） -->
-							<zui-group id="shell-box" label="lbl.shell-icons-list" size="88">
-								<zui-grid table-id="shell-table" rows-id="shell-rows" selectable resizable empty="msg.no-shell-icons" contextmenu="menu-shell-rows">
-									<zui-column width="70" title="col.shell-icon"></zui-column>
-									<zui-column width="30" title="col.shell-hidden"></zui-column>
+							<zui-group id="shell-box" label="label.shell-icons-list" size="88">
+								<zui-grid table-id="shell-table" rows-id="shell-rows" selectable resizable empty="message.no-shell-icons" contextmenu="menu-shell-rows">
+									<zui-column width="70" title="column.shell-icon"></zui-column>
+									<zui-column width="30" title="column.shell-hidden"></zui-column>
 								</zui-grid>
 								<zui-label size="11" color="#808080" margin="6px 2px" title="hint.shell-icons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</zui-label>
 							</zui-group>
@@ -166,90 +166,90 @@
 								<!-- 表单区：vlayout 承载 spacing/padding/scrollbar 声明 -->
 								<zui-vlayout id="profile-editor" spacing="8" padding="2">
 									<!-- 基本信息 -->
-									<zui-group label="pf-section.basic" size="150" padding="0 ? ? ?">
+									<zui-group label="profile-section.basic" size="150" padding="0 ? ? ?">
 										<zui-vlayout spacing="3" size="122">
 											<zui-hlayout spacing="6" size="22">
-												<label title="pf.name" for="pf-name" size="44"></label>
-												<zui-input type="text" id="pf-name"></zui-input>
+												<label title="profile.name" for="profile-name" size="44"></label>
+												<zui-input type="text" id="profile-name"></zui-input>
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="pf.app-name" for="pf-app-name" size="44"></label>
-												<zui-input type="text" id="pf-app-name" placeholder="NOTEPAD.EXE"></zui-input>
+												<label title="profile.app-name" for="profile-app-name" size="44"></label>
+												<zui-input type="text" id="profile-app-name" placeholder="NOTEPAD.EXE"></zui-input>
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="pf.class-pattern" for="pf-class-pattern" size="44"></label>
-												<zui-input type="text" id="pf-class-pattern"></zui-input>
+												<label title="profile.class-pattern" for="profile-class-pattern" size="44"></label>
+												<zui-input type="text" id="profile-class-pattern"></zui-input>
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="pf.title-pattern" for="pf-title-pattern" size="44"></label>
-												<zui-input type="text" id="pf-title-pattern"></zui-input>
+												<label title="profile.title-pattern" for="profile-title-pattern" size="44"></label>
+												<zui-input type="text" id="profile-title-pattern"></zui-input>
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="pf.icon-path" for="pf-icon-path" size="44"></label>
+												<label title="profile.icon-path" for="profile-icon-path" size="44"></label>
 												<zui-iconcell>
-													<zui-input type="text" id="pf-icon-path" placeholder="pf.icon-path-hint"></zui-input>
-													<input type="hidden" id="pf-icon-index" value="0">
-													<zui-button id="button-browse-icon" icon="browse" title="btn.browse-icon"></zui-button>
+													<zui-input type="text" id="profile-icon-path" placeholder="profile.icon-path-hint"></zui-input>
+													<input type="hidden" id="profile-icon-index" value="0">
+													<zui-button id="button-browse-icon" icon="browse" title="button.browse-icon"></zui-button>
 												</zui-iconcell>
 											</zui-hlayout>
 										</zui-vlayout>
 									</zui-group>
 									<!-- 核心功能 -->
-									<zui-group label="pf-group.basic" size="74">
+									<zui-group label="profile-group.basic" size="74">
 										<zui-tilelayout colwidth="140" rowgap="6" colgap="8">
-											<zui-check data-pf="enabled" title="pf.enabled"></zui-check>
-											<zui-check data-pf="showInTray" title="pf.show-in-tray"></zui-check>
-											<zui-check data-pf="startMinimized" title="pf.start-minimized"></zui-check>
-											<zui-check data-pf="startMaximized" title="pf.start-maximized"></zui-check>
-											<zui-check data-pf="startHidden" title="pf.start-hidden"></zui-check>
-											<zui-check data-pf="hideTaskbarAlways" title="pf.hide-taskbar-always"></zui-check>
-											<zui-check data-pf="transparencyEnabled" title="pf.transparency-enabled"></zui-check>
+											<zui-check data-profile="enabled" title="profile.enabled"></zui-check>
+											<zui-check data-profile="showInTray" title="profile.show-in-tray"></zui-check>
+											<zui-check data-profile="startMinimized" title="profile.start-minimized"></zui-check>
+											<zui-check data-profile="startMaximized" title="profile.start-maximized"></zui-check>
+											<zui-check data-profile="startHidden" title="profile.start-hidden"></zui-check>
+											<zui-check data-profile="hideTaskbarAlways" title="profile.hide-taskbar-always"></zui-check>
+											<zui-check data-profile="transparencyEnabled" title="profile.transparency-enabled"></zui-check>
 										</zui-tilelayout>
 									</zui-group>
 									<!-- 窗口属性 -->
-									<zui-group label="pf-group.win" size="74">
+									<zui-group label="profile-group.win" size="74">
 										<zui-tilelayout colwidth="140" rowgap="6" colgap="8">
-											<zui-check data-pf="setAttrsOnStart" title="pf.set-attrs-on-start"></zui-check>
-											<zui-check data-pf="topmost" title="pf.topmost"></zui-check>
-											<zui-check data-pf="layered" title="pf.layered"></zui-check>
-											<zui-check data-pf="handleSdi" title="pf.handle-sdi"></zui-check>
-											<zui-check data-pf="safeMode" title="pf.safe-mode"></zui-check>
-											<zui-check data-pf="unhookableExtra" title="pf.unhookable-extra"></zui-check>
-											<zui-check data-pf="compat64Bit" title="pf.compat64-bit"></zui-check>
-											<zui-check data-pf="statusMonitorFallback" title="pf.status-monitor-fallback"></zui-check>
+											<zui-check data-profile="setAttrsOnStart" title="profile.set-attrs-on-start"></zui-check>
+											<zui-check data-profile="topmost" title="profile.topmost"></zui-check>
+											<zui-check data-profile="layered" title="profile.layered"></zui-check>
+											<zui-check data-profile="handleSdi" title="profile.handle-sdi"></zui-check>
+											<zui-check data-profile="safeMode" title="profile.safe-mode"></zui-check>
+											<zui-check data-profile="unhookableExtra" title="profile.unhookable-extra"></zui-check>
+											<zui-check data-profile="compat64Bit" title="profile.compat64-bit"></zui-check>
+											<zui-check data-profile="statusMonitorFallback" title="profile.status-monitor-fallback"></zui-check>
 										</zui-tilelayout>
 									</zui-group>
 									<!-- 匹配与其它 -->
-									<zui-group label="pf-group.other" size="94">
+									<zui-group label="profile-group.other" size="94">
 										<zui-tilelayout colwidth="140" rowgap="6" colgap="8">
-											<zui-check data-pf="titleMatch" title="pf.title-match"></zui-check>
-											<zui-check data-pf="classMatch" title="pf.class-match"></zui-check>
-											<zui-check data-pf="onlyWindowsWithChildren" title="pf.only-windows-with-children"></zui-check>
-											<zui-check data-pf="complexityEnabled" title="pf.complexity-enabled"></zui-check>
-											<zui-check data-pf="dominant" title="pf.dominant"></zui-check>
-											<zui-check data-pf="lockSettings" title="pf.lock-settings"></zui-check>
-											<zui-check data-pf="locked" title="pf.locked"></zui-check>
-											<zui-check data-pf="usePolling" title="pf.use-polling"></zui-check>
-											<zui-check data-pf="useProfileNameAsTooltip" title="pf.use-profile-name-as-tooltip"></zui-check>
-											<zui-check data-pf="iconFromProfile" title="pf.icon-from-profile"></zui-check>
+											<zui-check data-profile="titleMatch" title="profile.title-match"></zui-check>
+											<zui-check data-profile="classMatch" title="profile.class-match"></zui-check>
+											<zui-check data-profile="onlyWindowsWithChildren" title="profile.only-windows-with-children"></zui-check>
+											<zui-check data-profile="complexityEnabled" title="profile.complexity-enabled"></zui-check>
+											<zui-check data-profile="dominant" title="profile.dominant"></zui-check>
+											<zui-check data-profile="lockSettings" title="profile.lock-settings"></zui-check>
+											<zui-check data-profile="locked" title="profile.locked"></zui-check>
+											<zui-check data-profile="usePolling" title="profile.use-polling"></zui-check>
+											<zui-check data-profile="useProfileNameAsTooltip" title="profile.use-profile-name-as-tooltip"></zui-check>
+											<zui-check data-profile="iconFromProfile" title="profile.icon-from-profile"></zui-check>
 										</zui-tilelayout>
 									</zui-group>
 									<!-- 数值 -->
-									<zui-group label="pf-section.numeric" size="90" padding="0 ? ? ?">
+									<zui-group label="profile-section.numeric" size="90" padding="0 ? ? ?">
 										<zui-vlayout spacing="3" size="65">
 											<zui-hlayout spacing="6" size="15">
-												<label title="pf.window-count" size="71">托管窗口数</label> <span id="pf-window-count">-</span>
+												<label title="profile.window-count" size="71">托管窗口数</label> <span id="profile-window-count">-</span>
 
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="pf.complexity" for="pf-complexity" size="71"></label>
-												<zui-input type="number" id="pf-complexity" min="0" max="999"></zui-input>
+												<label title="profile.complexity" for="profile-complexity" size="71"></label>
+												<zui-input type="number" id="profile-complexity" min="0" max="999"></zui-input>
 											</zui-hlayout>
 											<zui-hlayout spacing="6" size="22">
-												<label title="pf.transparency" for="pf-transparency" size="71"></label>
+												<label title="profile.transparency" for="profile-transparency" size="71"></label>
 												<zui-rangecell>
-													<zui-slider id="pf-transparency" output="pf-transparency-val" min="0" max="9" step="1"></zui-slider>
-													<zui-label id="pf-transparency-val" color="#444">0</zui-label>
+													<zui-slider id="profile-transparency" output="profile-transparency-val" min="0" max="9" step="1"></zui-slider>
+													<zui-label id="profile-transparency-val" color="#444">0</zui-label>
 												</zui-rangecell>
 											</zui-hlayout>
 										</zui-vlayout>
@@ -258,12 +258,12 @@
 									<!-- 占位使页脚按钮行沉底 -->
 									<!-- 底部按钮 -->
 									<zui-toolbar align="end" size="30">
-										<zui-button id="button-save-profile" icon="save" title="btn.save-profile"></zui-button>
-										<zui-button id="button-revert-profile" icon="revert" disabled title="btn.revert-profile"></zui-button>
-										<zui-button id="button-delete-profile" icon="delete" title="btn.delete-profile" confirm="confirm-delete-profile"></zui-button>
+										<zui-button id="button-save-profile" icon="save" title="button.save-profile"></zui-button>
+										<zui-button id="button-revert-profile" icon="revert" disabled title="button.revert-profile"></zui-button>
+										<zui-button id="button-delete-profile" icon="delete" title="button.delete-profile" confirm="confirm-delete-profile"></zui-button>
 									</zui-toolbar>
 								</zui-vlayout>
-								<zui-label id="profile-empty" color="#808080" margin="12px 4px" title="msg.select-profile">请选择窗口配置</zui-label>
+								<zui-label id="profile-empty" color="#808080" margin="12px 4px" title="message.select-profile">请选择窗口配置</zui-label>
 							</zui-vlayout>
 						</zui-hlayout>
 					</zui-tabpage>
@@ -273,8 +273,8 @@
 							<zui-group id="log-section" label="logs.recent">
 								<zui-toolbar>
 									<zui-check id="auto-refresh-chk" title="logs.auto-refresh"></zui-check>
-									<zui-button id="button-refresh-logs" icon="refresh" title="btn.refresh"></zui-button>
-									<zui-button id="button-open-log-folder" icon="folder" title="btn.open-log-folder"></zui-button>
+									<zui-button id="button-refresh-logs" icon="refresh" title="button.refresh"></zui-button>
+									<zui-button id="button-open-log-folder" icon="folder" title="button.open-log-folder"></zui-button>
 								</zui-toolbar>
 								<zui-label id="log-meta" wrap="break" size="11" color="#808080" margin="0 2px 6px"></zui-label>
 								<zui-textbox id="log-text"></zui-textbox>
@@ -288,34 +288,34 @@
 		</zui-window>
 		<!-- Declarative right-click menus: same list same menu, visible filters items, cmd/value conditions declared, callbacks registered at JS call time -->
 		<zui-menu id="menu-active-window-rows" visible="false">
-			<zui-menuitem title="btn.restore" cmd="restore"></zui-menuitem>
-			<zui-menuitem title="btn.minimize-window" cmd="minimize"></zui-menuitem>
-			<zui-menuitem title="btn.close-window" cmd="close"></zui-menuitem>
+			<zui-menuitem title="button.restore" cmd="restore"></zui-menuitem>
+			<zui-menuitem title="button.minimize-window" cmd="minimize"></zui-menuitem>
+			<zui-menuitem title="button.close-window" cmd="close"></zui-menuitem>
 			<zui-menusep></zui-menusep>
-			<zui-menuitem title="btn.edit-profile" cmd="openProfile" visible="row.managed&&row.profile"></zui-menuitem>
-			<zui-menuitem title="btn.manage-window" cmd="manageWindow" visible="!row.managed||!row.profile"></zui-menuitem>
-			<zui-menuitem title="btn.config-window" cmd="configWindow" visible="!row.managed||!row.profile"></zui-menuitem>
+			<zui-menuitem title="button.edit-profile" cmd="openProfile" visible="row.managed&&row.profile"></zui-menuitem>
+			<zui-menuitem title="button.manage-window" cmd="manageWindow" visible="!row.managed||!row.profile"></zui-menuitem>
+			<zui-menuitem title="button.config-window" cmd="configWindow" visible="!row.managed||!row.profile"></zui-menuitem>
 		</zui-menu>
 		<zui-menu id="menu-window-rows" visible="false">
-			<zui-menuitem title="btn.restore" cmd="restore"></zui-menuitem>
-			<zui-menuitem title="btn.hide-window" cmd="hide" visible="!row.hidden"></zui-menuitem>
-			<zui-menuitem title="btn.close-window" cmd="close"></zui-menuitem>
+			<zui-menuitem title="button.restore" cmd="restore"></zui-menuitem>
+			<zui-menuitem title="button.hide-window" cmd="hide" visible="!row.hidden"></zui-menuitem>
+			<zui-menuitem title="button.close-window" cmd="close"></zui-menuitem>
 			<zui-menusep visible="row.profile"></zui-menusep>
-			<zui-menuitem title="btn.show-in-tray" cmd="toggleShowTray" value="!row.showTray" check="row.showTray" visible="row.profile"></zui-menuitem>
-			<zui-menuitem title="btn.edit-profile" cmd="openProfile" visible="row.profile"></zui-menuitem>
+			<zui-menuitem title="button.show-in-tray" cmd="toggleShowTray" value="!row.showTray" check="row.showTray" visible="row.profile"></zui-menuitem>
+			<zui-menuitem title="button.edit-profile" cmd="openProfile" visible="row.profile"></zui-menuitem>
 		</zui-menu>
 		<zui-menu id="menu-shell-rows" visible="false">
-			<zui-menuitem title="btn.show-icon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&row.hidden"></zui-menuitem>
-			<zui-menuitem title="btn.hide-icon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&!row.hidden"></zui-menuitem>
+			<zui-menuitem title="button.show-icon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&row.hidden"></zui-menuitem>
+			<zui-menuitem title="button.hide-icon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&!row.hidden"></zui-menuitem>
 		</zui-menu>
 		<!-- 声明式确认框：按钮/消息文本/响应回调全属性声明；触发走 confirm=属 性 -->
-		<zui-confirm id="confirm-delete-profile" visible="false" message="msg.confirm-delete">
-			<zui-button for="ok" label="btn.ok"></zui-button>
-			<zui-button for="cancel" label="btn.cancel"></zui-button>
+		<zui-confirm id="confirm-delete-profile" visible="false" message="message.confirm-delete">
+			<zui-button for="ok" label="button.ok"></zui-button>
+			<zui-button for="cancel" label="button.cancel"></zui-button>
 		</zui-confirm>
-		<zui-confirm id="confirm-uninstall" visible="false" message="msg.confirm-uninstall">
-			<zui-button for="ok" label="btn.ok"></zui-button>
-			<zui-button for="cancel" label="btn.cancel"></zui-button>
+		<zui-confirm id="confirm-uninstall" visible="false" message="message.confirm-uninstall">
+			<zui-button for="ok" label="button.ok"></zui-button>
+			<zui-button for="cancel" label="button.cancel"></zui-button>
 		</zui-confirm>
 		<script src="zi18n.js"></script>
 		<script src="zui.js"></script>

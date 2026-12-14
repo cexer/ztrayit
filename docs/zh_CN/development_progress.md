@@ -816,3 +816,8 @@
 - docs r216 条目失实修正：原写"optGroup.winOther→opt-group.win-other"（实际第二段本就带减号且未改）→ 改为"optGroup.win-other→opt-group.win-other（r216 漏改、r217 补齐）"。
 - app.js:358 optGroups 为 JS 标识符（JS 键回驼峰裁定）不动。
 - 验证：十门全绿。
+## 第218轮（分支 declarative-layout）：去"存量"裁定——pf/btn/lbl/opt/msg/col/st 前缀全展开
+- 用户裁定：无历史包袱，缩写全展开。id：pf-*→profile-*（profile-name/profile-app-name/…10 个）、opt-layout/opt-checks→option-*、data-pf→data-profile。
+- i18n 键前缀：btn.→button.、lbl.→label.、opt.→option.、msg.→message.、col.→column.、st.→status.、pf.→profile.、tip.pf.→tip.profile.、pf-group./pf-section./opt-group.→profile-group./profile-section./option-group.（xml+FALLBACK+JS label 三源同步，fallback 重生成 196 键）。
+- 测试硬编码前缀正则同步：app-structure buttonLabelsFromHostTitle 的 /^btn\./→/^button\./。
+- 验证：十门全绿。

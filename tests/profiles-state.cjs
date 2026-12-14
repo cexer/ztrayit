@@ -76,8 +76,8 @@ const editorState = (page) => page.evaluate(() => {
         profiles: (ZAPP.profiles() || []).map(x => x.name),
         editorVisible: ed.getBoundingClientRect().height > 0,
         emptyVisible: emp.getBoundingClientRect().height > 0,
-        pfName: (document.getElementById("pf-name") || {}).value || "",
-        pfAppName: (document.getElementById("pf-app-name") || {}).value || "",
+        pfName: (document.getElementById("profile-name") || {}).value || "",
+        pfAppName: (document.getElementById("profile-app-name") || {}).value || "",
         saveDisabled: sv ? !!sv.disabled : null,
         status: (document.getElementById("status") || {}).textContent || "",
     };
@@ -86,7 +86,7 @@ const editorState = (page) => page.evaluate(() => {
 const confirmVisible = (page) => page.evaluate(() => { const c = document.querySelector('zui-confirm:not([visible="false"])'); return !!c && c.getBoundingClientRect().height > 0; });
 
 const clickConfirm = async (page, ok) => {
-    const label = await page.evaluate(o => ZAPP.T(o ? "btn.ok" : "btn.cancel"), ok);
+    const label = await page.evaluate(o => ZAPP.T(o ? "button.ok" : "button.cancel"), ok);
     await page.evaluate(l => {
         const btns = Array.prototype.slice.call(document.querySelectorAll('zui-confirm:not([visible="false"]) button'));
         const b = btns.find(x => x.textContent.trim() === l);
@@ -121,7 +121,7 @@ function check(name, cond, detail) {
             const sel = await editorState(page);
             check(tag + ": select shows editor + filled form", sel.editorVisible === true && sel.selected === "Seed" && sel.pfName === "Seed", sel);
 
-            await page.locator("#pf-name input").fill("draftX");
+            await page.locator("#profile-name input").fill("draftX");
             await page.waitForTimeout(50);
             const draft = await editorState(page);
             check(tag + ": draft persists", draft.editorVisible === true && draft.pfName === "draftX", draft);
@@ -243,7 +243,7 @@ function check(name, cond, detail) {
         await p2.waitForTimeout(120);
         const second = await p2.evaluate(() => Array.prototype.map.call(document.querySelectorAll('zui-menu:not([visible="false"]) zui-menuitem'), x => x.textContent));
         check("second open keeps item labels", second.length > 0 && second.every(l => l.length > 0), second);
-        const okLabel = await p2.evaluate(() => ZAPP.T("btn.ok"));
+        const okLabel = await p2.evaluate(() => ZAPP.T("button.ok"));
         await p2.evaluate(() => {
             window.__confHit = 0;
             ZUI.showConfirmOn(document.getElementById("confirm-delete-profile"), "t", { onResult: function () { window.__confHit = 1; } });

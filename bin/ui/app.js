@@ -21,8 +21,8 @@
     ];
 
     var OPT_GROUPS = [
-        { label: "pf-group.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
-        { label: "opt-group.win-other", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray"] }
+        { label: "profile-group.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
+        { label: "option-group.win-other", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray"] }
     ];
 
     var PROFILE_FLAG_KEYS = [
@@ -35,9 +35,9 @@
     ];
 
     var FLAG_GROUPS = [
-        { label: "pf-group.basic", keys: ["enabled", "showInTray", "startMinimized", "startMaximized", "startHidden", "hideTaskbarAlways", "transparencyEnabled"] },
-        { label: "pf-group.win", keys: ["setAttrsOnStart", "topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
-        { label: "pf-group.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
+        { label: "profile-group.basic", keys: ["enabled", "showInTray", "startMinimized", "startMaximized", "startHidden", "hideTaskbarAlways", "transparencyEnabled"] },
+        { label: "profile-group.win", keys: ["setAttrsOnStart", "topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
+        { label: "profile-group.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
     ];
 
     /* app 不再持 $/__inner：DOM 读取归 ui（window.__uiGet 仅供探针注入表面）。 */
@@ -67,13 +67,13 @@
     // 领域入口收普通数据（不依赖 Event/Element/this）；ui 层读 DOM 后传入。
     function onLanguageChange(language) {
         var r = call("setLanguage", { language: language });
-        if (r && r.ok) setStatus(T("msg.saved"));
+        if (r && r.ok) setStatus(T("message.saved"));
     }
 
     function onLogLevelChange(level) {
         var r = call("setLogLevel", { level: level });
         if (r && r.ok) {
-            setStatus(T("msg.saved"));
+            setStatus(T("message.saved"));
             if (BOOT) BOOT.logLevel = r.minLevel || level;
         }
     }
@@ -84,20 +84,20 @@
 
     function onImportPredef() {
         var r = call("importPredefined", {});
-        var msg = T("msg.imported");
+        var msg = T("message.imported");
         setStatus(msg.replace("%d", String((r && r.imported) || 0)));
         refreshProfiles(true);
     }
 
     function onExportSettings() {
         var r = call("exportSettings", {});
-        setStatus((r && r.ok) ? T("msg.exported") : T("msg.load-failed"));
+        setStatus((r && r.ok) ? T("message.exported") : T("message.load-failed"));
     }
 
     /* 卸载确认交互归 ui（按钮→ui 确认→回调领域卸载）；app 为纯领域操作。 */
     function onUninstall() {
         var r = call("uninstall", {});
-        setStatus((r && r.ok) ? T("msg.uninstalled") : T("msg.load-failed"));
+        setStatus((r && r.ok) ? T("message.uninstalled") : T("message.load-failed"));
     }
 
     /* riot 重挂后对新节点补绑与填充（元素每次挂载都是新的，不会重复绑定） */
@@ -107,7 +107,7 @@
         if (typeof scanIntervalMs === "number" && !isNaN(scanIntervalMs)) args.scanIntervalMs = scanIntervalMs;
         var r = call("setOptions", args);
         if (r && r.ok) {
-            setStatus(T("msg.saved"));
+            setStatus(T("message.saved"));
             /* 先提交全部领域状态，再发布事件（订阅者在事件中读到新状态）。 */
             if (BOOT) {
                 for (var k in o) { if (BOOT.options) BOOT.options[k] = o[k]; }
@@ -153,26 +153,26 @@
         var items = [];
         var t = row.table;
         if (t === "active-window-rows") {
-            items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.minimize-window"), action: "minimize", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.close-window"), action: "close", hwnd: row.hwnd });
+            items.push({ table: t, label: T("button.restore"), action: "restore", hwnd: row.hwnd });
+            items.push({ table: t, label: T("button.minimize-window"), action: "minimize", hwnd: row.hwnd });
+            items.push({ table: t, label: T("button.close-window"), action: "close", hwnd: row.hwnd });
             items.push({ sep: true });
-            if (row.managed && row.profile) items.push({ table: t, label: T("btn.edit-profile"), action: "openProfile", profile: row.profile });
+            if (row.managed && row.profile) items.push({ table: t, label: T("button.edit-profile"), action: "openProfile", profile: row.profile });
             else {
-                items.push({ table: t, label: T("btn.manage-window"), action: "manageWindow", hwnd: row.hwnd });
-                items.push({ table: t, label: T("btn.config-window"), action: "configWindow", hwnd: row.hwnd });
+                items.push({ table: t, label: T("button.manage-window"), action: "manageWindow", hwnd: row.hwnd });
+                items.push({ table: t, label: T("button.config-window"), action: "configWindow", hwnd: row.hwnd });
             }
         } else if (t === "window-rows") {
-            items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
-            if (!row.hidden) items.push({ table: t, label: T("btn.hide-window"), action: "hide", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.close-window"), action: "close", hwnd: row.hwnd });
+            items.push({ table: t, label: T("button.restore"), action: "restore", hwnd: row.hwnd });
+            if (!row.hidden) items.push({ table: t, label: T("button.hide-window"), action: "hide", hwnd: row.hwnd });
+            items.push({ table: t, label: T("button.close-window"), action: "close", hwnd: row.hwnd });
             if (row.profile) {
                 items.push({ sep: true });
-                items.push({ table: t, label: T("btn.show-in-tray") + (row.showTray ? " ✓" : ""), action: "toggleShowTray", profile: row.profile, value: !row.showTray });
-                items.push({ table: t, label: T("btn.edit-profile"), action: "openProfile", profile: row.profile });
+                items.push({ table: t, label: T("button.show-in-tray") + (row.showTray ? " ✓" : ""), action: "toggleShowTray", profile: row.profile, value: !row.showTray });
+                items.push({ table: t, label: T("button.edit-profile"), action: "openProfile", profile: row.profile });
             }
         } else if (t === "shell-rows" && row.iconKey) {
-            items.push({ table: t, label: row.hidden ? T("btn.show-icon") : T("btn.hide-icon"), action: "toggleShellIcon", iconKey: row.iconKey, hidden: !row.hidden });
+            items.push({ table: t, label: row.hidden ? T("button.show-icon") : T("button.hide-icon"), action: "toggleShellIcon", iconKey: row.iconKey, hidden: !row.hidden });
         }
         return items;
     }
@@ -265,17 +265,17 @@
 
     function saveProfile(profileData) {
         var p = profileData || {};
-        if (!p.name) { setStatus(T("msg.name-required")); return; }
-        if (!p.appName) { setStatus(T("msg.app-name-required")); return; }
+        if (!p.name) { setStatus(T("message.name-required")); return; }
+        if (!p.appName) { setStatus(T("message.app-name-required")); return; }
         var orig = SEL_PROFILE;
         var r = call("saveProfile", { profile: p, origName: orig || "" });
         if (r && r.ok) {
-            setStatus(T("msg.saved"));
+            setStatus(T("message.saved"));
             SEL_PROFILE = p.name;
             refreshProfiles(true);
             emitD("form");
         } else {
-            setStatus((r && r.error) || T("msg.load-failed"));
+            setStatus((r && r.error) || T("message.load-failed"));
         }
     }
 
@@ -303,7 +303,7 @@
             refreshProfiles(false);
             refreshWindows();
         } else {
-            setStatus((r && r.error) || T("msg.load-failed"));
+            setStatus((r && r.error) || T("message.load-failed"));
         }
         return r;
     }
