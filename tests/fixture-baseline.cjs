@@ -47,7 +47,7 @@ async function capturePage(page, tab) {
     await page.waitForTimeout(170);
     if (tab === "profiles") {
         /* 选中首个配置并展开编辑器（不止切页）。 */
-        await page.evaluate(() => { const li = document.querySelector("#prof-list li"); if (li) { const m = li.querySelector(".profile-main") || li; m.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+        await page.evaluate(() => { const li = document.querySelector("#profile-list li"); if (li) { const m = li.querySelector(".profile-main") || li; m.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
         await page.waitForTimeout(170);
     }
     return page.evaluate(() => {
@@ -109,7 +109,7 @@ async function capturePage(page, tab) {
             await page.evaluate(() => { const e = document.querySelector('[bind="windows"]'); if (e) (e.__inner || e).click(); });
             await page.waitForTimeout(160);
             const btnPt = await page.evaluate(() => {
-                const b = document.querySelector("#btn-refresh-windows");
+                const b = document.querySelector("#button-refresh-windows");
                 if (!b) return null; const el = b.__inner || b; const r = el.getBoundingClientRect();
                 return [r.left + r.width / 2, r.top + r.height / 2];
             });
@@ -118,12 +118,12 @@ async function capturePage(page, tab) {
                 await page.mouse.move(btnPt[0], btnPt[1]);
                 await page.mouse.down();
                 perTheme.pressed.duringDown = await page.evaluate(() => {
-                    const b = document.querySelector("#btn-refresh-windows"); const el = b.__inner || b;
+                    const b = document.querySelector("#button-refresh-windows"); const el = b.__inner || b;
                     return getComputedStyle(el).backgroundColor;
                 });
                 await page.mouse.up();
                 perTheme.pressed.afterUp = await page.evaluate(() => {
-                    const b = document.querySelector("#btn-refresh-windows"); const el = b.__inner || b;
+                    const b = document.querySelector("#button-refresh-windows"); const el = b.__inner || b;
                     return getComputedStyle(el).backgroundColor;
                 });
             }

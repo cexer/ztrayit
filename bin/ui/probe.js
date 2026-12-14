@@ -95,12 +95,12 @@ function __probeInner() {
         var activeTabDbg = "n/a";
         try {
             handleAudit = "resizes=" + document.querySelectorAll(".th-resize").length +
-                " awInit=" + ($("aw-table") ? $("aw-table").getAttribute("data-drag-init") : "noel") +
-                " winInit=" + ($("win-table") ? $("win-table").getAttribute("data-drag-init") : "noel") +
+                " awInit=" + ($("active-window-table") ? $("active-window-table").getAttribute("data-drag-init") : "noel") +
+                " winInit=" + ($("window-table") ? $("window-table").getAttribute("data-drag-init") : "noel") +
                 " shellInit=" + ($("shell-table") ? $("shell-table").getAttribute("data-drag-init") : "noel");
-            var actTbl = $("aw-table");
+            var actTbl = $("active-window-table");
             actName = "aw";
-            if (Z.activeTab() === "windows") { actTbl = $("win-table"); actName = "win"; }
+            if (Z.activeTab() === "windows") { actTbl = $("window-table"); actName = "win"; }
             else if (Z.activeTab() === "options") { actTbl = $("shell-table"); actName = "shell"; }
             var actTh0 = actTbl ? actTbl.querySelectorAll("thead th")[0] : null;
             var actHd = actTh0 ? actTh0.querySelector(".th-resize") : null;
@@ -141,7 +141,7 @@ function __probeInner() {
             }
             var prevT3 = Z.activeTab();
             switchTab("windows");
-            var r1 = dragTable("win-table", 40);
+            var r1 = dragTable("window-table", 40);
             var r2 = dragTable("shell-table", -30);
             if (prevT3 !== Z.activeTab()) switchTab(prevT3);
             resizeAll = r1 + " " + r2;
@@ -184,13 +184,13 @@ function __probeInner() {
             }
             var prevM = Z.activeTab();
             var parts = [];
-            var t = $("aw-table");
+            var t = $("active-window-table");
             switchTab("activewin");
             var n = t.querySelectorAll("thead th").length;
             var s = "aw:";
             for (var ci = 0; ci < n; ci++) s += " c" + ci + dragCol(t, ci, 40) + "," + dragCol(t, ci, -40);
             parts.push(s);
-            var t2 = $("win-table");
+            var t2 = $("window-table");
             switchTab("windows");
             var n2 = t2.querySelectorAll("thead th").length;
             var s2 = "win:";
@@ -206,7 +206,7 @@ function __probeInner() {
         } catch (e11) { matrixTest = "err:" + e11.message; }
         try {
             var ls = [];
-            var lids = ["aw-scroll", "win-scroll"];
+            var lids = ["active-window-scroll", "window-scroll"];
             for (var li = 0; li < lids.length; li++) {
                 var le = $(lids[li]);
                 if (!le) { ls.push(lids[li] + ":none"); continue; }
@@ -231,7 +231,7 @@ function __probeInner() {
             if (prevO !== "options") switchTab(prevO);
         } catch (e14) { optFit = "err:" + e14.message; }
         try {
-            var pairs = [["aw-table", "awColWidths"], ["win-table", "winColWidths"], ["shell-table", "shellColWidths"]];
+            var pairs = [["active-window-table", "awColWidths"], ["window-table", "winColWidths"], ["shell-table", "shellColWidths"]];
             var cm = [];
             for (var pi = 0; pi < pairs.length; pi++) {
                 var cs2 = $(pairs[pi][0]).querySelectorAll("colgroup col");
@@ -293,7 +293,7 @@ function __probeInner() {
             // setUiPrefs 双写验证新配置格式落盘
             var sw0 = (uiPrefsEcho && uiPrefsEcho.splitWidth) || 300;
             var aw0 = Z.awColWidthsValue();
-            var win0 = Z.tableWidths($("win-table"));
+            var win0 = Z.tableWidths($("window-table"));
             var shell0 = Z.tableWidths($("shell-table"));
             call("setUiPrefs", { splitWidth: sw0 <= 599 ? sw0 + 1 : sw0 - 1, awColWidths: aw0, winColWidths: win0, shellColWidths: shell0 });
             call("setUiPrefs", { splitWidth: sw0, awColWidths: aw0, winColWidths: win0, shellColWidths: shell0 });
@@ -318,7 +318,7 @@ function __probeInner() {
         try {
             var prevTab2 = Z.activeTab();
             switchTab("activewin");
-            var tbl = $("aw-table");
+            var tbl = $("active-window-table");
             var cols = tbl.querySelectorAll("colgroup col");
             var ths = tbl.querySelectorAll("thead th");
             if (ths.length >= 2 && cols.length >= 2) {
@@ -430,7 +430,7 @@ function __probeInner() {
             if (curTabW !== "options") switchTab("options");
             var optStat = wideStat("opt-checks");
             if (curTabW !== "profiles") switchTab("profiles");
-            var pfLi2 = document.querySelectorAll("#prof-list .profile-main");
+            var pfLi2 = document.querySelectorAll("#profile-list .profile-main");
             if (pfLi2.length) pfLi2[0].click();
             else Z.fillProfileForm({ name: "", appName: "", classPattern: "", titlePattern: "", iconPath: "", complexity: 0, transparency: 0, windowCount: 0 });
             var pfStat = wideStat("pfFlags");
@@ -494,7 +494,7 @@ function __probeInner() {
                             if (ce2[ci].offsetWidth > 850) ws2.push((ce2[ci].id || ce2[ci].className) + ":" + ce2[ci].offsetWidth);
                         detO = " wide=" + (ws2.join(";") || "none");
                     }
-                    if (oel.id === "win-scroll") {
+                    if (oel.id === "window-scroll") {
                         var ce = oel.firstElementChild;
                         detO = " child=" + (ce ? ce.tagName + "#" + ce.id + " ow=" + ce.offsetWidth + " stw=" + (ce.style ? ce.style.width : "-") : "none");
                         var ths = oel.querySelectorAll("thead th");
@@ -550,12 +550,12 @@ function __probeInner() {
             stringsCount: (Z.boot() && Z.boot().strings) ? Object.keys(Z.boot().strings).length : 0,
             tabs: tabs,
             optionChecks: document.querySelectorAll("#opt-checks label").length,
-            languageOptions: document.querySelectorAll("#lang-select option").length,
+            languageOptions: document.querySelectorAll("#language-select option").length,
             logLevelOptions: document.querySelectorAll("#log-level-select option").length,
-            windowRows: document.querySelectorAll("#win-rows tr").length,
-            activeWindowRows: document.querySelectorAll("#aw-rows tr").length,
-            profileItems: document.querySelectorAll("#prof-list li").length,
-            profileDelButtons: document.querySelectorAll("#prof-list .profile-del").length,
+            windowRows: document.querySelectorAll("#window-rows tr").length,
+            activeWindowRows: document.querySelectorAll("#active-window-rows tr").length,
+            profileItems: document.querySelectorAll("#profile-list li").length,
+            profileDelButtons: document.querySelectorAll("#profile-list .profile-del").length,
             shellIcons: shellRoundTrip,
             activeWindowIcons: iconStats,
             uiPrefs: uiPrefsEcho,
@@ -703,7 +703,7 @@ function __probeInner() {
             confirmProbe: (function () {
                 try {
                     Z.showConfirm("probe-msg", function () { });
-                    var cd = document.getElementById("cfm-del-prof");
+                    var cd = document.getElementById("confirm-delete-profile");
                     var cs = getComputedStyle(cd);
                     var cr = cd.getBoundingClientRect();
                     var msg = cd.querySelector(".confirm-msg");
@@ -749,8 +749,8 @@ function __probeInner() {
             })(),
             domDbg: "gridHosts=" + document.querySelectorAll("zui-grid").length
                 + " innerTables=" + document.querySelectorAll("zui-grid table").length
-                + " win-rows=" + ($("win-rows") ? "y" : "n")
-                + " winTblTag=" + ($("win-table") ? $("win-table").tagName : "-")
+                + " window-rows=" + ($("window-rows") ? "y" : "n")
+                + " winTblTag=" + ($("window-table") ? $("window-table").tagName : "-")
                 + " ZW98=" + (window.ZUI ? 1 : 0)
                 + " ce=" + (window.customElements ? 1 : 0)
                 + " hostKids=" + (function () {

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="zui98.css">
 </head>
 <body data-ui="classic">
-<button id="themeBtn" style="position:fixed;top:2px;right:2px;z-index:999">theme</button>
+<button id="theme-btn" style="position:fixed;top:2px;right:2px;z-index:999">theme</button>
 <zui-window>
     <zui-titlebar icon="brandIcon" buttons="min|max|close">KitDemo <span id="version">0.0</span></zui-titlebar>
 <zui-panel>
@@ -18,32 +18,32 @@
     </zui-tabstrip>
     <zui-tabpage id="page-grid" active data-page="grid">
         <zui-toolbar>
-            <zui-button id="toggleEmpty" icon="refresh"><span>toggle empty</span></zui-button>
+            <zui-button id="toggle-empty" icon="refresh"><span>toggle empty</span></zui-button>
             <zui-checkrow><zui-check id="chk1"></zui-check><zui-opttext>click me</zui-opttext></zui-checkrow>
             <zui-hlayout spacing="6" size="22">
-                <label for="demoInput">Demo field</label>
-                <zui-input type="text" id="demoInput"></zui-input>
+                <label for="demo-input">Demo field</label>
+                <zui-input type="text" id="demo-input"></zui-input>
             </zui-hlayout>
             <zui-hlayout spacing="6" size="22">
-                <label for="demoSlider">Demo slider</label>
+                <label for="demo-slider">Demo slider</label>
                 <zui-rangecell>
-                    <zui-slider id="demoSlider" output="demoOut" min="0" max="9" step="1"></zui-slider>
-                    <zui-label id="demoOut" color="#444">0</zui-label>
+                    <zui-slider id="demo-slider" output="demo-out" min="0" max="9" step="1"></zui-slider>
+                    <zui-label id="demo-out" color="#444">0</zui-label>
                 </zui-rangecell>
             </zui-hlayout>
         </zui-toolbar>
-        <zui-listbox id="demoList">
+        <zui-listbox id="demo-list">
             <zui-grid selectable resizable empty="no rows">
-            <table id="demoTable" visible="false">
+            <table id="demo-table" visible="false">
                 <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
                 <thead><tr><th>A</th><th>B</th></tr></thead>
-                <tbody id="demoRows"></tbody>
+                <tbody id="demo-rows"></tbody>
             </table>
             </zui-grid>
         </zui-listbox>
     </zui-tabpage>
     <zui-tabpage id="page-form" data-page="form">
-        <div id="tabsB">
+        <div id="tabs-b">
             <zui-tabstrip>
                 <zui-tab data-tab="b1" active>B1</zui-tab>
                 <zui-tab data-tab="b2">B2</zui-tab>
@@ -53,16 +53,16 @@
         </div>
     </zui-tabpage>
 </zui-panel>
-<zui-menu id="ctxMenu" visible="false"></zui-menu>
-<zui-confirm id="declConfirm" visible="false" title="Declared title" buttons="yes|no">Declared body</zui-confirm>
+<zui-menu id="ctx-menu" visible="false"></zui-menu>
+<zui-confirm id="decl-confirm" visible="false" title="Declared title" buttons="yes|no">Declared body</zui-confirm>
 <script src="zui.js"></script>
 <script src="zuinative.js"></script>
 </zui-window>
 <script>
-    document.getElementById("themeBtn").addEventListener("click", function () {
+    document.getElementById("theme-btn").addEventListener("click", function () {
         ZUI.applyTheme(document.body.getAttribute("data-ui") !== "classic");
     });
-    var rows = document.getElementById("demoRows");
+    var rows = document.getElementById("demo-rows");
     function fillRows() {
         rows.innerHTML = "";
         var names = ["alpha", "beta"];
@@ -79,23 +79,23 @@
         window.__resizeCb = (window.__resizeCb || 0) + 1;
     };
     var emptyMode = false;
-    document.getElementById("toggleEmpty").addEventListener("click", function () {
+    document.getElementById("toggle-empty").addEventListener("click", function () {
         emptyMode = !emptyMode;
         if (emptyMode) rows.innerHTML = "";
         else fillRows();
     });
-    var menu = ZUI.menuController(document.getElementById("ctxMenu"));
+    var menu = ZUI.menuController(document.getElementById("ctx-menu"));
     menu.autoHide();
-    document.getElementById("demoList").addEventListener("contextmenu", function (e) {
+    document.getElementById("demo-list").addEventListener("contextmenu", function (e) {
         e.preventDefault();
         menu.show(e.clientX, e.clientY, [{ label: "one", fn: function () { window.__menuOne = 1; } }, { sep: true }]);
     });
     window.__demo = {
-        setSlider: function (v) { ZUI.setSlider(document.getElementById("demoSlider"), v); },
-        confirm: function () { var c = ZUI.confirmController(document.getElementById("declConfirm")); c.show(); return { title: c.titleEl.textContent, msg: c.msgEl.textContent, hostText: c.host.textContent }; },
-        selectB: function (n) { ZUI.showPageIn(document.getElementById("tabsB"), n); },
+        setSlider: function (v) { ZUI.setSlider(document.getElementById("demo-slider"), v); },
+        confirm: function () { var c = ZUI.confirmController(document.getElementById("decl-confirm")); c.show(); return { title: c.titleEl.textContent, msg: c.msgEl.textContent, hostText: c.host.textContent }; },
+        selectB: function (n) { ZUI.showPageIn(document.getElementById("tabs-b"), n); },
         selectA: function (n) { ZUI.selectTabIn(document.querySelector("zui-tabstrip"), n); },
-        menuClickSep: function () { var m = document.getElementById("ctxMenu"); m.children[1].click(); return true; }
+        menuClickSep: function () { var m = document.getElementById("ctx-menu"); m.children[1].click(); return true; }
     };
 </script>
 </body>

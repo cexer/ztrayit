@@ -806,4 +806,8 @@
 - 命名裁定（用户）：全局对象 ZUI；标签 zui-xxxx（zui-button/zui-grid/zui-vlayout…，z-index 不误伤）；id/key 小写+减号（buttonDeleteProfile→btn-del-prof、msg.confirmDelete→msg.cfm-del 等，缩写 btn/del/prof/win/msg/cfm/act/min/max/intv/pat/fg/cfg）；对象键/点访问回驼峰（JS 标识符限制）。
 - 主题三分：zui.css 排版（主题无关）；zuidefault.css 默认皮（无作用域视觉）；zui98.css 仅 body[ui="classic"] 98 套。index/demo/layout-declarative 三链加载。
 - 青药丸 review（d8e90f6）修复：① zuidefault.css 两条脱字符 font-face 删除（woff2 全仓不存在，悬空契约清除）；② layout-declarative fixture 引号修复（r214 遗留 zui98.css></head> 缺引号）+ data-ui 注释说明（主题无关布局 fixture，app 态由 app-structure 覆盖）；③ LAYOUT_TAGS 前移到首个消费它的 defineCE 之前（纯 browser 同步升级触发的 11 条 __upErr 清零）；④ titlebar CE 回调加 .win-controls 存在性检查（防双份）；⑤ zuinative.js 对 __ZUI 缺失显式抛错；⑥ ZUI.browserFallback 暴露 + pure-browser 新门比对 fallback/xml 键集合；⑦ 新门 tests/pure-browser.cjs：0 pageerror、__upErr 空、3 按钮、stub 生效、ui=classic、渲染非空——全绿。
-- 验证：十门全绿（九门+pure-browser）；fixture-baseline 更新后绿；build 绿；截图 r215 视觉一致。
+- 验证：十门全绿（九门+pure-browser）；测试选择器适配后绿（baseline 未变）；build 绿；截图 r215 视觉一致。
+## 第216轮（分支 declarative-layout）：去缩写回退 + 青药丸复审小项清理
+- 用户裁定修正："尽量不用缩写"——r215 的激进缩写回退为全词：id（btn-del-prof→button-delete-profile、cfm-uninstall→confirm-uninstall、lang-select→language-select、win-rows→window-rows、aw-rows→active-window-rows、prof-list→profile-list、pf-win-count→pf-window-count 等 26 个）；i18n 键段回全词（msg.cfm-del→msg.confirm-delete、tab.act-wins→tab.active-windows、pf.class-pat→pf.class-pattern、btn.close-win→btn.close-window、lbl.scan-intv→lbl.scan-interval 等 49 个）；沿用原有词汇（btn./pf./aw./win- 前缀为存量命名）不动。
+- 青药丸 r215 复审小项：① i18n 组前缀键改减号（pfSection.*→pf-section.*、pfGroup.*→pf-group.*、optGroup.winOther→opt-group.win-other，三源同步）；② demo.html 11 个驼峰 id 改减号（theme-btn/demo-out 等，kit-coverage 同步）；③ docs r215 措辞修正（"测试选择器适配后绿（baseline 未变）"）；④ 恢复许可 zui-LICENSE.txt（d8e90f6 的 zwin98-LICENSE.txt）+ zui98.css 头部 wieslawsoltes/Win98 (MIT) 署名；⑤ zui.js 重复 LAYOUT_TAGS 删副本（留 599）；⑥ zui.js 文件头清理（字面 \n 与 Legacy header 段移除）。
+- 验证：十门全绿（九门+pure-browser，fallback 键集与 xml 精确比对通过）。

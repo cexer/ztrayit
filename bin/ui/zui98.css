@@ -1,4 +1,5 @@
 /* ZTrayIt ZUI 98 theme (win98 classic skin): body[ui="classic"] scoped visuals only. */
+/* Bevel recipe derived from wieslawsoltes/Win98 (MIT); see zui-LICENSE.txt. */
 html:has(body[ui="classic"]) {
     margin: 0;
     width: 100%;

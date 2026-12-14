@@ -35,12 +35,12 @@
         for (var i = 0; i < cols.length; i++) { var w = parseInt(cols[i].style.width, 10); if (!(w >= 40)) return ""; parts.push(w); }
         return parts.join(",");
     };
-    window.awColWidthsValue = function () { return window.tableWidths($("aw-table")); };
+    window.awColWidthsValue = function () { return window.tableWidths($("active-window-table")); };
     window.saveUiPrefs = function () {
         Z().call("setUiPrefs", {
             splitWidth: window.splitWidthNow(),
-            awColWidths: window.tableWidths($("aw-table")),
-            winColWidths: window.tableWidths($("win-table")),
+            awColWidths: window.tableWidths($("active-window-table")),
+            winColWidths: window.tableWidths($("window-table")),
             shellColWidths: window.tableWidths($("shell-table"))
         });
     };
@@ -55,8 +55,8 @@
     };
 
     window.resetColWidthsUi = function () {
-        ZUI.resetColWidths($("win-table"));
-        ZUI.resetColWidths($("aw-table"));
+        ZUI.resetColWidths($("window-table"));
+        ZUI.resetColWidths($("active-window-table"));
         ZUI.resetColWidths($("shell-table"));
         window.fillLastVisible();
     };
@@ -77,11 +77,11 @@
             var ph = left.parentElement;
             if (ph && ph.__resync) ph.__resync();
         }
-        window.restoreColWidths($("aw-table"), prefs.awColWidths);
-        window.restoreColWidths($("win-table"), prefs.winColWidths);
+        window.restoreColWidths($("active-window-table"), prefs.awColWidths);
+        window.restoreColWidths($("window-table"), prefs.winColWidths);
         window.restoreColWidths($("shell-table"), prefs.shellColWidths);
         /* 列宽持久化经 grid 控制器回调（组件自动接线，业务只供回调）。 */
-        var ids = ["aw-table", "win-table", "shell-table"];
+        var ids = ["active-window-table", "window-table", "shell-table"];
         for (var k = 0; k < ids.length; k++) {
             var th = $(ids[k]);
             var gh = th && th.closest ? th.closest("zui-grid") : null;
@@ -114,7 +114,7 @@
     window.renderRuntimeSelects = function () {
         var b = Z().boot();
         if (!b) return;
-        var langSel = $("lang-select");
+        var langSel = $("language-select");
         if (langSel) {
             langSel.innerHTML = "";
             var langs = b.languages || [];
@@ -192,10 +192,10 @@
        通用单元格用套件 ZUI.gridCell/iconCell（非各自内联 td.clip/img.icon16）。 ---------- */
     window.renderWindows = function () {
         var z = Z();
-        var tbody = $("win-rows");
+        var tbody = $("window-rows");
         if (!tbody) return;
         tbody.innerHTML = "";
-        ZUI.setVisible($("win-scroll"), true);
+        ZUI.setVisible($("window-scroll"), true);
         var wins = z.windows() || [];
         if (!wins.length) return;
         for (var i = 0; i < wins.length; i++) {
@@ -224,9 +224,9 @@
 
     window.renderActiveWindows = function () {
         var z = Z();
-        var f = $("aw-search");
+        var f = $("active-window-search");
         var filter = (f ? (f.value || "") : "").toLowerCase();
-        var tbody = $("aw-rows");
+        var tbody = $("active-window-rows");
         if (!tbody) return;
         tbody.innerHTML = "";
         var wins = z.activeWindows() || [];
@@ -251,12 +251,12 @@
                 tbody.appendChild(tr);
             })(w);
         }
-        ZUI.setVisible($("aw-scroll"), true);
+        ZUI.setVisible($("active-window-scroll"), true);
     };
 
     window.renderProfileList = function () {
         var z = Z();
-        var ul = $("prof-list");
+        var ul = $("profile-list");
         if (!ul) return;
         ul.innerHTML = "";
         var sel = z.selProfile();
@@ -273,8 +273,8 @@
             var del = ZUI.button("×", { variant: "icon" });
             del.className += " profile-del";
             del.setAttribute("slot", "action");   /* 语义动作槽 */
-                del.title = z.T("btn.del-prof");
-                del.setAttribute("confirm", "cfm-del-prof");
+                del.title = z.T("btn.delete-profile");
+                del.setAttribute("confirm", "confirm-delete-profile");
                 del.setAttribute("data-profile", p.name);
                 li.appendChild(del);
                 ul.appendChild(li);
@@ -296,10 +296,10 @@
         set("pf-icon-index", String(p.iconIndex || 0));
         set("pf-complexity", p.complexity || 0);
         var trEl = $("pf-transparency"); if (trEl) ZUI.setSlider(trEl, p.transparency || 0);
-        var wc = $("pf-win-count"); if (wc) wc.textContent = String(p.windowCount || 0);
+        var wc = $("pf-window-count"); if (wc) wc.textContent = String(p.windowCount || 0);
         var tip = function (id, key) { var e = $(id); if (e) e.title = z.T(key); };
         tip("pf-name", "tip.pf.name"); tip("pf-app-name", "tip.pf.app-name");
-        tip("pf-class-pattern", "tip.pf.class-pat"); tip("pf-title-pattern", "tip.pf.title-pat");
+        tip("pf-class-pattern", "tip.pf.class-pattern"); tip("pf-title-pattern", "tip.pf.title-pattern");
         tip("pf-icon-path", "tip.pf.icon-path"); tip("pf-complexity", "tip.pf.complexity");
         tip("pf-transparency", "tip.pf.transparency");
         var box = $("pfFlags") || $("profile-editor");
@@ -313,7 +313,7 @@
     /* 表单读取（视图职责）：经组件值接口读控件，返回领域对象。 */
     /* 原生页面事件 DOM 读写归 ui：app 只编排（领域数据进、普通数据出）。 */
     window.fillProfileFormFromWindow = function (data) {
-        var lis = $("prof-list") ? $("prof-list").querySelectorAll("li") : [];
+        var lis = $("profile-list") ? $("profile-list").querySelectorAll("li") : [];
         for (var i = 0; i < lis.length; i++) lis[i].className = "";
         if ($("profile-editor")) { $("profile-editor").removeAttribute("visible"); window.__profilesMode = "editing"; }
         if ($("profile-empty")) $("profile-empty").setAttribute("visible", "false");
@@ -324,11 +324,11 @@
         var cbsBox = $("pfFlags") || $("profile-editor"); var cbs = cbsBox ? cbsBox.querySelectorAll("input[type=checkbox]") : [];
         for (var j = 0; j < cbs.length; j++) cbs[j].checked = false;
         if ($("pf-transparency")) ZUI.setSlider($("pf-transparency"), 0);
-        if ($("pf-win-count")) $("pf-win-count").textContent = "0";
+        if ($("pf-window-count")) $("pf-window-count").textContent = "0";
     };
     window.focusProfileAppName = function () { var e = $("pf-app-name"); if (e) e.focus(); };
     window.highlightFinderRow = function (data) {
-        var rows = document.querySelectorAll("#aw-rows tr");
+        var rows = document.querySelectorAll("#active-window-rows tr");
         for (var i = 0; i < rows.length; i++) {
             var match = (rows[i].getAttribute("data-hwnd") === String(data.hwnd));
             rows[i].className = match ? "picked" : "";
@@ -407,7 +407,7 @@
     };
     window.updateEditorButtons = function () {
         var dirty = JSON.stringify(window.readProfileForm()) !== Z().formSnapshot();
-        var sv = $("btn-save-prof"), rv = $("btn-revert-prof");
+        var sv = $("button-save-profile"), rv = $("button-revert-profile");
         if (sv) sv.disabled = !dirty;
         if (rv) rv.disabled = !dirty;
     };
@@ -426,11 +426,11 @@
     /* r207：右键菜单声明式——套件按 contextmenu= 触发并按 when 过滤声明项；
        ui 只提供纯响应回调（contextMenuSelect/confirmHandlers registration 声明的窗口函数）。 */
     window.onMenuRowSelect = function (d) { Z().contextMenuAction(d.item); };
-    ZUI.contextMenuSelect("menu-aw-rows", window.onMenuRowSelect);
-    ZUI.contextMenuSelect("menu-win-rows", window.onMenuRowSelect);
+    ZUI.contextMenuSelect("menu-active-window-rows", window.onMenuRowSelect);
+    ZUI.contextMenuSelect("menu-window-rows", window.onMenuRowSelect);
     ZUI.contextMenuSelect("menu-shell-rows", window.onMenuRowSelect);
     window.onConfirmUninstallOk = function () { Z().onUninstall(); };
-    ZUI.confirmHandlers("cfm-uninstall", { ok: window.onConfirmUninstallOk });
+    ZUI.confirmHandlers("confirm-uninstall", { ok: window.onConfirmUninstallOk });
     window.onConfirmDeleteOk = function (d) {
         var z = Z();
         var nm = (d.trigger && d.trigger.getAttribute("data-profile")) || z.selProfile();
@@ -443,7 +443,7 @@
         else if (wasEditing) { window.showEditor(true); }
         else { window.reconcileProfilesEmpty(); }
     };
-    ZUI.confirmHandlers("cfm-del-prof", { ok: window.onConfirmDeleteOk });
+    ZUI.confirmHandlers("confirm-delete-profile", { ok: window.onConfirmDeleteOk });
     /* 选项/表单控件统一走文档级委托：riot 重挂后仍单一接线，每次操作恰一次、传普通值。
        不再在 bindAppEvents 与 rebindOptionsPage 各绑一份（避免双请求）。 */
     var __delegated = false;
@@ -451,30 +451,30 @@
         if (__delegated) return; __delegated = true;
         document.addEventListener("change", function (e) {
             var t = e.target; if (!t || !t.closest) return; var z = Z();
-            if (t.closest("#lang-select")) z.onLanguageChange(t.value);
+            if (t.closest("#language-select")) z.onLanguageChange(t.value);
             else if (t.closest("#log-level-select")) z.onLogLevelChange(t.value);
             else if (t.type === "checkbox" && t.closest("#opt-checks")) fireOptionChanged();
             else if (t.closest("#scan-interval")) fireOptionChanged();
-            else if (t.closest("#aw-finder")) z.call("setFinderMode", { on: t.checked });
+            else if (t.closest("#active-window-finder")) z.call("setFinderMode", { on: t.checked });
             else if (t.closest("#auto-refresh-chk")) z.startStopLogTimer(t.checked);
         });
         document.addEventListener("input", function (e) {
             var t = e.target; if (!t || !t.closest) return;
-            if (t.closest("#aw-search")) window.renderActiveWindows();
+            if (t.closest("#active-window-search")) window.renderActiveWindows();
             if (t.closest("#profile-editor")) window.updateEditorButtons();
         });
         document.addEventListener("click", function (e) {
             var t = e.target; if (!t || !t.closest) return; var z = Z();
-            if (t.closest("#btn-save-prof")) z.saveProfile(window.readProfileForm());
-            else if (t.closest("#btn-revert-prof")) z.revertProfile();
-            else if (t.closest("#btn-refresh-windows")) z.refreshWindows();
-            else if (t.closest("#btn-refresh-active")) z.refreshActiveWindows();
-            else if (t.closest("#btn-refresh-logs")) z.refreshLogs();
-            else if (t.closest("#btn-open-log-folder")) z.call("openLogFolder");
+            if (t.closest("#button-save-profile")) z.saveProfile(window.readProfileForm());
+            else if (t.closest("#button-revert-profile")) z.revertProfile();
+            else if (t.closest("#button-refresh-windows")) z.refreshWindows();
+            else if (t.closest("#button-refresh-active")) z.refreshActiveWindows();
+            else if (t.closest("#button-refresh-logs")) z.refreshLogs();
+            else if (t.closest("#button-open-log-folder")) z.call("openLogFolder");
             else if (t.closest("#about-repo-link")) { e.preventDefault(); z.onRepoLinkClick(t.closest("#about-repo-link").getAttribute("href")); }
-            else if (t.closest("#btn-import-predef")) z.onImportPredef();
-            else if (t.closest("#btn-export-settings")) z.onExportSettings();
-            else if (t.closest("#btn-browse-icon")) {
+            else if (t.closest("#button-import-predef")) z.onImportPredef();
+            else if (t.closest("#button-export-settings")) z.onExportSettings();
+            else if (t.closest("#button-browse-icon")) {
                 var cur = $("pf-icon-path");
                 var r = z.call("chooseIconFile", { current: cur ? cur.value : "" });
                 if (r && r.ok && r.path) {
@@ -492,12 +492,12 @@
         return window.__menuCtrl;
     };
     window.showConfirmMsg = function (msg, cb) {
-        ZUI.showConfirmOn($("cfm-del-prof"), msg, {
+        ZUI.showConfirmOn($("confirm-delete-profile"), msg, {
             labels: { ok: Z().T("btn.ok"), cancel: Z().T("btn.cancel") },
             onResult: function (nm) { if (nm === "ok" && cb) cb(); }
         });
     };
-    window.hideConfirmMsg = function () { ZUI.hideConfirmOn($("cfm-del-prof")); };
+    window.hideConfirmMsg = function () { ZUI.hideConfirmOn($("confirm-delete-profile")); };
 
     window.setupSplitter = function () {
         var c = ZUI.splitterController($("split-divider"));
@@ -621,7 +621,7 @@
 
     // 调试：选中 Profile 列表首项（截图验证编辑器布局用）
     window.__pickFirstProfile = function () {
-        var li = $("prof-list").querySelector("li");
+        var li = $("profile-list").querySelector("li");
         if (!li) return false;
         var main = li.querySelector(".profile-main") || li;
         main.dispatchEvent(new MouseEvent("click", { bubbles: true }));

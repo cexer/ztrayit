@@ -48,7 +48,7 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
             const tag = remount ? "remount" : "first";
 
             /* 语言：恰一次 setLanguage，payload 为普通字符串 */
-            await page.evaluate(() => { window.__calls = []; const s = document.getElementById("lang-select"); s.value = "en"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+            await page.evaluate(() => { window.__calls = []; const s = document.getElementById("language-select"); s.value = "en"; s.dispatchEvent(new Event("change", { bubbles: true })); });
             await page.waitForTimeout(120);
             let lang = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "setLanguage"));
             push(tag + "-language-once-string", lang.length === 1 && typeof lang[0].args.language === "string" && lang[0].args.language === "en", lang);
@@ -84,7 +84,7 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
             push(tag + "-scaninterval-value", si.length === 1 && si[0].args.scanIntervalMs === 5000, si);
 
             /* 保存配置：恰一次 saveProfile，payload 为普通表单数据 */
-            await page.evaluate(() => { window.__calls = []; document.getElementById("pf-name").value = "Review fixture"; document.getElementById("pf-app-name").value = "NOTEPAD.EXE"; document.getElementById("btn-save-prof").click(); });
+            await page.evaluate(() => { window.__calls = []; document.getElementById("pf-name").value = "Review fixture"; document.getElementById("pf-app-name").value = "NOTEPAD.EXE"; document.getElementById("button-save-profile").click(); });
             await page.waitForTimeout(150);
             let sv = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "saveProfile"));
             push(tag + "-saveprofile-plain-data", sv.length === 1 && sv[0].args.profile && sv[0].args.profile.name === "Review fixture", sv);

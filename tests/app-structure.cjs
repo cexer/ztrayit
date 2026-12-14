@@ -114,7 +114,7 @@ function mockInit(classic) {
             /* 声明式表头：columns 属性由组件生成 colgroup+thead；resize 手柄组件注入；业务标记无 raw thead */
             const gridHdr = await page.evaluate(() => {
                 const out = {};
-                [["aw", "#aw-table"], ["win", "#win-table"], ["shell", "#shell-table"]].forEach(pair => {
+                [["aw", "#active-window-table"], ["win", "#window-table"], ["shell", "#shell-table"]].forEach(pair => {
                     const k = pair[0], table = document.querySelector(pair[1]);
                     if (!table) { out[k] = null; return; }
                     const gridHost = table.closest("zui-grid");
@@ -148,7 +148,7 @@ function mockInit(classic) {
             const noRawButtonSpan = !/<zui-button[^>]*><span/.test(idxSrc);
             const btnLabels = await page.evaluate(() => {
                 const out = {};
-                ["btn-refresh-active", "btn-browse-icon", "btn-save-prof", "btn-revert-prof", "btn-del-prof", "btn-open-log-folder"].forEach(id => {
+                ["button-refresh-active", "button-browse-icon", "button-save-profile", "button-revert-profile", "button-delete-profile", "button-open-log-folder"].forEach(id => {
                     const host = document.getElementById(id);
                     const inner = host ? host.querySelector("button") : null;
                     const span = inner ? inner.querySelector("span") : null;

@@ -103,7 +103,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
             };
             const out = [];
             for (let k = 0; k < 4; k++) {
-                clickTab("profiles"); await wait(200); out.push(["p" + k, rect("#prof-list")]);
+                clickTab("profiles"); await wait(200); out.push(["p" + k, rect("#profile-list")]);
                 clickTab("options"); await wait(200); out.push(["o" + k, rect("#opt-checks fieldset"), document.querySelectorAll("#opt-checks input[type=checkbox]").length]);
                 clickTab("logs"); await wait(150); clickTab("options"); await wait(200); out.push(["o2-" + k, rect("#opt-checks fieldset"), document.querySelectorAll("#opt-checks input[type=checkbox]").length]);
             }
@@ -118,7 +118,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const det = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(250);
-            const li = document.querySelector("#prof-list li");
+            const li = document.querySelector("#profile-list li");
             if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
             await wait(250);
             window.switchTab("options"); await wait(350);
@@ -345,7 +345,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         const spacer = await p2.evaluate(async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
             window.switchTab("profiles"); await wait(400);
-            const li = document.querySelector("#prof-list li");
+            const li = document.querySelector("#profile-list li");
             if (li) (li.querySelector(".profile-main") || li).dispatchEvent(new MouseEvent("click", { bubbles: true }));
             await wait(400);
             const ed = document.getElementById("profile-editor");

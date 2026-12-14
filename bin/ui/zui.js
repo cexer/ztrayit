@@ -1,4 +1,5 @@
-﻿/* ZTrayIt ZUI core (r215 split): theme-neutral framework; visuals in zui98.css/zuidefault.css; native chrome in zuinative.js.\n   Legacy header: ZTrayIt Win98 组件行为层（与 zwin98ui.css 配套）
+﻿/* ZTrayIt ZUI core (r215 split): theme-neutral framework; visuals in zui98.css/zuidefault.css;
+   native chrome in zuinative.js; business markup writes only zui-* tags.
    样式在 CSS、能力在这里：类名常量、控件工厂、状态切换辅助、自定义元素封装、riot 集成。
    app.js 只调 ZUI.* API 与处理业务（原生桥/i18n/数据），不再手写组件类名。
    自定义元素（<zui-button> 等）：业务标记只写 tag；materialize 型宿主把原生控件
@@ -969,7 +970,6 @@
         var num = function (x, d) { return x === null ? d : (parseFloat(x) || 0); };
         return [num(e[0], def[0]), num(e[3], def[1]), num(e[2], def[2]), num(e[1], def[3])];
     }
-    var LAYOUT_TAGS = { "ZUI-VLAYOUT": 1, "ZUI-HLAYOUT": 1, "ZUI-TABLAYOUT": 1 };
     /* 嵌套布局的内容主轴尺寸（duilib EstimateSize 的递归等价）：
        布局宿主＝子项内容递归和/最大＋spacing＋padding；fill 计 0（余量后均分）；
        百分比以宿主当前主轴为基数；非布局元素取流式测量值。 */

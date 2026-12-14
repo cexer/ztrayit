@@ -85,22 +85,22 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
 
         const slider = await page.evaluate(() => {
             window.__demo.setSlider(5);
-            const v1 = document.getElementById('demoOut').textContent;
-            const s = document.getElementById('demoSlider').__inner;
+            const v1 = document.getElementById('demo-out').textContent;
+            const s = document.getElementById('demo-slider').__inner;
             s.value = 3; s.dispatchEvent(new Event('input', { bubbles: true }));
-            return { programmatic: v1, userInput: document.getElementById('demoOut').textContent };
+            return { programmatic: v1, userInput: document.getElementById('demo-out').textContent };
         });
         push('slider-two-assignment-paths', slider.programmatic === '5' && slider.userInput === '3', slider);
 
         const grid = await page.evaluate(async () => {
             const tick = () => new Promise(r => setTimeout(r, 60));
-            const btn = document.getElementById('toggleEmpty').__inner;
+            const btn = document.getElementById('toggle-empty').__inner;
             btn.click(); await tick();
             const emptyEl = document.querySelector('zui-grid[empty] .zui-grid-empty');
-            const s1 = { tableHidden: document.getElementById('demoTable').hasAttribute('visible'), emptyShown: emptyEl && !emptyEl.hasAttribute('visible') };
+            const s1 = { tableHidden: document.getElementById('demo-table').hasAttribute('visible'), emptyShown: emptyEl && !emptyEl.hasAttribute('visible') };
             btn.click(); await tick();
-            const s2 = { tableShown: !document.getElementById('demoTable').hasAttribute('visible'), emptyHidden: emptyEl && emptyEl.hasAttribute('visible') };
-            const r0 = document.querySelector('#demoRows tr');
+            const s2 = { tableShown: !document.getElementById('demo-table').hasAttribute('visible'), emptyHidden: emptyEl && emptyEl.hasAttribute('visible') };
+            const r0 = document.querySelector('#demo-rows tr');
             r0.click();
             return { s1, s2, rowState: { sel: r0.classList.contains('sel'), managed: r0.classList.contains('managed') } };
         });
@@ -109,8 +109,8 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
 
         const fill = await page.evaluate(async () => {
             const tick = () => new Promise(r => setTimeout(r, 60));
-            const list = document.getElementById('demoList');
-            const table = document.getElementById('demoTable');
+            const list = document.getElementById('demo-list');
+            const table = document.getElementById('demo-table');
             const read = () => ({ t: Math.round(table.getBoundingClientRect().width), c: list.clientWidth });
             /* 等布局稳定：连续两次读数一致才算 settle。 */
             const settle = async () => {
@@ -124,26 +124,26 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
                 return cur;
             };
             const web = await settle();
-            document.getElementById('themeBtn').click(); await tick();
+            document.getElementById('theme-btn').click(); await tick();
             const classic = await settle();
-            document.getElementById('themeBtn').click(); await tick();
+            document.getElementById('theme-btn').click(); await tick();
             return { web, classic };
         });
         const okFill = (r) => Math.abs(r.t - r.c) <= 8;
         push('grid-fills-container-web', okFill(fill.web), fill.web);
         push('grid-fills-container-classic', okFill(fill.classic), fill.classic);
 
-        const beforeW = await page.evaluate(() => document.getElementById('demoList').clientWidth);
+        const beforeW = await page.evaluate(() => document.getElementById('demo-list').clientWidth);
         await page.setViewportSize({ width: 1400, height: 800 });
         await page.waitForTimeout(160);
         const afterW = await page.evaluate(() => ({
-            c: document.getElementById('demoList').clientWidth,
-            t: Math.round(document.getElementById('demoTable').getBoundingClientRect().width)
+            c: document.getElementById('demo-list').clientWidth,
+            t: Math.round(document.getElementById('demo-table').getBoundingClientRect().width)
         }));
         push('grid-refills-on-container-widen', afterW.c > beforeW && Math.abs(afterW.t - afterW.c) <= 8, { beforeW, afterW });
 
         const geom = await page.evaluate(() => {
-            const tb = document.querySelector('#demoTable');
+            const tb = document.querySelector('#demo-table');
             const th = tb.querySelector('thead th');
             const h = tb.querySelector('.th-resize');
             const tr = th.getBoundingClientRect(), hr = h.getBoundingClientRect();
@@ -151,7 +151,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
         });
         const drag = await (async () => {
             const edge = await page.evaluate(() => {
-                const th = document.querySelector('#demoTable thead th');
+                const th = document.querySelector('#demo-table thead th');
                 const r = th.getBoundingClientRect();
                 return { x: r.x + r.width, y: r.y + r.height / 2, w: r.width };
             });
@@ -160,7 +160,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
             await page.mouse.move(edge.x + 40, edge.y, { steps: 4 });
             await page.mouse.up();
             const post = await page.evaluate(() => ({
-                widths: [...document.querySelectorAll('#demoTable thead th')].map(t => t.getBoundingClientRect().width),
+                widths: [...document.querySelectorAll('#demo-table thead th')].map(t => t.getBoundingClientRect().width),
                 cb: window.__resizeCb || 0
             }));
             return {
@@ -176,7 +176,7 @@ const DEMO = path.join(__dirname, '..', 'bin', 'ui', 'demo.html');
         const themes = await page.evaluate(() => {
             const tb = document.querySelector('.zui-titlebar');
             const web = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
-            document.getElementById('themeBtn').click();
+            document.getElementById('theme-btn').click();
             const cls = document.body.getAttribute('ui');
             const classic = getComputedStyle(tb).backgroundImage || getComputedStyle(tb).backgroundColor;
             return { cls, changed: web !== classic };

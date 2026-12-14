@@ -21,7 +21,7 @@
     ];
 
     var OPT_GROUPS = [
-        { label: "pfGroup.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
+        { label: "pf-group.basic", keys: ["singleClickActivate", "minimizeWhenForeground", "showIconOnlyWhenMinimized", "shiftInsteadOfCtrl", "disableQuickMinimize", "selfTrayIcon", "runAtStartup", "groupIcons"] },
         { label: "optGroup.win-other", keys: ["showWindowHandler", "windowAttributesMenu", "statusMonitorFallback", "unhookableExtraProcessing", "useProfileNameAsTooltip", "shellIconsRemoval", "closeToTray"] }
     ];
 
@@ -35,9 +35,9 @@
     ];
 
     var FLAG_GROUPS = [
-        { label: "pfGroup.basic", keys: ["enabled", "showInTray", "startMinimized", "startMaximized", "startHidden", "hideTaskbarAlways", "transparencyEnabled"] },
-        { label: "pfGroup.win", keys: ["setAttrsOnStart", "topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
-        { label: "pfGroup.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
+        { label: "pf-group.basic", keys: ["enabled", "showInTray", "startMinimized", "startMaximized", "startHidden", "hideTaskbarAlways", "transparencyEnabled"] },
+        { label: "pf-group.win", keys: ["setAttrsOnStart", "topmost", "layered", "handleSdi", "safeMode", "unhookableExtra", "compat64Bit", "statusMonitorFallback"] },
+        { label: "pf-group.other", keys: ["titleMatch", "classMatch", "onlyWindowsWithChildren", "complexityEnabled", "dominant", "lockSettings", "locked", "usePolling", "useProfileNameAsTooltip", "iconFromProfile"] }
     ];
 
     /* app 不再持 $/__inner：DOM 读取归 ui（window.__uiGet 仅供探针注入表面）。 */
@@ -152,24 +152,24 @@
         if (!row) return [];
         var items = [];
         var t = row.table;
-        if (t === "aw-rows") {
+        if (t === "active-window-rows") {
             items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.minimize-win"), action: "minimize", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.close-win"), action: "close", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.minimize-window"), action: "minimize", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.close-window"), action: "close", hwnd: row.hwnd });
             items.push({ sep: true });
-            if (row.managed && row.profile) items.push({ table: t, label: T("btn.edit-prof"), action: "openProfile", profile: row.profile });
+            if (row.managed && row.profile) items.push({ table: t, label: T("btn.edit-profile"), action: "openProfile", profile: row.profile });
             else {
-                items.push({ table: t, label: T("btn.manage-win"), action: "manageWindow", hwnd: row.hwnd });
-                items.push({ table: t, label: T("btn.config-win"), action: "configWindow", hwnd: row.hwnd });
+                items.push({ table: t, label: T("btn.manage-window"), action: "manageWindow", hwnd: row.hwnd });
+                items.push({ table: t, label: T("btn.config-window"), action: "configWindow", hwnd: row.hwnd });
             }
-        } else if (t === "win-rows") {
+        } else if (t === "window-rows") {
             items.push({ table: t, label: T("btn.restore"), action: "restore", hwnd: row.hwnd });
-            if (!row.hidden) items.push({ table: t, label: T("btn.hide-win"), action: "hide", hwnd: row.hwnd });
-            items.push({ table: t, label: T("btn.close-win"), action: "close", hwnd: row.hwnd });
+            if (!row.hidden) items.push({ table: t, label: T("btn.hide-window"), action: "hide", hwnd: row.hwnd });
+            items.push({ table: t, label: T("btn.close-window"), action: "close", hwnd: row.hwnd });
             if (row.profile) {
                 items.push({ sep: true });
                 items.push({ table: t, label: T("btn.show-in-tray") + (row.showTray ? " ✓" : ""), action: "toggleShowTray", profile: row.profile, value: !row.showTray });
-                items.push({ table: t, label: T("btn.edit-prof"), action: "openProfile", profile: row.profile });
+                items.push({ table: t, label: T("btn.edit-profile"), action: "openProfile", profile: row.profile });
             }
         } else if (t === "shell-rows" && row.iconKey) {
             items.push({ table: t, label: row.hidden ? T("btn.show-icon") : T("btn.hide-icon"), action: "toggleShellIcon", iconKey: row.iconKey, hidden: !row.hidden });
@@ -181,7 +181,7 @@
         switch (item.action) {
             case "restore": case "minimize": case "close": case "hide":
                 call("windowAction", { hwnd: item.hwnd, action: item.action });
-                if (item.table === "win-rows") refreshWindows(); else refreshActiveLater();
+                if (item.table === "window-rows") refreshWindows(); else refreshActiveLater();
                 break;
             case "openProfile": call("openProfile", { name: item.profile }); break;
             case "manageWindow": { var r = call("manageWindow", { hwnd: item.hwnd }); if (r && r.ok) { refreshWindows(); refreshActiveLater(); } } break;

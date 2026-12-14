@@ -68,7 +68,7 @@ const clickTab = async (page, name) => {
 const editorState = (page) => page.evaluate(() => {
     const ed = document.getElementById("profile-editor");
     const emp = document.getElementById("profile-empty");
-    const sv = document.getElementById("btn-save-prof");
+    const sv = document.getElementById("button-save-profile");
     return {
         theme: document.body.getAttribute("ui"),
         mode: window.__profilesMode,
@@ -116,7 +116,7 @@ function check(name, cond, detail) {
             /* r203 裁定 A：空态编辑器隐藏、占位整栏 */
             check(tag + ": fresh empty state", fresh.editorVisible === false && fresh.emptyVisible === true && fresh.pfName === "", fresh);
 
-            await page.locator("#prof-list .profile-main").first().click();
+            await page.locator("#profile-list .profile-main").first().click();
             await page.waitForTimeout(80);
             const sel = await editorState(page);
             check(tag + ": select shows editor + filled form", sel.editorVisible === true && sel.selected === "Seed" && sel.pfName === "Seed", sel);
@@ -127,7 +127,7 @@ function check(name, cond, detail) {
             check(tag + ": draft persists", draft.editorVisible === true && draft.pfName === "draftX", draft);
 
             /* 删除入口：取消保留 */
-            await page.locator("#prof-list li .profile-del").first().click();
+            await page.locator("#profile-list li .profile-del").first().click();
             check(tag + ": list x opens confirm", await confirmVisible(page));
             await clickConfirm(page, false);
             const cancel = await editorState(page);
@@ -135,27 +135,27 @@ function check(name, cond, detail) {
 
             /* 删除失败保留 */
             await page.evaluate(() => { window.__delFail = true; });
-            await page.locator("#prof-list li .profile-del").first().click();
+            await page.locator("#profile-list li .profile-del").first().click();
             await clickConfirm(page, true);
             const fail = await editorState(page);
             check(tag + ": failed delete keeps selection/draft + status", fail.selected === "Seed" && fail.pfName === "draftX" && fail.profiles.length === 2 && fail.status === "boom", fail);
             await page.evaluate(() => { window.__delFail = false; });
 
             /* 删除其它项保留当前选择/草稿 */
-            await page.locator("#prof-list li .profile-del").nth(1).click();
+            await page.locator("#profile-list li .profile-del").nth(1).click();
             await clickConfirm(page, true);
             const other = await editorState(page);
             check(tag + ": deleting other item keeps selection/draft", other.selected === "Seed" && other.pfName === "draftX" && other.profiles.length === 1 && other.editorVisible === true, other);
 
             /* 编辑器删除按钮：取消保留 */
-            await page.locator("#btn-del-prof").click();
+            await page.locator("#button-delete-profile").click();
             check(tag + ": editor delete opens confirm", await confirmVisible(page));
             await clickConfirm(page, false);
             const cancel2 = await editorState(page);
             check(tag + ": editor delete cancel keeps", cancel2.selected === "Seed" && cancel2.pfName === "draftX" && cancel2.profiles.length === 1, cancel2);
 
             /* 编辑器删除当前项：清理表单/脏态，空态与同主题全新启动一致 */
-            await page.locator("#btn-del-prof").click();
+            await page.locator("#button-delete-profile").click();
             await clickConfirm(page, true);
             const del = await editorState(page);
             check(tag + ": deleting current cleans form/dirty", del.selected === null && del.profiles.length === 0 && del.pfName === "" && del.pfAppName === "" && del.saveDisabled === true, del);
@@ -170,13 +170,13 @@ function check(name, cond, detail) {
                 ZAPP.refreshProfiles(false);
             });
             await page.waitForTimeout(80);
-            await page.locator("#prof-list li .profile-del").first().click();
+            await page.locator("#profile-list li .profile-del").first().click();
             await clickConfirm(page, true);
             const delEmpty = await editorState(page);
             check(tag + ": empty-mode list delete keeps empty (rows remain)",
                 delEmpty.mode === "empty" && delEmpty.selected === null && delEmpty.profiles.length === 1 &&
                 delEmpty.emptyVisible === true && delEmpty.editorVisible === false && delEmpty.pfName === "", delEmpty);
-            await page.locator("#prof-list li .profile-del").first().click();
+            await page.locator("#profile-list li .profile-del").first().click();
             await clickConfirm(page, true);
             const delLast = await editorState(page);
             check(tag + ": empty-mode delete last row keeps empty + hint",
@@ -223,13 +223,13 @@ function check(name, cond, detail) {
         /* 生产 contextmenu 入口 */
         const p2 = await boot(browser, true);
         await clickTab(p2, "windows");
-        await p2.locator("#win-rows tr").first().click({ button: "right" });
+        await p2.locator("#window-rows tr").first().click({ button: "right" });
         await p2.waitForTimeout(80);
         const menu = await p2.evaluate(() => ({
             visible: Array.prototype.some.call(document.querySelectorAll("zui-menu"), m => m.getAttribute("visible") !== "false"),
             items: document.querySelectorAll('zui-menu:not([visible="false"]) zui-menuitem').length,
         }));
-        check("contextmenu opens on win-rows", menu.visible === true && menu.items > 0, menu);
+        check("contextmenu opens on window-rows", menu.visible === true && menu.items > 0, menu);
         await p2.evaluate(() => { window.__calls = []; });
         await p2.evaluate(() => document.querySelector('zui-menu:not([visible="false"]) zui-menuitem').click());
         await p2.waitForTimeout(120);
@@ -239,16 +239,16 @@ function check(name, cond, detail) {
         await p2.waitForTimeout(120);
         check("outside click closes any menu",
             await p2.evaluate(() => Array.prototype.every.call(document.querySelectorAll("zui-menu"), m => m.getAttribute("visible") === "false")) === true);
-        await p2.locator("#win-rows tr").first().click({ button: "right" });
+        await p2.locator("#window-rows tr").first().click({ button: "right" });
         await p2.waitForTimeout(120);
         const second = await p2.evaluate(() => Array.prototype.map.call(document.querySelectorAll('zui-menu:not([visible="false"]) zui-menuitem'), x => x.textContent));
         check("second open keeps item labels", second.length > 0 && second.every(l => l.length > 0), second);
         const okLabel = await p2.evaluate(() => ZAPP.T("btn.ok"));
         await p2.evaluate(() => {
             window.__confHit = 0;
-            ZUI.showConfirmOn(document.getElementById("cfm-del-prof"), "t", { onResult: function () { window.__confHit = 1; } });
+            ZUI.showConfirmOn(document.getElementById("confirm-delete-profile"), "t", { onResult: function () { window.__confHit = 1; } });
         });
-        await p2.evaluate(l => { Array.prototype.find.call(document.querySelectorAll("#cfm-del-prof button"), b => b.textContent === l).click(); }, okLabel);
+        await p2.evaluate(l => { Array.prototype.find.call(document.querySelectorAll("#confirm-delete-profile button"), b => b.textContent === l).click(); }, okLabel);
         await p2.waitForTimeout(120);
         check("confirm call-time callback outranks declaration", await p2.evaluate(() => window.__confHit) === 1);
         await p2.close();
@@ -256,7 +256,7 @@ function check(name, cond, detail) {
         /* 声明式菜单条件：managed 行隐藏管理/配置项、托盘状态加勾、toggle 值取行字段反值 */
         const p3 = await boot(browser, true, [AWROW]);
         await clickTab(p3, "activewin");
-        await p3.locator("#aw-rows tr").first().click({ button: "right" });
+        await p3.locator("#active-window-rows tr").first().click({ button: "right" });
         await p3.waitForTimeout(80);
         const awMenu = await p3.evaluate(() => {
             const m = document.querySelector('zui-menu:not([visible="false"])');
@@ -268,7 +268,7 @@ function check(name, cond, detail) {
 
         await clickTab(p3, "windows");
         await p3.waitForTimeout(200);
-        await p3.locator("#win-rows tr").first().click({ button: "right" });
+        await p3.locator("#window-rows tr").first().click({ button: "right" });
         await p3.waitForTimeout(80);
         const winMenu = await p3.evaluate(() => {
             const m = document.querySelector('zui-menu:not([visible="false"])');
@@ -291,7 +291,7 @@ function check(name, cond, detail) {
         const p4 = await boot(browser, true, [{ hwnd: 303, title: "Unmanaged window", appName: "C.EXE", className: "Cls2", profileName: "", managed: false, hidden: false, showInTray: false }]);
         await clickTab(p4, "activewin");
         await p4.waitForTimeout(300);
-        await p4.locator("#aw-rows tr").first().click({ button: "right" });
+        await p4.locator("#active-window-rows tr").first().click({ button: "right" });
         await p4.waitForTimeout(100);
         await p4.evaluate(() => { window.__args = []; });
         await p4.evaluate(() => {

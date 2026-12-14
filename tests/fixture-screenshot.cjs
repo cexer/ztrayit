@@ -127,7 +127,7 @@ async function captureAligned(browser, webRoot, xmlPath, outDir, commit, sideKey
                 });
                 await page.screenshot({ path: path.join(outDir, file + "-initial.png") });
                 const sel = await page.evaluate(() => {
-                    const el = document.querySelector("#prof-list .profile-main") || document.querySelector("#prof-list li");
+                    const el = document.querySelector("#profile-list .profile-main") || document.querySelector("#profile-list li");
                     if (!el) return { err: "no-profile-row" };
                     (el.__inner || el).click(); return { ok: true };
                 });
