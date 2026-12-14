@@ -12,7 +12,7 @@
     <S key="menu.edit-profile">托管配置(E)...</S>
 
     <S key="tab.options">全局</S>
-    <S key="tab.wins">托管窗口</S>
+    <S key="tab.windows">托管窗口</S>
     <S key="tab.active-windows">活动窗口</S>
     <S key="tab.profiles">窗口配置</S>
     <S key="tab.logs">日志</S>
@@ -45,7 +45,7 @@
     <S key="column.class">类名</S>
     <S key="column.position">位置</S>
     <S key="column.handler">句柄</S>
-    <S key="column.prof">窗口配置</S>
+    <S key="column.profile">窗口配置</S>
     <S key="column.state">状态</S>
     <S key="column.actions">操作</S>
     <S key="status.hidden">已隐藏</S>
@@ -111,7 +111,7 @@
     <S key="profile.created-at">创建时间</S>
     <S key="profile.window-count">托管窗口数</S>
     <S key="profile.start-minimized">启动时最小化</S>
-    <S key="profile.set-attrs-on-start">启动时应用窗口属性</S>
+    <S key="profile.set-attributes-on-start">启动时应用窗口属性</S>
     <S key="profile.topmost">永远置顶</S>
     <S key="profile.layered">分层窗口</S>
     <S key="profile.transparency">透明度（0-9）</S>
@@ -128,7 +128,7 @@
 
     <S key="logs.recent">最近日志</S>
     <S key="logs.auto-refresh">自动刷新</S>
-    <S key="label.min-level">当前级别</S>
+    <S key="label.minimum-level">当前级别</S>
     <S key="label.log-file">日志文件</S>
 
     <S key="message.saved">已保存</S>
@@ -155,16 +155,16 @@
     <S key="profile.enabled">启用托管</S>
     <S key="profile.show-in-tray">放入托盘</S>
     <S key="profile-group.basic">核心功能</S>
-    <S key="option-group.win-other">窗口与其他</S>
+    <S key="option-group.window-other">窗口与其他</S>
     <S key="profile-group.startup">启动行为</S>
-    <S key="profile-group.win">窗口属性</S>
+    <S key="profile-group.window">窗口属性</S>
     <S key="profile-group.match">匹配与过滤</S>
     <S key="profile-group.other">匹配与其他</S>
     <S key="tip.single-click-activate">单击托管窗口的托盘图标即激活（还原）该窗口</S>
     <S key="tip.minimize-when-foreground">窗口已在前面时，点击托盘图标将其最小化</S>
     <S key="tip.show-icon-only-when-minimized">仅在窗口最小化时显示托盘图标</S>
     <S key="tip.use-profile-name-as-tooltip">托盘图标提示文字使用窗口配置名称</S>
-    <S key="tip.show-win-handler">提示文字中显示窗口句柄（0x…）</S>
+    <S key="tip.show-window-handler">提示文字中显示窗口句柄（0x…）</S>
     <S key="tip.shift-instead-of-ctrl">快捷最小化操作改用 Shift 代替 Ctrl</S>
     <S key="tip.self-tray-icon">显示 ZTrayIt 自身托盘图标</S>
     <S key="tip.run-at-startup">开机自动启动（HKCU Run 键）</S>
@@ -183,7 +183,7 @@
     <S key="tip.start-hidden">启动时隐藏托管窗口进托盘</S>
     <S key="tip.hide-taskbar-always">始终隐藏任务栏按钮</S>
     <S key="tip.transparency-enabled">启动时应用透明度</S>
-    <S key="tip.set-attrs-on-start">启动时应用窗口属性（置顶/分层等）</S>
+    <S key="tip.set-attributes-on-start">启动时应用窗口属性（置顶/分层等）</S>
     <S key="tip.topmost">窗口保持永远置顶</S>
     <S key="tip.layered">使用分层窗口样式</S>
     <S key="tip.handle-sdi">处理 SDI 单文档应用窗口</S>

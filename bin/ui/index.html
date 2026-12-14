@@ -16,7 +16,7 @@
 			<zui-panel>
 				<zui-tabstrip>
 					<zui-tab bind="options" active icon="options" title="tab.options"></zui-tab>
-					<zui-tab bind="windows" icon="windows" title="tab.wins"></zui-tab>
+					<zui-tab bind="windows" icon="windows" title="tab.windows"></zui-tab>
 					<zui-tab bind="activewin" icon="activewin" title="tab.active-windows"></zui-tab>
 					<zui-tab bind="profiles" icon="profiles" title="tab.profiles"></zui-tab>
 					<zui-tab bind="logs" icon="logs" title="tab.logs"></zui-tab>
@@ -45,7 +45,7 @@
 										</zui-tilelayout>
 									</zui-group>
 									<!-- 窗口与其他组：窗口行为等检查项 -->
-									<zui-group label="option-group.win-other">
+									<zui-group label="option-group.window-other">
 										<zui-tilelayout colwidth="140" rowgap="6" colgap="8">
 											<zui-check opt="showWindowHandler" title="option.show-window-handler"></zui-check>
 											<zui-check opt="windowAttributesMenu" title="option.window-attributes-menu"></zui-check>
@@ -137,7 +137,7 @@
 							<zui-grid id="window-scroll" table-id="window-table" rows-id="window-rows" selectable resizable empty="message.no-windows" contextmenu="menu-window-rows" layout="fixed">
 								<zui-column width="32" title="column.title"></zui-column>
 								<zui-column width="16" title="column.app"></zui-column>
-								<zui-column width="18" title="column.prof"></zui-column>
+								<zui-column width="18" title="column.profile"></zui-column>
 								<zui-column width="14" title="column.state"></zui-column>
 								<zui-column width="20" title="column.actions"></zui-column>
 							</zui-grid>
@@ -156,7 +156,7 @@
 						<!-- 三列：左配置列表列/分隔条/右配置编辑器 -->
 						<zui-hlayout>
 							<!-- 左侧列表 -->
-							<zui-vlayout id="split-left-col" size="300">
+							<zui-vlayout id="split-left-column" size="300">
 								<zui-listbox id="profile-list"></zui-listbox>
 							</zui-vlayout>
 							<!-- 分隔条 -->
@@ -207,9 +207,9 @@
 										</zui-tilelayout>
 									</zui-group>
 									<!-- 窗口属性 -->
-									<zui-group label="profile-group.win" size="74">
+									<zui-group label="profile-group.window" size="74">
 										<zui-tilelayout colwidth="140" rowgap="6" colgap="8">
-											<zui-check data-profile="setAttrsOnStart" title="profile.set-attrs-on-start"></zui-check>
+											<zui-check data-profile="setAttrsOnStart" title="profile.set-attributes-on-start"></zui-check>
 											<zui-check data-profile="topmost" title="profile.topmost"></zui-check>
 											<zui-check data-profile="layered" title="profile.layered"></zui-check>
 											<zui-check data-profile="handleSdi" title="profile.handle-sdi"></zui-check>

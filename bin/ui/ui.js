@@ -26,7 +26,7 @@
     /* 页签行归属：kit 面板 upgrader 已将 zui-tabstrip 子节点归位到面板内层顶部；
        主题容器差异由样式处理，业务/编排层不移动宿主。 */
     window.splitWidthNow = function () {
-        var left = document.querySelector("#split-left-col");
+        var left = document.querySelector("#split-left-column");
         return left ? Math.round(left.getBoundingClientRect().width) : 0;
     };
     window.tableWidths = function (t) {
@@ -70,7 +70,7 @@
 
     window.applyUiPrefs = function () {
         var prefs = (Z().boot() && Z().boot().uiPrefs) || {};
-        var left = document.querySelector("#split-left-col");
+        var left = document.querySelector("#split-left-column");
         if (left && prefs.splitWidth >= 180 && prefs.splitWidth <= 600) {
             /* 拖拽宽度写声明 size 属性（几何归声明），引擎重排生效 */
             left.setAttribute("size", Math.round(prefs.splitWidth) + "");
@@ -373,7 +373,7 @@
         }
         pre.scrollTop = pre.scrollHeight;
         var meta = $("log-meta");
-        if (meta) meta.textContent = z.T("label.min-level") + ": " + (r.minLevel || "-") + "    " + z.T("label.log-file") + ": " + (r.logFilePath || "-");
+        if (meta) meta.textContent = z.T("label.minimum-level") + ": " + (r.minLevel || "-") + "    " + z.T("label.log-file") + ": " + (r.logFilePath || "-");
     };
 
     /* ---------- 视图状态（自 app.js 迁入）：状态栏/编辑器可见性/按钮脏态。 ---------- */

@@ -826,3 +826,7 @@
 - 失实发现：native 从 bin/lang/zh-CN.xml 读键表（main.cpp:138 exeDir/lang；build.bat:36 xcopy src/lang→bin/lang）。r216-r218 改名后未重构建 → bin/lang 陈旧（pf.enabled/tab.act-wins 旧键）→ 原生应用改名键显 raw key（r219 截图）；重建后 bin/lang 刷新，r220 截图全译（基本信息/启用托管/保存/删除等）。
 - 探针假象澄清：纯 browser 探针未调 onNativeReady → boot 不跑 → ZI18N 空表 raw key；与门（pure-browser 走 zuinative stub 自调 onNativeReady）不冲突；临时 console.log 已撤。
 - 验证：重建绿；六门复跑绿；截图 r220 全译。
+## 第220轮（分支 declarative-layout）：词汇残留全展开 + bin/lang 新鲜度门
+- 青药丸合审残留项按 r218"全展开"裁定补齐：键 tab.wins→tab.windows、column.prof→column.profile、option-group.win-other→option-group.window-other、profile-group.win→profile-group.window、tip.show-win-handler→tip.show-window-handler、profile/tip.set-attrs-on-start→set-attributes-on-start、label.min-level→label.minimum-level；id split-left-col→split-left-column、theme-btn→theme-button。三源同步 + FALLBACK 重生成 196 键；中段缩写扫描零残留。
+- 新门 tests/lang-fresh.cjs：bin/lang/zh-CN.xml 存在时与 src/lang 哈希比对（缺失跳过）——r216-r218 类陈旧键表失实自动现形。本轮首跑即捕获陈旧（改名后未重建），重建后绿。
+- 验证：十一门全绿；build 绿；截图 r221。

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="zui98.css">
 </head>
 <body data-ui="classic">
-<button id="theme-btn" style="position:fixed;top:2px;right:2px;z-index:999">theme</button>
+<button id="theme-button" style="position:fixed;top:2px;right:2px;z-index:999">theme</button>
 <zui-window>
     <zui-titlebar icon="brandIcon" buttons="min|max|close">KitDemo <span id="version">0.0</span></zui-titlebar>
 <zui-panel>
@@ -59,7 +59,7 @@
 <script src="zuinative.js"></script>
 </zui-window>
 <script>
-    document.getElementById("theme-btn").addEventListener("click", function () {
+    document.getElementById("theme-button").addEventListener("click", function () {
         ZUI.applyTheme(document.body.getAttribute("data-ui") !== "classic");
     });
     var rows = document.getElementById("demo-rows");
