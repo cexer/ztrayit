@@ -37,7 +37,7 @@ sandbox.setInterval = () => 0;
 sandbox.clearInterval = () => { };
 vm.createContext(sandbox);
 try {
-    vm.runInContext(fs.readFileSync(path.join(ROOT, "bin", "ui", "zi18n.js"), "utf8"), sandbox, { filename: "zi18n.js" });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "bin", "ui", "zlibs", "zi18n.js"), "utf8"), sandbox, { filename: "zi18n.js" });
     vm.runInContext(fs.readFileSync(path.join(ROOT, "bin", "ui", "app.js"), "utf8"), sandbox, { filename: "app.js" });
     push("vm-load-no-document", true);
 } catch (e) {

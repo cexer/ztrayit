@@ -5,9 +5,9 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const WEB = path.join(ROOT, "bin", "ui");
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="zui.css">
-    <link rel="stylesheet" href="zuidefault.css">
-    <link rel="stylesheet" href="zui98.css"></head>
+<link rel="stylesheet" href="zlibs/zui.css">
+    <link rel="stylesheet" href="zlibs/zuidefault.css">
+    <link rel="stylesheet" href="zlibs/zui98.css"></head>
 <body data-ui="classic"> <!-- theme-neutral layout fixture: theme CSS intentionally inactive; app-state (ui=classic) covered by app-structure -->
 <zui-vlayout id="vl" spacing="4" style="height:200px;width:400px"><div id="c0" size="30">a</div><div id="c1" size="fill">b</div><div id="c2" size="fill">c</div></zui-vlayout>
 <zui-vlayout id="pc" spacing="4" style="height:200px;width:400px"><div id="p0" size="25%">x</div><div id="p1" size="fill">y</div><div id="p2" size="fill">z</div></zui-vlayout>
@@ -16,8 +16,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <zui-vlayout id="sv" scrollbar="auto" spacing="4" style="height:60px;width:200px"><div id="sv0" size="40">a</div><div id="sv1" size="40">b</div><div id="sv2" size="40">c</div></zui-vlayout>
 <zui-vlayout id="svh" scrollbar="hide" spacing="4" style="height:60px;width:200px"><div id="svh0" size="40">a</div><div id="svh1" size="40">b</div><div id="svh2" size="40">c</div></zui-vlayout>
 <zui-hlayout id="sh" scrollbar="auto" spacing="4" style="height:30px;width:120px"><div id="sh0" size="80">x</div><div id="sh1" size="80">y</div></zui-hlayout>
-<script src="zui.js"></script>
-<script src="znative.js"></script>
+<script src="zlibs/zui.js"></script>
+<script src="zlibs/znative.js"></script>
 </body></html>`;
 (async () => {
     const b = await pw.chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
@@ -183,7 +183,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
         styleCss.split(/\r?\n/).forEach((ln, i) => { if (LAYOUT_PROP.test(ln)) styleHits.push(i + 1); });
         push("style.css free of layout code", styleHits.length === 0, styleHits);
         const jsHits = [];
-        ["ui.js", "app.js", "zi18n.js"].forEach(f => {
+        ["ui.js", "app.js", "zlibs/zi18n.js"].forEach(f => {
             fsx.readFileSync(path.join(ROOT, "bin", "ui", f), "utf8").split(/\r?\n/).forEach((ln, i) => {
                 if (/\.style\.\w+\s*=/.test(ln)) jsHits.push(f + ":" + (i + 1));
             });

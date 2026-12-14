@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>ZTrayIt kit demo</title>
-<link rel="stylesheet" href="zui.css">
-<link rel="stylesheet" href="zuidefault.css">
-<link rel="stylesheet" href="zui98.css">
+<link rel="stylesheet" href="zlibs/zui.css">
+<link rel="stylesheet" href="zlibs/zuidefault.css">
+<link rel="stylesheet" href="zlibs/zui98.css">
 </head>
 <body data-ui="classic">
 <button id="theme-button" style="position:fixed;top:2px;right:2px;z-index:999">theme</button>
@@ -55,8 +55,8 @@
 </zui-panel>
 <zui-menu id="ctx-menu" visible="false"></zui-menu>
 <zui-confirm id="decl-confirm" visible="false" title="Declared title" buttons="yes|no">Declared body</zui-confirm>
-<script src="zui.js"></script>
-<script src="znative.js"></script>
+<script src="zlibs/zui.js"></script>
+<script src="zlibs/znative.js"></script>
 </zui-window>
 <script>
     document.getElementById("theme-button").addEventListener("click", function () {

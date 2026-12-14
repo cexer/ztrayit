@@ -10,7 +10,7 @@
 const path = require("path");
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const CHROME = process.env.ZTRAYIT_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const KIT = path.resolve(__dirname, "../bin/ui/zui.js");
+const KIT = path.resolve(__dirname, "../bin/ui/zlibs/zui.js");
 
 (async () => {
     const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });

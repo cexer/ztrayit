@@ -840,3 +840,6 @@
 - 用户裁定：zuinative.js + znative_bridge.js 合并为 znative.js（bridge IIFE 在前 + chrome/stub IIFE 在后）；index.html/demo.html/layout-declarative/window-instance 引用同步；旧文件删除；注释同步。
 - config 语言回 zh-CN（验收默认态）。
 - 验证：十一门全绿；build 绿；截图 r222（zh）+ r222en（en）。
+## 第223轮（分支 declarative-layout）：适配用户 zlibs 目录迁移
+- 用户将套件文件移入 bin/ui/zlibs/（zi18n.js/znative.js/zui.js/zui.css/zui98.css/zuidefault.css/zui-LICENSE.txt）；适配引用面：index.html/demo.html/layout-declarative 的 link/script 前缀 zlibs/；lifecycle/window-instance KIT 路径；domain-vm zi18n 路径；probe.js link 查询；layout-declarative 业务 js 扫描列表；index.html 残留 znative_bridge 标签清除（r222 漏网）。
+- 验证：十二门全绿（含 domain-vm）；build 绿；截图 r223。
