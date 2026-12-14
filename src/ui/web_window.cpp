@@ -1309,7 +1309,9 @@ ZWebWindow2::ZWebWindow2(const ZString& name)
     , m_documentReady(false)
     , m_visible(false)
     , m_manualMoveActive(false)
+    , m_manualMoveGhostShown(false)
     , m_manualResizeActive(false)
+    , m_manualResizeGhostShown(false)
     , m_manualResizeHitTest(Z_WEB_MOVE_RESIZE_HIT_NONE)
 {
     ZeroMemory(&m_domContentLoadedToken, sizeof(m_domContentLoadedToken));
@@ -1973,12 +1975,12 @@ static UINT _resizeCursorId(int hitTest)
 {
     switch (hitTest)
     {
-    case HTLEFT: case HTRIGHT: return IDC_SIZEWE;
-    case HTTOP: case HTBOTTOM: return IDC_SIZENS;
-    case HTTOPLEFT: case HTBOTTOMRIGHT: return IDC_SIZENWSE;
-    case HTTOPRIGHT: case HTBOTTOMLEFT: return IDC_SIZENESW;
+    case HTLEFT: case HTRIGHT: return (UINT)(INT_PTR)IDC_SIZEWE;
+    case HTTOP: case HTBOTTOM: return (UINT)(INT_PTR)IDC_SIZENS;
+    case HTTOPLEFT: case HTBOTTOMRIGHT: return (UINT)(INT_PTR)IDC_SIZENWSE;
+    case HTTOPRIGHT: case HTBOTTOMLEFT: return (UINT)(INT_PTR)IDC_SIZENESW;
     }
-    return IDC_ARROW;
+    return (UINT)(INT_PTR)IDC_ARROW;
 }
 
 void ZWebWindow2::beginManualMove()
@@ -1994,7 +1996,8 @@ void ZWebWindow2::beginManualMove()
     GetWindowRect(m_hwnd, &m_manualMoveStartRect);
     m_manualMoveCurrentRect = m_manualMoveStartRect;
     _ensureMoveResizeGhostWindow();
-    _updateMoveResizeGhostWindow(m_manualMoveCurrentRect);
+    /* r229: 点击即出现 move 框太早；ghost 延迟到实际移动超阈值才显示。 */
+    m_manualMoveGhostShown = false;
     m_manualMoveActive = true;
     ZINFO(ZTEXT("R225 beginMove"));
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
@@ -2061,7 +2064,8 @@ void ZWebWindow2::beginManualResize(int hitTest)
     GetWindowRect(m_hwnd, &m_manualResizeStartRect);
     m_manualResizeCurrentRect = m_manualResizeStartRect;
     _ensureMoveResizeGhostWindow();
-    _updateMoveResizeGhostWindow(m_manualResizeCurrentRect);
+    /* r229: ghost 延迟到实际移动超阈值才显示（点击边柄不应出现框）。 */
+    m_manualResizeGhostShown = false;
     m_manualResizeActive = true;
     ZINFO(ZTEXT("R225 beginResize hit=%d"), hitTest);
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
@@ -2257,6 +2261,15 @@ void ZWebWindow2::_updateManualMove()
     dx = current.x - m_manualMoveStartCursor.x;
     dy = current.y - m_manualMoveStartCursor.y;
 
+    /* r229: 阈值内不显示 ghost（纯点击不进入可见 move 状态）。 */
+    if (!m_manualMoveGhostShown)
+    {
+        if (abs(dx) + abs(dy) < 3)
+            return;
+        m_manualMoveGhostShown = true;
+        ZINFO(ZTEXT("R229 ghostMove"));
+    }
+
     m_manualMoveCurrentRect = m_manualMoveStartRect;
     OffsetRect(&m_manualMoveCurrentRect, dx, dy);
     _updateMoveResizeGhostWindow(m_manualMoveCurrentRect);
@@ -2269,6 +2282,7 @@ void ZWebWindow2::_endManualMove(bool releaseCaptureFlag)
     if (!m_manualMoveActive)
         return;
     m_manualMoveActive = false;
+    m_manualMoveGhostShown = false;
     ZINFO(ZTEXT("R225 endMove"));
     if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))
         ReleaseCapture();
@@ -2310,6 +2324,15 @@ void ZWebWindow2::_updateManualResize()
     GetCursorPos(&current);
     dx = current.x - m_manualResizeStartCursor.x;
     dy = current.y - m_manualResizeStartCursor.y;
+
+    /* r229: 阈值内不显示 ghost（纯点击边柄不应出现框）。 */
+    if (!m_manualResizeGhostShown)
+    {
+        if (abs(dx) + abs(dy) < 3)
+            return;
+        m_manualResizeGhostShown = true;
+        ZINFO(ZTEXT("R229 ghostResize"));
+    }
 
     if (m_manualResizeHitTest == HTLEFT || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTBOTTOMLEFT)
         rc.left += dx;
@@ -2361,6 +2384,7 @@ void ZWebWindow2::_endManualResize(bool releaseCaptureFlag)
     if (!m_manualResizeActive)
         return;
     m_manualResizeActive = false;
+    m_manualResizeGhostShown = false;
     ZINFO(ZTEXT("R225 endResize"));
     m_manualResizeHitTest = Z_WEB_MOVE_RESIZE_HIT_NONE;
     if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))

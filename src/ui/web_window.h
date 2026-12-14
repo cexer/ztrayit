@@ -157,7 +157,9 @@ protected:
     bool m_documentReady;
     bool m_visible;
     bool m_manualMoveActive;
+    bool m_manualMoveGhostShown;
     bool m_manualResizeActive;
+    bool m_manualResizeGhostShown;
     int m_manualResizeHitTest;
     POINT m_manualResizeStartCursor;
     RECT m_manualResizeStartRect;

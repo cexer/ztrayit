@@ -869,3 +869,8 @@
 - 用户实机：系统按钮没有垂直居中（r227 固定 top:5px 在标题栏实际高度变化后偏离中心）。
 - 修复（zui98.css classic）：.zui-titlebar 加 position: relative（作为包含块）；.win-controls top: 5px → top: 50% + transform: translateY(-50%)，随标题栏实际高度自适应居中。
 - 验证：tmp/probe-r228.cjs 三按钮 dTop=5/dBottom=5/centerDelta=0（标题栏 24px、按钮 14px 精确居中）；十二门全绿；截图 r228。
+## 第229轮（分支 declarative-layout）：move/resize ghost 延迟到实际移动超阈值
+- 用户实机：点击标题栏即进入 move 状态（出现窗口 move 框）；期望实际移动开始才进入。
+- 修复（web_window.cpp/.h）：beginManualMove/beginManualResize 不再立即显示 ghost；_updateManualMove/_updateManualResize 增加阈值门（|dx|+|dy| < 3 直接 return，不显示 ghost），超阈值才显示并置 ghostShown；end 路径复位 ghostShown。新增成员 m_manualMoveGhostShown/m_manualResizeGhostShown + R229 ghostMove/ghostResize trace log。
+- 纯点击（无移动）→ begin/end 配对但 ghost 不出现；点击+移动 → 超阈值后出现框并跟随。
+- 验证：build 绿（含 IDC_* 在 x64 为 LPWSTR 的显式 cast 修复）；十二门全绿；本会话 PostMessage 输入回放不稳定（部分 run 页面静默），native 交互以用户实机复测为准，R225/R229 trace log 在位可取证。
