@@ -169,7 +169,7 @@ body[ui="classic"] .zui-titlebar {
     color: #fff;
     font-weight: bold;
     font-size: 11px;
-    padding: 2px 44px 2px 5px;
+    padding: 5px 60px 5px 5px;
 }
 body[ui="classic"] .zui-titlebtn {
     width: 16px;
@@ -198,17 +198,17 @@ body[ui="classic"] .win-controls {
 body[ui="classic"] .zui-titlebtn--min button::before {
     content: "";
     position: absolute;
-    left: 4px;
+    left: 5px;
     bottom: 3px;
-    width: 6px;
+    width: 5px;
     height: 2px;
     background: #000;
 }
 body[ui="classic"] .zui-titlebtn--max button::before {
     content: "";
     position: static;
-    width: 8px;
-    height: 7px;
+    width: 7px;
+    height: 6px;
     border: 1px solid #000;
     border-top-width: 2px;
 }
@@ -637,8 +637,8 @@ body[ui="classic"] .zui-titlebar img {
 }
 body[ui="classic"] .win-controls {
     position: absolute;
-    top: 3px;
-    right: 3px;
+    top: 5px;
+    right: 4px;
     gap: 2px;
 }
 body[ui="classic"] .zui-toolbar {

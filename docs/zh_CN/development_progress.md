@@ -861,3 +861,7 @@
 - 根因1（web）：r224 把 z91 加在 .win-controls 整组上，整组盒（含角部 sliver）压住 topRight 角柄 → 角区光标为按钮 default。改为按钮宿主 .zui-titlebtn 各自 relative z91（盒内赢按钮），包围柄静态层之上 z90 赢其余区域。
 - 根因2（native）：手动拖拽期间 SetCapture(ghost)，WM_SETCURSOR 随捕获走 ghost（hCursor=IDC_ARROW）→ 拖动过程光标恒为箭头。begin 时显式 SetCursor：resize 按边映射 SIZEWE/SIZENS/SIZENWSE/SIZENESW，move 用 SIZEALL。
 - 验证：tmp/probe-r226.cjs 十点命中+光标探针：七边柄 handle+正确光标；topRight 按钮盒内=关闭按钮（r224 语义保留）；topRightSliver=handle+nesw-resize；topStripLeft=handle+ns-resize。十二门全绿；build 绿。
+## 第227轮（分支 declarative-layout）：经典主题标题栏几何 + 按钮图标尺寸
+- 用户实机对比：标题栏比 demo/参考窄、系统按钮太靠右上；追加：最小化/最大化图标偏大。
+- 修复（zui98.css classic）：标题栏 padding 2px 44px 2px 5px → 5px 60px 5px 5px（高度约 20→24，文本让位于按钮区）；.win-controls top/right 3/3 → 5/4（按钮垂直居中且内收）；min 字形 6x2→5x2（left 4→5 居中）；max 字形 8x7→7x6。
+- 验证：十二门全绿；实机截图 r227b（标题栏高度/按钮位置/字形尺寸改善）。
