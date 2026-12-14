@@ -165,6 +165,7 @@ body[ui="classic"] .toolbar button:active {
 }
 body[ui="classic"] .zui-titlebar {
     display: block;
+    position: relative;
     background: linear-gradient(90deg, #000080, #1084d0);
     color: #fff;
     font-weight: bold;
@@ -637,8 +638,9 @@ body[ui="classic"] .zui-titlebar img {
 }
 body[ui="classic"] .win-controls {
     position: absolute;
-    top: 5px;
+    top: 50%;
     right: 4px;
+    transform: translateY(-50%);
     gap: 2px;
 }
 body[ui="classic"] .zui-toolbar {

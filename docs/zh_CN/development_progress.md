@@ -865,3 +865,7 @@
 - 用户实机对比：标题栏比 demo/参考窄、系统按钮太靠右上；追加：最小化/最大化图标偏大。
 - 修复（zui98.css classic）：标题栏 padding 2px 44px 2px 5px → 5px 60px 5px 5px（高度约 20→24，文本让位于按钮区）；.win-controls top/right 3/3 → 5/4（按钮垂直居中且内收）；min 字形 6x2→5x2（left 4→5 居中）；max 字形 8x7→7x6。
 - 验证：十二门全绿；实机截图 r227b（标题栏高度/按钮位置/字形尺寸改善）。
+## 第228轮（分支 declarative-layout）：经典主题系统按钮垂直居中
+- 用户实机：系统按钮没有垂直居中（r227 固定 top:5px 在标题栏实际高度变化后偏离中心）。
+- 修复（zui98.css classic）：.zui-titlebar 加 position: relative（作为包含块）；.win-controls top: 5px → top: 50% + transform: translateY(-50%)，随标题栏实际高度自适应居中。
+- 验证：tmp/probe-r228.cjs 三按钮 dTop=5/dBottom=5/centerDelta=0（标题栏 24px、按钮 14px 精确居中）；十二门全绿；截图 r228。
