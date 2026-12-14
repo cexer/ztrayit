@@ -791,3 +791,7 @@
 - 验证：probe 核对勾选槽结构（✓ 在独立 span、文本恒定左对齐槽后）；build 绿；截图 r212。
 ## 第212轮补（r212b）：勾选槽绝对定位
 - 勾选槽改 position:absolute（left 8px，宽 12px），菜单按钮 position:relative + classic padding-left 28px／modern 24px 预留恒定槽位；勾在任何状态下都不推挤文本，文本起点恒定。
+## 第213轮（分支 declarative-layout）：confirm 按钮 classic 3D 凸缘
+- 用户反馈 confirm 框按钮无 3D 效果：confirm 按钮是裸 button，未挂 zwin98-button 凸缘样式。
+- 修：classic 主题 .confirm-btns button 补与 .zwin98-button 同款 inset box-shadow 凸缘 + active 凹陷 + disabled 灰字；border 0、min-height 23、padding 3px 12px、inline-flex 居中。
+- 验证：probe 截图 tmp/r213_confirm.png 确认 确定/取消 带 3D 凸缘；四门绿。
