@@ -5,7 +5,8 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const WEB = path.join(ROOT, "bin", "ui");
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="zwin98ui.css"></head>
+<link rel="stylesheet" href="zui.css">
+    <link rel="stylesheet" href="zui98.css></head>
 <body data-ui="classic">
 <zwin98-vlayout id="vl" spacing="4" style="height:200px;width:400px"><div id="c0" size="30">a</div><div id="c1" size="fill">b</div><div id="c2" size="fill">c</div></zwin98-vlayout>
 <zwin98-vlayout id="pc" spacing="4" style="height:200px;width:400px"><div id="p0" size="25%">x</div><div id="p1" size="fill">y</div><div id="p2" size="fill">z</div></zwin98-vlayout>
@@ -14,7 +15,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <zwin98-vlayout id="sv" scrollbar="auto" spacing="4" style="height:60px;width:200px"><div id="sv0" size="40">a</div><div id="sv1" size="40">b</div><div id="sv2" size="40">c</div></zwin98-vlayout>
 <zwin98-vlayout id="svh" scrollbar="hide" spacing="4" style="height:60px;width:200px"><div id="svh0" size="40">a</div><div id="svh1" size="40">b</div><div id="svh2" size="40">c</div></zwin98-vlayout>
 <zwin98-hlayout id="sh" scrollbar="auto" spacing="4" style="height:30px;width:120px"><div id="sh0" size="80">x</div><div id="sh1" size="80">y</div></zwin98-hlayout>
-<script src="zwin98ui.js"></script>
+<script src="zui.js"></script>
+<script src="zuinative.js"></script>
 </body></html>`;
 (async () => {
     const b = await pw.chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });

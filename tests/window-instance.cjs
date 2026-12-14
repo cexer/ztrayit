@@ -5,7 +5,8 @@
 const path = require("path");
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const CHROME = process.env.ZTRAYIT_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const KIT = path.resolve(__dirname, "../bin/ui/zwin98ui.js");
+const KIT = path.resolve(__dirname, "../bin/ui/zui.js");
+const KITN = path.resolve(__dirname, "../bin/ui/zuinative.js");
 
 (async () => {
     const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });
@@ -14,6 +15,7 @@ const KIT = path.resolve(__dirname, "../bin/ui/zwin98ui.js");
     page.on("pageerror", e => errs.push(String(e.message)));
     await page.setContent('<body><div id="a"><header><zwin98-titlebar buttons="min|max|close">A</zwin98-titlebar></header></div><div id="b"><header><zwin98-titlebar buttons="min|max|close">B</zwin98-titlebar></header></div></body>');
     await page.addScriptTag({ path: KIT });
+    await page.addScriptTag({ path: KITN });
     const r = await page.evaluate(() => {
         const a = document.getElementById("a"), b = document.getElementById("b");
         const out = {};

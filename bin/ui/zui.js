@@ -93,9 +93,6 @@
     }
 
     /* 窗口焦点失焦态（.zwin98-windowframe.inactive） */
-    function setWindowActive(active) {
-        document.body.classList[active ? "remove" : "add"]("inactive");
-    }
 
     /* ---------- 自定义元素封装 ----------
        本环境（WebView2）实测 custom element 反应（connectedCallback）不触发，
@@ -108,18 +105,6 @@
 
     /* 窗口系统按钮字形与规格：buttons="min|max|close" 由 zwin98-titlebar 属性指定。
        max 按钮持有最大化/恢复两种字形，由窗口实例按状态切换（业务不内嵌 SVG）。 */
-    var BTN_DEFS = {
-        min: { id: "windowMinimize", cls: "zwin98-titlebtn--min", title: "-",
-            path: "M3 7.5h10v1.6H3z" },
-        max: { id: "windowToggleMaximize", cls: "zwin98-titlebtn--max", title: "□",
-            path: "M3.5 3.5h9v9h-9zM5 5v6h6V5z",
-            restorePath: "M5.5 2.5h8v8h-1.6V4.1H5.5zM2.5 5.5h8v8h-8zM4.1 7.1v4.8h4.8V7.1z" },
-        close: { id: "windowClose", cls: "win-close zwin98-titlebtn--close", title: "×",
-            path: "M4.5 4.5l1.4-1.4L8 5.2l2.1-2.1 1.4 1.4L9.4 6.6l2.1 2.1-1.4 1.4L8 8l-2.1 2.1-1.4-1.4 2.1-2.1-1.4-1.4 2.1-2.1z" }
-    };
-    function titleBtnSvg(path) {
-        return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + path + '"/></svg>';
-    }
 
     /* 通用图标字形：业务只写 icon="name"，矢量 path 归套件管。 */
     var KIT_ICONS = {
@@ -653,7 +638,7 @@
     defineCE("zwin98-titlebtn", "button", "win-btn zwin98-titlebtn", null);
     defineCE("zwin98-tabstrip", "nav", "zwin98-tabstrip", null);
     defineCE("zwin98-titlebar", "span", "zwin98-titlebar", null, function (host, inner) {
-        if (host.hasAttribute("buttons")) buildTitleButtons(inner, host.getAttribute("buttons"));
+        if (host.hasAttribute("buttons") && global.__ZUI && global.__ZUI.buildTitleButtons) global.__ZUI.buildTitleButtons(inner, host.getAttribute("buttons"));
         /* r205：icon= 声明——套件字形名插 svg；其余值建同 id 的 img 槽（业务运行期填 src） */
         var ic = host.getAttribute("icon");
         if (ic) {
@@ -1491,144 +1476,6 @@
 
     /* 窗口八边缩放柄：业务无关，由套件生成（业务标记不再手写 8 个 div） */
     /* 窗口八边缩放柄：由窗口实例按需生成到指定 root（不再在套件加载时隐式写 body）。 */
-    var RESIZE_EDGES = ["left", "right", "top", "bottom",
-        "topLeft", "topRight", "bottomLeft", "bottomRight"];
-    function ensureResizeHandles(root) {
-        if (root.__resizeHandles) return root.__resizeHandles;
-        var made = [];
-        for (var i = 0; i < RESIZE_EDGES.length; i++) {
-            var d = document.createElement("div");
-            d.className = "window-resize-handle";
-            d.setAttribute("data-edge", RESIZE_EDGES[i]);
-            root.appendChild(d);
-            made.push(d);
-        }
-        root.__resizeHandles = made;
-        return made;
-    }
-
-    function buildTitleButtons(inner, spec) {
-        var keys = (spec || "").split("|");
-        var wrap = document.createElement("span");
-        wrap.className = "win-controls";
-        for (var i = 0; i < keys.length; i++) {
-            var d = BTN_DEFS[keys[i].replace(/^\s+|\s+$/g, "")];
-            if (!d) continue;
-            var h = document.createElement("zwin98-titlebtn");
-            /* 不生成公开固定 ID（多窗口/多标题栏不冲突）；chrome 按类在 root 内查找。 */
-            h.setAttribute("class", d.cls);
-            h.setAttribute("title", d.title);
-            h.innerHTML = titleBtnSvg(d.path);
-            wrap.appendChild(h);
-            upgradeHost(h);
-        }
-        inner.appendChild(wrap);
-    }
-
-    /* ---------- 窗口实例：完整管理边框/焦点失焦/拖动/缩放/系统按钮/最大化恢复字形。
-       作用域限定在 opts.root（去全局固定 ID 与隐式 body 副作用：按类在 root 内查找，
-       缩放柄与外框类由实例生成）；原生适配由调用方（ui 层）经 opts.call/opts.protocol
-       注入；返回实例支持多窗口与 destroy() 回收全部监听。 ---------- */
-    function createWindow(opts) {
-        opts = opts || {};
-        var root = opts.root || document.body;
-        var call = opts.call;
-        var P = opts.protocol || {
-            state: "getWindowState", cmd: "windowCommand",
-            drag: "dragMove", toggleMax: "toggleMaximize", minimize: "minimize",
-            close: "close", resize: "startResize", setMinMax: "setMinMaxSize"
-        };
-        function doCmd(command, extra) {
-            if (!call) return;
-            var o = { command: command };
-            if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) o[k] = extra[k];
-            call(P.cmd, o);
-        }
-        function getState() { return call ? call(P.state, {}) : null; }
-        function setActive(active) { root.classList[active ? "remove" : "add"]("inactive"); }
-        /* 最大化/恢复字形由实例持有，按状态切换（业务不内嵌 SVG）。
-           目标是内部真实按钮（defineCE 的 __inner），非宿主。 */
-        function syncGlyph() {
-            var host = root.querySelector(".zwin98-titlebtn--max");
-            if (!host) return;
-            var ctl = host.__inner || host.querySelector("button") || host;
-            var st = getState();
-            ctl.innerHTML = titleBtnSvg((st && st.maximized) ? BTN_DEFS.max.restorePath : BTN_DEFS.max.path);
-        }
-
-        root.classList.add(CLS.windowframe);
-        var handles = (root.__resizable === false) ? [] : ensureResizeHandles(root);
-        var listeners = [];
-        var timers = [];
-        function on(el, ev, fn, opt) { if (!el) return; el.addEventListener(ev, fn, opt); listeners.push([el, ev, fn, opt]); }
-        function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-
-        var header = root.querySelector("header") || root.querySelector(".zwin98-titlebar");
-        on(header, "mousedown", function (e) {
-            if (e.which !== 1) return;
-            if (e.target.closest && e.target.closest("button, .tab, input, select, label")) return;
-            var st = getState();
-            if (st && st.maximized) return;
-            e.preventDefault();
-            doCmd(P.drag);
-        });
-        on(header, "dblclick", function (e) {
-            if (e.target.closest && e.target.closest("button, .tab, input, select")) return;
-            doCmd(P.toggleMax);
-            later(syncGlyph, 60);
-        });
-        on(root.querySelector(".zwin98-titlebtn--min"), "click", function () { doCmd(P.minimize); });
-        on(root.querySelector(".zwin98-titlebtn--max"), "click", function () {
-            doCmd(P.toggleMax);
-            later(syncGlyph, 60);
-        });
-        on(root.querySelector(".zwin98-titlebtn--close"), "click", function () { doCmd(P.close); });
-        for (var i = 0; i < handles.length; i++) {
-            (function (h) {
-                on(h, "mousedown", function (e) {
-                    if (e.which !== 1) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    doCmd(P.resize, { edge: h.getAttribute("data-edge") });
-                });
-            })(handles[i]);
-        }
-        on(window, "blur", function () { setActive(false); });
-        on(window, "focus", function () { setActive(true); });
-
-        if (opts.minSize)
-            doCmd(P.setMinMax, { minWidth: opts.minSize.w, minHeight: opts.minSize.h, maxWidth: 0, maxHeight: 0 });
-        syncGlyph();
-
-        var inst = {
-            root: root,
-            syncGlyph: syncGlyph,
-            setActive: setActive,
-            getState: getState,
-            destroy: function () {
-                for (var k = 0; k < listeners.length; k++)
-                    listeners[k][0].removeEventListener(listeners[k][1], listeners[k][2], listeners[k][3]);
-                listeners.length = 0;
-                for (var t = 0; t < timers.length; t++) clearTimeout(timers[t]);
-                timers.length = 0;
-                /* 删除实例生成的缩放柄 DOM（不仅清引用），可反复创建/销毁不累积。 */
-                for (var h = 0; h < handles.length; h++)
-                    if (handles[h].parentNode) handles[h].parentNode.removeChild(handles[h]);
-                handles.length = 0;
-                root.classList.remove(CLS.windowframe);
-                root.classList.remove("inactive");
-                root.__resizeHandles = null;
-                root.__window = null;
-            }
-        };
-        root.__window = inst;
-        return inst;
-    }
-
-    /* 兼容旧调用：initWindowChrome(opts) 创建窗口实例（opts.root 缺省为 body）。 */
-    function initWindowChrome(opts) {
-        return createWindow(opts || {});
-    }
 
     /* ---------- riot 集成（通用、业务无关）：编译注册标签源码并挂载到宿主元素。
        标签源码（模板+<script> export default）由业务层提供。 ---------- */
@@ -2152,6 +1999,7 @@
     /* 初次扫描放在全部 upgrader 注册之后，覆盖静态与动态两条路径。 */
     scanRoot(document);
 
+    global.__ZUI = { CLS: CLS, upgradeHost: upgradeHost, registerCE: registerCE, el: el, tag: tag };
     global.ZW98UI = {
         CLS: CLS,
         el: el,
@@ -2165,9 +2013,6 @@
         gridCell: gridCell,
         iconCell: iconCell,
         setTabActive: setTabActive,
-    setWindowActive: setWindowActive,
-    initWindowChrome: initWindowChrome,
-    createWindow: createWindow,
         riotMount: riotMount,
         showContextMenu: showContextMenu,
         hideContextMenu: hideContextMenu,

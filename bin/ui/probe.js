@@ -467,7 +467,7 @@ function __probeInner() {
         } catch (eO) { ovfDbg = "err:" + eO.message; }
         var cb98 = "n/a";
         try {
-            var cssW98l = document.querySelector('link[href="zwin98ui.css"]');
+            var cssW98l = document.querySelector('link[href="zui98.css"]');
             var cb0 = document.querySelector("label.inline input[type=checkbox]");
             var det = "-";
             if (cb0) {

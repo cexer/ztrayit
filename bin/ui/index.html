@@ -1,337 +1,326 @@
 ﻿<!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="utf-8">
-    <title>ZTrayIt</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="zwin98ui.css">
-    <script src="znative_bridge.js"></script>
-</head>
-<body>
-    <zwin98-window>
-        <zwin98-titlebar icon="brandIcon" buttons="min|max|close">ZTrayIt <span id="version"></span></zwin98-titlebar>
+	<head>
+		<meta charset="utf-8">
+		<title>ZTrayIt</title>
+		<link rel="stylesheet" href="style.css">
+		<link rel="stylesheet" href="zui.css">
+<link rel="stylesheet" href="zui98.css">
+		<script src="znative_bridge.js"></script>
+	</head>
+	<body>
+		<zwin98-window>
+			<zwin98-titlebar icon="brandIcon" buttons="min|max|close">ZTrayIt <span id="version"></span>
+			</zwin98-titlebar>
+			<zwin98-panel>
+				<zwin98-tabstrip>
+					<zwin98-tab bind="options" active icon="options" title="tab.options"></zwin98-tab>
+					<zwin98-tab bind="windows" icon="windows" title="tab.windows"></zwin98-tab>
+					<zwin98-tab bind="activewin" icon="activewin" title="tab.activeWindows"></zwin98-tab>
+					<zwin98-tab bind="profiles" icon="profiles" title="tab.profiles"></zwin98-tab>
+					<zwin98-tab bind="logs" icon="logs" title="tab.logs"></zwin98-tab>
+				</zwin98-tabstrip>
+				<!-- 选项页：静态 UI 全部直接声明于 markup；JS 仅填动态数据 （勾选状态/下拉选项/列表行/版本号）。 声明词汇（全部排版只认 markup 声明）： vlayout/hlayout 纵/横布局宿主；spacing＝子盒间距；padding＝内边距； 子盒 size 固定值/百分比/fill/未声明均分剩余； group 分组框；size＝组盒高度；padding＝内边距（"?" 占位边保持默认）； tilelayout 复选网格：colwidth＝每列宽；rowgap/colgap＝行/列间距；列数随宽度实时计算；
+				tablayout/tabpage 页签容器/页；选中页充满宿主。 手动调整：改上述属性即改排版；几何由套件引擎写内联样式，CSS 只管外观。 -->
+				<zwin98-tablayout>
+					<!-- 选项页纵向两区：上＝设置双栏区，下＝关于区 -->
+					<zwin98-tabpage id="page-options" active bind="options" padding="2">
+						<zwin98-vlayout id="optLayout" spacing="5">
+							<!-- 双栏：左＝复选列，右＝运行时设置列 -->
+							<zwin98-hlayout spacing="5" size="190">
+								<!-- 左栏：核心功能/窗口与其他两个复选组 -->
+								<zwin98-vlayout id="optChecks" spacing="5" size="65%">
+									<!-- 核心功能组：托盘图标/最小化/开机等检查项 -->
+									<zwin98-group label="pfGroup.basic">
+										<zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
+											<zwin98-check opt="singleClickActivate" title="opt.singleClickActivate"></zwin98-check>
+											<zwin98-check opt="minimizeWhenForeground" title="opt.minimizeWhenForeground"></zwin98-check>
+											<zwin98-check opt="showIconOnlyWhenMinimized" title="opt.showIconOnlyWhenMinimized"></zwin98-check>
+											<zwin98-check opt="shiftInsteadOfCtrl" title="opt.shiftInsteadOfCtrl"></zwin98-check>
+											<zwin98-check opt="disableQuickMinimize" title="opt.disableQuickMinimize"></zwin98-check>
+											<zwin98-check opt="selfTrayIcon" title="opt.selfTrayIcon"></zwin98-check>
+											<zwin98-check opt="runAtStartup" title="opt.runAtStartup"></zwin98-check>
+											<zwin98-check opt="groupIcons" title="opt.groupIcons"></zwin98-check>
+										</zwin98-tilelayout>
+									</zwin98-group>
+									<!-- 窗口与其他组：窗口行为等检查项 -->
+									<zwin98-group label="optGroup.winOther">
+										<zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
+											<zwin98-check opt="showWindowHandler" title="opt.showWindowHandler"></zwin98-check>
+											<zwin98-check opt="windowAttributesMenu" title="opt.windowAttributesMenu"></zwin98-check>
+											<zwin98-check opt="statusMonitorFallback" title="opt.statusMonitorFallback"></zwin98-check>
+											<zwin98-check opt="unhookableExtraProcessing" title="opt.unhookableExtraProcessing"></zwin98-check>
+											<zwin98-check opt="useProfileNameAsTooltip" title="opt.useProfileNameAsTooltip"></zwin98-check>
+											<zwin98-check opt="shellIconsRemoval" title="opt.shellIconsRemoval"></zwin98-check>
+											<zwin98-check opt="closeToTray" title="opt.closeToTray"></zwin98-check>
+										</zwin98-tilelayout>
+									</zwin98-group>
+								</zwin98-vlayout>
+								<!-- 右栏：运行时设置（语言/日志级别/扫描间隔/工具条） -->
+								<zwin98-vlayout>
+									<zwin98-group label="lbl.runtimeSection">
+										<zwin98-vlayout spacing="3" size="72">
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="lbl.language" for="languageSelect" size="88"></label>
+												<zwin98-select id="languageSelect"></zwin98-select>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="lbl.logLevel" for="logLevelSelect" size="88"></label>
+												<zwin98-select id="logLevelSelect"></zwin98-select>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="lbl.scanInterval" for="scanInterval" size="88"></label>
+												<zwin98-input type="number" id="scanInterval" min="500" max="60000" step="100"></zwin98-input>
+											</zwin98-hlayout>
+										</zwin98-vlayout>
+										<zwin98-toolbar>
+											<zwin98-button id="buttonImportPredef" icon="import" title="btn.importPredef"></zwin98-button>
+											<zwin98-button id="buttonExportSettings" icon="export" title="btn.exportSettings"></zwin98-button>
+											<zwin98-button id="buttonUninstall" icon="uninstall" title="btn.uninstall" confirm="confirmUninstall"></zwin98-button>
+										</zwin98-toolbar>
+									</zwin98-group>
+								</zwin98-vlayout>
+							</zwin98-hlayout>
+							<!-- 关于区：版本/作者/主页/逆向依据与帮助文本 -->
+							<zwin98-group id="aboutSection" label="tab.about" padding="0 ? ? ?">
+								<zwin98-vlayout spacing="6">
+									<zwin98-vlayout spacing="4" size="72">
+										<zwin98-hlayout spacing="6" size="15">
+											<label size="80">ZTrayIt</label><span id="aboutVersion">-</span>
 
-    <zwin98-panel>
-        <zwin98-tabstrip>
-            <zwin98-tab bind="options" active icon="options" title="tab.options"></zwin98-tab>
-            <zwin98-tab bind="windows" icon="windows" title="tab.windows"></zwin98-tab>
-            <zwin98-tab bind="activewin" icon="activewin" title="tab.activeWindows"></zwin98-tab>
-            <zwin98-tab bind="profiles" icon="profiles" title="tab.profiles"></zwin98-tab>
-            <zwin98-tab bind="logs" icon="logs" title="tab.logs"></zwin98-tab>
-        </zwin98-tabstrip>
+										</zwin98-hlayout>
+										<zwin98-hlayout spacing="6" size="15">
+											<label title="about.authorLabel" size="80"></label> <span title="about.author"></span>
 
-        <!-- 选项页：静态 UI 全部直接声明于 markup；JS 仅填动态数据
-             （勾选状态/下拉选项/列表行/版本号）。
-             声明词汇（全部排版只认 markup 声明）：
-               vlayout/hlayout   纵/横布局宿主；spacing＝子盒间距；padding＝内边距；
-               子盒 size         固定值/百分比/fill/未声明均分剩余；
-               group             分组框；size＝组盒高度；padding＝内边距（"?" 占位边保持默认）；
-               tilelayout        复选网格：colwidth＝每列宽；rowgap/colgap＝行/列间距；列数随宽度实时计算；
-               tablayout/tabpage 页签容器/页；选中页充满宿主。
-             手动调整：改上述属性即改排版；几何由套件引擎写内联样式，CSS 只管外观。 -->
-        <zwin98-tablayout>
-            <!-- 选项页纵向两区：上＝设置双栏区，下＝关于区 -->
-            <zwin98-tabpage id="page-options" active bind="options" padding="2">
-                <zwin98-vlayout id="optLayout" spacing="5">
-                    <!-- 双栏：左＝复选列，右＝运行时设置列 -->
-                    <zwin98-hlayout spacing="5" size="190">
-                        <!-- 左栏：核心功能/窗口与其他两个复选组 -->
-                        <zwin98-vlayout id="optChecks" spacing="5" size="65%">
-                            <!-- 核心功能组：托盘图标/最小化/开机等检查项 -->
-                            <zwin98-group label="pfGroup.basic">
-                                <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
-                                    <zwin98-check opt="singleClickActivate" title="opt.singleClickActivate"></zwin98-check>
-                                    <zwin98-check opt="minimizeWhenForeground" title="opt.minimizeWhenForeground"></zwin98-check>
-                                    <zwin98-check opt="showIconOnlyWhenMinimized" title="opt.showIconOnlyWhenMinimized"></zwin98-check>
-                                    <zwin98-check opt="shiftInsteadOfCtrl" title="opt.shiftInsteadOfCtrl"></zwin98-check>
-                                    <zwin98-check opt="disableQuickMinimize" title="opt.disableQuickMinimize"></zwin98-check>
-                                    <zwin98-check opt="selfTrayIcon" title="opt.selfTrayIcon"></zwin98-check>
-                                    <zwin98-check opt="runAtStartup" title="opt.runAtStartup"></zwin98-check>
-                                    <zwin98-check opt="groupIcons" title="opt.groupIcons"></zwin98-check>
-                                </zwin98-tilelayout>
-                            </zwin98-group>
-                            <!-- 窗口与其他组：窗口行为等检查项 -->
-                            <zwin98-group label="optGroup.winOther">
-                                <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
-                                    <zwin98-check opt="showWindowHandler" title="opt.showWindowHandler"></zwin98-check>
-                                    <zwin98-check opt="windowAttributesMenu" title="opt.windowAttributesMenu"></zwin98-check>
-                                    <zwin98-check opt="statusMonitorFallback" title="opt.statusMonitorFallback"></zwin98-check>
-                                    <zwin98-check opt="unhookableExtraProcessing" title="opt.unhookableExtraProcessing"></zwin98-check>
-                                    <zwin98-check opt="useProfileNameAsTooltip" title="opt.useProfileNameAsTooltip"></zwin98-check>
-                                    <zwin98-check opt="shellIconsRemoval" title="opt.shellIconsRemoval"></zwin98-check>
-                                    <zwin98-check opt="closeToTray" title="opt.closeToTray"></zwin98-check>
-                                </zwin98-tilelayout>
-                            </zwin98-group>
-                        </zwin98-vlayout>
-                        <!-- 右栏：运行时设置（语言/日志级别/扫描间隔/工具条） -->
-                        <zwin98-vlayout>
-                            <zwin98-group label="lbl.runtimeSection">
-                                <zwin98-vlayout spacing="3" size="72">
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="lbl.language" for="languageSelect" size="88"></label>
-                                        <zwin98-select id="languageSelect"></zwin98-select>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="lbl.logLevel" for="logLevelSelect" size="88"></label>
-                                        <zwin98-select id="logLevelSelect"></zwin98-select>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="lbl.scanInterval" for="scanInterval" size="88"></label>
-                                        <zwin98-input type="number" id="scanInterval" min="500" max="60000" step="100"></zwin98-input>
-                                    </zwin98-hlayout>
-                                </zwin98-vlayout>
-                                <zwin98-toolbar>
-                                    <zwin98-button id="buttonImportPredef" icon="import" title="btn.importPredef"></zwin98-button>
-                                    <zwin98-button id="buttonExportSettings" icon="export" title="btn.exportSettings"></zwin98-button>
-                                    <zwin98-button id="buttonUninstall" icon="uninstall" title="btn.uninstall" confirm="confirmUninstall"></zwin98-button>
-                                </zwin98-toolbar>
-                            </zwin98-group>
-                        </zwin98-vlayout>
-                    </zwin98-hlayout>
-                    <!-- 关于区：版本/作者/主页/逆向依据与帮助文本 -->
-                    <zwin98-group id="aboutSection" label="tab.about" padding="0 ? ? ?">
-	                    <zwin98-vlayout spacing="6">
-	                        <zwin98-vlayout spacing="4" size="72">
-	                            <zwin98-hlayout spacing="6" size="15">
-	                                <label size="110">ZTrayIt</label>
-	                                <span id="aboutVersion">-</span>
-	                            </zwin98-hlayout>
-	                            <zwin98-hlayout spacing="6" size="15">
-	                                <label title="about.authorLabel" size="110"></label>
-	                                <span title="about.author"></span>
-	                            </zwin98-hlayout>
-	                            <zwin98-hlayout spacing="6" size="15">
-	                                <label title="about.homeLabel" size="110"></label>
-	                                <a id="aboutRepoLink" href="https://github.com/cexer/ztrayit" title="about.home"></a>
-	                            </zwin98-hlayout>
-	                            <zwin98-hlayout spacing="6" size="15">
-	                                <label title="about.reLabel" size="110"></label>
-	                                <span title="about.re"></span>
-	                            </zwin98-hlayout>
-	                        </zwin98-vlayout>
-	                        <zwin98-textbox id="aboutHelp" title="about.helpText">about.helpText</zwin98-textbox>
-                        </zwin98-vlayout>
-                    </zwin98-group>
-                </zwin98-vlayout>
-            </zwin98-tabpage>
+										</zwin98-hlayout>
+										<zwin98-hlayout spacing="6" size="15">
+											<label title="about.homeLabel" size="80"></label>
+											<a id="aboutRepoLink" href="https://github.com/cexer/ztrayit" title="about.home">https://github.com/cexer/ztrayit</a>
+										</zwin98-hlayout>
+										<zwin98-hlayout spacing="6" size="15">
+											<label title="about.reLabel" size="80"></label> <span title="about.re"></span>
 
-            <!-- 活动窗口页：搜索工具条与活动窗口列表 -->
-            <zwin98-tabpage id="page-activewin" bind="activewin" padding="2">
-                <!-- 纵向：搜索工具条/提示标签/活动窗口表 -->
-                <zwin98-vlayout spacing="6">
-                    <zwin98-toolbar size="23">
-                        <zwin98-input type="text" id="awSearch" placeholder="lbl.search" style="width:220px"></zwin98-input>
-                        <zwin98-check id="awFinder" title="lbl.finder"></zwin98-check>
-                        <zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
-                    </zwin98-toolbar>
-                    <zwin98-label size="11" color="#808080" margin="0 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
-                    <zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="msg.noWindows" contextmenu="menuAwRows" layout="fixed">
-                        <zwin98-column width="36" title="col.title"></zwin98-column>
-                        <zwin98-column width="22" title="col.class"></zwin98-column>
-                        <zwin98-column width="18" title="col.app"></zwin98-column>
-                        <zwin98-column width="14" title="col.position"></zwin98-column>
-                        <zwin98-column width="10" title="col.handler"></zwin98-column>
-                    </zwin98-grid>
-                </zwin98-vlayout>
-            </zwin98-tabpage>
+										</zwin98-hlayout>
+									</zwin98-vlayout>
+									<zwin98-textbox id="aboutHelp" title="about.helpText">about.helpText</zwin98-textbox>
+								</zwin98-vlayout>
+							</zwin98-group>
+						</zwin98-vlayout>
+					</zwin98-tabpage>
+					<!-- 活动窗口页：搜索工具条与活动窗口列表 -->
+					<zwin98-tabpage id="page-activewin" bind="activewin" padding="2">
+						<!-- 纵向：搜索工具条/提示标签/活动窗口表 -->
+						<zwin98-vlayout spacing="6">
+							<zwin98-toolbar size="23">
+								<zwin98-input type="text" id="awSearch" placeholder="lbl.search" style="width:220px"></zwin98-input>
+								<zwin98-check id="awFinder" title="lbl.finder"></zwin98-check>
+								<zwin98-button id="buttonRefreshActive" icon="refresh" title="btn.refresh"></zwin98-button>
+							</zwin98-toolbar>
+							<zwin98-label size="11" color="#808080" margin="0 2px" title="lbl.finderHint">勾选后点击桌面任意窗口即可在列表中高亮定位；右键行可执行操作。</zwin98-label>
+							<zwin98-grid id="awScroll" table-id="awTable" rows-id="awRows" selectable resizable empty="msg.noWindows" contextmenu="menuAwRows" layout="fixed">
+								<zwin98-column width="36" title="col.title"></zwin98-column>
+								<zwin98-column width="22" title="col.class"></zwin98-column>
+								<zwin98-column width="18" title="col.app"></zwin98-column>
+								<zwin98-column width="14" title="col.position"></zwin98-column>
+								<zwin98-column width="10" title="col.handler"></zwin98-column>
+							</zwin98-grid>
+						</zwin98-vlayout>
+					</zwin98-tabpage>
+					<!-- 托管窗口页：托管窗口主表与托盘图标壳表 -->
+					<zwin98-tabpage id="page-windows" bind="windows" padding="2">
+						<!-- 纵向：刷新工具条/托管窗口主表/托盘图标壳表组 -->
+						<zwin98-vlayout spacing="6">
+							<zwin98-toolbar size="23">
+								<zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
+							</zwin98-toolbar>
+							<zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="msg.noWindows" contextmenu="menuWinRows" layout="fixed">
+								<zwin98-column width="32" title="col.title"></zwin98-column>
+								<zwin98-column width="16" title="col.app"></zwin98-column>
+								<zwin98-column width="18" title="col.profile"></zwin98-column>
+								<zwin98-column width="14" title="col.state"></zwin98-column>
+								<zwin98-column width="20" title="col.actions"></zwin98-column>
+							</zwin98-grid>
+							<!-- 壳表组：托盘图标壳列表（图标/隐藏列） -->
+							<zwin98-group id="shellBox" label="lbl.shellIconsList" size="88">
+								<zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="msg.noShellIcons" contextmenu="menuShellRows">
+									<zwin98-column width="70" title="col.shellIcon"></zwin98-column>
+									<zwin98-column width="30" title="col.shellHidden"></zwin98-column>
+								</zwin98-grid>
+								<zwin98-label size="11" color="#808080" margin="6px 2px" title="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</zwin98-label>
+							</zwin98-group>
+						</zwin98-vlayout>
+					</zwin98-tabpage>
+					<!-- 窗口编辑页：配置列表与配置编辑器 -->
+					<zwin98-tabpage id="page-profiles" bind="profiles" padding="2">
+						<!-- 三列：左配置列表列/分隔条/右配置编辑器 -->
+						<zwin98-hlayout>
+							<!-- 左侧列表 -->
+							<zwin98-vlayout id="splitLeftCol" size="300">
+								<zwin98-listbox id="profileList"></zwin98-listbox>
+							</zwin98-vlayout>
+							<!-- 分隔条 -->
+							<zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
+							<!-- 右侧详情 -->
+							<zwin98-vlayout spacing="5">
+								<!-- 表单区：vlayout 承载 spacing/padding/scrollbar 声明 -->
+								<zwin98-vlayout id="profileEditor" spacing="8" padding="2">
+									<!-- 基本信息 -->
+									<zwin98-group label="pfSection.basic" size="150" padding="0 ? ? ?">
+										<zwin98-vlayout spacing="3" size="122">
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="pf.name" for="pfName" size="44"></label>
+												<zwin98-input type="text" id="pfName"></zwin98-input>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="pf.appName" for="pfAppName" size="44"></label>
+												<zwin98-input type="text" id="pfAppName" placeholder="NOTEPAD.EXE"></zwin98-input>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="pf.classPattern" for="pfClassPattern" size="44"></label>
+												<zwin98-input type="text" id="pfClassPattern"></zwin98-input>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="pf.titlePattern" for="pfTitlePattern" size="44"></label>
+												<zwin98-input type="text" id="pfTitlePattern"></zwin98-input>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="pf.iconPath" for="pfIconPath" size="44"></label>
+												<zwin98-iconcell>
+													<zwin98-input type="text" id="pfIconPath" placeholder="pf.iconPathHint"></zwin98-input>
+													<input type="hidden" id="pfIconIndex" value="0">
+													<zwin98-button id="buttonBrowseIcon" icon="browse" title="btn.browseIcon"></zwin98-button>
+												</zwin98-iconcell>
+											</zwin98-hlayout>
+										</zwin98-vlayout>
+									</zwin98-group>
+									<!-- 核心功能 -->
+									<zwin98-group label="pfGroup.basic" size="74">
+										<zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
+											<zwin98-check data-pf="enabled" title="pf.enabled"></zwin98-check>
+											<zwin98-check data-pf="showInTray" title="pf.showInTray"></zwin98-check>
+											<zwin98-check data-pf="startMinimized" title="pf.startMinimized"></zwin98-check>
+											<zwin98-check data-pf="startMaximized" title="pf.startMaximized"></zwin98-check>
+											<zwin98-check data-pf="startHidden" title="pf.startHidden"></zwin98-check>
+											<zwin98-check data-pf="hideTaskbarAlways" title="pf.hideTaskbarAlways"></zwin98-check>
+											<zwin98-check data-pf="transparencyEnabled" title="pf.transparencyEnabled"></zwin98-check>
+										</zwin98-tilelayout>
+									</zwin98-group>
+									<!-- 窗口属性 -->
+									<zwin98-group label="pfGroup.window" size="74">
+										<zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
+											<zwin98-check data-pf="setAttrsOnStart" title="pf.setAttrsOnStart"></zwin98-check>
+											<zwin98-check data-pf="topmost" title="pf.topmost"></zwin98-check>
+											<zwin98-check data-pf="layered" title="pf.layered"></zwin98-check>
+											<zwin98-check data-pf="handleSdi" title="pf.handleSdi"></zwin98-check>
+											<zwin98-check data-pf="safeMode" title="pf.safeMode"></zwin98-check>
+											<zwin98-check data-pf="unhookableExtra" title="pf.unhookableExtra"></zwin98-check>
+											<zwin98-check data-pf="compat64Bit" title="pf.compat64Bit"></zwin98-check>
+											<zwin98-check data-pf="statusMonitorFallback" title="pf.statusMonitorFallback"></zwin98-check>
+										</zwin98-tilelayout>
+									</zwin98-group>
+									<!-- 匹配与其它 -->
+									<zwin98-group label="pfGroup.other" size="94">
+										<zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
+											<zwin98-check data-pf="titleMatch" title="pf.titleMatch"></zwin98-check>
+											<zwin98-check data-pf="classMatch" title="pf.classMatch"></zwin98-check>
+											<zwin98-check data-pf="onlyWindowsWithChildren" title="pf.onlyWindowsWithChildren"></zwin98-check>
+											<zwin98-check data-pf="complexityEnabled" title="pf.complexityEnabled"></zwin98-check>
+											<zwin98-check data-pf="dominant" title="pf.dominant"></zwin98-check>
+											<zwin98-check data-pf="lockSettings" title="pf.lockSettings"></zwin98-check>
+											<zwin98-check data-pf="locked" title="pf.locked"></zwin98-check>
+											<zwin98-check data-pf="usePolling" title="pf.usePolling"></zwin98-check>
+											<zwin98-check data-pf="useProfileNameAsTooltip" title="pf.useProfileNameAsTooltip"></zwin98-check>
+											<zwin98-check data-pf="iconFromProfile" title="pf.iconFromProfile"></zwin98-check>
+										</zwin98-tilelayout>
+									</zwin98-group>
+									<!-- 数值 -->
+									<zwin98-group label="pfSection.numeric" size="90" padding="0 ? ? ?">
+										<zwin98-vlayout spacing="3" size="65">
+											<zwin98-hlayout spacing="6" size="15">
+												<label title="pf.windowCount" size="71">托管窗口数</label> <span id="pfWindowCount">-</span>
 
-            <!-- 托管窗口页：托管窗口主表与托盘图标壳表 -->
-            <zwin98-tabpage id="page-windows" bind="windows" padding="2">
-                <!-- 纵向：刷新工具条/托管窗口主表/托盘图标壳表组 -->
-                <zwin98-vlayout spacing="6">
-                    <zwin98-toolbar size="23">
-                        <zwin98-button id="buttonRefreshWindows" icon="refresh" title="btn.refresh"></zwin98-button>
-                    </zwin98-toolbar>
-                    <zwin98-grid id="winScroll" table-id="winTable" rows-id="winRows" selectable resizable empty="msg.noWindows" contextmenu="menuWinRows" layout="fixed">
-                        <zwin98-column width="32" title="col.title"></zwin98-column>
-                        <zwin98-column width="16" title="col.app"></zwin98-column>
-                        <zwin98-column width="18" title="col.profile"></zwin98-column>
-                        <zwin98-column width="14" title="col.state"></zwin98-column>
-                        <zwin98-column width="20" title="col.actions"></zwin98-column>
-                    </zwin98-grid>
-            <!-- 壳表组：托盘图标壳列表（图标/隐藏列） -->
-            <zwin98-group id="shellBox" label="lbl.shellIconsList" size="88">
-                <zwin98-grid table-id="shellTable" rows-id="shellRows" selectable resizable empty="msg.noShellIcons" contextmenu="menuShellRows">
-                            <zwin98-column width="70" title="col.shellIcon"></zwin98-column>
-                            <zwin98-column width="30" title="col.shellHidden"></zwin98-column>
-                       </zwin98-grid>
-                        <zwin98-label size="11" color="#808080" margin="6px 2px" title="hint.shellIcons">勾选“隐藏”后，该托盘图标从通知区域移除（NIS_HIDDEN）。</zwin98-label>
-                    </zwin98-group>
-                </zwin98-vlayout>
-            </zwin98-tabpage>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="pf.complexity" for="pfComplexity" size="71"></label>
+												<zwin98-input type="number" id="pfComplexity" min="0" max="999"></zwin98-input>
+											</zwin98-hlayout>
+											<zwin98-hlayout spacing="6" size="22">
+												<label title="pf.transparency" for="pfTransparency" size="71"></label>
+												<zwin98-rangecell>
+													<zwin98-slider id="pfTransparency" output="pfTransparencyVal" min="0" max="9" step="1"></zwin98-slider>
+													<zwin98-label id="pfTransparencyVal" color="#444">0</zwin98-label>
+												</zwin98-rangecell>
+											</zwin98-hlayout>
+										</zwin98-vlayout>
+									</zwin98-group>
+									<div></div>
+									<!-- 占位使页脚按钮行沉底 -->
+									<!-- 底部按钮 -->
+									<zwin98-toolbar align="end" size="30">
+										<zwin98-button id="buttonSaveProfile" icon="save" title="btn.saveProfile"></zwin98-button>
+										<zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
+										<zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile" confirm="confirmDeleteProfile"></zwin98-button>
+									</zwin98-toolbar>
+								</zwin98-vlayout>
+								<zwin98-label id="profileEmpty" color="#808080" margin="12px 4px" title="msg.selectProfile">请选择窗口配置</zwin98-label>
+							</zwin98-vlayout>
+						</zwin98-hlayout>
+					</zwin98-tabpage>
+					<!-- 日志页 -->
+					<zwin98-tabpage id="page-logs" bind="logs" padding="2">
+						<zwin98-vlayout>
+							<zwin98-group id="logSection" label="logs.recent">
+								<zwin98-toolbar>
+									<zwin98-check id="autoRefreshChk" title="logs.autoRefresh"></zwin98-check>
+									<zwin98-button id="buttonRefreshLogs" icon="refresh" title="btn.refresh"></zwin98-button>
+									<zwin98-button id="buttonOpenLogFolder" icon="folder" title="btn.openLogFolder"></zwin98-button>
+								</zwin98-toolbar>
+								<zwin98-label id="logMeta" wrap="break" size="11" color="#808080" margin="0 2px 6px"></zwin98-label>
+								<zwin98-textbox id="logText"></zwin98-textbox>
+							</zwin98-group>
+						</zwin98-vlayout>
+					</zwin98-tabpage>
+				</zwin98-tablayout>
+			</zwin98-panel>
+			<zwin98-statusbar id="footerBar"><span id="status"></span>
+			</zwin98-statusbar>
+		</zwin98-window>
+		<!-- Declarative right-click menus: same list same menu, visible filters items, cmd/value conditions declared, callbacks registered at JS call time -->
+		<zwin98-menu id="menuAwRows" visible="false">
+			<zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.minimizeWin" cmd="minimize"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
+			<zwin98-menusep></zwin98-menusep>
+			<zwin98-menuitem title="btn.editProfile" cmd="openProfile" visible="row.managed&&row.profile"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.manageWin" cmd="manageWindow" visible="!row.managed||!row.profile"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.configWin" cmd="configWindow" visible="!row.managed||!row.profile"></zwin98-menuitem>
+		</zwin98-menu>
+		<zwin98-menu id="menuWinRows" visible="false">
+			<zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.hideWin" cmd="hide" visible="!row.hidden"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
+			<zwin98-menusep visible="row.profile"></zwin98-menusep>
+			<zwin98-menuitem title="btn.showInTray" cmd="toggleShowTray" value="!row.showTray" check="row.showTray" visible="row.profile"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.editProfile" cmd="openProfile" visible="row.profile"></zwin98-menuitem>
+		</zwin98-menu>
+		<zwin98-menu id="menuShellRows" visible="false">
+			<zwin98-menuitem title="btn.showIcon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&row.hidden"></zwin98-menuitem>
+			<zwin98-menuitem title="btn.hideIcon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&!row.hidden"></zwin98-menuitem>
+		</zwin98-menu>
+		<!-- 声明式确认框：按钮/消息文本/响应回调全属性声明；触发走 confirm=属 性 -->
+		<zwin98-confirm id="confirmDeleteProfile" visible="false" message="msg.confirmDelete">
+			<zwin98-button for="ok" label="btn.ok"></zwin98-button>
+			<zwin98-button for="cancel" label="btn.cancel"></zwin98-button>
+		</zwin98-confirm>
+		<zwin98-confirm id="confirmUninstall" visible="false" message="msg.confirmUninstall">
+			<zwin98-button for="ok" label="btn.ok"></zwin98-button>
+			<zwin98-button for="cancel" label="btn.cancel"></zwin98-button>
+		</zwin98-confirm>
+		<script src="zi18n.js"></script>
+		<script src="zui.js"></script>
+<script src="zuinative.js"></script>
+		<script src="ui.js"></script>
+		<script src="app.js"></script>
+	</body>
 
-            <!-- 窗口编辑页：配置列表与配置编辑器 -->
-            <zwin98-tabpage id="page-profiles" bind="profiles" padding="2">
-                <!-- 三列：左配置列表列/分隔条/右配置编辑器 -->
-                <zwin98-hlayout>
-	                <!-- 左侧列表 -->
-                    <zwin98-vlayout id="splitLeftCol" size="300">
-                        <zwin98-listbox id="profileList"></zwin98-listbox>
-                    </zwin98-vlayout>
-                    <!-- 分隔条 -->
-                    <zwin98-splitter id="splitDivider" size="6"></zwin98-splitter>
-                    <!-- 右侧详情 -->
-                    <zwin98-vlayout spacing="5">
-	                    <!-- 表单区：vlayout 承载 spacing/padding/scrollbar 声明 -->
-                        <zwin98-vlayout id="profileEditor" spacing="8" padding="2">
-                            <!-- 基本信息 -->
-                            <zwin98-group label="pfSection.basic" size="150" padding="0 ? ? ?">
-                                <zwin98-vlayout spacing="3" size="122">
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="pf.name" for="pfName" size="44"></label>
-                                        <zwin98-input type="text" id="pfName"></zwin98-input>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="pf.appName" for="pfAppName" size="44"></label>
-                                        <zwin98-input type="text" id="pfAppName" placeholder="NOTEPAD.EXE"></zwin98-input>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="pf.classPattern" for="pfClassPattern" size="44"></label>
-                                        <zwin98-input type="text" id="pfClassPattern"></zwin98-input>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="pf.titlePattern" for="pfTitlePattern" size="44"></label>
-                                        <zwin98-input type="text" id="pfTitlePattern"></zwin98-input>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="pf.iconPath" for="pfIconPath" size="44"></label>
-                                        <zwin98-iconcell>
-                                            <zwin98-input type="text" id="pfIconPath" placeholder="pf.iconPathHint"></zwin98-input>
-                                            <input type="hidden" id="pfIconIndex" value="0">
-                                            <zwin98-button id="buttonBrowseIcon" icon="browse" title="btn.browseIcon"></zwin98-button>
-                                        </zwin98-iconcell>
-                                    </zwin98-hlayout>
-                                </zwin98-vlayout>
-                            </zwin98-group>
-                            <!-- 核心功能 -->
-                            <zwin98-group label="pfGroup.basic" size="74">
-                                <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
-                                    <zwin98-check data-pf="enabled" title="pf.enabled"></zwin98-check>
-                                    <zwin98-check data-pf="showInTray" title="pf.showInTray"></zwin98-check>
-                                    <zwin98-check data-pf="startMinimized" title="pf.startMinimized"></zwin98-check>
-                                    <zwin98-check data-pf="startMaximized" title="pf.startMaximized"></zwin98-check>
-                                    <zwin98-check data-pf="startHidden" title="pf.startHidden"></zwin98-check>
-                                    <zwin98-check data-pf="hideTaskbarAlways" title="pf.hideTaskbarAlways"></zwin98-check>
-                                    <zwin98-check data-pf="transparencyEnabled" title="pf.transparencyEnabled"></zwin98-check>
-                                </zwin98-tilelayout>
-                            </zwin98-group>
-                            <!-- 窗口属性 -->
-                            <zwin98-group label="pfGroup.window" size="74">
-                                <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
-                                    <zwin98-check data-pf="setAttrsOnStart" title="pf.setAttrsOnStart"></zwin98-check>
-                                    <zwin98-check data-pf="topmost" title="pf.topmost"></zwin98-check>
-                                    <zwin98-check data-pf="layered" title="pf.layered"></zwin98-check>
-                                    <zwin98-check data-pf="handleSdi" title="pf.handleSdi"></zwin98-check>
-                                    <zwin98-check data-pf="safeMode" title="pf.safeMode"></zwin98-check>
-                                    <zwin98-check data-pf="unhookableExtra" title="pf.unhookableExtra"></zwin98-check>
-                                    <zwin98-check data-pf="compat64Bit" title="pf.compat64Bit"></zwin98-check>
-                                    <zwin98-check data-pf="statusMonitorFallback" title="pf.statusMonitorFallback"></zwin98-check>
-                                </zwin98-tilelayout>
-                            </zwin98-group>
-                            <!-- 匹配与其它 -->
-                            <zwin98-group label="pfGroup.other" size="94">
-                                <zwin98-tilelayout colwidth="140" rowgap="6" colgap="8">
-                                    <zwin98-check data-pf="titleMatch" title="pf.titleMatch"></zwin98-check>
-                                    <zwin98-check data-pf="classMatch" title="pf.classMatch"></zwin98-check>
-                                    <zwin98-check data-pf="onlyWindowsWithChildren" title="pf.onlyWindowsWithChildren"></zwin98-check>
-                                    <zwin98-check data-pf="complexityEnabled" title="pf.complexityEnabled"></zwin98-check>
-                                    <zwin98-check data-pf="dominant" title="pf.dominant"></zwin98-check>
-                                    <zwin98-check data-pf="lockSettings" title="pf.lockSettings"></zwin98-check>
-                                    <zwin98-check data-pf="locked" title="pf.locked"></zwin98-check>
-                                    <zwin98-check data-pf="usePolling" title="pf.usePolling"></zwin98-check>
-                                    <zwin98-check data-pf="useProfileNameAsTooltip" title="pf.useProfileNameAsTooltip"></zwin98-check>
-                                    <zwin98-check data-pf="iconFromProfile" title="pf.iconFromProfile"></zwin98-check>
-                                </zwin98-tilelayout>
-                            </zwin98-group>
-							<!-- 数值 -->
-                            <zwin98-group label="pfSection.numeric" size="90" padding="0 ? ? ?">
-                                <zwin98-vlayout spacing="3" size="65">
-                                    <zwin98-hlayout spacing="6" size="15">
-                                        <label title="pf.windowCount" size="71">托管窗口数</label>
-                                        <span id="pfWindowCount">-</span>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="pf.complexity" for="pfComplexity" size="71"></label>
-                                        <zwin98-input type="number" id="pfComplexity" min="0" max="999"></zwin98-input>
-                                    </zwin98-hlayout>
-                                    <zwin98-hlayout spacing="6" size="22">
-                                        <label title="pf.transparency" for="pfTransparency" size="71"></label>
-                                        <zwin98-rangecell>
-                                            <zwin98-slider id="pfTransparency" output="pfTransparencyVal" min="0" max="9" step="1"></zwin98-slider>
-                                            <zwin98-label id="pfTransparencyVal" color="#444">0</zwin98-label>
-                                        </zwin98-rangecell>
-                                    </zwin98-hlayout>
-                                </zwin98-vlayout>
-                            </zwin98-group>
-                            <div></div><!-- 占位使页脚按钮行沉底 -->
-                            <!-- 底部按钮 -->
-                            <zwin98-toolbar align="end" size="30">
-                                <zwin98-button id="buttonSaveProfile" icon="save" title="btn.saveProfile"></zwin98-button>
-                                <zwin98-button id="buttonRevertProfile" icon="revert" disabled title="btn.revertProfile"></zwin98-button>
-                                <zwin98-button id="buttonDeleteProfile" icon="delete" title="btn.deleteProfile" confirm="confirmDeleteProfile"></zwin98-button>
-                            </zwin98-toolbar>
-                        </zwin98-vlayout>
-                        <zwin98-label id="profileEmpty" color="#808080" margin="12px 4px" title="msg.selectProfile">请选择窗口配置</zwin98-label>
-                    </zwin98-vlayout>
-                </zwin98-hlayout>
-            </zwin98-tabpage>
-
-            <!-- 日志页 -->
-            <zwin98-tabpage id="page-logs" bind="logs" padding="2">
-                <zwin98-vlayout>
-                    <zwin98-group id="logSection" label="logs.recent">
-                        <zwin98-toolbar>
-                            <zwin98-check id="autoRefreshChk" title="logs.autoRefresh"></zwin98-check>
-                            <zwin98-button id="buttonRefreshLogs" icon="refresh" title="btn.refresh"></zwin98-button>
-                            <zwin98-button id="buttonOpenLogFolder" icon="folder" title="btn.openLogFolder"></zwin98-button>
-                        </zwin98-toolbar>
-                        <zwin98-label id="logMeta" wrap="break" size="11" color="#808080" margin="0 2px 6px"></zwin98-label>
-                        <zwin98-textbox id="logText"></zwin98-textbox>
-                    </zwin98-group>
-                </zwin98-vlayout>
-            </zwin98-tabpage>
-        </zwin98-tablayout>
-    </zwin98-panel>
-
-    <zwin98-statusbar id="footerBar"><span id="status"></span></zwin98-statusbar>
-    </zwin98-window>
-
-    <!-- Declarative right-click menus: same list same menu, visible filters items, cmd/value conditions declared, callbacks registered at JS call time -->
-    <zwin98-menu id="menuAwRows" visible="false">
-        <zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.minimizeWin" cmd="minimize"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
-        <zwin98-menusep></zwin98-menusep>
-        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" visible="row.managed&&row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.manageWin" cmd="manageWindow" visible="!row.managed||!row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.configWin" cmd="configWindow" visible="!row.managed||!row.profile"></zwin98-menuitem>
-    </zwin98-menu>
-    <zwin98-menu id="menuWinRows" visible="false">
-        <zwin98-menuitem title="btn.restore" cmd="restore"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.hideWin" cmd="hide" visible="!row.hidden"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.closeWin" cmd="close"></zwin98-menuitem>
-        <zwin98-menusep visible="row.profile"></zwin98-menusep>
-        <zwin98-menuitem title="btn.showInTray" cmd="toggleShowTray" value="!row.showTray" check="row.showTray" visible="row.profile"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.editProfile" cmd="openProfile" visible="row.profile"></zwin98-menuitem>
-    </zwin98-menu>
-    <zwin98-menu id="menuShellRows" visible="false">
-        <zwin98-menuitem title="btn.showIcon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&row.hidden"></zwin98-menuitem>
-        <zwin98-menuitem title="btn.hideIcon" cmd="toggleShellIcon" value="!row.hidden" visible="row.iconKey&&!row.hidden"></zwin98-menuitem>
-    </zwin98-menu>
-
-    <!-- 声明式确认框：按钮/消息文本/响应回调全属性声明；触发走 confirm= 属性 -->
-	<zwin98-confirm id="confirmDeleteProfile" visible="false" message="msg.confirmDelete">
-	    <zwin98-button for="ok" label="btn.ok"></zwin98-button>
-	    <zwin98-button for="cancel" label="btn.cancel"></zwin98-button>
-	</zwin98-confirm>
-	<zwin98-confirm id="confirmUninstall" visible="false" message="msg.confirmUninstall">
-	    <zwin98-button for="ok" label="btn.ok"></zwin98-button>
-	    <zwin98-button for="cancel" label="btn.cancel"></zwin98-button>
-	</zwin98-confirm>
-
-    <script src="zi18n.js"></script>
-    <script src="zwin98ui.js"></script>
-    <script src="ui.js"></script>
-    <script src="app.js"></script>
-</body>
 </html>

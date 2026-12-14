@@ -1,0 +1,1006 @@
+/* ZTrayIt ZUI 98 theme stylesheet (r214 split): all win98/flat theme visuals.
+   Layout/structure lives in zui.css; theme switch = body[ui] scope + theme file. */
+/* ZTrayIt Win98 閫氱敤 UI 濂椾欢锛堝彲澶嶇敤銆佷笟鍔℃棤鍏筹級鈥斺€旂粡鍏镐富棰樺敮涓€鏍峰紡鍏ュ彛
+    涓夋锛氣憼 鍩哄骇锛堝瓧浣?鍙橀噺/鍏冪礌榛樿/宸ュ叿鏉★級
+         鈶?缁勪欢 .zwin98-*锛堣嚜鍖呭惈鎺т欢锛? 鑷畾涔夊厓绱犲涓伙紙zwin98-* tag锛?         鈶?绐楀彛绾э紙澶栨/澶辩劍鎬?婊氬姩鏉?閫夊尯锛?    涓氬姟鏍囪鍙啓鑷畾涔夊厓绱?tag锛?zwin98-button> 绛夛級锛岀粍浠剁被涓庡師鐢熸帶浠跺叏鍦ㄥ浠跺唴锛?    JS 鐢熸垚璺緞鐢?ZW98UI 宸ュ巶浜у嚭甯︾粍浠剁被鐨勫師鐢熷厓绱狅紝涓ゆ潯璺緞绫诲悕涓€鑷淬€?    鍏ㄩ儴缁忓吀瑙勫垯浠?body[ui="classic"] 闂ㄦ帶锛涘涓?display 瑙勫垯涓婚鏃犲叧銆?    瑙嗚璇█锛歸ieslawsoltes/Win98 styles/classic.css锛圡IT锛? 灞?inset bevel銆?*/
+/* ---------- 鈶?鍩哄骇 ---------- */
+@font-face {
+    font-family:'MS Sans Serif';
+    src:url('../assets/ms_sans_serif.woff2') format('woff2');
+    font-weight:400;
+    font-style:normal;
+    font-display:swap;
+}
+font-face {
+    font-family:'MS Sans Serif';
+    src:url('../assets/ms_sans_serif_bold.woff2') format('woff2');
+    font-weight:700;
+    font-style:normal;
+    font-display:swap;
+}
+:root {
+    --surface:#c0c0c0;
+    --desktop:#008080;
+    --text:#000;
+    --highlight:#fff;
+    --light:#dfdfdf;
+    --shadow:#808080;
+    --dark:#000;
+    --navy:#000080;
+    --title-end:#1084d0;
+    --selection:#000080;
+    --font:'MS Sans Serif',Tahoma,Arial,sans-serif;
+    --ui-font-size:11px;
+    --taskbar-height:28px;
+}
+html:has(body[ui="classic"]) {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #008080;
+}
+body[ui="classic"] {
+    box-sizing: border-box;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #c0c0c0;
+    color: #000;
+    font-family: var(--font);
+    font-size: var(--ui-font-size);
+    font-weight: 400;
+    -webkit-font-smoothing: none;
+    user-select: none;
+}
+body[ui="classic"] * {
+    box-sizing: border-box;
+}
+body[ui="classic"] button,
+body[ui="classic"] input,
+body[ui="classic"] select,
+body[ui="classic"] textarea {
+    font: inherit;
+    color: inherit;
+    border-radius: 0;
+}
+body[ui="classic"] button {
+    cursor: default;
+    background: var(--surface);
+}
+body[ui="classic"] button:disabled {
+    color: var(--shadow);
+    text-shadow: 1px 1px #fff;
+}
+body[ui="classic"] button:focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: -4px;
+}
+body[ui="classic"] button img {
+    pointer-events: none;
+}
+body[ui="classic"] [hidden] {
+    display: none !important;
+}
+body[ui="classic"] a {
+    color: #00f;
+}
+body[ui="classic"] .system-icon {
+    display: inline-block;
+    vertical-align: middle;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+body[ui="classic"] input,
+body[ui="classic"] textarea {
+    user-select: text;
+    background: white;
+}
+body[ui="classic"] input[type=text],
+body[ui="classic"] input:not([type]),
+body[ui="classic"] input[type=number],
+body[ui="classic"] input[type=search],
+body[ui="classic"] input[type=password],
+body[ui="classic"] select {
+    min-height: 22px;
+    padding: 2px 4px;
+}
+/* classic 杈撳叆/涓嬫媺鏂囧瓧 11px锛堝巻鍙?style98 瑕嗙洊锛夛紱濂椾欢琛ㄥ崟琛?13px 闇€琚帇杩?*/
+body[ui="classic"] .zwin98-hlayout zwin98-input > input,
+body[ui="classic"] .zwin98-hlayout zwin98-select > select,
+body[ui="classic"] .zwin98-hlayout > input,
+body[ui="classic"] .zwin98-hlayout > select,
+body[ui="classic"] .zwin98-iconcell zwin98-input > input {
+    font-size: 11px;
+}
+body[ui="classic"] input[type=text],
+body[ui="classic"] input:not([type]),
+body[ui="classic"] input[type=number],
+body[ui="classic"] input[type=search],
+body[ui="classic"] input[type=password] {
+    border: 1px solid var(--shadow);
+    box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--light);
+}
+body[ui="classic"] input[type=checkbox],
+body[ui="classic"] input[type=radio] {
+    accent-color: #000;
+    vertical-align: middle;
+    margin: 0 5px 0 0;
+}
+body[ui="classic"] input[type=range] {
+    accent-color: var(--surface);
+    padding: 0;
+}
+body[ui="classic"] select {
+    border: 1px solid var(--shadow);
+    box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--light);
+    background: #fff;
+    padding: 2px 3px;
+}
+body[ui="classic"] textarea {
+    resize: none;
+}
+body[ui="classic"] label {
+    cursor: default;
+}
+body[ui="classic"] fieldset {
+    border: 1px solid var(--shadow);
+    box-shadow: 1px 1px var(--highlight), inset 1px 1px var(--highlight);
+    padding: 12px;
+    margin: 5px 0 10px;
+}
+body[ui="classic"] legend {
+    padding: 0 4px;
+}
+body[ui="classic"] hr {
+    border: 0;
+    border-top: 1px solid var(--shadow);
+    border-bottom: 1px solid var(--highlight);
+    margin: 5px 0;
+}
+/* 宸ュ叿鏉★紙鍘?zwin98-classic .toolbar 涓?style98 瑕嗙洊鐨勫悎骞剁粓鎬侊級 */
+body[ui="classic"] .toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    gap: 4px;
+    margin-bottom: 4px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+}
+body[ui="classic"] .toolbar label.inline {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+}
+body[ui="classic"] .toolbar button {
+    border: 0;
+    min-width: 24px;
+    min-height: 23px;
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+}
+body[ui="classic"] .toolbar button:hover {
+    box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
+}
+body[ui="classic"] .toolbar button:active {
+    box-shadow: inset -1px -1px #fff, inset 1px 1px #808080;
+}
+@media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition: none !important; }
+}
+/* ---------- 鈶?缁勪欢 ---------- */
+
+/* 鏍囬鏍忥紙navy 娓愬彉鏉★級 */
+body[ui="classic"] .zwin98-titlebar {
+    display: block;
+    background: linear-gradient(90deg, #000080, #1084d0);
+    color: #fff;
+    font-weight: bold;
+    font-size: 11px;
+    padding: 2px 44px 2px 5px;
+}
+/* 鏍囬鏍忔寜閽紙16x14 鍥涘眰鐨?bevel + 鍍忕礌瀛楀舰淇グ绫伙級 */
+body[ui="classic"] .zwin98-titlebtn {
+    width: 16px;
+    height: 14px;
+    min-height: 14px;
+    padding: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 0;
+    background: #c0c0c0;
+    color: #000;
+    position: relative;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[ui="classic"] .zwin98-titlebtn:active {
+    box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+}
+body[ui="classic"] .zwin98-titlebtn svg {
+    display: none;
+}
+/* 绯荤粺鎸夐挳瀹瑰櫒涓嶇户鎵挎爣棰樻爮鏂囨湰鐨?0.7 閫忔槑锛堝惁鍒欒钃濊壊娓愬彉鏌撳簳锛?*/
+body[ui="classic"] .win-controls {
+    opacity: 1;
+}
+body[ui="classic"] .zwin98-titlebtn--min button::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    bottom: 3px;
+    width: 6px;
+    height: 2px;
+    background: #000;
+}
+body[ui="classic"] .zwin98-titlebtn--max button::before {
+    content: "";
+    position: static;
+    width: 8px;
+    height: 7px;
+    border: 1px solid #000;
+    border-top-width: 2px;
+}
+body[ui="classic"] .zwin98-titlebtn--close button::before,
+body[ui="classic"] .zwin98-titlebtn--close button::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 2px;
+    left: 4px;
+    top: 6px;
+    background: #000;
+    transform: rotate(45deg);
+}
+body[ui="classic"] .zwin98-titlebtn--close button::after {
+    transform: rotate(-45deg);
+}
+/* 椤电鏉″鍣細鍥哄畾楂樺害闃查€変腑鎬佹帹鍔ㄥ垎闅旂嚎 */
+body[ui="classic"] .zwin98-tabstrip {
+    display: flex;
+    margin: 0;
+    padding: 4px 0 0 0;
+    gap: 0;
+    background: #c0c0c0;
+    margin-bottom: 0;
+    height: 27px;
+    box-sizing: border-box;
+    align-items: flex-start;
+    overflow: visible;
+}
+/* 椤电锛氶《閮?bevel 璧?box-shadow锛屼晶杈逛吉鍏冪礌鍦ㄦ爣绛惧簳鏀跺彛锛堥鏍囩宸︾櫧绾夸笌闈㈡澘杈硅繛缁級 */
+body[ui="classic"] .zwin98-button {
+    border: 0;
+    border-radius: 0;
+    background: #c0c0c0;
+    color: #000;
+    font-size: 11px;
+    min-height: 23px;
+    padding: 3px 12px;
+    /* 鏂囨湰鍨傜洿灞呬腑锛坒lex 灞呬腑娑堥櫎琛岀洅鍙栨暣鍋忕Щ锛?*/
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[ui="classic"] .zwin98-button:active:not(:disabled) {
+    box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+    padding: 3px 12px;
+}
+body[ui="classic"] .zwin98-button:disabled {
+    color: #808080;
+    text-shadow: 1px 1px #fff;
+}
+body[ui="classic"] .zwin98-button:focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: -4px;
+}
+body[ui="classic"] .zwin98-button svg {
+    display: none;
+}
+body[ui="classic"] .zwin98-tab {
+    border: 0;
+    border-radius: 3px 3px 0 0;
+    background: #c0c0c0;
+    color: #000;
+    /* 鐢ㄦ埛瑁佸畾锛坮162锛夛細鏍囩鏂囧瓧鍨傜洿灞呬腑锛涘鐩掑嚑浣曚笉鍙橈紙min-height 23 + 姘村钩 padding 9锛?*/
+    min-height: 23px;
+    padding: 0 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 14px;
+    font-size: 11px;
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
+    margin-bottom: 0;
+    position: relative;
+}
+body[ui="classic"] .zwin98-tab::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 3px 3px 0 0;
+    pointer-events: none;
+    box-shadow: inset 1px 0 #fff,
+        inset -1px 0 #000, inset -2px 0 #808080;
+}
+body[ui="classic"] .zwin98-tab.active {
+    z-index: 2;
+    /* 鍘嗗彶 active 澶栫洅锛氶珮 27 + 璐?margin 鍘嬩綇鍒嗛殧绾胯锛涙枃瀛楅殢 flex 灞呬腑 */
+    min-height: 27px;
+    padding: 0 9px;
+    margin-top: -2px;
+    margin-bottom: -1px;
+    font-weight: normal;
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
+}
+body[ui="classic"] .zwin98-tab:active:not(:disabled) {
+    /* 鎸変笅浠呮枩瑙掑弽棣堬紝涓嶅姩鍑犱綍锛歍AB 鍙湁閫変腑/鏈€変腑涓ゆ€?*/
+    box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff;
+}
+body[ui="classic"] .zwin98-tab svg {
+    display: none;
+}
+/* 鍐呭闈㈡澘锛圱AB 鎺т欢鏁村湀 3D锛屼笌閫変腑椤电鐩告帴锛夛紱鍑犱綍褰掑浠跺绾︼紙r169 鑷?style.css 鏀跺洖锛?*/
+body[ui="classic"] .zwin98-panel-body {
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080;
+    flex: 1 1 auto;
+    min-height: 0;
+    /* r181锛氭粴鍔ㄨ亴璐ｅ綊鍐呴儴婊氬姩鍖猴紙editor/listbox/grid/textbox锛夛紱
+       澹冲眰 auto 浼氬洜浜氬儚绱犳孩鍑哄父鏄炬粴鍔ㄦ潯 */
+    overflow: hidden;
+    overflow-x: hidden;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+}
+/* 涓诲尯鍑犱綍濂戠害锛坮182 鑷笟鍔?style.css 鏀跺洖锛?*/
+body[ui="classic"] main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0 8px 8px;
+}
+/* 椤垫縺娲婚潰锛坱abpage 鐘舵€佸瑙傚綊濂椾欢锛歛ctive 灞炴€у悓姝ヨ zwin98ui.js selectTabIn/showPageIn锛?*/
+body[ui="classic"] .page.active {
+    background: #c0c0c0;
+    overflow-x: hidden;
+}
+/* 鍒嗙粍妗嗭紙铓€鍒?fieldset + legend锛?*/
+body[ui="classic"] .zwin98-group {
+    margin: 0;
+    padding: 6px 8px 8px;
+    background: transparent;
+    border: 1px solid #808080;
+    box-shadow: 1px 1px #fff, inset 1px 1px #fff;
+    /* 缁勫唴绾靛悜 flex 濂戠害锛坮182 鑷粍浠跺唴鑱斿啓鍏ユ敹鍥?CSS锛夛紱瀹夸富 contents 鏃朵笉鍙楀奖鍝?*/
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+}
+body[ui="classic"] .zwin98-group > legend {
+    color: #000;
+    font-weight: normal;
+    padding: 0 4px;
+    background: #c0c0c0;
+    margin: 0 4px 4px;
+}
+/* 缁勫唴 size="fill" 瀛愭帶浠跺厖婊″墿浣欙紙澹版槑灞炴€х粡 CSS 杞寲锛?*/
+body[ui="classic"] .zwin98-group > [size="fill"] {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+/* 涓嬫矇瀹瑰櫒锛堥€氱敤 3D 鍐呴櫡妗嗭細bevel+鐧介潰锛屽彧璇诲鍣?棰勬牸寮忓寲鏂囨湰鐢級 */
+body[ui="classic"] .zwin98-sunken {
+    background: #fff;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+}
+/* 鍙紪杈戜笅娌夐潰锛氫笌 sunken 鍚?bevel+鐧介潰锛屽彟鍔犳枃鏈彲閫?鍏夋爣锛堢紪杈戣涔夊崟鐙垚缁勪欢锛?*/
+body[ui="classic"] .zwin98-editbox {
+    background: #fff;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+    user-select: text;
+    font-family: inherit;
+    padding: 2px 4px;
+}
+/* 鍒楄〃妗嗭細娌夋 + 琛岄€変腑鎬侊紙琛ㄦ牸琛屼笌閰嶇疆鍒楄〃琛屽叡鐢級 */
+body[ui="classic"] .zwin98-listbox {
+    background: #fff;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+}
+body[ui="classic"] .zwin98-listbox tr.sel,
+body[ui="classic"] .zwin98-listbox tr.sel:hover,
+body[ui="classic"] .zwin98-listbox li.selected {
+    background: #000080;
+    color: #fff;
+}
+/* grid 瀹夸富 classic 澶栬锛堝師 listbox 缁忓吀閰嶆柟锛氬唴闄疯竟妗?+ 1px 鍐呰竟璺濓級 */
+body[ui="classic"] zwin98-grid {
+    padding: 1px;
+    overflow-x: hidden;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+}
+/* 琛ㄦ牸婊″+鍥哄畾甯冨眬濂戠害锛坮182 鑷笟鍔?CSS !important 鏀跺洖锛涘０鏄庡垪瀹藉浣嶅綊濂椾欢 JS锛?*/
+body[ui="classic"] table.zwin98-grid {
+    width: 100%;
+    table-layout: fixed;
+    max-width: 100%;
+}
+body[ui="classic"] zwin98-grid {
+    max-width: 100%;
+}
+body[ui="classic"] zwin98-grid tr.sel,
+body[ui="classic"] zwin98-grid tr.sel:hover {
+    background: #000080;
+    color: #fff;
+}
+/* 鍒楄〃缃戞牸琛紙琛ㄥご bevel銆佽 hover/閫変腑/鎵樼/鎷惧彇鎬侊級 */
+body[ui="classic"] .zwin98-grid {
+    background: #fff;
+    border-collapse: collapse;
+}
+body[ui="classic"] .zwin98-grid th {
+    background: #c0c0c0;
+    color: #000;
+    font-weight: normal;
+    text-align: left;
+    padding: 1px 3px;
+    line-height: 14px;
+    box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
+}
+body[ui="classic"] .zwin98-grid th:last-child,
+body[ui="classic"] .zwin98-grid td:last-child {
+    border-right: 0;
+}
+body[ui="classic"] .zwin98-grid td {
+    padding: 3px 6px;
+    border-bottom: 0;
+    border-right: 1px solid #dfdfdf;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body[ui="classic"] .zwin98-grid tr:hover {
+    background: #ececec;
+}
+body[ui="classic"] .zwin98-listbox .zwin98-button--icon {
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 绔嬩綋灏忔爣绛?*/
+body[ui="classic"] .zwin98-tag {
+    background: #c0c0c0;
+    color: #000;
+    border: 0;
+    border-radius: 0;
+    font-size: 10px;
+    padding: 0 4px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 杈撳叆妗?涓嬫媺锛堟矇妗嗙櫧搴曪級 */
+body[ui="classic"] .zwin98-field {
+    border: 1px solid #808080;
+    border-radius: 0;
+    box-shadow: inset 1px 1px #000, inset -1px -1px #dfdfdf;
+    background: #fff;
+    color: #000;
+    font-size: 11px;
+    font-family: inherit;
+    padding: 2px 4px;
+}
+/* 澶嶉€?鍗曢€?*/
+body[ui="classic"] .zwin98-check {
+    accent-color: #000;
+}
+/* 婊戞潌锛氫笅娌夋Ы + 绔嬩綋婊戝潡 */
+body[ui="classic"] .zwin98-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 18px;
+}
+body[ui="classic"] .zwin98-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    background: #c0c0c0;
+    box-shadow: inset 1px 1px #808080, inset -1px -1px #fff;
+}
+body[ui="classic"] .zwin98-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 16px;
+    margin-top: -6px;
+    border: 0;
+    border-radius: 0;
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 寮瑰嚭鑿滃崟 + 鑿滃崟椤?+ 鍙岀嚎鍒嗛殧 */
+body[ui="classic"] .zwin98-menu {
+    background: #c0c0c0;
+    border: 0;
+    border-radius: 0;
+    padding: 3px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[ui="classic"] .zwin98-menu button {
+    position: relative;
+    padding: 2px 10px 2px 28px;
+    font-size: 11px;
+    min-height: 22px;
+    box-shadow: none;
+}
+body[ui="classic"] .zwin98-menu button:hover {
+    background: #000080;
+    color: #fff;
+}
+/* r212: menu check gutter - fixed-width column left of all item text; check never shifts text */
+/* r212b: check gutter is absolute so it never shifts item text */
+.zwin98-menu button .zw-menu-check {
+    text-align: center;
+}
+body[ui="classic"] .zwin98-sep {
+    height: 2px;
+    margin: 3px 2px;
+    background: transparent;
+    border-top: 1px solid #808080;
+    border-bottom: 1px solid #fff;
+}
+/* 纭瀵硅瘽妗嗕綋 */
+body[ui="classic"] .zwin98-confirm {
+    background: #c0c0c0;
+    border: 0;
+    border-radius: 0;
+    padding: 3px;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+/* 鐘舵€佹爮锛堣殌鍒讳笂杈圭嚎锛?*/
+body[ui="classic"] .zwin98-statusbar {
+    flex-shrink: 0;
+    background: #c0c0c0;
+    color: #000;
+    font-size: 11px;
+    padding: 3px 4px;
+    border-top: 1px solid #fff;
+    box-shadow: inset 0 1px #808080;
+}
+body[ui="classic"] .zwin98-statusbar span {
+    padding: 0 4px;
+}
+body[ui="classic"] .zwin98-checkrow-label {
+    gap: 0;
+    line-height: 13px;
+    min-height: 15px;
+}
+body[ui="classic"] .confirm-title {
+    color: #000;
+}
+/* 缁忓吀涓婚缁勪欢澶栬锛堝綊灞炲浠讹紝涓氬姟 CSS 涓嶅啀閲嶅锛?*/
+body[ui="classic"] .zwin98-checkrow {
+    gap: 0;
+}
+body[ui="classic"] .zwin98-checkrow input[type="checkbox"] {
+    margin: 0 5px 0 0;
+}
+body[ui="classic"] .zwin98-listbox {
+    padding: 1px;
+    overflow-x: hidden;
+}
+body[ui="classic"] .zwin98-listbox li {
+    padding: 2px 6px;
+    border-bottom: 0;
+}
+body[ui="classic"] .zwin98-textbox {
+    font-size: 11px;
+    padding: 4px 6px;
+    background: #fff;
+    border-radius: 0;
+    border: 1px solid #808080;
+    box-shadow: inset 1px 1px #000;
+}
+body[ui="classic"] .zwin98-splitter:hover {
+    background: #a0a0a0;
+}
+body[ui="classic"] .confirm-msg {
+    color: #000;
+    padding: 8px 8px 4px;
+}
+body[ui="classic"] .confirm-btns {
+    padding: 4px 8px 8px;
+}
+/* r213: confirm buttons carry the same 3D bevel as zwin98-button in classic */
+body[ui="classic"] .confirm-btns button {
+    border: 0;
+    min-height: 23px;
+    padding: 3px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[ui="classic"] .confirm-btns button:active:not(:disabled) {
+    box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+}
+body[ui="classic"] .confirm-btns button:disabled {
+    color: #808080;
+    text-shadow: 1px 1px #fff;
+}
+body[ui="classic"] .zwin98-grid-empty {
+    color: #808080;
+    padding: 12px 4px;
+}
+/* ---------- 鈶?绐楀彛绾х粍浠讹細澶栨 / 鐒︾偣澶辩劍鎬?/ 婊氬姩鏉?/ 閫夊尯 ---------- */
+/* 绐楀彛澶栨鍥哄畾灞傦細涓?宸?1px #dfdfdf + 鍐?1px 鐧斤紝涓?鍙?1px 榛?+ 鍐?1px 鐏?*/
+body[ui="classic"].zwin98-windowframe::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    border-top: 1px solid #dfdfdf;
+    border-left: 1px solid #dfdfdf;
+    border-right: 1px solid #000;
+    border-bottom: 1px solid #000;
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #808080;
+}
+/* 澶辩劍鎬侊細鏍囬鏍忕伆娓愬彉锛坵98 .titlebar 闈?active 閰嶆柟锛?*/
+body[ui="classic"].zwin98-windowframe.inactive .zwin98-titlebar {
+    background: linear-gradient(90deg, #808080, #b5b5b5);
+    color: #c0c0c0;
+}
+body[ui="classic"].zwin98-windowframe.inactive .version {
+    color: #c0c0c0;
+}
+body[ui="classic"].zwin98-windowframe ::selection {
+    background: #000080;
+    color: #fff;
+}
+/* 缁忓吀婊氬姩鏉?*/
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+}
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-track {
+    background: #dfdfdf;
+    box-shadow: inset 1px 1px #808080;
+}
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-thumb {
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+body[ui="classic"].zwin98-windowframe ::-webkit-scrollbar-button {
+    display: none;
+}
+/* ---------- 閫氱敤缁勪欢鍩虹嚎锛氱粨鏋勫竷灞€锛堜富棰樻棤鍏筹級+ web 榛樿澶栬 ----------
+   涓氬姟鏃犲叧锛氬畾涔夊悇 zwin98-* 缁勪欢鐨勫嚑浣曚笌 web 涓婚澶栬銆傜粡鍏镐富棰樹互
+   body[ui="classic"] 瑕嗙洊锛堚憽娈?+ style.css 缁忓吀娈碉紝鐗瑰紓鎬ф洿楂橈級銆?*/
+
+/* 鑷被鍨嬪涓?display锛堣嚜韬嵆鐩掞級 */
+zwin98-textbox, zwin98-toolbarlabel, zwin98-label,
+    zwin98-splitter {
+    display: block;
+}
+/* 琛ㄥ崟琛岋紙r197锛歨/v layout 缁勫悎濂戠害锛夛細label/span 琛屽唴鍨傜洿灞呬腑锛?   label 瀹藉害鐢?markup size 澹版槑锛堝紩鎿庤惤鍑犱綍锛夛紝for 缁戝畾鐢卞浠堕噸瀹氬悜鐪熷疄鎺т欢 */
+zwin98-hlayout > label {
+    color: #000;
+}
+/* 澶嶉€夊尯瀹瑰櫒锛坮182锛夛細zwin98-vlayout 甯冨眬瀹夸富鑷寔鐩掞紙spacing 澹版槑椹卞姩缁勯棿璺濓級锛?   r165 鐨?display:contents 閫昏緫瀹瑰櫒濂戠害閫€褰?*/
+
+/* 鏍囬鏍忓唴閮細鍝佺墝鏂囧瓧 / 鐗堟湰 / 鍥炬爣 */
+.zwin98-titlebar {
+    font-weight: 600;
+    font-size: 15px;
+}
+.zwin98-titlebar span {
+    font-weight: 400;
+    font-size: 11px;
+    opacity: 0.7;
+}
+.zwin98-titlebar img {
+    border-radius: 3px;
+}
+/* 缁忓吀涓婚鏍囬鏍忔枃瀛?鍥炬爣鐗逛緥锛堝浠舵嫢鏈夛紝浣滅敤鍩熷寲鍒颁富棰橈級銆?*/
+body[ui="classic"] .zwin98-titlebar span {
+    font-size: 10px;
+    color: #fff;
+}
+body[ui="classic"] .zwin98-titlebar img {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+    border-radius: 0;
+}
+.zwin98-tab {
+    border: 0;
+    background: transparent;
+    color: #cfd3da;
+    border-radius: 6px;
+    font-size: 13px;
+}
+.zwin98-tab:hover {
+    background: #3a4150;
+    color: #fff;
+}
+.zwin98-tab.active {
+    background: #4c8dff;
+    color: #fff;
+}
+/* r161 鍗曚富棰樺悗 web 椤电鎺ョ紳瑙勫垯閫€褰癸紙header 46px/闈㈡澘 -37.5px/椤电 margin-left 130px 鍧囨鐮侊級銆?*/
+.zwin98-tab svg {
+    fill: currentColor;
+}
+/* 鎸夐挳鍥炬爣 */
+.zwin98-button svg {
+    fill: currentColor;
+}
+body[ui="classic"] .win-controls {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    gap: 2px;
+}
+.win-btn {
+    border: 0;
+    background: transparent;
+    color: #cfd3da;
+    font-size: 16px;
+    line-height: 30px;
+    border-radius: 4px;
+    user-select: none;
+}
+.win-btn:focus {
+    outline: none;
+    background: transparent;
+}
+.win-btn:hover {
+    background: #3a4150;
+    color: #fff;
+}
+.win-btn svg {
+    fill: currentColor;
+}
+.win-close:hover {
+    background: #e81123;
+    color: #fff;
+}
+/* 鍒嗙粍妗嗭紙web锛?*/
+.zwin98-group {
+    border: 1px solid #d8dbe2;
+    border-radius: 8px;
+    background: #fff;
+}
+legend {
+    color: #444;
+    font-weight: 600;
+}
+body[ui="classic"] .zwin98-toolbar {
+    margin-bottom: 4px;
+    gap: 4px;
+}
+/* 宸ュ叿鏉″榻愬０鏄庯紙markup align 灞炴€х粡 CSS 杞寲锛?*/
+body[ui="classic"] .zwin98-toolbar[align="end"] {
+    justify-content: flex-end;
+}
+.zwin98-toolbarlabel {
+    font-weight: 600;
+    color: #444;
+}
+/* 琛ㄥ崟琛岋紙web 鍩虹嚎锛?*/
+/* 缁熶竴 field 鏍峰紡锛堝浠跺绾︼級锛氳〃鍗曡鍐呯湡瀹炴帶浠惰緭鍏?閫夋嫨鍩虹嚎锛坧adding 5/8銆乫ont 13銆佽竟妗嗭級銆?   r163 鐢ㄦ埛瑁佸畾锛氳緭鍏ョ被鎺т欢涓€寰嬫柟瑙掞紙win98 娌夋锛夈€?*/
+.zwin98-hlayout zwin98-select > select, .zwin98-hlayout zwin98-input > input,
+.zwin98-hlayout zwin98-select > input, .zwin98-hlayout zwin98-input > select,
+.zwin98-hlayout > select, .zwin98-hlayout > input[type="text"], .zwin98-hlayout > input[type="number"] {
+    border: 1px solid #c6cad2;
+    border-radius: 0;
+    font-size: 13px;
+    background: #fff;
+}
+/* 澶嶉€夎鍐呭眰鐪熷疄 label锛堟枃妗堢偣鍑诲垏鎹㈠閫夛級 */
+.zwin98-checkrow-label {
+    line-height: 14px;
+}
+/* 纭妗嗘爣棰?*/
+.confirm-title {
+    font-weight: 600;
+    color: #333;
+}
+.zwin98-iconcell input[type="text"] {
+    border: 1px solid #c6cad2;
+    border-radius: 0;
+    font-size: 13px;
+    background: #fff;
+}
+/* 鏁板€兼樉绀烘Ы鍑犱綍褰?rangecell 濂戠害锛涢鑹茬粡 zwin98-label color 灞炴€э紙r164锛歳angeval 閫€褰癸級 */
+.zwin98-rangecell > zwin98-label {
+    text-align: center;
+}
+/* 绌烘€侊紙web锛夛紱閫氱敤鏂囨湰鏍囩 zwin98-label 澶栬缁忓睘鎬у唴鑱旓紙瑙?zwin98ui.js锛?*/
+.zwin98-grid-empty {
+    color: #888;
+}
+.zwin98-splitter {
+    background: transparent;
+}
+.zwin98-splitter:hover {
+    background: #c6cad2;
+}
+/* 鍒楄〃妗嗭紙web锛氬～鍏呮粴鍔?+ 閰嶇疆琛岋級 */
+.zwin98-listbox {
+    border: 1px solid #d8dbe2;
+    border-radius: 8px;
+    background: #fff;
+}
+.zwin98-listbox ul {
+    list-style: none;
+}
+.zwin98-listbox li {
+    border-bottom: 1px solid #eef0f3;
+    list-style: none;
+}
+.zwin98-listbox li.selected {
+    background: #e3edff;
+}
+/* 濂椾欢鍙樹綋锛氬垪琛ㄨ鍐呭皬鍨嬪浘鏍囨寜閽紙濡傚垹闄?脳锛夈€傛帶浠跺舰鎬佸綊濂椾欢锛屼笟鍔″彧鐣欓鍩熸€併€?*/
+.zwin98-button--icon {
+    font-size: 14px;
+    line-height: 1;
+    color: #888;
+    border-radius: 4px;
+}
+/* 缂栬緫鍣?/ 鏃ュ織锛坵eb锛?*/
+/* r200 瑁佸畾锛歴crollbar="visible|auto|hide" 婊氬姩鏉″嚭鐜扮瓥鐣ュ０鏄庯紙h/v 鍚勮嚜涓昏酱鏂瑰悜锛夛紝h/v 瀹夸富鍚勪綔鐢ㄤ簬
+   鑷韩涓昏酱鏂瑰悜锛坴layout 绾靛悜锛廻layout 妯悜锛?*/
+/* r203锛歝lip锛?px clip-margin锛氳鍓唴瀹逛絾淇濈暀瀹夸富 bevel 澶栭槾褰憋紙缁勫簳杈?3D 鏁堟灉涓嶈鍒楄鎺夛級 */
+zwin98-vlayout {
+    overflow-clip-margin: 2px;
+}
+zwin98-hlayout {
+    overflow-clip-margin: 2px;
+}
+zwin98-vlayout[scrollbar="hide"] {
+    overflow-clip-margin: 2px;
+}
+zwin98-hlayout[scrollbar="hide"] {
+    overflow-clip-margin: 2px;
+}
+/* 鍘?.zwin98-meta / .zwin98-hint 璇箟骞跺叆閫氱敤 zwin98-label锛堝睘鎬ц缃瑙傦級 */
+.zwin98-textbox {
+    background: #1e222a;
+    color: #d5d9e0;
+    border-radius: 8px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    user-select: text;
+}
+/* 寮瑰嚭鑿滃崟锛坵eb锛?*/
+.zwin98-menu {
+    background: #fff;
+    border: 1px solid #c6cad2;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.zwin98-menu button {
+    border: 0;
+    border-radius: 0;
+    text-align: left;
+    background: transparent;
+}
+.zwin98-menu button:hover {
+    background: #eef1f5;
+}
+.zwin98-sep {
+    background: #e3e6eb;
+}
+/* 纭瀵硅瘽妗嗭紙web锛?*/
+zwin98-confirm {
+    background: rgba(20, 24, 32, 0.35);
+}
+.confirm-box {
+    background: #fff;
+    border: 1px solid #c6cad2;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.confirm-msg {
+    color: #333;
+    line-height: 1.5;
+}
+/* 绔嬩綋灏忔爣绛撅紙web锛?*/
+.zwin98-tag {
+    background: #ffe3c2;
+    color: #8a5200;
+    border-radius: 4px;
+    font-size: 11px;
+}
+/* 閫氱敤鎸夐挳鍩虹嚎锛坵eb锛?*/
+button {
+    border: 1px solid #c6cad2;
+    background: #fff;
+    color: #333;
+    border-radius: 5px;
+    font-size: 13px;
+}
+button:hover {
+    background: #eef1f5;
+}
+button:active {
+    background: #dfe3e9;
+}
+button:disabled {
+    opacity: 0.45;
+}
+button:disabled:hover {
+    background: #fff;
+}
+.zwin98-grid tr:hover {
+    background: #f2f6fc;
+}
+.zwin98-grid tr.sel {
+    background: #e3edff;
+}
+.zwin98-grid tr.sel:hover {
+    background: #dbe7fb;
+}
+/* 閫氱敤琛ㄦ牸鍩虹嚎涓庡伐鍏风被锛坵eb锛屽浠舵嫢鏈夛紱涓氬姟 style.css 鍙暀椤甸潰甯冨眬涓庨鍩熸槧灏勶級 */
+/* grid 瀹夸富=婊氬姩瑙嗗彛锛堜笌 listbox 鍚堝苟锛夛細瀹夸富鑷韩鎵胯浇婊氬姩涓庣洅澶栬 */
+zwin98-grid {
+    border: 1px solid #d8dbe2;
+    border-radius: 8px;
+    background: #fff;
+}
+table.zwin98-grid {
+    background: #fff;
+}
+.zwin98-grid th, .zwin98-grid td {
+    border-bottom: 1px solid #e3e6eb;
+    text-align: left;
+}
+.zwin98-grid th {
+    background: #eef0f4;
+    color: #444;
+    font-weight: 600;
+}
+.zwin98-grid th + th {
+    border-left: 1px solid #c9cdd6;
+}
+.zwin98-grid td.empty-cell {
+    color: #888;
+    text-align: center;
+}
+.zwin98-grid--fixed td + td {
+    border-left: 1px solid #eceef2;
+}
+.mono {
+    font-family: Consolas, "Courier New", monospace;
+}
+body, label, button, th, .zwin98-toolbarlabel, .legend {
+    user-select: none;
+}
+input, select, textarea {
+    user-select: text;
+}

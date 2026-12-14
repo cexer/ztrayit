@@ -795,3 +795,10 @@
 - 用户反馈 confirm 框按钮无 3D 效果：confirm 按钮是裸 button，未挂 zwin98-button 凸缘样式。
 - 修：classic 主题 .confirm-btns button 补与 .zwin98-button 同款 inset box-shadow 凸缘 + active 凹陷 + disabled 灰字；border 0、min-height 23、padding 3px 12px、inline-flex 居中。
 - 验证：probe 截图 tmp/r213_confirm.png 确认 确定/取消 带 3D 凸缘；四门绿。
+## 第214轮（分支 declarative-layout）：UI 框架解耦拆分（zui/zuinative/zui.css/zui98.css）
+- 拆分：zui.js（框架核心：CE 升级器/布局引擎/menu/confirm/表达式/i18n/riot/KIT_ICONS）+ zuinative.js（窗口 chrome：createWindow/initWindowChrome/ensureResizeHandles/buildTitleButtons/setWindowActive/BTN_DEFS/titleBtnSvg + 纯 browser native stub 内置 196 键 zh-CN 副本）+ zui.css（99 条主题无关排版规则）+ zui98.css（175 条主题视觉规则，含 classic 与默认皮）。
+- 全局对象仍 ZW98UI；zui.js 暴露 __ZUI 内部桥（CLS/upgradeHost/registerCE/el/tag）；titlebar buttons 控件补建钩子（zui.js 先加载时由 zuinative 补建）。
+- 纯 browser：window.native 缺失时安装 stub 并 onNativeReady → 页面可渲染（probe 验证 titlebar 按钮 3 个/关闭按钮 1 个、chrome inert）。
+- 引用面：index.html/demo.html/layout-declarative/lifecycle/window-instance/probe.js 改名；window-instance 加挂 zuinative。
+- CSS 拆分脚本按声明属性分类（布局→zui.css、视觉→zui98.css、混合规则拆两文件、body[ui] 作用域整规则归主题）。
+- 验证：九门全绿（含 fixture-baseline 未更新即过=像素无回归）；截图 r214 视觉一致；pure-browser probe 绿。
