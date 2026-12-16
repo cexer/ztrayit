@@ -103,7 +103,7 @@
             return {tooltip:icon.tooltip || icon.iconKey, iconKey:icon.iconKey, hidden:icon.hidden};
         });
         ZionJSTemplate.rows(host,records,{
-            widths:widths(host), onColumnResize:persistWidth,
+            widths:widths(host), onColumnResize:persistWidth, selectable:true,
             command:function (action,icon,checked) {
                 if (action === "toggleShellIcon") z.setShellIconHidden(icon.iconKey,checked);
             },

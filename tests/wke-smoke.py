@@ -856,6 +856,11 @@ def check():
         if name == "windows":
             check_row_cursor("#managed td span")
             check_row_cursor("#icons td")
+            check_row_cursor("#tab-windows")
+            check_row_cursor("#refresh-managed")
+            mouse("#icons td")
+            assert js("document.querySelectorAll('#icons tbody tr.selected').length")=="1"
+            assert not any(q["name"]=="setShellIconHidden" for q in calls)
             check_headers(7)
             row_menu("#managed td", name, 5)
             assert calls[-3] == {"name": "windowAction", "args": {"hwnd":42,"action":"restore"}}
