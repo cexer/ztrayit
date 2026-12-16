@@ -1,6 +1,6 @@
 ﻿# ZTrayIt 使用说明（中文）
 
-ZTrayIt 是 [TrayIt! 4.6.5.5](http://www.trayit.com) 的独立重实现：把任意应用的窗口"收进"系统托盘，需要时一键恢复，并管理这些窗口的图标、属性与配置。技术栈：C++ / Win32 + WKE（界面为本地 HTML）。
+ZTrayIt 是 [TrayIt! 4.6.5.5](http://www.trayit.com) 的独立重实现：把任意应用的窗口"收进"系统托盘，需要时一键恢复，并管理这些窗口的图标、属性与配置。技术栈：C++ / Win32 + [WKE](https://github.com/cexer/wke)（界面为本地 HTML）。
 
 English overview: see [README.md](README.md).
 

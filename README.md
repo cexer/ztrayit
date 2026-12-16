@@ -2,7 +2,7 @@
 
 **[中文说明（README.zh-CN.md）](README.zh-CN.md)** | Chinese version: [README.zh-CN.md](README.zh-CN.md)
 
-ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.com): park any application window into the system tray and restore it on demand, with per-app tray icons, window profiles, and tray icon management. Tech stack: C++ / Win32 + WKE (local HTML UI).
+ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.com): park any application window into the system tray and restore it on demand, with per-app tray icons, window profiles, and tray icon management. Tech stack: C++ / Win32 + [WKE](https://github.com/cexer/wke) (local HTML UI).
 
 ## ZionJS desktop UI
 

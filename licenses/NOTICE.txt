@@ -1,6 +1,6 @@
 The root LICENSE applies to original ZTrayIt code only.
 ZionJS and third-party components retain their own terms.
 The cJSON and pugixml notices also cover the copies linked into ZTrayIt.
-WKE (BlzFans, https://github.com/BlzFans/wke) identifies its licence as LGPL.
+WKE (BlzFans, https://github.com/cexer/wke) identifies its licence as LGPL.
 WebCore, JavaScriptCore, dtoa and ICU notices are from the WKE source tree.
 Microsoft Visual C++ runtime DLLs are subject to Microsoft's terms.
