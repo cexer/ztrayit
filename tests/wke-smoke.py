@@ -32,16 +32,16 @@ w = c.CDLL(str(dll))
 P, S, V, I = c.c_void_p, c.c_char_p, c.c_longlong, c.c_int
 Callback = c.CFUNCTYPE(V, P)
 for name, result, args in [
-    ("wkeInit", None, []), ("wkeCreateWebView", P, []), ("wkeDestroyWebView", None, [P]),
+    ("wkeInitialize", None, []), ("wkeCreateWebView", P, []), ("wkeDestroyWebView", None, [P]),
     ("wkeLoadHTML", None, [P, S]), ("wkeResize", None, [P, I, I]),
-    ("wkeKeyDown", c.c_bool, [P, I, I, c.c_bool]), ("wkeKeyUp", c.c_bool, [P, I, I, c.c_bool]),
-    ("wkeFocus", None, [P]), ("wkePaste", None, [P]),
-    ("wkeMouseEvent", c.c_bool, [P, I, I, I, I]),
-    ("wkeContextMenuEvent", c.c_bool, [P, I, I, I]),
-    ("wkePaint2", None, [P, P, I]), ("wkeShutdown", None, []),
-    ("wkeRunJS", V, [P, S]), ("wkeGlobalExec", P, [P]), ("jsArg", V, [P, I]),
-    ("jsIsNumber", c.c_bool, [V]), ("jsToDouble", c.c_double, [P,V]),
-    ("jsString", V, [P, S]), ("jsToString", S, [P, V]), ("jsBindFunction", None, [S, Callback, I])
+    ("wkeFireKeyDownEvent", c.c_bool, [P, I, I, c.c_bool]), ("wkeFireKeyUpEvent", c.c_bool, [P, I, I, c.c_bool]),
+    ("wkeSetFocus", None, [P]), ("wkeEditorPaste", None, [P]),
+    ("wkeFireMouseEvent", c.c_bool, [P, I, I, I, I]),
+    ("wkeFireContextMenuEvent", c.c_bool, [P, I, I, I]),
+    ("wkePaint2", None, [P, P, I]), ("wkeFinalize", None, []),
+    ("wkeRunJS", V, [P, S]), ("wkeGlobalExec", P, [P]), ("wkeJSParam", V, [P, I]),
+    ("wkeJSIsNumber", c.c_bool, [P,V]), ("wkeJSToDouble", c.c_double, [P,V]),
+    ("wkeJSString", V, [P, S]), ("wkeJSToTempString", S, [P, V]), ("wkeJSBindFunction", None, [S, Callback, I])
 ]:
     fn = getattr(w, name)
     fn.restype, fn.argtypes = result, args
@@ -68,16 +68,16 @@ responses = {
 
 @Callback
 def bridge(es):
-    name = w.jsToString(es,w.jsArg(es,0)).decode()
-    raw = w.jsToString(es,w.jsArg(es,1)).decode()
+    name = w.wkeJSToTempString(es,w.wkeJSParam(es,0)).decode()
+    raw = w.wkeJSToTempString(es,w.wkeJSParam(es,1)).decode()
     if name=="window.readTheme":
         assert raw in ("win98","default")
-        return w.jsString(es,(root/"bin/zionjs/themes"/(raw+".css")).read_bytes())
+        return w.wkeJSString(es,(root/"bin/zionjs/themes"/(raw+".css")).read_bytes())
     request = {"name":name,"args":json.loads(raw)}
     if request["name"] == "saveProfile":
         profiles[0] = request["args"]["profile"]
     calls.append(request)
-    return w.jsString(es, json.dumps(responses.get(request["name"], {"ok": True})).encode())
+    return w.wkeJSString(es, json.dumps(responses.get(request["name"], {"ok": True})).encode())
 
 
 def pump(seconds):
@@ -93,10 +93,10 @@ def pump(seconds):
 def js(expr):
     result = w.wkeRunJS(view, expr.encode())
     # Avoid the old WKE string table's prefix comparison for numeric results.
-    if w.jsIsNumber(result):
-        n = w.jsToDouble(w.wkeGlobalExec(view), result)
+    if w.wkeJSIsNumber(w.wkeGlobalExec(view),result):
+        n = w.wkeJSToDouble(w.wkeGlobalExec(view), result)
         return str(int(n)) if n.is_integer() else str(n)
-    return w.jsToString(w.wkeGlobalExec(view), result).decode()
+    return w.wkeJSToTempString(w.wkeGlobalExec(view), result).decode()
 
 
 def surface(width=880,height=660):
@@ -229,7 +229,7 @@ def check_title_buttons(classic):
                                  "').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})())"))
         x,y,width,height = rect()
         def sample(msg, flags, inside=True):
-            w.wkeMouseEvent(view,msg,x+width//2 if inside else 20,y+height//2,flags)
+            w.wkeFireMouseEvent(view,msg,x+width//2 if inside else 20,y+height//2,flags)
             pump(.025)
             assert rect() == [x,y,width,height], (theme,state,rect())
             return surface().crop((x,y,x+width,y+height))
@@ -258,7 +258,7 @@ def check_tip(selector, expected, name):
         return JSON.stringify([b.left+7,b.top+b.height/2]);})(document.querySelector(%s))"""%json.dumps(selector))
     x,y = map(int,json.loads(coords))
     assert 0<x<880 and 0<y<660
-    w.wkeMouseEvent(view,0x200,x,y,0)
+    w.wkeFireMouseEvent(view,0x200,x,y,0)
     pump(.10)
     assert js("document.querySelector('.zui-tooltip').offsetWidth")=="0"
     before=surface()
@@ -273,7 +273,7 @@ def check_tip(selector, expected, name):
     assert ImageChops.difference(before,after).crop((left,top,right,bottom)).getbbox()
     assert after.getpixel((left,top))==(0,0,0) if js("document.body.className")=="win98" else True
     after.save(shots/("tip-"+name+".png"))
-    w.wkeMouseEvent(view,0x2a3,0,0,0)
+    w.wkeFireMouseEvent(view,0x2a3,0,0,0)
     pump(.05)
     assert js("document.querySelector('.zui-tooltip').offsetWidth")=="0",name
 
@@ -286,11 +286,11 @@ def check_hover():
         w.wkePaint2(view, buf, 880 * 4)
         return Image.frombytes("RGB",(880,660),buf.raw,"raw","BGRX")
     def move(x,y):
-        w.wkeMouseEvent(view,0x200,int(x),int(y),0)
+        w.wkeFireMouseEvent(view,0x200,int(x),int(y),0)
     rects = json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#checks .check'),function(n){
         var r=n.getBoundingClientRect();return [r.left,r.top,r.width,r.height];}))"""))
     assert len(rects) == 15
-    w.wkeFocus(view)
+    w.wkeSetFocus(view)
     move(4,12)
     pump(.03)
     before = paint()
@@ -338,11 +338,11 @@ def check_slider():
         assert [gray(thumb,y+i) for i in (1,2,8,15,16)] == [255,223,169 if pressed else 192,128,0], name
     verify("idle",4)
     for name,msg,flags,value in [("hover",0x200,0,4),("down",0x201,1,4),("drag",0x200,1,7),("up",0x202,0,7)]:
-        w.wkeMouseEvent(view,msg,center(value),y+9,flags)
+        w.wkeFireMouseEvent(view,msg,center(value),y+9,flags)
         verify(name,value,flags==1)
     assert js("document.activeElement === range") == "true"
-    w.wkeKeyDown(view,0x25,0,False)
-    w.wkeKeyUp(view,0x25,0,False)
+    w.wkeFireKeyDownEvent(view,0x25,0,False)
+    w.wkeFireKeyUpEvent(view,0x25,0,False)
     verify("keyboard",6)
     js("range.blur()")
 
@@ -373,9 +373,9 @@ def mouse(selector, right=False):
     x, y = map(int, xy)
     assert 0 < x < 880 and 0 < y < 660
     for msg, flags in [(0x200, 0), (0x204, 2), (0x205, 0)] if right else [(0x200, 0), (0x201, 1), (0x202, 0)]:
-        w.wkeMouseEvent(view, msg, x, y, flags)
+        w.wkeFireMouseEvent(view, msg, x, y, flags)
     if right:
-        w.wkeContextMenuEvent(view, x, y, 0)
+        w.wkeFireContextMenuEvent(view, x, y, 0)
     pump(.03)
 
 
@@ -409,7 +409,7 @@ def check_row_cursor(selector):
     user.GetCursor.restype = user.LoadCursorW.restype = c.c_void_p
     arrow = user.LoadCursorW(None,32512)
     assert arrow
-    w.wkeMouseEvent(view,0x200,int(x),int(y),0)
+    w.wkeFireMouseEvent(view,0x200,int(x),int(y),0)
     pump(.04)
     actual = user.GetCursor()
     style = js("getComputedStyle(document.querySelector("+target+")).cursor")
@@ -431,12 +431,12 @@ def check_drag():
         left = mode != "right"
         for msg,flags,x in ((0x200,0,start),(0x201 if left else 0x204,1 if left else 2,start),
                              (0x200,1 if left else 2,start+dx)):
-            w.wkeMouseEvent(view,msg,x,y,flags)
+            w.wkeFireMouseEvent(view,msg,x,y,flags)
         pump(.04)
         if mode == "cancel":
-            w.wkeKeyDown(view,27,0,False)
-            w.wkeKeyUp(view,27,0,False)
-        w.wkeMouseEvent(view,0x202 if left else 0x205,start+dx,y,0)
+            w.wkeFireKeyDownEvent(view,27,0,False)
+            w.wkeFireKeyUpEvent(view,27,0,False)
+        w.wkeFireMouseEvent(view,0x202 if left else 0x205,start+dx,y,0)
         pump(.04)
 
     expected={}
@@ -520,7 +520,7 @@ def check_headers(count):
 def check_scrollbars():
     def click(x,y):
         for msg,flags in [(0x200,0),(0x201,1),(0x202,0)]:
-            w.wkeMouseEvent(view,msg,x,y,flags)
+            w.wkeFireMouseEvent(view,msg,x,y,flags)
         pump(.08)
 
     def arrow(im,x,y,dx,dy):
@@ -548,7 +548,7 @@ def check_scrollbars():
             assert image.getpixel((x-1,line))!=(230,230,230)
         check_edges(im)
         for k in (1,6,9,15):
-            w.wkeMouseEvent(view,0x200,x+22,line+21*k-9,0)
+            w.wkeFireMouseEvent(view,0x200,x+22,line+21*k-9,0)
             pump(.025)
             check_edges(surface())
             check_last_edge(surface(),x,y,width,height,16)
@@ -619,7 +619,7 @@ def compare_layouts():
                     js("document.querySelector('#profile-list button').click()")
                 if page=="activewin":
                     js("var f=document.getElementById('filter');f.value='';f.oninput()")
-                w.wkeMouseEvent(view,0x2a3,0,0,0)
+                w.wkeFireMouseEvent(view,0x2a3,0,0,0)
                 pump(.09)
                 js("window.trackedModel=document.querySelector('[vfl]')._zuiConstraints.view")
                 for width,height in ((880,660),(1160,800)):
@@ -662,21 +662,21 @@ def compare_layouts():
 
 
 def check_editor_menu():
-    w.wkeFocus(view)
+    w.wkeSetFocus(view)
     def point(selector):
         return json.loads(js("JSON.stringify((function(b){return [Math.floor(b.left+6),Math.floor(b.top+6)]})(document.querySelector("+json.dumps(selector)+").getBoundingClientRect()))"))
     def right(selector):
         x,y=point(selector)
         for msg,flags in [(0x200,0),(0x204,2),(0x205,0)]:
-            w.wkeMouseEvent(view,msg,x,y,flags)
-        w.wkeContextMenuEvent(view,x,y,0)
+            w.wkeFireMouseEvent(view,msg,x,y,flags)
+        w.wkeFireContextMenuEvent(view,x,y,0)
         return json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#menu button'),function(b){
             return [b.getAttribute('invoke'), b.disabled, b.lastChild.textContent];
         }))"""))
     def choose(command):
         x,y=point('#menu button[invoke="'+command+'"]')
         for msg,flags in [(0x200,0),(0x201,1),(0x202,0)]:
-            w.wkeMouseEvent(view,msg,x,y,flags)
+            w.wkeFireMouseEvent(view,msg,x,y,flags)
         assert js("document.getElementById('menu').hidden") == "true"
     def shortcut(key):
         state = (c.c_ubyte * 256)()
@@ -685,8 +685,8 @@ def check_editor_menu():
         state[17] = 128
         try:
             assert user.SetKeyboardState(state)
-            w.wkeKeyDown(view,ord(key),0,False)
-            w.wkeKeyUp(view,ord(key),0,False)
+            w.wkeFireKeyDownEvent(view,ord(key),0,False)
+            w.wkeFireKeyUpEvent(view,ord(key),0,False)
         finally:
             state[17] = old
             user.SetKeyboardState(state)
@@ -716,7 +716,7 @@ def check_editor_menu():
                 right(selector)
                 choose("paste")
                 assert calls[-1]["name"]=="editorPaste"
-                w.wkePaste(view)
+                w.wkeEditorPaste(view)
                 assert js(value)==original,(selector,js(value),original)
                 shortcut("A")
                 assert selected()=="true",selector
@@ -890,7 +890,7 @@ def check():
             assert all(n==4 for _,n in tile_metrics("#profile-form"))
             x, y = map(int, json.loads(js("JSON.stringify((function(){var r=document.getElementById('split-divider').getBoundingClientRect();return [r.left+3,r.top+10]})())")))
             for msg, flags, shift in [(0x200,0,0),(0x201,1,0),(0x200,1,40),(0x202,0,40)]:
-                w.wkeMouseEvent(view,msg,x+shift,y,flags)
+                w.wkeFireMouseEvent(view,msg,x+shift,y,flags)
             pump(.05)
             assert js("document.getElementById('profile-list').offsetWidth") == "340"
             assert all(n==3 for _,n in tile_metrics("#profile-form"))
@@ -969,12 +969,12 @@ def check():
 
 if __name__ == "__main__":
     c.windll.ole32.CoInitialize(None)
-    w.wkeInit()
-    w.jsBindFunction(b"wkeCallNative", bridge, 2)
+    w.wkeInitialize()
+    w.wkeJSBindFunction(b"wkeCallNative", bridge, 2)
     view = w.wkeCreateWebView()
     try:
         check()
     finally:
         w.wkeDestroyWebView(view)
-        w.wkeShutdown()
+        w.wkeFinalize()
         c.windll.ole32.CoUninitialize()
