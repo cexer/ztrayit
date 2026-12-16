@@ -261,6 +261,7 @@ def modules():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", choices=["written", "hit", "memory"])
+    parser.add_argument("--no-cursor", action="store_true", help="Skip only real pointer movement over the title bar")
     parser.add_argument("--explicit", action="store_true")
     parser.add_argument("--sha", required=True)
     parser.add_argument("--home",type=Path,help="Extracted Release directory")
@@ -271,7 +272,10 @@ if __name__ == "__main__":
     data = exe.parent
     out = root / ("tmp/dist-native" if args.home else "tmp/wke-native")
     out.mkdir(exist_ok=True, parents=True)
-    messageClass = "ZTrayItAppMessageWindow"
+    suffix = ""
+    if args.home and data != (root/"bin").resolve():
+        suffix = "dist" + os.urandom(6).hex()
+    messageClass = "ZTrayItAppMessageWindow" + ("_"+suffix if suffix else "")
     if u.FindWindowW(messageClass, None):
         raise RuntimeError("Existing desktop instance is running")
     offsets = {p:p.stat().st_size for p in (data / "log").glob("*.log")}
@@ -280,6 +284,8 @@ if __name__ == "__main__":
     msg = None
     env = os.environ.copy()
     env.pop("ZTRAYIT_TEST_INSTANCE_SUFFIX", None)
+    if suffix:
+        env["ZTRAYIT_TEST_INSTANCE_SUFFIX"] = suffix
     env["ZTRAYIT_PERF_TRACE"] = "1"
     proc = subprocess.Popen(cmd, cwd=data, env=env)
     try:
@@ -302,12 +308,16 @@ if __name__ == "__main__":
         wait(lambda: u.IsWindowVisible(host))
         capture()
         modules()
-        assert "UI engine=wke" in log() and "Test instance suffix active" not in log()
+        assert "UI engine=wke" in log() and ("Test instance suffix active" in log()) == bool(suffix)
+        if suffix:
+            assert "Test instance suffix active: "+suffix in log()
         controls = probe("options")
         if controls["buttons"][0][1] < 17:
             assert all(button[1]==12 for button in controls["buttons"])
         hover_checks(controls)
-        hover_title(controls)
+        report["titleHoverSkipped"] = args.no_cursor
+        if not args.no_cursor:
+            hover_title(controls)
         frame = w.RECT()
         assert u.GetWindowRect(host, c.byref(frame))
         assert rect() == (frame.right-frame.left, frame.bottom-frame.top)
