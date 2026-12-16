@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
         assert(!error.empty());
     }
     assert(render(
-        "<zui-window title='A &amp; B'><zui-label>hello</zui-label></zui-window>",output,error));
+        "<zui-window buttons='min|max|close' title='A &amp; B'><zui-label>hello</zui-label></zui-window>",output,error));
     assert(output.find("<!doctype html>") == 0 && output.find("</html>") != std::string::npos);
     assert(output.find("<title>A &amp; B</title>") != std::string::npos);
     auto title = output.find("id=\"titlebar\"");

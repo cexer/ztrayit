@@ -1,4 +1,4 @@
-<zui-window title="ZTrayIt" min="880x660">
+<zui-window buttons="min|max|close" title="ZTrayIt" min="880x660">
   <style src="style.css"/>
   <script src="app.js"/>
   <script src="view.js"/>
