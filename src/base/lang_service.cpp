@@ -29,8 +29,8 @@ bool ZLangService::initializeInstance(const ZString& langDirectory, const ZStrin
                 ZString language = zbase_utils::pathGetFileName(fileName, false);
                 ZString displayName;
                 std::map<ZString, ZString> dummy;
-                p->_loadLanguageFile(language, &dummy, &displayName);
-                p->m_displayNames[language] = displayName.empty() ? language : displayName;
+                if (p->_loadLanguageFile(language, &dummy, &displayName))
+                    p->m_displayNames[language] = displayName.empty() ? language : displayName;
             }
             if (!FindNextFileW(hFind, &findData))
                 break;
@@ -38,30 +38,17 @@ bool ZLangService::initializeInstance(const ZString& langDirectory, const ZStrin
         FindClose(hFind);
     }
 
-    // 默认语言不存在时退到目录中第一个可用语言
     // An in-place upgrade can leave both generations in the language directory.
     if (p->m_displayNames.count(L"zh_CN")) p->m_displayNames.erase(L"zh-CN");
     if (p->m_displayNames.count(L"en_US")) p->m_displayNames.erase(L"en");
-    ZString start = defaultLanguage;
-    if (p->m_displayNames.find(start) == p->m_displayNames.end())
+    if (!p->setLanguage(defaultLanguage))
     {
-        ZWARN(ZTEXT("Lang file for default language '%s' not found in '%s'"),
-            defaultLanguage.c_str(), p->m_langDirectory.c_str());
-        if (!p->m_displayNames.empty())
-            start = p->m_displayNames.begin()->first;
-    }
-
-    ZString loadError;
-    if (!p->_loadLanguageFile(start, &(p->m_currentStrings), &(p->m_displayNames[start])))
-    {
-        ZERROR(ZTEXT("Load language '%s' failed"), start.c_str());
         delete p;
         return false;
     }
-    p->m_currentLanguage = start;
 
     ZINFO(ZTEXT("Lang service initialized, language=%s, strings=%d, dir=%s"),
-        start.c_str(), (int)p->m_currentStrings.size(), p->m_langDirectory.c_str());
+        p->m_currentLanguage.c_str(), (int)p->m_currentStrings.size(), p->m_langDirectory.c_str());
 
     s_langService = p;
     return true;
@@ -190,21 +177,37 @@ bool ZLangService::setLanguage(const ZString& language)
 {
     std::map<ZString, ZString> newStrings;
     ZString displayName;
-    if (!_loadLanguageFile(language, &newStrings, &displayName))
+    ZString selected = language;
     {
-        ZERROR(ZTEXT("Switch language '%s' failed: load error"), language.c_str());
-        return false;
+        ZLockGuard guard(&m_mutex);
+        if (!m_displayNames.count(selected))
+            selected = L"en_US";
+    }
+    if (selected != language)
+        ZWARN(L"Unknown language '%s', using en_US", language.c_str());
+    if (!_loadLanguageFile(selected, &newStrings, &displayName))
+    {
+        if (selected == L"en_US") {
+            ZERROR(L"Language en_US unavailable");
+            return false;
+        }
+        ZWARN(L"Cannot load language '%s', using en_US", selected.c_str());
+        selected = L"en_US";
+        newStrings.clear();
+        displayName.clear();
+        if (!_loadLanguageFile(selected, &newStrings, &displayName))
+            return false;
     }
 
+    const auto count = newStrings.size();
     {
         ZLockGuard guard(&m_mutex);
         m_currentStrings.swap(newStrings);
-        m_currentLanguage = language;
+        m_currentLanguage = selected;
         if (!displayName.empty())
-            m_displayNames[language] = displayName;
+            m_displayNames[selected] = displayName;
     }
-
-    ZINFO(ZTEXT("Language switched to '%s', strings=%d"), language.c_str(), (int)newStrings.size());
+    ZINFO(L"Language switched to '%s', strings=%d", selected.c_str(), (int)count);
     _notifyChanged();
     return true;
 }

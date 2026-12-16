@@ -364,6 +364,7 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         ZString lang = (message == WM_APP + 14) ? ZTEXT("en_US") : ZTEXT("zh_CN");
         if (ZLangService::instance() && ZLangService::instance()->setLanguage(lang))
         {
+            lang = ZLangService::instance()->currentLanguage();
             TrayConfig::instance()->setLanguage(lang);
             TrayConfig::instance()->save();
             if (m_webUi)

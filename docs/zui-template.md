@@ -7,7 +7,7 @@
 - bin/ui/app.xml 的唯一根组件是 `<zui-window>`。页面以 `<zui-panel id="activewin">` 声明，只有 `<zui-tab target="activewin">` 指向它。面板无需反向绑定。
 - 窗口直接包含 `<style src="style.css"/>` 和两个 `<script src="…"/>`。框架先加载，随后依次运行 app.js 和 view.js。
 - bin/zionjs/components 下的 groupbox.zut 对应 zui-groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
-- 3rdparty/zionjs 提供 1.0.0.7 SDK 的头文件、导入库、运行库和许可。bin/zionjs 来自同一版本。升级时一起替换这两部分。
+- 3rdparty/zionjs 提供 1.0.0.11 SDK 的头文件、导入库、运行库和许可。bin/zionjs 来自同一版本。升级时一起替换这两部分。
 - src/ui/zion_host.cpp 使用 zionjsCreateWindow 加载 ui/app.xml，接收 onWebCall 并通过 zionjsPostToWeb 投递事件。托盘消息循环继续由应用驱动，窗口关闭时隐藏，退出时调用 zionjsDestroyWindow。
 - ZionJS 用 compiler.lua 和 LuaJIT 展开模板。controls.js 负责控件交互，view.js 绑定业务数据，app.js 处理领域操作。
 

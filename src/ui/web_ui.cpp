@@ -1265,7 +1265,7 @@ bool WebUi::_cmdSetLanguage(ZJsonHandle args, ZJsonOwned* result)
 
     if (ok)
     {
-        TrayConfig::instance()->setLanguage(language);
+        TrayConfig::instance()->setLanguage(ZLangService::instance()->currentLanguage());
         TrayConfig::instance()->save();
         pushStrings();
     }

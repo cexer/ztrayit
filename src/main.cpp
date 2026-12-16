@@ -166,6 +166,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     ZString defaultLang = config->language();
     if (!ZLangService::initializeInstance(langDir, defaultLang))
         ZWARN(ZTEXT("Lang service initialization failed; UI will show raw keys"));
+    else if (defaultLang != ZLangService::instance()->currentLanguage())
+        config->setLanguage(ZLangService::instance()->currentLanguage());
 
     // Profile 库（settings/profiles.xml；旧 profiles.xml 自动迁移）
     ZString profilesPath = zbase_utils::pathAppend(settingsDir, ZTEXT("profiles.xml"));
