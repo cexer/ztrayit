@@ -99,7 +99,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>Disabled</Optimization>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -108,12 +108,12 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\3rdparty\zionjs\lib\zionjs.lib;Comctl32.lib;Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
@@ -123,7 +123,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>Disabled</Optimization>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -132,12 +132,12 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;_DEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\3rdparty\zionjs\lib\zionjs.lib;Comctl32.lib;Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
@@ -147,7 +147,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -160,14 +160,14 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\3rdparty\zionjs\lib\zionjs.lib;Comctl32.lib;Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
@@ -177,7 +177,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -190,14 +190,14 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>_WIN32;WIN32;_ATL_XP_TARGETING;UNICODE;_UNICODE;_WIN64;WIN64;NDEBUG;ZTRAYIT_BUILD;_CRT_SECURE_NO_WARNINGS;PUGIXML_WCHAR_MODE;ZTAI5_DISABLE_OPENCC;NOMINMAX;ZTRAYIT_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdparty\zionjs\include;.;base;core;ui;app;..\3rdparty\pugixml;..\3rdparty\webview2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\3rdparty\zionjs\lib\zionjs.lib;Comctl32.lib;Shell32.lib;Ole32.lib;Version.lib;Psapi.lib;Shlwapi.lib;Mpr.lib;Comdlg32.lib;Dwmapi.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
       <AdditionalOptions>/MANIFESTUAC:"level='requireAdministrator' uiAccess='false'" /MAP /NODEFAULTLIB:"libcmtd.lib" /NODEFAULTLIB:"msvcrtd.lib" /MANIFEST %(AdditionalOptions)</AdditionalOptions>
     </Link>
@@ -225,6 +225,7 @@
     <ClInclude Include="core\window_scanner.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="ui\web_ui.h" />
+    <ClInclude Include="ui\zion_host.h" />
     <ClInclude Include="ui\web_window.h" />
   </ItemGroup>
   <ItemGroup>
@@ -249,6 +250,7 @@
     <ClCompile Include="core\window_scanner.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="ui\web_ui.cpp" />
+    <ClCompile Include="ui\zion_host.cpp" />
     <ClCompile Include="ui\web_window.cpp" />
   </ItemGroup>
   <ItemGroup>

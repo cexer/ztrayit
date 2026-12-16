@@ -1,21 +1,21 @@
-﻿{
-    "name":  "ztrayit",
-    "private":  true,
-    "description":  "ZTrayIt Win98 UI kit browser coverage",
-    "scripts":  {
-                    "test":  "node tests/kit-coverage.cjs",
-                    "test:lifecycle":  "node tests/lifecycle.cjs",
-                    "test:structure":  "node tests/app-structure.cjs",
-                    "test:fixture":  "node tests/fixture-baseline.cjs",
-                    "test:screenshot":  "node tests/fixture-screenshot.cjs",
-                    "test:window":  "node tests/window-instance.cjs",
-                    "test:options":  "node tests/option-paths.cjs",
-                    "test:domain":  "node tests/domain-api.cjs && node tests/domain-vm.cjs",
-                     "test:label":  "node tests/label-click.cjs",
-                     "test:profiles":  "node tests/profiles-state.cjs",
-                     "test:all":  "node tests/kit-coverage.cjs \u0026\u0026 node tests/lifecycle.cjs \u0026\u0026 node tests/app-structure.cjs \u0026\u0026 node tests/window-instance.cjs \u0026\u0026 node tests/option-paths.cjs \u0026\u0026 node tests/domain-api.cjs \u0026\u0026 node tests/label-click.cjs \u0026\u0026 node tests/profiles-state.cjs \u0026\u0026 node tests/fixture-baseline.cjs \u0026\u0026 node tests/fixture-screenshot.cjs"
-                },
-    "devDependencies":  {
-                            "playwright-core":  "^1.40.0"
-                        }
+{
+    "name": "ztrayit",
+    "private": true,
+    "description": "ZTrayIt WKE and LuaJIT template tests",
+    "scripts": {
+        "test:wke": "python tests/wke-smoke.py",
+        "test:domain": "node tests/domain-api.cjs && node tests/domain-vm.cjs",
+        "test": "npm run test:domain && npm run test:wke",
+        "test:all": "npm run test:domain && npm run test:layouts",
+        "test:layouts": "python tests/wke-smoke.py --matrix && npm run test:layout-example",
+        "test:layout-example": "python tests/wke-smoke.py --example",
+        "build:autolayout": "node tools/build-autolayout.cjs"
+    },
+    "devDependencies": {
+        "playwright-core": "^1.40.0",
+        "@lume/autolayout": "0.10.2",
+        "@lume/kiwi": "0.4.4",
+        "esbuild-wasm": "0.25.12",
+        "typescript": "5.9.3"
+    }
 }

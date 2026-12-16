@@ -1,18 +1,22 @@
 @echo off
-rem ztrayit build script: generate VS2022 project files and build
-rem usage: build.bat [d|r]   d=lib-debug(default)  r=lib-release
+rem ztrayit build script: build VS2022 project using canonical checked-in project files
+rem usage: build.bat [d|r]   r=lib-release (default)  d=lib-debug (explicit only)
+rem note: src\ztrayit-vs2022.vcxproj is the canonical project; stale zmake regeneration is skipped
 setlocal EnableDelayedExpansion
 pushd "%~dp0"
 
-set "MODE=d"
-if /I "%~1"=="r" set "MODE=r"
-if /I "%~1"=="release" set "MODE=r"
+set "CFG=lib-release"
+if /I "%~1"=="d" set "CFG=lib-debug"
+if /I "%~1"=="debug" set "CFG=lib-debug"
 
-if "%MODE%"=="r" (set "CFG=lib-release") else (set "CFG=lib-debug")
-
-echo === zmake generate (vs2022) ===
-call zmake.bat vs2022
-if errorlevel 1 goto :fail
+if not exist "src\ztrayit-vs2022.vcxproj" (
+    echo Canonical project missing: src\ztrayit-vs2022.vcxproj
+    goto :fail
+)
+if not exist "ztrayit-vs2022.sln" (
+    echo Solution missing: ztrayit-vs2022.sln
+    goto :fail
+)
 
 rem locate MSBuild
 set "MSBUILD="
@@ -26,17 +30,30 @@ if not exist "%MSBUILD%" (
     goto :fail
 )
 
-echo === msbuild %CFG% x64 ===
-"%MSBUILD%" "ztrayit-vs2022.sln" /p:Configuration=%CFG% /p:Platform=x64 /m /v:m /nologo
+rem Optional override to avoid overwriting a running/locked exe during local verification:
+rem   set ZTRAYIT_TARGET_NAME=ztrayit-local && build.bat r
+set "TARGET_ARG="
+if defined ZTRAYIT_TARGET_NAME set "TARGET_ARG=/p:TargetName=%ZTRAYIT_TARGET_NAME%"
+
+echo === msbuild %CFG% x64 (canonical project) ===
+if defined TARGET_ARG (
+    "%MSBUILD%" "ztrayit-vs2022.sln" /p:Configuration=%CFG% /p:Platform=x64 %TARGET_ARG% /m /v:m /nologo
+) else (
+    "%MSBUILD%" "ztrayit-vs2022.sln" /p:Configuration=%CFG% /p:Platform=x64 /m /v:m /nologo
+)
 if errorlevel 1 goto :fail
 
 if not exist bin mkdir bin
-xcopy /Y /I /Q "3rdparty\webview2\WebView2Loader64.dll" "bin\" >nul 2>nul
+for %%D in (zionjs.dll lua51.dll wke.dll msvcp140.dll vcruntime140.dll vcruntime140_1.dll) do (
+    rem A running WKE instance may hold the same DLL open.
+    fc.exe /b "3rdparty\zionjs\bin\%%D" "bin\%%D" >nul 2>nul
+    if errorlevel 1 (
+        copy /Y "3rdparty\zionjs\bin\%%D" "bin\%%D" >nul || goto :fail
+    )
+)
 if not exist bin\ui mkdir bin\ui
- xcopy /Y /I /Q /E "src\ui\web" "bin\ui\" >nul 2>nul
 if not exist bin\lang mkdir bin\lang
 xcopy /Y /I /Q "src\lang\*.*" "bin\lang\" >nul 2>nul
-copy /Y "src\trayit.std" "bin\trayit.std" >nul 2>nul
 
 echo === build ok (%CFG%) ===
 popd

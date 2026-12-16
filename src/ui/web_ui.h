@@ -1,14 +1,10 @@
 ﻿#pragma once
 
-// WebUI：WebView2 主窗口（选项/托管窗口/Profile 编辑器/日志）+ JS 桥接命令分发。
-// 页面协议（沿用 ztkhack）：
-//   页面 → 原生：window.native.callNative(JSON.stringify({name, args})) 同步返回 JSON 字符串
-//   原生 → 页面：callJs("onXxx", jsonPayload, NULL)，页面函数收到 JSON 字符串需自行 parse
-//   就绪握手：页面 window.onNativeReady / window.onAllReady
-
+// ZionJS owns the desktop window. WebUi dispatches ZTrayIt business commands.
 #include "base_utils.h"
 #include "json_utils.h"
 #include "web_window.h"
+#include "zion_host.h"
 #include "app_config.h"
 
 #include <vector>
@@ -20,12 +16,18 @@ class WebUi
 {
 public:
     WebUi();
+    static void selectEngine(bool wke);
+    bool engineBusy() const { return m_zion && m_zion->busy(); }
 
     bool initialize(TrayItApp* app);
     void shutdown();
 
     void show(bool show);
     bool isVisible() const { return m_visible; }
+    bool isWindowShown() const { return m_showRedeemed && m_visible; }
+    bool isShowDeferred() const { return m_visible && !m_showRedeemed; }
+    void processPendingShow();                 // WM_APP+35：消息循环中安全兑现显示/捕获门
+    void checkShowTimeout();                   // 主窗口消息窗计时器 3：超时错误壳兜底
     HWND nativeHwnd() const;                   // 主窗口句柄（前台激活用）
     void bringToFront();                       // 主窗口提到前台（三重前台锁）
 
@@ -52,6 +54,46 @@ protected:
     void _applyFramelessStyle();
     // 任务栏按钮图标（WM_SETICON + 类图标）
     void _applyTaskbarIcon();
+
+    enum ShowPolicy
+    {
+        SHOW_POLICY_PENDING = 0,
+        SHOW_POLICY_STARTUP = 1,
+        SHOW_POLICY_FULLLOADED = 2,
+        SHOW_POLICY_ERROR = 3
+    };
+    void _onNavigationStarting();
+    void _redeemShow(bool calledFromShowRequest);
+    void _scheduleShowRedeem();
+    void _beginHiddenRender();
+    void _startShowTimeout();
+    void _cancelShowTimeout();
+    void _showNativeErrorShell(const ZString& message);
+    const wchar_t* _showPolicyName() const;
+    void _closeMainWindow();
+    bool m_documentShown = false; // Set only after a successful business UI show.
+    bool m_redeemCancelled = false; // Sticky until the current message-pumping call unwinds.
+    bool m_showRedeemed;
+    bool m_showRedeemPosted;
+    bool m_showRedeemInFlight;
+    bool m_hiddenRenderStarted;
+    bool m_showTimeoutActive;
+    bool m_shuttingDown;
+    int m_showPolicy;
+    unsigned m_showPolicyId;
+    bool m_contentReady;
+    ZString m_showLoadError;
+    ZString m_captureGate;
+
+    // Candidate is confirmed by contentReady and consumed only at first show redeem.
+    ZString m_bootLang;
+    std::map<ZString, ZString> m_bootStrings;
+    unsigned m_bootPolicyId;
+    bool m_bootCandidate;
+    bool m_bootConfirmed;
+    bool m_bootConsumed;
+    bool _consumeBootstrapStrings();
+    void _invalidateBootstrapStrings();
 
     // 原生命令执行期间的页面推送改为延迟到命令返回后同步执行：
     // 渲染进程正阻塞在同源 callNative 中等待返回，此时同步 callJs 会循环等待超时（卡死 30s）
@@ -95,6 +137,7 @@ public:
 
     void _fillOptionsJson(ZJsonOwned* out, const TrayOptions& options);
 
+    std::unique_ptr<ZionHost> m_zion;
     ZWebWindow2Ptr m_window;
     TrayItApp* m_app;
     bool m_visible;

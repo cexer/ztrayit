@@ -4,6 +4,7 @@
 #include "base_utils.h"
 #include "command_line.h"
 #include "log_service.h"
+#include "perf_trace.h"
 #include "lang_service.h"
 #include "single_instance.h"
 #include "app_config.h"
@@ -57,6 +58,8 @@ static int __cdecl _crtReportToLog(int reportType, char* message, int* returnVal
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
+    zperf::resetStart();
+    zperf::mark(L"process_start");
     UNREFERENCED_PARAMETER(hPrevInstance);
     UNREFERENCED_PARAMETER(lpCmdLine);
     UNREFERENCED_PARAMETER(nCmdShow);
@@ -65,6 +68,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     // 命令行（宽字符）：--log-level=xxx --console
     ZCommandLineW cmdLine;
+    bool wke = true;
+    bool isolatedUi = false;
     {
         ZString cmdlineW;
         wchar_t* cmdTail = GetCommandLineW();
@@ -76,6 +81,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             {
                 for (int i = 1; i < argc2; ++i)
                 {
+                    if (wcscmp(argv2[i], L"--engine=webview2") == 0) wke = false;
+                    if (wcscmp(argv2[i], L"--engine=wke") == 0) wke = true;
+#ifdef _DEBUG
+                    if (wcscmp(argv2[i], L"--test-isolated-ui") == 0) isolatedUi = true;
+#endif
                     if (i > 1)
                         cmdlineW += ZTEXT(" ");
                     cmdlineW += argv2[i];
@@ -87,7 +97,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     }
 
     // 日志服务先行（TrayConfig::load 内部会写日志，必须先有 logger）
-    ZLogService::initializeInstance(zbase_utils::pathAppend(exeDir, ZTEXT("log")),
+    ZString instanceSuffix = zbase_utils::testInstanceSuffix();
+    ZString dataDir = exeDir;
+    if (isolatedUi)
+    {
+        if (instanceSuffix.empty()) return 2;
+        dataDir = zbase_utils::pathAppend(exeDir, L"..\\tmp\\" + instanceSuffix + L"\\data");
+        if (!CreateDirectoryW(dataDir.c_str(), nullptr)) return 2;
+    }
+    ZLogService::initializeInstance(zbase_utils::pathAppend(dataDir, ZTEXT("log")),
         ZTEXT("ztrayit"), ZTEXT(""));
     ZLogger* logger = ZLogService::instance();
     logger->enableConsole(cmdLine.optionSwitch(ZTEXT("console"), false));
@@ -98,10 +116,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     // 配置加载（日志级别可能来自配置文件，加载后再覆盖）
     // settings/settings.xml；exe 目录旧 ztrayit.xml 存在且新路径缺失时先读旧再迁写新
-    ZString settingsDir = zbase_utils::pathAppend(exeDir, ZTEXT("settings"));
+    ZString settingsDir = zbase_utils::pathAppend(dataDir, ZTEXT("settings"));
     zbase_utils::pathCreateDirectoryRecursive(settingsDir);
     ZString configPath = zbase_utils::pathAppend(settingsDir, ZTEXT("settings.xml"));
-    ZString legacyConfig = zbase_utils::pathAppend(exeDir, ZTEXT("ztrayit.xml"));
+    ZString legacyConfig = zbase_utils::pathAppend(dataDir, ZTEXT("ztrayit.xml"));
     bool migratedConfig = false;
     if (!zbase_utils::pathExists(configPath) && zbase_utils::pathExists(legacyConfig))
     {
@@ -124,25 +142,34 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     ZINFO(ZTEXT("Ztrayit %s starting: config=%s exeDir=%s"),
         TRAYIT_VERSION_TEXT, configPath.c_str(), exeDir.c_str());
+    WebUi::selectEngine(wke);
+    zperf::flush();
+    zperf::mark(L"config_and_logger_ready");
 
-    // 单实例
+    // 单实例（受控测试后缀仅当 ZTRAYIT_TEST_INSTANCE_SUFFIX 合法时隔离 mutex/窗口类名；默认完全不变）
+    ZString suffixPart = instanceSuffix.empty() ? ZString() : (ZString(ZTEXT("_")) + instanceSuffix);
+    ZString mutexName = ZString(ZTEXT("Local\\ZTrayItSingleInstance")) + suffixPart;
+    ZString msgWindowClass = ZString(ZTEXT("ZTrayItAppMessageWindow")) + suffixPart;
+    if (!instanceSuffix.empty())
+        ZINFO(ZTEXT("Test instance suffix active: %s"), instanceSuffix.c_str());
     ZSingleInstance singleInstance;
-    if (!singleInstance.tryAcquire(ZTEXT("Local\\ZTrayItSingleInstance"), ZTEXT("ZTrayItAppMessageWindow")))
+    if (!singleInstance.tryAcquire(mutexName, msgWindowClass))
     {
         ZINFO(ZTEXT("Another instance is running; exiting"));
         ZLogService::finalizeInstance();
         return 0;
     }
+    zperf::mark(L"single_instance_acquired");
 
     // 多语言（失败不致命：T() 退化为 key 本身）
     ZString langDir = zbase_utils::pathAppend(exeDir, ZTEXT("lang"));
-    ZString defaultLang = config->language().empty() ? ZTEXT("zh-CN") : config->language();
+    ZString defaultLang = config->language();
     if (!ZLangService::initializeInstance(langDir, defaultLang))
         ZWARN(ZTEXT("Lang service initialization failed; UI will show raw keys"));
 
     // Profile 库（settings/profiles.xml；旧 profiles.xml 自动迁移）
     ZString profilesPath = zbase_utils::pathAppend(settingsDir, ZTEXT("profiles.xml"));
-    ZString legacyProfiles = zbase_utils::pathAppend(exeDir, ZTEXT("profiles.xml"));
+    ZString legacyProfiles = zbase_utils::pathAppend(dataDir, ZTEXT("profiles.xml"));
     if (!zbase_utils::pathExists(profilesPath) && zbase_utils::pathExists(legacyProfiles))
     {
         TrayProfileStore::instance()->load(legacyProfiles);
@@ -153,8 +180,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         TrayProfileStore::instance()->load(profilesPath);
 
     // 应用
+    zperf::mark(L"data_loaded");
     TrayItApp* app = TrayItApp::instance();
-    if (!app->initialize(hInstance))
+    if (!app->initialize(hInstance, isolatedUi))
     {
         ZERROR(ZTEXT("App initialization failed"));
         singleInstance.release();
@@ -162,6 +190,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         ZLogService::finalizeInstance();
         return 1;
     }
+    zperf::mark(L"app_initialized");
 
     app->run();
 

@@ -2,7 +2,7 @@
 
 // 多语言服务：语言文件为 exe 同目录 lang\<语言名>.xml，运行时可切换、免重启。
 // XML 格式：
-//   <Lang name="zh-CN" displayName="简体中文">
+//   <Lang name="zh_CN" displayName="简体中文">
 //     <Strings>
 //       <S key="menu.restore">还原窗口</S>
 //       ...
@@ -19,7 +19,7 @@
 class ZLangService
 {
 public:
-    // 初始化：langDirectory 为语言文件目录；defaultLanguage 为默认语言名（如 L"zh-CN"）
+    // 初始化：langDirectory 为语言文件目录；defaultLanguage 为默认语言名（如 L"zh_CN"）
     static bool initializeInstance(const ZString& langDirectory, const ZString& defaultLanguage);
     static void finalizeInstance();
     static ZLangService* instance();

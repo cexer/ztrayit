@@ -71,7 +71,11 @@ public:
     void setClosingCallback(const ZWebWindowClosingCallback& callback);
     void setJsFunctionCallback(const std::string& name, const ZWebFunctionCallback& callback);
     void setNativeCommandCallback(const ZWebCallNativeCallback& callback);
+    void setNavigationStartingCallback(const std::function<void()>& callback) { m_navigationStartingCallback = callback; }
 
+    bool isDocumentReady() const { return m_documentReady; }
+    void hideHostForNavigation();
+    bool tracksDocumentNavigation() const { return m_navigationStartingRegistered; }
     bool callJs(const std::string& func, const ZJsonHandle& arguments, ZJsonOwned* result);
     bool capturePreviewToFile(const ZString& path);
     void runJs(const ZString& code);
@@ -79,6 +83,12 @@ public:
     void repaintIfNeeded();
     void relayoutIfNeeded();
     void showDevTools(const ZString& inspectorHtmlPath);
+    void setWaitingAppearance(bool enabled, COLORREF bkColor, bool shell, const ZString& shellTitle, const ZString& shellText);
+    void setInitialUiHint(bool classic, const ZString& bgHex);
+    void setHiddenRender(bool visible);
+    void showErrorShell(bool activate);
+    void setErrorShell(const ZString& text);
+    bool capturePreviewBytes(std::vector<unsigned char>* outPng);
 
 protected:
     ZWebWindow2(const ZString& name);
@@ -88,6 +98,7 @@ protected:
 protected:
     class _ControllerCreatedHandler;
     class _DOMContentLoadedHandler;
+    class _NavigationStartingHandler;
     class _TitleChangedHandler;
     class _WebMessageReceivedHandler;
     class _WindowCloseRequestedHandler;
@@ -103,7 +114,10 @@ protected:
     void _flushPendingScripts();
     bool _executeScriptSync(const ZString& code, std::wstring* resultJson);
     ZString _buildFileUrl(const ZString& path) const;
-    void _onDocumentReadyCallback();
+    void _onNavigationStarting(unsigned long long navigationId);
+    void _onDocumentReadyCallback(unsigned long long navigationId);
+    ZString _documentNavigationToken() const;
+    bool _acceptsDocumentCommand(const ZString& token) const;
     bool _registerWindowClassWithProc();
     bool _registerMoveResizeGhostWindowClass();
     LRESULT _windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -135,6 +149,11 @@ protected:
     ICoreWebView2_2* m_webview2;
     IDispatch* m_hostObject;
 
+    unsigned long long m_activeNavigationId = 0; // SDK NavigationId, not a second counter
+    bool m_navigationObserved = false;
+    bool m_navigationStartingRegistered = false;
+    EventRegistrationToken m_navigationStartingToken;
+    std::function<void()> m_navigationStartingCallback;
     EventRegistrationToken m_domContentLoadedToken;
     EventRegistrationToken m_titleChangedToken;
     EventRegistrationToken m_webMessageReceivedToken;
@@ -156,8 +175,20 @@ protected:
     bool m_controllerCreating;
     bool m_documentReady;
     bool m_visible;
+    bool m_waitBgEnabled;
+    bool m_waitShellEnabled;
+    bool m_errorShellEnabled;
+    COLORREF m_waitBkColor;
+    ZString m_waitShellTitle;
+    ZString m_waitShellText;
+    ZString m_errorShellText;
+    bool m_initialUiHintSet;
+    bool m_initialUiClassic;
+    ZString m_initialUiBgHex;
     bool m_manualMoveActive;
+    bool m_manualMoveGhostShown;
     bool m_manualResizeActive;
+    bool m_manualResizeGhostShown;
     int m_manualResizeHitTest;
     POINT m_manualResizeStartCursor;
     RECT m_manualResizeStartRect;

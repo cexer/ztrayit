@@ -1,0 +1,35 @@
+<zui-window>
+  <template><![CDATA[<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{title}}</title>
+<link rel="stylesheet" href="zionjs/ui.css">
+<link rel="stylesheet" href="zionjs/themes/{{theme or 'win98'}}.css">
+{{placeholder styles}}
+</head>
+<body class="{{theme or 'win98'}}">
+{% this.axis="vertical" %}<div class="zui-window"{{include zui-attributes}} role="application" aria-label="{{title}}">{{include zui-titlebar}}{{children()}}</div>
+<div id="ZuiTemplates" hidden>{{placeholder templates}}</div>
+{{placeholder popups}}
+<div class="zui-menu" role="menu" id="menu" hidden></div>
+<div hidden fragment="edit-menu">
+  <button type="button" invoke="cut"><span class="edit-shortcut">Ctrl+X</span></button>
+  <button type="button" invoke="copy"><span class="edit-shortcut">Ctrl+C</span></button>
+  <button type="button" invoke="paste"><span class="edit-shortcut">Ctrl+V</span></button>
+  <hr>
+  <button type="button" invoke="select-all"><span class="edit-shortcut">Ctrl+A</span></button>
+</div>
+{{include zui-tooltip}}
+<script src="zionjs/i18n.js"></script>
+<script src="zionjs/native.js"></script>
+<script src="zionjs/controls.js"></script>
+<script src="zionjs/layout.js"></script>
+{% if used["zui-autolayout"] then %}
+<script src="zionjs/autolayout/solver.js"></script>
+<script src="zionjs/autolayout.js"></script>
+{% end %}
+{{placeholder scripts}}
+</body>
+</html>]]></template>
+</zui-window>

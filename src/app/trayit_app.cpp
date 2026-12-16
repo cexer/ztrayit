@@ -48,8 +48,9 @@ TrayItApp::~TrayItApp()
     }
 }
 
-bool TrayItApp::initialize(HINSTANCE hInstance)
+bool TrayItApp::initialize(HINSTANCE hInstance, bool isolatedUi)
 {
+    m_isolatedUi = isolatedUi;
     m_hInstance = hInstance;
 
     _createMessageWindow();
@@ -61,6 +62,19 @@ bool TrayItApp::initialize(HINSTANCE hInstance)
 
     m_taskbarCreatedMessage = RegisterWindowMessageW(ZTEXT("TaskbarCreated"));
 
+    bool overlapOpt = zbase_utils::startupOptEnabled(zbase_utils::ZSTARTUP_OPT_OVERLAP);
+    if (overlapOpt)
+    {
+        ZINFO(ZTEXT("Startup opt: overlap WebUI init before tray/hooks/scanner"));
+        m_webUi = new WebUi();
+        if (!m_webUi->initialize(this))
+        {
+            ZWARN(ZTEXT("Web ui initialization failed; tray functionality still available"));
+            delete m_webUi;
+            m_webUi = NULL;
+        }
+    }
+
     m_trayIcons.initialize(m_hwndMessage, m_trayCallbackMessage,
         std::bind(&TrayItApp::_onTrayEvent, this, std::placeholders::_1, std::placeholders::_2));
 
@@ -69,29 +83,32 @@ bool TrayItApp::initialize(HINSTANCE hInstance)
 
     TrayManagedWindows::instance()->setSink(this);
 
-    if (!m_hooks.initialize())
+    if (!m_isolatedUi && !m_hooks.initialize())
         ZWARN(ZTEXT("Global hooks partially failed; temporary-tray shortcuts may not work"));
     m_hooks.setFinderSink(std::bind(&TrayItApp::_onFinderPick, this, std::placeholders::_1));
 
     TrayConfig* config = TrayConfig::instance();
     TrayWindowScanner::instance()->setScanIntervalMs(config->scanIntervalMs());
     _startScanTimer();
-    TrayWindowScanner::instance()->scanNow();
+    if (!m_isolatedUi) TrayWindowScanner::instance()->scanNow();
 
     applyRunAtStartup(config->options().runAtStartup);
 
-    m_webUi = new WebUi();
-    if (!m_webUi->initialize(this))
+    if (!overlapOpt)
     {
-        ZWARN(ZTEXT("Web ui initialization failed; tray functionality still available"));
-        delete m_webUi;
-        m_webUi = NULL;
+        m_webUi = new WebUi();
+        if (!m_webUi->initialize(this))
+        {
+            ZWARN(ZTEXT("Web ui initialization failed; tray functionality still available"));
+            delete m_webUi;
+            m_webUi = NULL;
+        }
     }
 
-    // 首次运行：自动弹出主窗口（对应原版欢迎对话框语义，文案见 About/Help 页）
-    if (TrayConfig::instance()->firstRun())
+    // 正常启动自动显示主窗口（不再仅驻留托盘；避免隐藏窗口影响 rAF/编译完成）
+    if (m_webUi)
     {
-        ZINFO(ZTEXT("First run: showing main window"));
+        ZINFO(ZTEXT("Startup: showing main window"));
         showMainWindow(true);
     }
 
@@ -114,6 +131,12 @@ void TrayItApp::exitApp()
 {
     if (m_exiting)
         return;
+    if (m_webUi && m_webUi->engineBusy())
+    {
+        // A native file picker can pump an exit message inside a WKE call.
+        SetTimer(m_hwndMessage, 4, 50, nullptr);
+        return;
+    }
     m_exiting = true;
 
     ZINFO(ZTEXT("Ztrayit exit requested"));
@@ -168,12 +191,14 @@ void TrayItApp::exitApp()
 
 void TrayItApp::_createMessageWindow()
 {
+    ZString suffix = zbase_utils::testInstanceSuffix();
+    ZString className = ZString(ZTEXT("ZTrayItAppMessageWindow")) + (suffix.empty() ? ZString() : (ZString(ZTEXT("_")) + suffix));
     WNDCLASSEXW wc = { 0 };
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = _messageWndProc;
     wc.hInstance = m_hInstance;
     wc.hIcon = LoadIconW(m_hInstance, MAKEINTRESOURCEW(IDI_TRAYIT_APP));
-    wc.lpszClassName = ZTEXT("ZTrayItAppMessageWindow");
+    wc.lpszClassName = className.c_str();
     if (!RegisterClassExW(&wc))
     {
         ZERROR(ZTEXT("Message window class register failed: err=%u"), GetLastError());
@@ -181,7 +206,7 @@ void TrayItApp::_createMessageWindow()
     }
 
     // 顶层不可见窗口：HWND_MESSAGE 收不到 TaskbarCreated 广播（任务栏崩溃重建后靠它重建托盘图标）
-    m_hwndMessage = CreateWindowExW(0, ZTEXT("ZTrayItAppMessageWindow"), ZTEXT(""),
+    m_hwndMessage = CreateWindowExW(0, className.c_str(), ZTEXT(""),
         WS_POPUP, 0, 0, 0, 0, NULL, NULL, m_hInstance, this);
 }
 
@@ -221,6 +246,7 @@ void TrayItApp::_rebuildMessageWindow()
 
 void TrayItApp::_startScanTimer()
 {
+    if (m_isolatedUi) return;
     if (m_scanTimerId)
         KillTimer(m_hwndMessage, m_scanTimerId);
     m_scanTimerId = SetTimer(m_hwndMessage, 1, TrayWindowScanner::instance()->scanIntervalMs(), NULL);
@@ -259,6 +285,12 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
     switch (message)
     {
     case WM_TIMER:
+        if (wParam == 4)
+        {
+            KillTimer(hwnd, 4);
+            exitApp();
+            return 0;
+        }
         if ((UINT_PTR)wParam == 1)
         {
             TrayWindowScanner::instance()->scanNow();
@@ -277,6 +309,12 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
                 SetForegroundWindow(h);
                 BringWindowToTop(h);
             }
+            return 0;
+        }
+        if ((UINT_PTR)wParam == 3)
+        {
+            if (m_webUi)
+                m_webUi->checkShowTimeout();
             return 0;
         }
         break;
@@ -322,8 +360,8 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 
     if (message == WM_APP + 14 || message == WM_APP + 15)
     {
-        // 调试入口：切换界面语言（14=en，15=zh-CN），验证运行时多语言链路
-        ZString lang = (message == WM_APP + 14) ? ZTEXT("en") : ZTEXT("zh-CN");
+        // 调试入口：切换界面语言（14=en_US，15=zh_CN），验证运行时多语言链路
+        ZString lang = (message == WM_APP + 14) ? ZTEXT("en_US") : ZTEXT("zh_CN");
         if (ZLangService::instance() && ZLangService::instance()->setLanguage(lang))
         {
             TrayConfig::instance()->setLanguage(lang);
@@ -387,6 +425,14 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return 0;
     }
 
+    if (message == WM_APP + 35)
+    {
+        // show 门控：原生命令返回后的消息循环迭代里安全兑现（CapturePreview/ShowWindow/callJs）
+        if (m_webUi)
+            m_webUi->processPendingShow();
+        return 0;
+    }
+
     if (message == WM_APP + 32)
     {
         // 调试：退出（自测退出恢复隐藏窗口用）
@@ -420,7 +466,7 @@ LRESULT TrayItApp::_onMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
     if (message == WM_APP + 23)
     {
         // 调试：模拟自身托盘图标单击（自测主窗口前台激活用）
-        toggleMainWindow();
+        _onTrayEvent(ZTEXT("self"), TrayIconManager::TRAY_EVENT_CLICK);
         ZINFO(ZTEXT("Debug self tray click simulated: visible=%d"),
             mainWindowVisible() ? 1 : 0);
         return 0;
@@ -576,30 +622,37 @@ void TrayItApp::showMainWindow(bool show)
         ZWARN(ZTEXT("Main window show requested but web ui unavailable"));
         return;
     }
-    m_webUi->show(show);
+    // 先提交 desired 状态：show() 内同步 callJs/capture 会泵消息，可能嵌套 show(false)/exit；
+    // 返回后不得用外层旧参数覆盖嵌套产生的新状态。
     m_mainWindowVisible = show;
-    if (show && m_selfPark)
+    if (!show && m_pendingFgHwnd && m_pendingFgHwnd == m_webUi->nativeHwnd())
+    {
+        KillTimer(m_hwndMessage, 2);
+        m_pendingFgHwnd = NULL;
+    }
+    m_webUi->show(show);
+    if (show && m_mainWindowVisible && m_webUi->isWindowShown())
+        onWebUiShowRedeemed();
+}
+
+void TrayItApp::onWebUiShowRedeemed()
+{
+    if (!m_webUi || !m_mainWindowVisible || !m_webUi->isWindowShown())
+        return;
+    if (m_selfPark)
     {
         m_selfPark = false;
         updateSelfTrayIcon();
         ZINFO(ZTEXT("Self park icon released: main window shown"));
     }
-    if (show)
+    // 主窗口自身也要真正到前台（前台锁三重 + 300ms 再确认）
+    HWND hwnd = m_webUi->nativeHwnd();
+    m_webUi->bringToFront();
+    if (hwnd)
     {
-        // 主窗口自身也要真正到前台（前台锁三重 + 300ms 再确认）
-        HWND hwnd = m_webUi->nativeHwnd();
-        m_webUi->bringToFront();
-        if (hwnd)
-        {
-            m_pendingFgHwnd = hwnd;
-            SetTimer(m_hwndMessage, 2, 300, NULL);
-        }
+        m_pendingFgHwnd = hwnd;
+        SetTimer(m_hwndMessage, 2, 300, NULL);
     }
-}
-
-void TrayItApp::toggleMainWindow()
-{
-    showMainWindow(!mainWindowVisible());
 }
 
 bool TrayItApp::mainWindowVisible() const
@@ -685,7 +738,7 @@ void TrayItApp::applyOptionsChanged()
     for (size_t i = 0; i < entries.size(); ++i)
         _syncEntryIcon(entries[i]);
 
-    applyShellIconsOption();
+    if (!m_isolatedUi) applyShellIconsOption();
 
     ZINFO(ZTEXT("Options applied: groupIcons=%d showOnlyMinimized=%d selfTray=%d runAtStartup=%d"),
         opt.groupIcons ? 1 : 0, opt.showIconOnlyWhenMinimized ? 1 : 0,
@@ -711,14 +764,29 @@ void TrayItApp::applyProfileChange(const ZString& profileName)
         if (want)
         {
             _syncEntryIcon(entry);
+            if (!entry->hidden && IsWindow(entry->hwnd))
+            {
+                ShowWindow(entry->hwnd, SW_HIDE);
+                entry->hidden = true;
+                ZTRACE(ZTEXT("Profile change: placed in tray now: hwnd=0x%p"), entry->hwnd);
+            }
             ++synced;
         }
-        else if (managed->unregisterWindow(entry->hwnd, false))
-            ++unmanaged;
+        else
+        {
+            if (entry->hidden && IsWindow(entry->hwnd))
+            {
+                ShowWindow(entry->hwnd, IsIconic(entry->hwnd) ? SW_RESTORE : SW_SHOW);
+                entry->hidden = false;
+                ZTRACE(ZTEXT("Profile change: restored to taskbar: hwnd=0x%p"), entry->hwnd);
+            }
+            if (managed->unregisterWindow(entry->hwnd, false))
+                ++unmanaged;
+        }
     }
 
     // 重新启用后立刻全量重扫登记，不必等下一个扫描周期
-    if (want)
+    if (want && !m_isolatedUi)
         TrayWindowScanner::instance()->scanNow();
 
     ZINFO(ZTEXT("Profile change applied: name=%s wantManaged=%d iconSynced=%d unmanaged=%d"),
@@ -839,6 +907,13 @@ ZString TrayItApp::manageWindowNow(HWND hwnd)
         return ZString();
     }
 
+    if (!entry->hidden && IsWindow(entry->hwnd))
+    {
+        ShowWindow(entry->hwnd, SW_HIDE);
+        entry->hidden = true;
+        ZTRACE(ZTEXT("Manage window now: placed in tray: hwnd=0x%p"), entry->hwnd);
+    }
+
     ZINFO(ZTEXT("Manage window now: hwnd=0x%p profile=%s"), hwnd, entry->profileName.c_str());
     if (TrayManagedWindows::instance()->sink())
         TrayManagedWindows::instance()->sink()->onManagedWindowsChanged();
@@ -873,6 +948,7 @@ void TrayItApp::updateSelfTrayIcon()
 
 void TrayItApp::applyRunAtStartup(bool enable)
 {
+    if (m_isolatedUi) return;
     HKEY hKey = NULL;
     LONG rc = RegCreateKeyExW(HKEY_CURRENT_USER,
         ZTEXT("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
@@ -908,8 +984,8 @@ void TrayItApp::_onTrayEvent(const ZString& iconKey, TrayIconManager::TrayEvent 
 
     if (iconKey == ZTEXT("self"))
     {
-        if (event == TrayIconManager::TRAY_EVENT_CLICK)
-            toggleMainWindow();
+        if (event == TrayIconManager::TRAY_EVENT_CLICK || event == TrayIconManager::TRAY_EVENT_DOUBLE_CLICK)
+            showMainWindow(true);
         else if (event == TrayIconManager::TRAY_EVENT_RIGHT_CLICK)
             _showTrayMenu(iconKey);
         return;
@@ -1013,9 +1089,9 @@ void TrayItApp::_showTrayMenu(const ZString& iconKey)
         UINT toggleFlags = MF_STRING;
         if (firstProfile && firstProfile->showInTray)
             toggleFlags |= MF_CHECKED;
-        AppendMenuW(menu, toggleFlags, IDM_TOGGLE_TRAY, ZT(ZTEXT("menu.placeInTray")));
+        AppendMenuW(menu, toggleFlags, IDM_TOGGLE_TRAY, ZT(ZTEXT("menu.place-in-tray")));
 
-        AppendMenuW(menu, MF_STRING, IDM_EDIT_PROFILE, ZT(ZTEXT("menu.editProfile")));
+        AppendMenuW(menu, MF_STRING, IDM_EDIT_PROFILE, ZT(ZTEXT("menu.edit-profile")));
     }
 
     AppendMenuW(menu, MF_STRING, IDM_OPTIONS, ZT(ZTEXT("menu.options")));

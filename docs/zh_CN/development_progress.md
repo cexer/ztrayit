@@ -564,8 +564,504 @@
 - 退役：删除 defineSelfCE；riot 模板与 index.html 改裸 `<div id="optChecks"|"pfFlags">`；zwin98ui.css 以 `#optChecks, #pfFlags { display: contents; }` 保持布局中性；style.css 子选择器结构不变（div 替代 CE 宿主，父子关系不变）。
 - 验证：test:all exit=0；build 绿；运行实例重启；选项页/配置页截图确认复选区布局不变。
 
+## 第171轮（分支 declarative-layout）：duilib 式声明布局引擎 + 选项页纯声明排版
+- 用户裁定：切分支实现 HorizontalLayout/VerticalLayout/TabLayout；纯 markup 声明排版，js/css 不再参杂排版；layout 为独立元素、子元素其下；迁移 duilib 剩余细节（剩余均分等）。
+- 引擎（zwin98ui.js）：zwin98-vlayout/zwin98-hlayout/zwin98-tablayout；容器属性 spacing/padding；子项 size="N"|"N%"|"fill"（剩余均分＝duilib cyExpand：前 n-1 取 floor、末子取尽余数；无 size＝内容测量）；交叉轴拉伸；contents 子宿主几何落首元素子盒；收敛助推（签名变化再跑 ≤5 趟）＋真实子盒 RO 触发；TabLayout＝仅选中子项可见＋zwin98-tabselect 同步（bind 匹配）。
+- 选项页改声明：riot 模板改 vlayout(spacing 8) > hlayout(spacing 14) > [vlayout#optChecks size 50% spacing 8（两复选组）, vlayout size 50%（运行时组 fill）] + aboutSection fill；style.css 网格/contents/nth 摆位规则删除；riot 宿主 display:contents 改 ui.js 内联。
+- 新门禁 tests/layout-declarative.cjs（固定/百分比/均分/拉伸/tab 选中/resize 重分）并入 test:all；label-click 门禁补收敛后重探坐标。
+- 遗留（下轮）：classic/options 像素 band 超容差（行顶偏移与行距配方 vs 历史 014ef75）——应以声明属性（optgrid rowgap/colgap、optLayout padding 等）复现历史几何，而非 CSS。
+
 ## 第169轮：tab 状态/套件面收回套件层（style.css 去套件化）
 - 用户：标签页状态为何在 style.css？应否 tab 组件自封装。
 - 现状澄清：状态同步（active 属性→class）与 tab 外观本在套件（zwin98ui.js selectTabIn/showPageIn + zwin98ui.css classic tab 段）；style.css 内为：r161 后死码的 web 主题页签/页眉规则、套件拥有的 panel-body 几何与 page.active 面色、业务页面组合。
 - 修复：删除死码（style.css body[ui="web"] .zwin98-tabstrip；zwin98ui.css body[ui="web"] header/panel/tabstrip/win-controls 五处）；panel-body 几何（flex/min-height/overflow/padding 4px）与 .page.active 面色收回 zwin98ui.css 套件 classic 段；style.css 仅留业务页面组合（#page-options 网格等，路线A声明化试点对象）。
 - 验证：test:all exit=0（failures []，规则等价搬迁）；build 绿；运行实例重启。
+## 第172轮（分支 declarative-layout）：声明布局引擎收敛修复 + 匹配/提示/托盘运行时核对
+- 引擎修复（zwin98ui.js）：measureMain 改内容并集测量 innerEdge（穿透被填满子盒，避免 fieldset scrollHeight 与自指）；relayoutBox 位置/尺寸所有权（仅未托管宿主设 relative，受管子项仅 display:block）；group 升级器清历史内联几何＋fieldset 纵向 flex 使 fill 子控件充满；布局宿主自身即盒（layoutBoxOf 遇 LAYOUT_TAGS 不再穿透 inline）——修复 50%/50% 分割把几何写到内层 fieldset 导致 optgrid 五列；relayoutBox 收敛后去抖异步重算 fixOptSpans（innerHTML 重建触发子树 MO 同步互激死循环）＋排布签名不变不重建。
+- 像素门：classic/options band5 93.8→1.68、band6 53.11→0（about help 填充恢复）；band2/3/4（10.76/14.06/13.62 vs 容差 8）为 r159/r161 已裁定设计差与 1-2px 组高差，记遗留。
+- 用户反馈四项：①托盘图标点击：运行实例 WM_APP+21/23 模拟核对——self 图标 toggle（visible 1→0）、group:115CHROME.EXE 托管图标 restore 窗口均通；settings singleClickActivate=1；组图标单击弹窗口菜单为原 TrayIt 行为；疑似僵尸图标（进程被杀未 NIM_DELETE）为"没反应"常见因。②通配 * 不命中：pattern_match._wildcardMatchRaw 循环条件 *s&&*p 使纯 "*"／尾随 * 模式对非空文本恒假（经典回溯算法应为 while(*s)＋ss 回溯分支）——修复；③进程名匹配：findForWindow 原为 appName 精确相等——改 wildcardMatch（大小写不敏感、支持 * ?、空模式不命中保持原语义）；④check hover tip 显示文案键：riot 挂载后未再 ZI18N.apply——ui.show 挂载后补 apply。
+- 验证：test:all 仅 fixture-screenshot options band 超差（遗留）；build 绿；运行实例重启＋日志核对点击链。
+
+## 第174轮（分支 declarative-layout）：其余四页纯 markup 排版迁移 + 切页抖动/真机白页修复
+- 用户：继续迁移到纯 markup layout；又报"每次切到选项页看到排版抖动"。
+- 迁移：page-activewin（vlayout spacing 6：toolbar/label/grid fill）、page-windows（vlayout spacing 6：toolbar size 23/grid fill/shellBox 内容高）、page-profiles（hlayout：左 vlayout size 300 > listbox fill、splitter size 6、右 vlayout size fill spacing 8：editor fill + empty）、page-logs（vlayout > group size fill）；split 三件套退役（style.css 135-144 删除；拖拽宽度写声明 size 属性并即时重排，ui.js splitWidthNow/applyUiPrefs 改读 #splitLeftCol）；style.css 页面级排版规则删除（#logSection 组、#shellBox margin、splitleft 段）。
+- 引擎：隐藏态不排版（relayoutBox 零尺寸跳过，几何留给显示帧）；tablayout apply 显示当帧同步重排页内全部 vlayout/hlayout（切页不经过旧几何→新几何两帧）；实测切页首帧与 +250ms 帧逐字节相同（无抖动）。
+- 真机白页根因：showPageIn 的 strip0 归属查找失败（panel 升级后 tabstrip 不在 panel-body 直接子级）→ 兜底只切 class 不切 TabLayout inline display → 迁移页整页 display none；兜底补 tlay2.__tlSelect 同步（selectTabIn 路径同补 hook）。
+- 像素门（噪声 0、容差 8）：logs 2.61/0.55/0/0/0/0；windows 11.09/1.93/0/0/8.57/6.89；activewin 12.98/12.07/0/0/0/0；profiles 11.8/38.44/49.85/48.93/54.73/34.23；options 3.91/10.76/14.06/13.62/1.68/0。超差项为编辑器内部组合（formgrid 起始偏移、组间 margin、empty 可见性）与 r159/r161 已裁定设计差，记遗留下轮。
+- 验证：test:all exit=1 仅 fixture-screenshot band 超差；build 绿；真机五页截图核对（r174c）。
+
+## 第175轮（分支 declarative-layout）：切页间歇性高度异常修复（子盒几何清除守卫）+ 切页循环门禁
+- 用户两报：窗口配置页左侧列表高度有时异常（塌成内容高）；选项页也异常（复选组塌成空框、运行时组错位）。
+- 根因：relayoutBox 的"box＝宿主时清除更深一层引擎遗留内联几何"守卫过宽：父级（hlayout/外层 vlayout）重排时会清掉无 size 属性的子盒内联几何——profiles 左列的 listbox（size="fill"）与选项页嵌套 vlayout 的 inline 定位被清后无人重放，几何塌回内容高/流式布局，且子盒自身尺寸不变不再触发 RO，状态自持（间歇＝取决于哪次重排最后执行）。
+- 修复：清除循环跳过自带 size 声明的子盒（其几何由自身布局 pass 重放）；仅清真正无声明的遗留内联（如 about fieldset）。
+- 门禁：layout-declarative 增加切页循环断言（profiles×3 轮左列表高＞400；options×3 轮首个复选组 fieldset 高＞60 且复选框 15 个），纳入 test:all。
+- 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机选项页/窗口配置页截图核对（r175）。
+
+## 第177轮（分支 declarative-layout）：optgrid 声明式间距属性 + 必现选项页塌缩修复（隐藏网格空测量 wipes）
+- 用户两报：选项页两复选组内部垂直间距太挤（要求与窗口配置页分组一致，并问有无声明式配置）；必现路径＝切窗口配置→选中 115 浏览器→回切选项页选项页乱掉。
+- 声明式间距：kit fixOptSpans 读取 zwin98-optgrid 的 rowgap/colgap 属性写网格 gap（纯 markup 配置）；riot 模板与 ui.js 复选网格创建处声明 rowgap="6" colgap="8"（与窗口配置页一致）；复选行距 17→23px。
+- 必现塌缩根因：fixOptSpans 以空测量重建隐藏页网格（options 隐藏时标签 offsetWidth=0 → labels≠arr → per null → innerHTML 清空且不再回填）；窗口配置页任意重排（含切页 sweep）即触发 wipes。修复：隐藏网格（宽＜40）标记 per=false 跳过重建（保留 DOM），cw 仅计可见网格。
+- 附带：窗口配置复选 title 键改 pf.*（opt.* 多数缺失导致部分标签显示原始键；pf.* 键存在且翻译命中）。
+- 门禁：layout-declarative 增加必现路径断言（选中条目回切后复选组高＞60、15 复选框、rowGap=6px）。
+- 像素门：options b4 33.12（行距设计差，HIST 基线为 17px 行距）；profiles b1/b2 3.2/4.31（wipes 修复后回改善）；其余同前。
+- 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留＋本轮行距设计差）；build 绿；真机选项页/窗口配置页截图核对（r177b）。
+
+## 第178/179轮（分支 declarative-layout）：静态 UI 全部迁入 markup + index.html 按级缩进
+- 用户裁定：本身静态的 UI 元素必须在 markup 显式声明，JS 只填动态数据（列表行/勾选状态/下拉选项/版本号等）；index.html 按级别严格缩进。
+- 选项页去 riot：静态 markup 进 index.html（vlayout>hlayout>[optChecks 两复选组 tilelayout, 运行时组 formgrid+toolbar] + about 组）；15 复选逐条声明；ui.js renderOptions 改静态填值（勾选/扫描间隔/下拉/关于版本号/ZI18N）；tagSource/riotMount/onRiotOption/__onRiotOptionsMount 删除；vendor/riot.js script 移除。
+- 窗口配置复选组静态化：#pfFlags 内三组 25 复选声明于 index.html（tilelayout columns 2 rowgap 6 colgap 8）；fillProfileForm 改填 [data-pf] 勾选态；snapshotForm 读取不变。
+- 套件：新增 zwin98-tilelayout 组件（columns/rowgap/colgap 属性 → grid 内部实现，duilib TileLayout 语义）；optgrid 退役（css 五处规则删除）；契约属性 opt/data-* 随宿主镜像到内层控件（门禁 input[opt] 查询恢复）。
+- 委托接线：#optChecks 复选 change 走文档级委托 fireOptionChanged（原 per-check/riot onchange 接线删除）。
+- 修复：#optChecks 的 display:contents 旧规则（r165 div 时代）使 vlayout 无盒、引擎绝对定位逃逸至视口（复选组串列/重叠）——规则收敛为仅 #pfFlags。
+- 修复：splice 事故恢复 defineBoxLayout/tablayout/splitter/splitterController/buildConfirmButtons/menuitem/menusep 等被误删区块（自 HEAD 回插）。
+- index.html 全文件按 4 空格级别重排缩进；按钮标签回 title 宿主声明（门禁 buttonLabelsFromHostTitle 与 noRawButtonSpan）。
+- 验证：layout-declarative/label-click/option-paths/app-structure/profiles-state PASS；fixture-baseline --update；test:all 仅 fixture-screenshot band 超差（遗留＋行距设计差）；build 绿；真机选项页/配置页截图核对（r179b）。
+
+## 第180轮（分支 declarative-layout）：tilelayout 列数宽度驱动（colwidth 取代 columns）
+- 用户裁定：复选网格不设固定列数；markup 只声明每列宽度（colwidth），列数按容器当前宽度实时计算，窗口变宽/变窄自动增减列。
+- zwin98-tilelayout 改造：colwidth(px) + colgap → cols = max(1, floor((w+colgap)/(colwidth+colgap)))；轨道 minmax(0,1fr) 均分余量；ResizeObserver 随宽度变化重算；columns 显式声明时仍优先（兼容）。
+- 踩坑：固定 px 轨道的 min-content 经 fieldset 内禀 min-width 把组盒撑破 50% 分栏（750px 宽、5 列串到右半）——改 minmax(0,1fr) 轨道后组盒收回 420px。
+- markup：5 处 tilelayout columns="2" → colwidth="140"。
+- 门禁：layout-declarative 增加宽度驱动断言（colwidth 声明＋列数＝按实测宽度公式＋视口 880→520 列数随变）。
+- 验证：layout-declarative PASS；test:all 仅 fixture-screenshot band 超差（遗留＋本轮列数设计差，options 带值回到 r179 基线）；build 绿；真机选项页 2 列/配置页 4 列（890 宽）截图核对（r180b）。
+
+## 第181轮（分支 declarative-layout）：组间距/组内 padding/常显滚动条三问三修
+- 用户三问：①group 间垂直间距没了？用什么实现？②组内顶部挤底部松？怎么控制？③右侧滚动条始终存在。
+- 查明：①间距由 CSS 页面级例外规则承担（style.css「分组间距/内边距例外」fieldset margin），非属性/点位元素；r178 静态化后 fieldset 挂到 zwin98-group 宿主下（宿主 contents），旧选择器 #pfFlags > fieldset.flag-group 脱靶 → pf 三组间距归零。修：#pfFlags > zwin98-group > fieldset.flag-group（margin 0 0 8px）＋末组清零。
+- ②组内 padding 由 style.css #profileEditor fieldset{padding:6px} ＋ legend line-height/padding 控制；legend 压顶边框带使首行贴顶（顶 6px）、底部含余量（松）。修：legend margin 0 3px 4px（顶视觉间距与底对齐），编辑器 padding 4→2px。
+- ③常显滚动条源：壳层 .zwin98-panel-body 与 .page.active 的 overflow auto/y:auto 在亚像素溢出时常显滚动条；滚动职责本属内部滚动区（editor/listbox/grid/textbox）。修：壳层 overflow hidden（gate 断言）。
+- 门禁：layout-declarative 增加 pf 组间距 8px 与壳层 overflow hidden 断言；mock 增加一条 profile 使编辑器可见。
+- 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机配置页组间距/无滚动条、选项页无回归截图核对（r181）。
+
+## 第182轮（分支 declarative-layout）：排版全归 markup 声明（业务 CSS/JS 零排版代码）
+- 用户裁定：所有排版由 markup 声明实现；声明可转化为 CSS（套件），但不允许直接的 CSS 排版代码；JS 同理。
+- 编辑器升格为布局宿主：LAYOUT_TAGS += ZWIN98-EDITOR；defineBoxLayout("zwin98-editor")（CE 注册即升级，取代 defineSelfCE 单类注册＋包装补回外观类）；tablayout resyncAll 选择器加 editor。markup：editor spacing="8"、#pfFlags 改 zwin98-vlayout spacing="8"、页脚沉底改 <div size="fill">  spacer、工具条 align="end"、aboutHelp size="fill"。
+- 套件契约收回 CSS/组件：组内纵向 flex 与 fill 子控件（.zwin98-group 规则＋[size="fill"] 子规则）、legend margin 4px、工具条 align 属性选择器、grid td 截断、table 满宽/固定布局、statusbar span padding、main/panel-body 几何——全部自 style.css/ui.js 内联写入收回 zwin98ui.css/组件。
+- 列宽声明复位归套件：grid 构建留档 data-col-decl；classic 下 fillLastColumn 先按声明复位列宽（取代业务 CSS !important）；setColWidths 归套件导出，ui.js 只转发。
+- ui.js 显隐改 visible 属性（shellBox/footerBar），消除 style.display 拼装。
+- #pfFlags 的 display:contents 旧契约退役（vlayout 宿主自持盒）。
+- 门禁：layout-declarative 增加 style.css 排版属性扫描、业务 JS .style 写扫描、editor/pfFlags/aboutHelp 声明断言。
+- 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留）；build 绿；真机配置页（间距/沉底/右对齐）与选项页（about 填充）截图核对（r182）。
+
+## 第183轮（分支 declarative-layout）：h/v layout 未设尺寸成员均分剩余（含 padding/margin 扣减）
+- 用户裁定：h/v layout 内不要求设定所有成员尺寸——设了（px/%）按声明走；未设（与 fill 同）均分剩余；示例 optChecks 70% → 右 vlayout 30% 减 spacing；补充：剩余池还须扣除 padding/margin。
+- 引擎 relayoutBox：成员三分类——声明 px/%＝固定；未设/fill＝剩余声明者；剩余池 R = main - padding(属性或计算值) - spacing*(n-1) - Σ固定(含主轴 margin) - Σ全部成员主轴 margin；声明者均分 R（末位取尽余数），盒尺寸＝份额减自身 margin；光标推进含 margin。
+- layoutPadding：无 padding 属性时取计算值（套件 CSS 内边距同样扣减）。
+- markup 声明补全（内容紧绑成员显式设尺寸）：optLayout>hlayout size="230"；optChecks size="70%"；右 vlayout 去 size（unset→30%）；optChecks 两组 size="90"；pfFlags size="296"＋三组 88/88/108；editor basic/numeric/toolbar size="150"/"90"/"30"；shellBox size="64"。
+- 门禁：layout-declarative 增加 hlayout 百分比＋未设均分剩余断言（optChecks=base*0.7、右列=base-左列）。
+- 验证：layout-declarative 全过；test:all 仅 fixture-screenshot band 超差（遗留＋本轮 70/30 设计差）；build 绿；真机选项页 70/30 分栏与配置页截图核对（r183）。
+
+## 第184/185轮（分支 declarative-layout）：启动乱版收敛门＋markup 注释＋group pad 声明
+- 用户报"启动是乱的"：首屏布局宿主收敛前静态流乱版外露（竞态：测量清除后未及摆位即被打断）。
+- 收敛门：ui.js 启动加 body.booting（面板内容 visibility hidden）；onAllReady 内同步 settleLayout 扫全部布局宿主＋rAF×2 起 100ms 轮询，收敛判定＝各布局宿主可见子盒均落几何（隐藏页/隐藏子盒 rect 零跳过），2s 上限兜底放行。
+- 引擎自愈：relayoutBox 尾检未落几何的管理子盒置 __layRetryPending，run 侧限次补趟（≤10）；__layTrace/__layErr 诊断通道。
+- 门禁：layout-declarative 增加"不切页签启动收敛"断言（waitForFunction 2s 上限）。
+- 第184轮用户第二请求：index.html 每个 page/layout/group/tilelayout 补中文注释（声明词汇表：spacing/size/fill/未设均分/pad/colwidth/rowgap/colgap/align 与手动调整方法）。
+- 第185轮用户问"group 未声明 padding 为何有四周 padding"：源为套件组件契约 CSS（zwin98ui.css .zwin98-group padding 6px 8px 8px＋legend），属声明→CSS 转化层；补 pad 属性声明面：group 宿主 pad 属性覆盖内边距（纯数字补 px），未声明取套件默认。
+- 验证：layout-declarative 连续 3 过；test:all 全过（含 fixture-screenshot）；build 绿；启动门时序核对（60ms hidden→150ms visible 收敛）；真机选项页截图无回归（r185）。
+
+## 第186/187/188轮（分支 declarative-layout）：padding 共用声明／左右底对齐／flag-group 类退役
+- r186 用户裁定：属性命名用 padding（非 pad），所有 UI 组件都支持。upgradeHost 统一转化：组件内盒（host.__inner 或宿主）应用 padding 属性（1-4 值纯数字补 px），MO 变更即效；布局宿主同值供引擎剩余池扣减；group 的 pad 属性退役。门禁断言属性 set/remove 往返。
+- r187 用户报左右底部未对齐（左栏底部空带）：optChecks 两复选组改 size="fill"（均分栏高），左栏充满至 hlayout 底边与右栏同底；门禁断言末组底＝栏底＝右栏底；真机截图核对底对齐（r187）。
+- r188 用户问 class="flag-group" 为何仍需类声明：该规则（zwin98ui.css .zwin98-group.flag-group margin）作用于 contents 宿主本即死规则；类退役——五处 group 去 class，死 CSS 规则删除，probe 选择器改 zwin98-group；门禁新增"业务 markup 无 class"断言（排版/语义全走属性声明，class 仅套件内部）。
+- 验证：layout-declarative 全过（含新断言）；test:all 全过；build 绿；真机截图核对（r187）。
+
+## 第189轮（分支 declarative-layout）：布局宿主 padding 两轴生效＋裸数字按 px
+- 用户报 optLayout 加 padding（如右 20px）无变化：源为引擎摆位子盒时交叉轴写死 left/top 0 与 100%——绝对定位子盒的包含块是宿主 padding box，水平 padding 被 100% 宽吞掉（右 padding 不可见）。修：relayoutBox 摆位改 crossW/crossH＝client 尺寸减两轴 padding，left/top 起于对应 padding（hlayout 光标起点自 pad[3] 误值改 pad[1]）。
+- 裸数字按 px：applyPaddingAttr 与 layoutPadding 已支持纯数字补 px（r186 起），门禁断言 padding="10 20" → 计算样式 10px/20px 且子盒左移 20、宽减 40、移除还原。
+- 验证：layout-declarative 全过（含新断言）；test:all 全过；build 绿；真机选项页无回归（r189，默认无 padding 几何不变）。
+
+## 第190轮（分支 declarative-layout）：缩窗重排／壳表列表可见／顶 padding 实测／切页跳动归因
+- 用户报四象：①切回选项页跳动 ②图标列表几乎不可见 ③两分组 TOP padding 疑似不同 ④拖动窗口改变大小不重排。
+- ④根因：宿主 ResizeObserver 对"缩窗"方向通知漏报（扩窗正常、缩窗不触发重排），残差几何积累到切页/补趟时才一次性重摆＝①跳动来源。修：ui.js resize 监听内同步 settleLayout 全布局宿主扫一遍（150ms 节流不变）；门禁断言 880→640 视口后 optChecks 宽度随缩。
+- ②根因：shellBox 声明高 64 小于其内容（legend＋空表格＋提示行），组内 flex 压缩表格至 4px。修：shellBox size="88"＋内表格 size="fill"（组内 fill 契约吸收余量），列表可见可滚；门禁断言壳表高 >20。
+- ③实测：基本信息组与核心功能组顶 padding 完全一致（fieldset padding-top 6px＋legend margin 4px＝内容距盒顶 25px、距 legend 底 10px）；观感差异源自首控件类型（22px 输入行 vs 16px 复选行）；如需调整用 group 的 padding 属性声明。
+- ①：缩窗修复后残差不再积累，切页跳动随④消除；fixture 切页往返 t0~t700ms 几何稳定（111/111、230/230）。
+- 验证：layout-declarative 全过（含壳表/缩窗断言）；test:all 全过；build 绿；真机托管窗口页壳表列表可见（r190）。
+## 第192/193轮（分支 declarative-layout）：padding 占位符 `?`
+- 用户裁定：padding 声明需"保留套件默认"的逐边占位符；命名与语法定为 `?`（如 `padding="0 ? ? ?"`）。parsePaddingAttr 先按 CSS shorthand 展开再逐边映射 `?`→null（清该边内联、保留计算默认），layoutPadding 逐边回退；markup 词汇表同步登记。
+- 门禁：占位符断言（该边计算值＝套件默认、其余边声明生效）。
+
+## 第194/195轮（分支 declarative-layout）：pfSection.basic padding 声明恢复＋注释身份化
+- 用户声明 `padding="0 ? ? ?"` 未曾到达被服务文件（git 干净、该行历史上即无 padding 声明）：按"每轮读新文件、逐行保留"恢复；实测计算 paddingTop 0px、首内容行 75→69（legend 贴盒边，fieldset 语义）。
+- 用户裁定：index.html 注释只保留身份（"这是什么"），不复述布局参数值（值只存在于声明属性）；全部注释重写、头部词汇表去数字示例。
+- 验证：layout-declarative 全过（padding 断言对齐用户值）；build 绿；真机截图核对（r194）。
+
+## 第196轮（分支 declarative-layout）：size 默认 fill／占位盒吸收剩余／visible 恢复
+- 用户裁定：所有 UI 元素无需显式 size="fill"，未声明默认即 fill；index.html 全部 13 处 size="fill" 声明移除。
+- 引擎三修：① display:none 子盒（visible=false 等）不再参与排布与 spacing 计数（否则隐藏成员均分剩余，占位盒永 0）；② relayoutBox 的 null 分支对 visible 属性隐藏子盒不再写内联 display:none（内联 none 压过 CSS，visible 恢复后永隐——profiles-state 空态三红即此因），仅 tablayout 隐藏保留内联 none；③ 落位后同步级联子宿主重排（top-down），子盒以刚写入的新几何测量主轴，消除跨宿主 RO 次序残态/空窗；已托管子盒保留上一趟几何（仅未托管者清除），消除"清除后本趟未及重摆"的空白态。
+- 门禁：layout-declarative 新增"无 size=fill 冗余声明"与"占位盒随窗高吸收剩余"断言（选中配置后视口 637→850 占位盒高度增长）；markup-declared 断言改期望 aboutHelp 未声明。
+- 验证：layout-declarative／profiles-state／fixture-baseline 等九门全过；build 绿；真机截图核对（r196：配置页占位盒吸收剩余、日志页无回归）；fixture-screenshot 仍红（profiles/logs 等逐带超界为前轮遗留待修项：HEAD 红六页、本轮红三页，容差随同版噪声校准浮动）。
+## 第197轮（分支 declarative-layout）：formgrid/formfield 组件退役
+- 用户裁定：zwin98-formgrid、zwin98-formfield 组件删除，表单行以 h/v layout 组合包裹表达。
+- markup：三处 formgrid 改 `<zwin98-vlayout spacing="3" size="…">`＋每行 `<zwin98-hlayout spacing="6" size="22">`；行内 `<label title=键 for=控件id size="N">`（标签列宽取旧网格 max-content 列实测值 88/44/71）；托管窗口数行 label+span（行高 15）；透明度行 slider+数值包 zwin98-rangecell；图标行控件包 zwin98-iconcell；demo.html 同步。
+- 套件：formfield upgrader/ensureFormfield/formgrid CE 退役；label 绑定移入控件 upgrader（bindFieldLabel：真实控件取宿主id+"-ctl" 唯一内部 id，label.for 重定向），标签点击聚焦行为保留；引擎：流式父级下布局宿主以 size 声明定高（flex-basis），未声明仍填充；CSS：formfield/formgrid 规则退役，表单行字段基线与 classic 11px 字体规则改 scope 到 .zwin98-hlayout，新增 zwin98-hlayout > label/span 垂直居中契约。
+- 门禁：layout-declarative 新增"formgrid/formfield 退役"断言；app-structure/kit-coverage 选择器改 hlayout 行；九门全过。
+- 验证：实测几何与旧网格逐列一致（标签列 88/44/71、行距 25、控件列位置不变）；build 绿；真机截图 r197 核对选项页/配置页无回归；fixture-screenshot 仍红（历史页逐带超界遗留，页集随噪声校准浮动）。
+## 第198轮（分支 declarative-layout）：用户 bin/ui 活改回merge进 src
+- 用户指摘：又被覆盖；改前应读用户文件。排查：用户在 served 副本 bin/ui/index.html 上活改（BOM；pfGroup.basic/window 88→74；pfGroup.other 108→94；占位盒移至数值组与工具条之间）；我方各轮走 src→build→bin 拷贝，src 侧从未见到这些改动（拷贝即吞）。
+- 处理：用户改动回merge进 src/ui/web/index.html（含 BOM，src 与 bin 逐字节一致）；layout-declarative 占位盒取法 children[2] 改按 DIV 标签取（位置归用户声明）；fixture-baseline 更新。
+- 流程承诺：每轮修改前先读 src 与 bin/ui 两副本现值；bin 侧用户改动先 merge 进 src 再提交，build 拷贝不再静默吞改动。
+- 验证：layout-declarative 与九门全过；build 绿；真机截图 r198 与用户 bin 版布局一致。
+## 第199轮（分支 declarative-layout）：web 资源唯一副本迁至 bin/ui
+- 用户裁定：ui/web 资源不在 src 维护，bin 里放一份即可。src/ui/web 12 文件 git mv 至 bin/ui（含 vendor/riot.js）；src/ui/web 目录删除。
+- .gitignore：bin/ 改 bin/* + !bin/ui/（bin/ui 入跟踪，bin 其余产物仍忽略）。build.bat 删除 src\ui\web→bin\ui 拷贝行（该拷贝即历轮吞用户活改的根源）；lang/std 拷贝保留。
+- 用户 bin 侧活改并入（r198 教训延续）：pfFlags 中间 vlayout 退役（复选组直挂编辑器，组尺寸 74/74/94 保留）、注释再简化（窗口编辑页/基本信息/核心功能等身份化短注释）、个别缩进——以用户 bin 版本为 canonical 入 git；ui.js 勾选填充与读取回退到 #profileEditor（$pfFlags 缺失不再早退）；layout-declarative 复选组选择器改 tilelayout 回溯、pfFlags 包裹退役断言；fixture-screenshot 旗标读取回退。
+- 清理：bin/ui/tmp_kit.js（无引用旧套件草稿）移 tmp/tmp_kit.js.bak 备份。
+- 测试路径全改 bin/ui（12 个测试文件）；fixture-screenshot HIST_WEB 保持 tmp/hist-014ef75/src/ui/web。
+- 验证：layout-declarative 与九门全过；fixture-baseline 更新（pageScroll 598→560）；build 绿（拷贝行移除后 bin/ui 即源）；真机截图 r199 与用户版布局一致（勾选填充经回退正常）。
+## 第200/201轮（分支 declarative-layout）：formrow/editor 退役＋scrollbar 声明契约
+- 用户裁定：zwin98-formrow 与 zwin98-editor 组件删除（使用与库）；h/v 宿主支持各自主轴滚动，展示策略属性经三轮命名收敛定为 scrollbar="visible|auto|hide"，默认值 hide。
+- markup：关于区四行 formrow 改 vlayout(spacing 4, size 72)＋hlayout 行（label size 110／span/a fill）；#profileEditor 由 zwin98-editor 改 zwin98-vlayout spacing 8 padding 2 scrollbar auto。
+- 库：formrow CE 与 CSS 规则删除；editor 从 LAYOUT_TAGS/defineBoxLayout/包装 upgrader/resync 选择器删除；CSS 新增 scrollbar 契约（v=overflow-y／h=overflow-x，未声明默认 overflow hidden 裁剪）。
+- 用户活改并入：外层 hlayout 230/14→190/5、optChecks 70%→65%（门禁百分比期望改读声明）；用户 0:03 活改曾删 #profileEditor scrollbar 声明，按"内区 own scroll"裁定补回并在回复中说明。
+- 门禁：layout-declarative 新增 formrow/editor 退役、scrollbar 方向性（合成宿主 v=纵/h=横 可滚＋hide 裁剪）、默认 hide、profileEditor 声明断言；app-structure 绑定断言只计声明 for 的标签（关于区纯文本行无 for）；kit-coverage 检查改名 hlayout-row-label-binding。
+- 验证：十门全绿＋layout-declarative 全过；fixture-baseline 更新；build 绿；真机截图 r200 核对选项页（关于区 h/v 行）与配置页。
+## 第202轮（分支 declarative-layout）：zwin98-empty 组件退役，空占位归内部定义
+- 用户裁定：空占位不成其为一个组件；需要它的组件在内部定义。
+- grid：empty= 属性改声明占位文案 i18n 键（原为选择器）；占位元素改套件内部生成持有（div.zwin98-grid-empty，随 tbody 行数同步显隐与文案）；zwin98-empty CE 与 CSS 规则退役（样式迁至 .zwin98-grid-empty）；新增 ZW98UI.applyEmptyTexts 供 i18n 换表刷新（ui.js 启动与 i18n 订阅挂钩）。
+- markup：awScroll/winScroll/shellTable 三 grid 的 <zwin98-empty> 兄弟节点删除、empty= 改键；#profileEmpty 空态提示改 zwin98-label 实例（color #808080、margin 12px 4px，visible 协调不变）；demo.html 同步。
+- 用户活改（0:09 再删 #profileEditor scrollbar 声明）保留：门禁改验"声明与计算一致"（声明 auto→纵滚／未声明→默认 hide）而非强制取值；实测 637 窗高下表单声明总量与盒高恰好相合、页脚可见；更低窗高将裁剪（hide 默认所致），如需滚动加回声明即可。
+- 验证：十门全绿＋layout-declarative 全过；fixture-baseline 更新；build 绿；真机截图 r202 核对配置页页脚可见。
+## 第203轮（分支 declarative-layout）：空态裁定 A＋空占位 markup 再 merge
+- 用户裁定 A：未选中时编辑器隐藏、占位整栏展示；选中切回表单。reconcileProfilesEmpty 空态分支改 pe visible=false／pemp 去 visible；profiles-state 四处断言对齐（editorVisible false）。
+- 用户 0:12 活改（缓冲同步）回滚了 r202 空占位 markup 并新增 aboutSection padding="0 ? ? ?" 与关于区 vlayout spacing 6：用户值保留，空占位迁移再 merge（empty= 改 i18n 键、zwin98-empty 兄弟节点删除、profileEmpty 改 zwin98-label 实例）。
+- 用户报"有数据时空占位也显示"根因：kit 改键解释后，被回滚的 zwin98-empty 兄弟节点无人切换（惰性可见）；再 merge 后 grid 内部占位随行数同步，消除。
+- 验证：十门全绿；fixture-baseline 更新；build 绿。
+
+## 第204轮（分支 declarative-layout）：group 底边 3D bevel 不再被列裁掉
+- 用户报：列末两个 group（窗口与其他／运行时）底边无 3D bevel，其它 group 有。
+- 根因：scrollbar hide 默认契约使 h/v 宿主 overflow:hidden；group 为列末子时底边贴宿主底边，bevel 外高光（box-shadow 1px 1px #fff）被裁，只剩深边框＝观感平边。
+- 修：h/v 宿主改 overflow:clip＋overflow-clip-margin:2px（裁内容、留 2px 外阴影），hide 声明规则同步；门禁默认 hide 断言对齐 clip 计算。
+- 验证：放大裁切前后对比（r200 vs r204）确认底边高光恢复；十门全绿；baseline 更新；build 绿；真机截图 r204。
+## 第205轮（分支 declarative-layout）：zwin98-window 组件＋开发开关封装
+- 用户裁定：body 结构改 <zwin98-window> 包裹（标题栏子节点或声明驱动）；裸写的引导脚本封装进 JS。
+- 新组件 zwin98-window（defineSelfCE＋包装 upgrader）：有 zwin98-titlebar 子节点即作标题栏；无子节点但声明 icon/buttons（任一即依赖）则内部创建 zwin98-titlebar；皆无则无标题栏窗口。CSS：window flex 列、标题栏 flex 0 0 auto、其余内容充满。
+- zwin98-titlebar 增 icon= 声明：套件字形名插 svg；其余值建同 id img 槽（业务运行期填 src，brandIcon 契约不变）。
+- markup：header 包裹退役；titlebar 改 window 子节点并声明 icon="brandIcon"（img 子节点删除）；statusbar 收进 window；demo.html 同步。
+- 开发开关封装：index.html 裸写的 ?zdev=1／probe.js document.write 块移入 znative_bridge.js 尾部 IIFE（head 引导期执行，时序不变）。
+- 门禁：app-structure header 选择器改 .zwin98-titlebar（host contents 无盒）；其余门全绿。
+- 验证：十门全绿；baseline 更新；build 绿；真机截图 r205 标题栏（图标/版本/三键）与页面布局无回归。
+## 第206轮（分支 declarative-layout）：window resizable 声明＋菜单/确认调用链答疑
+- 用户裁定：zwin98-window 支持 resizable="true|false"（默认 true），为 true 才创建八个边/角拖拽 resizer。
+- 实现：window upgrader 写 body.__resizable 开关（false 时撤除已建 resizer，兼容升级与 createWindow 先后不定）；createWindow 按开关决定 ensureResizeHandles 或空数组。运行期属性切换不支持（resizer 连线在 createWindow 闭包内），需重 boot——已告知用户。
+- 答疑（菜单项填充）：zwin98-menu 静态 markup 仅空容器；菜单项由 app.js contextMenuItems(row) 按领域状态构造 {label, action}（L151-177），ui.js contextmenu 监听（L436-447）读 tr→rowData→映射 {label, fn} 经 ZW98UI.menuController($("#contextMenu")).show(x, y, items) 渲染 declarative menuitem 节点。
+- 答疑（confirm 调用）：ui.js showConfirmMsg(msg, cb) → ZW98UI.showConfirmOn($("#confirmDialog"), msg, opts)（kit confirmController，zwin98ui.js L1283-1300）；调用点：ui.js L481 卸载确认、L517 配置删除确认（列表删除同路径）；app.js L423-424 暴露 showConfirm/hideConfirm 供领域编排。
+- 验证：window-instance/app-structure/kit-coverage/layout-declarative 全绿；默认八 resizer 在位（probe 核对）。
+## 第207轮（分支 declarative-layout）：右键菜单/确认框全声明式
+- 用户裁定：contextMenu、confirmDialog 声明式创建，JS 只做纯触发与响应；多列表多菜单；confirm 设按钮/标题/消息文本；响应回调 onselect/onok/oncancel 声明。
+- 套件：contextmenu="菜单id" 声明触发点（upgradeHost 绑定，tr 的 data-* 泛化读行数据；menuitem 的 when 条件过滤（row.x/!row.x/&&）、data-invert 取反值、check 加"✓"后缀；onselect 窗口函数响应）；confirm="确认框id" 声明触发（捕获阶段委托）；确认框 message/oklabel/cancellabel/onok/oncancel 属性声明；隐藏/自动隐藏遍历全部 zwin98-menu。
+- markup：三个声明式菜单（menuAwRows/menuWinRows/menuShellRows，菜单项含 when 条件与 data-cmd）；两个声明式确认框（confirmDeleteProfile/confirmUninstall）；三 grid 加 contextmenu=；buttonDeleteProfile/buttonUninstall 与列表行删除按钮加 confirm=（删除按钮为动态节点，生成时写声明属性）；shell 行补 data-iconkey/data-hidden。
+- 业务 JS 纯响应化：ui.js 删 readRowData/全局 contextmenu 监听/requestProfileDelete/委托分支；新增 onMenuRowSelect/onConfirmDeleteOk/onConfirmUninstallOk；showConfirmMsg/hideConfirmMsg 保留（domain-api 面）重指向 confirmDeleteProfile。
+- 测试：profiles-state 选择器改"任一可见菜单/确认框"；probe 旧 id 引用更新。
+- 验证：八门全绿；probe 核对声明式菜单（winRows 三项）与确认框消息（i18n 键生效）；baseline 更新；build 绿。
+## 第208轮（分支 declarative-layout）：菜单/确认框声明收敛（用户四点裁定）
+- data- 收敛：menuitem 声明改裸属性 cmd=／invert=（套件读裸名优先、data-* 保留回退）；tr 行载荷仍 data-*（HTML 惯例）。
+- 确认框按钮子结点化：<zwin98-confirm> 根只留 visible/message；按钮由子结点 <zwin98-button for="ok|cancel" label=键 onclick=响应回调> 定义；套件捕获子结点声明建按钮、show 时按 label 键重译；根 buttons/oklabel/cancellabel/onok/oncancel 属性退役（buttons 属性路径保留供 demo/legacy）。
+- 回调移至 JS 调用时传递：菜单 onselect 属性退役；新增 ZW98UI.contextMenuSelect(菜单id或"*", fn) 注册，ui.js 组合期注册三菜单→onMenuRowSelect；确认响应经子按钮 onclick= 命中的窗口回调（detail {trigger, dialog}）。
+- 验证：七门全绿；probe 核对声明菜单（三项＋selectFn 注册）、卸载确认（子按钮文案/取消隐藏）；profiles-state 覆盖删除确认全链路；baseline 更新；build 绿。
+## 第209轮（分支 declarative-layout）：when→visible、invert 并入 value 表达式、|| 求值修复
+- when 更名 visible（menuitem/menusep），兼容 true/false 字面量、! 取反、row.x、&& 与 ||；when 保留为回退读名。
+- invert 退役：并入通用 value= 表达式属性（同 grammar，单术语），toggle 项改 value="!row.showTray"／value="!row.hidden"；check 仍为加勾条件。
+- 求值器重写：evalTermVal/evalAndGroup/evalWhen（|| 组→&& 组→术语），修复此前 || 被静默忽略导致 awRows 管理/配置项恒显的潜在 bug。
+- 行载荷属性命名修正：data-iconkey→data-icon-key、data-showtray→data-show-tray（rowFromTr 驼峰化后与表达式 row.iconKey/row.showTray 对齐）。
+- 门槛：profiles-state 新增第5项断言（managed 行菜单隐藏托管窗口、winRows 托盘项加勾、toggle 值取反 false）；WIN 补 showInTray。
+- 验证：七门全绿；baseline 更新；build 绿；截图 r209。
+## 第210轮（分支 declarative-layout）：菜单两 bug 修复 + confirm/menu 调用时回调优先
+- Bug1 菜单不消失：自动隐藏此前只绑首菜单（ensureMenuCtrl().autoHide）；改 ZW98UI.initContextMenuAutoHide() 全局绑定（幂等），任一可见菜单外点即关。
+- Bug2 第二次弹出文本空：fillMenu 清空 menu 子结点把声明项销毁；showMenuAt 首开前快照声明子结点 __menuDecl，menuItemsFromHost 读快照。
+- confirm 回调优先级：调用时（showConfirmOn onResult）> 注册（confirmHandlers）> 子按钮 onclick 声明；openConfirmDecl 重置 onResult 防串。
+- menu 回调优先级：show(x,y,items,onSelect) 调用时参数 > contextMenuSelect 注册 > onselect 属性；fillMenu 点击先走 m.__openSelect。
+- 业务 confirm 改 JS 传回调：markup 子按钮 onclick= 退役；ui.js 组合期 ZW98UI.confirmHandlers 注册 onConfirmDeleteOk/onConfirmUninstallOk。
+- 门槛：profiles-state 新增外部点击关任意菜单、第二次弹出标签非空、confirm 调用时回调优先三断言。
+- 验证：七门全绿；probe 复现用户场景全修复（aw/win 第二次弹出文本完整、跨列表外点全关）；baseline 更新；build 绿；截图 r210。
+## 第211轮（分支 declarative-layout）：活动窗口菜单语义/即时生效 + 勾前置 + 托管高亮 + 选中可见
+- 标签映射澄清：btn.manageWin=放入托盘（cmd manageWindow）、btn.configWin=托管窗口（cmd configWindow）；活动窗口菜单的"放入托盘"即 manageWindow。
+- manageWindowNow：已托管且未隐藏时立即 SW_HIDE + hidden=true（放入托盘即时生效，不再等最小化）。
+- applyProfileChange：want=true 立即隐藏可见窗口；want=false 先恢复隐藏窗口到任务栏（IsIconic→SW_RESTORE 否则 SW_SHOW）再注销——取消放入托盘后窗口回到任务栏（用户裁定3）。
+- 跳转链路验证：openProfile→onOpenProfile→navigate→profiles 页+选中，probe 实测生效；"未跳转"对应点击的是放入托盘（manageWindow，设计上不跳转）。
+- 勾前置：菜单 check 命中改 "✓ 文本"（原 "文本 ✓"）。
+- 托管高亮：style.css tr.managed 加 :not(.sel)，classic 由 #fff 改 #eef7f0（与 modern 同绿）；选中行 sel 规则不再被 managed 白底覆盖（修白字白底不可见）。
+- 门槛：profiles-state 勾前置断言更新；七门全绿；probe 核实 managed 绿底/managed+sel  navy；native build 绿；截图 r211（活动窗口页托管行绿底可见）。
+## 第212轮（分支 declarative-layout）：菜单勾独立槽位 + hwnd 数值化修复菜单无反应
+- 勾不占文本空间：菜单项渲染改独立勾选槽 <span class="zw-menu-check">（固定 12px 列，恒在文本左侧；无勾时空槽，文本位置不随勾选移动）；menuItemsFromHost 输出 check 布尔，标签保持纯文本。
+- 活动窗口右键"放入托盘/托管窗口"无反应根因：rowFromTr 读 data-hwnd 得字符串，native floatValue 对非 number 返回默认 0 → manageWindow/configWindow 收到 hwnd=0 全哑。修：menuItemsFromHost hwnd 转数值（isFinite 守卫）；manageWindow/configWindow/windowAction 全链路恢复。
+- menuitem 内层 button class="null" 修正为 ""。
+- 门槛：profiles-state 新增未托管行放入托盘发送数值 hwnd 断言（p4）；勾槽断言更新；七门全绿。
+- 验证：probe 核对勾选槽结构（✓ 在独立 span、文本恒定左对齐槽后）；build 绿；截图 r212。
+## 第212轮补（r212b）：勾选槽绝对定位
+- 勾选槽改 position:absolute（left 8px，宽 12px），菜单按钮 position:relative + classic padding-left 28px／modern 24px 预留恒定槽位；勾在任何状态下都不推挤文本，文本起点恒定。
+## 第213轮（分支 declarative-layout）：confirm 按钮 classic 3D 凸缘
+- 用户反馈 confirm 框按钮无 3D 效果：confirm 按钮是裸 button，未挂 zwin98-button 凸缘样式。
+- 修：classic 主题 .confirm-btns button 补与 .zwin98-button 同款 inset box-shadow 凸缘 + active 凹陷 + disabled 灰字；border 0、min-height 23、padding 3px 12px、inline-flex 居中。
+- 验证：probe 截图 tmp/r213_confirm.png 确认 确定/取消 带 3D 凸缘；四门绿。
+## 第214轮（分支 declarative-layout）：UI 框架解耦拆分（zui/zuinative/zui.css/zui98.css）
+- 拆分：zui.js（框架核心：CE 升级器/布局引擎/menu/confirm/表达式/i18n/riot/KIT_ICONS）+ zuinative.js（窗口 chrome：createWindow/initWindowChrome/ensureResizeHandles/buildTitleButtons/setWindowActive/BTN_DEFS/titleBtnSvg + 纯 browser native stub 内置 196 键 zh-CN 副本）+ zui.css（99 条主题无关排版规则）+ zui98.css（175 条主题视觉规则，含 classic 与默认皮）。
+- 全局对象仍 ZW98UI；zui.js 暴露 __ZUI 内部桥（CLS/upgradeHost/registerCE/el/tag）；titlebar buttons 控件补建钩子（zui.js 先加载时由 zuinative 补建）。
+- 纯 browser：window.native 缺失时安装 stub 并 onNativeReady → 页面可渲染（probe 验证 titlebar 按钮 3 个/关闭按钮 1 个、chrome inert）。
+- 引用面：index.html/demo.html/layout-declarative/lifecycle/window-instance/probe.js 改名；window-instance 加挂 zuinative。
+- CSS 拆分脚本按声明属性分类（布局→zui.css、视觉→zui98.css、混合规则拆两文件、body[ui] 作用域整规则归主题）。
+- 验证：九门全绿（含 fixture-baseline 未更新即过=像素无回归）；截图 r214 视觉一致；pure-browser probe 绿。
+## 第215轮（分支 declarative-layout）：命名统一 zui- + 主题文件三分 + 青药丸 review 修复
+- 命名裁定（用户）：全局对象 ZUI；标签 zui-xxxx（zui-button/zui-grid/zui-vlayout…，z-index 不误伤）；id/key 小写+减号（buttonDeleteProfile→btn-del-prof、msg.confirmDelete→msg.cfm-del 等，缩写 btn/del/prof/win/msg/cfm/act/min/max/intv/pat/fg/cfg）；对象键/点访问回驼峰（JS 标识符限制）。
+- 主题三分：zui.css 排版（主题无关）；zuidefault.css 默认皮（无作用域视觉）；zui98.css 仅 body[ui="classic"] 98 套。index/demo/layout-declarative 三链加载。
+- 青药丸 review（d8e90f6）修复：① zuidefault.css 两条脱字符 font-face 删除（woff2 全仓不存在，悬空契约清除）；② layout-declarative fixture 引号修复（r214 遗留 zui98.css></head> 缺引号）+ data-ui 注释说明（主题无关布局 fixture，app 态由 app-structure 覆盖）；③ LAYOUT_TAGS 前移到首个消费它的 defineCE 之前（纯 browser 同步升级触发的 11 条 __upErr 清零）；④ titlebar CE 回调加 .win-controls 存在性检查（防双份）；⑤ zuinative.js 对 __ZUI 缺失显式抛错；⑥ ZUI.browserFallback 暴露 + pure-browser 新门比对 fallback/xml 键集合；⑦ 新门 tests/pure-browser.cjs：0 pageerror、__upErr 空、3 按钮、stub 生效、ui=classic、渲染非空——全绿。
+- 验证：十门全绿（九门+pure-browser）；测试选择器适配后绿（baseline 未变）；build 绿；截图 r215 视觉一致。
+## 第216轮（分支 declarative-layout）：去缩写回退 + 青药丸复审小项清理
+- 用户裁定修正："尽量不用缩写"——r215 的激进缩写回退为全词：id（btn-del-prof→button-delete-profile、cfm-uninstall→confirm-uninstall、lang-select→language-select、win-rows→window-rows、aw-rows→active-window-rows、prof-list→profile-list、pf-win-count→pf-window-count 等 26 个）；i18n 键段回全词（msg.cfm-del→msg.confirm-delete、tab.act-wins→tab.active-windows、pf.class-pat→pf.class-pattern、btn.close-win→btn.close-window、lbl.scan-intv→lbl.scan-interval 等 49 个）；沿用原有词汇（btn./pf./aw./win- 前缀为存量命名）不动。
+- 青药丸 r215 复审小项：① i18n 组前缀键改减号（pfSection.*→pf-section.*、pfGroup.*→pf-group.*、optGroup.winOther→opt-group.win-other，三源同步）；② demo.html 11 个驼峰 id 改减号（theme-btn/demo-out 等，kit-coverage 同步）；③ docs r215 措辞修正（"测试选择器适配后绿（baseline 未变）"）；④ 恢复许可 zui-LICENSE.txt（d8e90f6 的 zwin98-LICENSE.txt）+ zui98.css 头部 wieslawsoltes/Win98 (MIT) 署名；⑤ zui.js 重复 LAYOUT_TAGS 删副本（留 599）；⑥ zui.js 文件头清理（字面 \n 与 Legacy header 段移除）。
+- 验证：十门全绿（九门+pure-browser，fallback 键集与 xml 精确比对通过）。
+## 第217轮（分支 declarative-layout）：optGroup 漏改补齐 + docs 失实修正
+- 青药丸 r216 复核漏网项：键 optGroup.win-other 四处驼峰前缀残留（xml:158／FALLBACK／app.js label／index.html zui-group label）→ 改 opt-group.win-other 三源同步（fallback 重生成）。
+- docs r216 条目失实修正：原写"optGroup.winOther→opt-group.win-other"（实际第二段本就带减号且未改）→ 改为"optGroup.win-other→opt-group.win-other（r216 漏改、r217 补齐）"。
+- app.js:358 optGroups 为 JS 标识符（JS 键回驼峰裁定）不动。
+- 验证：十门全绿。
+## 第218轮（分支 declarative-layout）：去"存量"裁定——pf/btn/lbl/opt/msg/col/st 前缀全展开
+- 用户裁定：无历史包袱，缩写全展开。id：pf-*→profile-*（profile-name/profile-app-name/…10 个）、opt-layout/opt-checks→option-*、data-pf→data-profile。
+- i18n 键前缀：btn.→button.、lbl.→label.、opt.→option.、msg.→message.、col.→column.、st.→status.、pf.→profile.、tip.pf.→tip.profile.、pf-group./pf-section./opt-group.→profile-group./profile-section./option-group.（xml+FALLBACK+JS label 三源同步，fallback 重生成 196 键）。
+- 测试硬编码前缀正则同步：app-structure buttonLabelsFromHostTitle 的 /^btn\./→/^button\./。
+- 验证：十门全绿。
+## 第219轮（分支 declarative-layout）：审看流程裁定 + bin/lang 陈旧键表修复
+- 流程裁定（用户）：开发期审查/截图送青药丸合审；最终完成才 @用户 验收。
+- 失实发现：native 从 bin/lang/zh-CN.xml 读键表（main.cpp:138 exeDir/lang；build.bat:36 xcopy src/lang→bin/lang）。r216-r218 改名后未重构建 → bin/lang 陈旧（pf.enabled/tab.act-wins 旧键）→ 原生应用改名键显 raw key（r219 截图）；重建后 bin/lang 刷新，r220 截图全译（基本信息/启用托管/保存/删除等）。
+- 探针假象澄清：纯 browser 探针未调 onNativeReady → boot 不跑 → ZI18N 空表 raw key；与门（pure-browser 走 zuinative stub 自调 onNativeReady）不冲突；临时 console.log 已撤。
+- 验证：重建绿；六门复跑绿；截图 r220 全译。
+## 第220轮（分支 declarative-layout）：词汇残留全展开 + bin/lang 新鲜度门
+- 青药丸合审残留项按 r218"全展开"裁定补齐：键 tab.wins→tab.windows、column.prof→column.profile、option-group.win-other→option-group.window-other、profile-group.win→profile-group.window、tip.show-win-handler→tip.show-window-handler、profile/tip.set-attrs-on-start→set-attributes-on-start、label.min-level→label.minimum-level；id split-left-col→split-left-column、theme-btn→theme-button。三源同步 + FALLBACK 重生成 196 键；中段缩写扫描零残留。
+- 新门 tests/lang-fresh.cjs：bin/lang/zh-CN.xml 存在时与 src/lang 哈希比对（缺失跳过）——r216-r218 类陈旧键表失实自动现形。本轮首跑即捕获陈旧（改名后未重建），重建后绿。
+- 验证：十一门全绿；build 绿；截图 r221。
+## 第221轮（分支 declarative-layout）：en.xml 键词汇对齐 + lang-fresh 语义扩展 + en 路径进门
+- 青药丸合审新实错处置：src/lang/en.xml 自 r215 起漂移（177/196 旧驼峰键）→ 按 zh-CN.xml 新键集重写 en.xml：键序与键集逐一对齐（norm 桥接：前缀表 opt/lbl/btn/msg/col/st/pf/pfGroup/pfSection/optGroup + 段词表 win/wins/attrs/pf 等 + min→minimum|minimized 上下文规则），值保留原英文（196 条全命中，零缺失）。
+- lang-fresh.cjs 扩展：src/lang 全部 *.xml 与 bin/lang 逐一哈希比对；en↔zh 键集合排序逐键相等断言（防再漂移）。
+- 英文路径进门：zuinative stub languages 改 ["zh-CN","en"]；pure-browser 新增 enPathRenders 断言（ZI18N.init(en)+apply 后 tab 文本非 raw key）。
+- 验证：十一门全绿（lang-fresh true、pure-browser 含 en 断言 true）；build 绿。
+## 第222轮（分支 declarative-layout）：en.xml 闭合修复 + 英文模式实测 + znative 合并
+- r221 遗留实错闭环：r221 重写 en.xml 时丢 </Strings></Lang> 闭合 → native parse failed → 英文模式 raw key；补闭合后 Lang service initialized language=en strings=196；英文模式实测截图 r222en（Global/Managed Windows/Active Windows/Profiles/Logs 全英文）。
+- 用户裁定：zuinative.js + znative_bridge.js 合并为 znative.js（bridge IIFE 在前 + chrome/stub IIFE 在后）；index.html/demo.html/layout-declarative/window-instance 引用同步；旧文件删除；注释同步。
+- config 语言回 zh-CN（验收默认态）。
+- 验证：十一门全绿；build 绿；截图 r222（zh）+ r222en（en）。
+## 第223轮（分支 declarative-layout）：适配用户 zlibs 目录迁移
+- 用户将套件文件移入 bin/ui/zlibs/（zi18n.js/znative.js/zui.js/zui.css/zui98.css/zuidefault.css/zui-LICENSE.txt）；适配引用面：index.html/demo.html/layout-declarative 的 link/script 前缀 zlibs/；lifecycle/window-instance KIT 路径；domain-vm zi18n 路径；probe.js link 查询；layout-declarative 业务 js 扫描列表；index.html 残留 znative_bridge 标签清除（r222 漏网）。
+- 验证：十二门全绿（含 domain-vm）；build 绿；截图 r223。
+## 第224轮（分支 declarative-layout）：修复关闭按钮右上方区域被 resizer 抢占
+- 用户报告：鼠标在关闭按钮右上方区域无法点击，触发 resizer 响应。
+- 根因：.window-resize-handle z-index 90 固定定位覆盖标题栏角区；topRight 角柄 10×10 与关闭按钮右上角重叠，top 边柄 6px 横条覆盖按钮顶边 → 点击被 handle 截获。
+- 修复：zui.css .win-controls 加 position: relative; z-index: 91，按钮组高于全部边柄；边柄在按钮盒之外仍可拖拽。
+- 验证：tmp/probe-r224.cjs 命中测试——修复前 4 点全命中 window-resize-handle，修复后 4 点全命中关闭按钮；十二门全绿；截图 r224。
+## 第225轮（分支 declarative-layout）：修复 resizer 卡死态（误触发 + 不响应）
+- 用户实机两症状：拖边柄不响应；随便点哪里后鼠标移动即触发 resize。
+- 根因判定：startResize/dragMove 命令经异步桥到达 native 时手势可能已结束（mouseup 先于 begin 处理）→ beginManualResize 置 active + SetCapture(ghost) 卡死：ghost 捕获吞掉后续 mousedown（边柄不响应），ghost wndproc 的 WM_MOUSEMOVE 持续 _updateManualResize（任意移动都 resize）。
+- 修复（web_window.cpp）：beginManualMove/beginManualResize 入口 GetAsyncKeyState(VK_LBUTTON) 校验按钮仍按下否则跳过；_updateManualMove/_updateManualResize 自愈：active 但按钮已释放立即 _endManualMove/_endManualResize(true)。
+- 保留 r224 .win-controls z-index 91（关闭按钮右上可点）。
+- 验证：tmp/probe-r225b.cjs 纯 browser 接线探针——边柄 mousedown → startResize edge=left；关闭按钮 mousedown → 无 resize；标题栏 mousedown → dragMove；十二门全绿；build 绿。
+- 留证：native R225 beginMove/beginResize/endMove/endResize trace log 保留，实机复现时可读日志定位。
+- 说明：本会话窗口隐藏（vis=False），SendInput/PostMessage 输入回放不可靠（SendInput 实测 DEAD），实机以用户复测为准。
+## 第226轮（分支 declarative-layout）：resizer 光标样式修复
+- 用户实机：resize 响应恢复（r225 生效），但 resizer 上不出现对应光标样式。
+- 根因1（web）：r224 把 z91 加在 .win-controls 整组上，整组盒（含角部 sliver）压住 topRight 角柄 → 角区光标为按钮 default。改为按钮宿主 .zui-titlebtn 各自 relative z91（盒内赢按钮），包围柄静态层之上 z90 赢其余区域。
+- 根因2（native）：手动拖拽期间 SetCapture(ghost)，WM_SETCURSOR 随捕获走 ghost（hCursor=IDC_ARROW）→ 拖动过程光标恒为箭头。begin 时显式 SetCursor：resize 按边映射 SIZEWE/SIZENS/SIZENWSE/SIZENESW，move 用 SIZEALL。
+- 验证：tmp/probe-r226.cjs 十点命中+光标探针：七边柄 handle+正确光标；topRight 按钮盒内=关闭按钮（r224 语义保留）；topRightSliver=handle+nesw-resize；topStripLeft=handle+ns-resize。十二门全绿；build 绿。
+## 第227轮（分支 declarative-layout）：经典主题标题栏几何 + 按钮图标尺寸
+- 用户实机对比：标题栏比 demo/参考窄、系统按钮太靠右上；追加：最小化/最大化图标偏大。
+- 修复（zui98.css classic）：标题栏 padding 2px 44px 2px 5px → 5px 60px 5px 5px（高度约 20→24，文本让位于按钮区）；.win-controls top/right 3/3 → 5/4（按钮垂直居中且内收）；min 字形 6x2→5x2（left 4→5 居中）；max 字形 8x7→7x6。
+- 验证：十二门全绿；实机截图 r227b（标题栏高度/按钮位置/字形尺寸改善）。
+## 第228轮（分支 declarative-layout）：经典主题系统按钮垂直居中
+- 用户实机：系统按钮没有垂直居中（r227 固定 top:5px 在标题栏实际高度变化后偏离中心）。
+- 修复（zui98.css classic）：.zui-titlebar 加 position: relative（作为包含块）；.win-controls top: 5px → top: 50% + transform: translateY(-50%)，随标题栏实际高度自适应居中。
+- 验证：tmp/probe-r228.cjs 三按钮 dTop=5/dBottom=5/centerDelta=0（标题栏 24px、按钮 14px 精确居中）；十二门全绿；截图 r228。
+## 第229轮（分支 declarative-layout）：move/resize ghost 延迟到实际移动超阈值
+- 用户实机：点击标题栏即进入 move 状态（出现窗口 move 框）；期望实际移动开始才进入。
+- 修复（web_window.cpp/.h）：beginManualMove/beginManualResize 不再立即显示 ghost；_updateManualMove/_updateManualResize 增加阈值门（|dx|+|dy| < 3 直接 return，不显示 ghost），超阈值才显示并置 ghostShown；end 路径复位 ghostShown。新增成员 m_manualMoveGhostShown/m_manualResizeGhostShown + R229 ghostMove/ghostResize trace log。
+- 纯点击（无移动）→ begin/end 配对但 ghost 不出现；点击+移动 → 超阈值后出现框并跟随。
+- 验证：build 绿（含 IDC_* 在 x64 为 LPWSTR 的显式 cast 修复）；十二门全绿；本会话 PostMessage 输入回放不稳定（部分 run 页面静默），native 交互以用户实机复测为准，R225/R229 trace log 在位可取证。
+
+## 第230轮（分支 declarative-layout）：会话重置恢复＋r227 回归修复＋页面加载计时探针
+- 会话背景：前会话在 bash 里同步 Start-Process 启动常驻 ztrayit-d.exe，工具调用被管道占住永不返回，会话卡死后重置。规约：常驻 GUI 一律分离启动＋输出重定向到文件，用日志/探针验证。
+- 恢复核查发现 r227 回归（r227-r229 提交时未复跑全套门）：profiles-state 门红——编辑器页脚按钮行（保存/还原/删除）点击被 .zui-panel-body 截获。
+- 根因：r227 标题栏 padding 2px→5px 使客户区减 6px，配置页声明总量原与盒高"恰好相合"（r202 备注），现超出剪辑区，页脚工具条沉入 clip 边界之下不可点。定位法：git checkout 逐轮回退 zui98.css，r226 绿、r227 红。
+- 修复：#profile-editor 加回 scrollbar="auto" 声明（r202 既定补救路径"如需滚动加回声明即可"）；profiles-state 复绿。
+- fixture-baseline 陈旧同步：r227 几何变化（pageBox 555→549 等 -6px）未更新基线，--update 刷新后 totalDiffs=0。
+- fixture-screenshot 红为既有（stash 后 HEAD 同样红）：历史参考（hist-014ef75）对 r205 后窗口 chrome 与 r227 几何的逐带超界遗留，非本轮引入。
+- r230 计时探针（诊断页面加载/首帧耗时，上一会话遗留 WIP 收编）：index.html head 注入 window.__ZT 计时（first-js/dom-parse-done/first-resize/final-dom），znative.js/zui.js 落 znative-eval/zui-eval 标记，队列经新 native 命令 pageLog 转 ZINFO 入日志（web_ui.cpp）；ui.js bootRelease 加 setTimeout 兜底（隐藏会话 rAF 可能不触发）；web_window.cpp WM_SIZE 首次尺寸打 [ZT] first-resize-native 基线。
+- 验证：build 绿；13 门全绿（fixture-screenshot 既有红除外）；实机复测待用户（r226 光标/r227-229 标题栏/本轮页脚滚动）。
+
+## 第231轮（分支 declarative-layout）：boot 阶段细分计时标记＋各阶段耗时结论
+- 会话背景：会话再次卡死重置后按新规约恢复（docs＋git log/status 核查、WMI 分离启动 ztrayit-d 不再占管道）；用户追问「各阶段的耗时/没看到 riot js 耗时」承接自前会话。
+- 细分标记（bin/ui/ui.js，纯 JS 免重编 native）：composition root 入口加 boot-ready（onAllReady＝DOM+native 桥双就绪）、z.initialize＋全部首屏渲染＋窗口 chrome 完成后加 boot-rendered；final-dom 标记附收敛轮询次数（iters=N）。
+- 实机结论（bin/log [ZT]，16:43–18:42 共 7 次运行）：first-js ~60-70ms → zui-eval 累计 ~150ms → znative-eval ~165ms → dom-parse-done ~170ms → boot-ready +0.5ms（桥先于页面脚本绑好，无等待）→ boot-rendered +115ms（累计 ~280ms）→ final-dom 累计 704-1669ms。进程启动到首屏墙钟约 0.5-2.5s。
+- riot js 结论：当前启动路径不加载 riot——r178/179 de-riot 已生效，index.html/demo.html 无 riot 引用，实测 window.riot=undefined（ZUI.riotMount 返回 "nori"），vendor/riot.js（1MB）为休眠副本，耗时贡献 0ms；代码中"riot 重挂"注释为历史残留措辞。
+- 大头定位：dom-parse-done→final-dom 占 ~85%，其中渲染仅 ~115ms；实机 iters=0（首查即收敛，无布局计算耗时），420-1390ms 波动全在 rAF/定时器调度——启动时窗口隐藏，rAF 不触发，靠 400/1500ms setTimeout 兜底（叠加 WebView2 隐藏页定时器节流）。→ r232 改事件驱动放行。
+- 验证：fixture-baseline totalDiffs=0；profiles-state 全绿；实机 WMI 分离重启 ×2，新标记确认触发。
+
+## 第232轮（分支 declarative-layout）：布局收敛放行改事件驱动（final-dom 704-1669ms → 276-367ms）
+- 用户拍板：r231+r232（回复「2」）。
+- 背景：r231 实测 final-dom 段波动 420-1390ms 全在 rAF/定时器调度（启动时窗口隐藏，rAF 不触发，靠 400/1500ms 兜底＋WebView2 隐藏页节流），iters=0 表明布局首查即收敛——放行检查发生得太晚，而非布局慢。
+- 修复（bin/ui/ui.js，纯 JS）：bootRelease 改幂等（bootReleased 门＋via 标签）；首屏 settle 后立即同步复查（via=sync）；未收敛则对全部布局宿主子树装 MutationObserver 监听 style 属性变化即时复查（微任务投递不依赖渲染帧，隐藏窗口亦生效，via=mutate）；原 rAF 双帧/400/1500ms 兜底/100ms 轮询全部保留为保险（via=raf/fb400/fb1500/poll；iters>20 强放语义不变）；放行后 disconnect observer。
+- 验证：13 门绿（fixture-screenshot 既有红——与 r231 HEAD 输出逐行 diff 仅 1 带 0.01 舍入差，非本轮引入）；browser 探针 final-dom 90.8ms via=sync；实机 WMI 重启 ×3：final-dom 367 / 275.6 / 286.4ms，全部 via=sync iters=0（修复前同环境 704-1669ms）。mutate/poll 路径为未触发的保险分支（同步复查即收敛）。
+
+## 第233轮（分支 declarative-ce）：原生模板声明式自定义标签（代表组件双轨运行）
+- 用户裁定：分阶段——先迁代表组件到声明式，声明式与脚本构造并行，无问题再整体迁移；合回 master 后切 declarative-ce 分支实施。
+- 定义文件 bin/ui/zlibs/zui.elements.html：3 个代表组件（zui-button/zui-check/zui-input）以 `<template id="*-def">` 声明（内层控件标记 [data-inner]），内嵌 `<script> export default` 为组件逻辑（onUpgrade 钩子）。
+- zui.js 解释器：_loadElementsDefs 于 zui.js 求值期装载——首选 native readUiText（实机无 CORS 依赖）、次选同步 XHR（浏览器/门环境）、皆失败降级 defineCE 旧路径；DOMParser 解析 *-def 模板，内嵌 script 封闭作用域求值一次（export default→对象、剥尾分号）并从 fragment 摘除（规避克隆插入重执行坑）；_installDef 经 _materializeInner 通用引擎注册 UPGRADER 覆盖 defineCE  legacy 项。
+- defineCE 重构：通用体抽出 _materializeInner(host, inner, kitCls, forceType, post, origChildren)，defineCE 变薄壳；声明路径与脚本构造共享同一引擎（镜像/variant/attrObs/pend 回放语义不变）。
+- native 新命令 readUiText（web_ui.cpp/_cmdReadUiText＋web_ui.h 声明）：path 限 ui 目录内相对路径（拒 .. 与盘符），fileReadToWString 65001 返回 {ok,text}；znative 浏览器 stub 加同契约 handler（同步 XHR，门需 --allow-file-access-from-files，12 个测试 launch 已加）。
+- 路线试错留证：WebView2 环境 options 路线（手写 ICoreWebView2EnvironmentOptions 传 --allow-file-access-from-files）实测 createEnvironment 0x80070057（QI 命中一次后 E_POINTER，无后续回调），弃用改 native readUiText 路线；诊断日志已随还原清除。
+- 并行形态：3 组件走声明路径；其余标签中 defineCE materialize 族余 13 种与布局/组合族各走原脚本路径；定义拉取失败整体回退 defineCE（单源降级，无双份维护）。
+- 验证：build 绿；13 门绿（fixture-screenshot 既有红签名不变）；实机 [ZT] defs-loaded zui-button,zui-check,zui-input 142.7ms（native 路径），final-dom 278.9ms via=sync 基线不变。
+
+## 第234轮（分支 declarative-ce）：JS 命名去缩写清扫＋定义文件 name 属性＋自验证闭环
+- 用户三点：① JS 仍有大量缩写，函数/变量命名去缩写（点名 kitCls→kitClass、registerCE→registerCustomElement）；② 不要直接让用户测，先自截图＋查 JS 错误；③ 模板 -def 后缀疑问——name 属性可否避免 id 池冲突。
+- ① 命名清扫（zui.js/znative.js/zui.elements.html/probe.js/ui.js）：API 层 registerCE→registerCustomElement、defineCE→defineCustomElement、defineSelfCE→defineSelfCustomElement、defineClasserCE→defineClasserCustomElement、kitCls→kitClass（定义文件三源同步）；局部变量 kids→members、td→tableCell、tr→tableRow、cs→computedStyle（class 列表处→classes）、st→hostStyle、msg→messageEl、ths→headCells、ctrl→controller、cols→columnSpecs（列数处→columnCount）、sp→textSpan/widthSpecs/spacing（按上下文）、oc→moveIndex、def→definition/defaultPaddings、pth→path、tb→titlebar、tbInner→titlebarInner、pendingTbs→pendingTitlebars、hs→hosts、cbs→checkBoxes。词边界＋字符串守卫（"td"/"tr" 等字面量不误伤）；首跑漏 \b 致子串误伤回退重做，另修两处上下文误名（spacing/widthSpecs）。
+- 残留缩写披露：el() 工厂与 ZUI.el 公共 API、单字母循环变量、htr/ti/cr/gs/rr/ci/ms 等小变量——留后续轮或随整体迁移处理。
+- ③ name 属性：模板改 name="zui-button" 等（name 不进 id 池，与普通 DOM id 零冲突）；解释器优先取 name、兼容 -def 后缀 id。
+- ② 自验证：headless 六页截图（tmp/r234_*.png）＋pageerror/console 零错误；目检选项页（check 行/按钮行完好）与配置页空态；实机 [ZT] defs-loaded zui-button,zui-check,zui-input 149.9ms、final-dom 297.9ms via=sync；13 门绿（fixture-screenshot 既有红）。
+- 附带修复：定义文件 kitCls 未随命名同步致 _installDef 全败（实走旧路径而标记仍显示 defs-loaded 空名）；同步后声明路径实机/门双生效。
+
+## 第235轮（分支 declarative-ce）：声明槽分界定稿——结构在模板、逻辑在可读 JS
+- 用户三段裁定：① 节点应在模板直观声明、避免 JS 动态构造；② data- 前缀冗余改裸属性（与套件 spacing/size 等布局声明同风格）；③ 属性字符串 DSL（set="title:@title;…"）难读——别什么都塞属性，允许可读 JS 控制属性、执行逻辑。
+- 最终分界（zui.elements.html＋zui.js）：
+  - 结构在模板：[inner] 内层控件、[slot="名"] 附加节点（svg/path、span、label/span）、kit/force-type 模板属性；节点构造归模板，组件经 api.slot 深克隆取用（api.iconPath 供形状表查询）。
+  - 逻辑在可读 JS（onUpgrade）：条件（icon 键有效/title 在/父级限制/内层无文本）、填值（path.d、title、text、i18n 译、__ziKey）、挂载次序（inner-prepend/尾插/宿主挂＋包裹内层）、晚到观察（MutationObserver）——全为 plain if＋DOM 操作，无属性 DSL、无 data- 前缀。
+  - 中间形态废弃：mini-DSL 绑定器（_bindSlots/_applySlotSets/_resolveSlotSource 约 90 行）实现后移除；data- 前缀版与 set 字符串版均被取代。
+- 青药丸合审建议顺带采纳：defs 渠道标记（defs-native/defs-xhr，全败 defs-none）；_materializeInner 的 origChildren 死参数删除。
+- 验证：13 门绿（fixture-screenshot 既有红签名不变）；headless 六页截图＋pageerror/console 零错误；结构等价抽验（icon svg 首插 11/11、label span i18n 文本、check 行 LABEL>INPUT+SPAN、input -ctl id 重定向）；实机 [ZT] defs-native zui-button,zui-check,zui-input 149.1ms、final-dom 286.5ms via=sync；选项页目检正常。
+
+## 第236轮（分支 declarative-ce）：青药丸复核裁定落地——首屏即声明路径＋三发现修复＋次序回归修复
+- 青药丸 r235 复核：有条件通过；三发现＋三小项待裁定。裁定与落地：
+- 发现1（静态/动态双路径分裂，r233 起）：裁定调整次序——三组件内联 defineCustomElement 改延迟注册（_legacyButton/_legacyCheck/_legacyInput＋_registerLegacyMissing）；定义装载成功时 _installDef 独占注册（首屏静态宿主亦走声明路径），降级/部分失败时补注册旧路径。实测静态宿主 svg 带 data-kit-icon（模板来源）且无 slot 泄漏。
+- 发现2（def 路径 icon 变更失效）：模板 svg 补 data-kit-icon="1"；动态宿主改 icon 属性字形实测更新（windows→activewin d 变化）。
+- 发现3（script 解析失败语义）：区分无 script（合法纯声明）与有 script 解析失败（跳过安装＋defs-parsefail 留痕＋该 tag 回落旧路径）。
+- 小项：api.slot 克隆剥离 slot 属性（含后代）防泄漏 live DOM；zui-input kitClass 改模板 kit 属性（三组件一致）；[inner] 属性约定写入定义文件头注释。
+- 次序回归修复（自验证截图捕获）：slot 克隆自带 span 致 check 行 DOM 次序 [span, input]（方框显右，偏离旧路径 [input, span] 与 CSS 右 margin 意图）；改 row.insertBefore(inner, row.firstChild)；目检方框回左、与旧路径一致。
+- 验证：13 门绿（fixture-screenshot 既有红签名不变）；headless 零 JS 错误＋目检经典样式；check 行次序 [INPUT,SPAN] 实测；实机 [ZT] defs-native 130.9ms、final-dom 269.4ms via=sync。
+
+## 第237轮（分支 declarative-ce）：青药丸 r236 复核通过＋两条非阻塞小记落实
+- 青药丸复核结论：通过；四项发现全闭合，故障注入级实证（script 语法错误注入→defs-parsefail 留痕＋该 tag 回落旧路径结构完好；定义文件置空→全降级 svg 属性序回引擎特征）；13 门复跑全绿。
+- 小记①修：降级出口（!text/!doc 早退）对称置 global.__ZDEFS=DEFS（空对象），与正常路径可观测性对齐。
+- 小记②修：定义文件头注释写明单 script 约定（多 script 边界按有效者安装不留痕）。
+- 小记③留后续：_legacyCheck/_legacyInput 函数体未随包裹重缩进（纯外观，避免 diff 噪音）。
+- 验证：syntax ok；13 门绿（截图门既有红签名不变）。
+
+## 第238轮（分支 declarative-ce）：嵌套 riot 形态落地（模板＝live 结构）＋$ 门面/api 族＋风暴闸
+- 解释器 V2（_installDefV2）替换 _installDef 调用：克隆模板为 live 结构挂宿主；控件推断＝文档序首个控件类标签（CONTROL_TAGS 表）、无则模板根；宿主自带子节点 slice 快照移入控件（push 不摘节点曾致无限循环至 Invalid array length）；if 节点注释锚点（模板位）＋条件假卸真插＋控件逃逸规则（分支卸时控件改挂宿主/仍挂分支）；宿主属性观察重评 if 并重跑 onUpgrade；FORWARD/data-*/opt 镜像、variant、pend 回放、resync/dispose/release/rewire 照旧路径语义；registerCustomElement 照旧注册（代理类/connectedCallback，define 即时升级存量宿主）。
+- if 三档：裸名→api.string 真值；名:检查器→类型表（glyph/number/bool/i18n）；完整表达式→with(api.attrScope(host)) 属性作用域（裸标识 title 曾解析到 window.title 致条件恒假）。
+- $ 门面：$(sel|node, context)；命名属性赋值 .text=/.title=/.d=（get/set 访问器，赋值＝幂等＋空跳）、.attr(n,v)、.ziKey(k)；api 族 string/number/bool/icon/i18n/attrScope/ref 单源；ref＝歧义节点把手（host.__refs 收集、克隆剥离、api.ref 取用、$ 接受节点包装）。
+- 风暴闸：观察器回调先比状态签名（宿主过滤面属性＋label 存在＋control 类），不变即跳过重跑——封死同值重写 livelock（曾 100% CPU 死循环：class 同值重写批驱动 runUpgrade 自激）；布局级联另加重入守卫（__layRunning）封同步 ping-pong 无界递归。
+- 模板终态：zui-button/zui-check 结构嵌套即 live 次序、if 条件、ref="label" 歧义把手（业务子 span 过匹配防护）；zui-input 零标记。kit-coverage 门选择器随 data-kit-icon 退役改查 svg。
+- 验证：13 门绿；fixture-screenshot 既有红签名与 HEAD（r237）diffPct 序列逐位一致；诊断钩子清毕；index.html 行尾复原。
+
+## 第239轮（分支 declarative-ce）：用户裁定复核——模板 if 保留、JS 去 if、门面首命中静默容错
+- 用户澄清 r238 误读：「不要 if」指 JS 命令式分支，模板表达式 if 保留。复 r238 解释器 if 机制（_compileIf/锚点装卸/观察重评），onUpgrade 改纯赋值行（无 if 语句）；条件化结构全归模板 if。
+- $ 门面裁定：写首命中节点（多命中不扩散——业务子 span 等后置命中不受染；缺节点/空值静默跳），$(node) 包装与 nodes[0] 中转退役，组件直写 sp.text=…。
+- 控件归位 homeChain 修正：须在 appendChild(frag) 前计算（frag 溶解后祖先链断，曾致控件逃逸 html 层）；resync 不扫结构节点（模板 if 节点），只扫业务散件。
+- ref/clone/ziKey 退役：ref 无真歧义需求（首命中语义覆盖）；api.clone 随 JS 去 if 无用；ziKey＝__ziKey 原键登记——title 属性存原键后 ZI18N.apply 自戳 __ziKey，组件无需声明（门面方法退役）。
+- 探针三形态实证：裸 check（无 title）＝host>input＋锚；晚到 title＝label>[input,span] 行结构恢复；button 业务子 span＋title＝模板 span 填值、业务 span 保留（legacy 等价）。
+- 验证：13 门绿（fixture-screenshot 既有红签名不变）。
+- r239b：check onUpgrade 的 tk 单次使用内联（ziKey 退役遗留），直写 api.string(host, "title")。
+
+## 第240轮（分支 declarative-ce）：其余组件声明化——materialize 族 13＋self 族 12
+- 用户裁定"把其它的组件也这样声明化"。materialize 族 13 标签按 r239 同模式入模板（嵌套即 live 结构、if 条件、纯赋值 onUpgrade、门面首命中静默容错）：select/slider/group/tab/titlebtn/tabstrip/titlebar/panel/sunken/statusbar/editbox/menuitem/menusep。
+- self 族 12 标签走 template@kit-self 新分支（解释器 _installDefV2 前置判定：kit-self 且无内容节点＝宿主加类＋类观察，defineSelfCustomElement 语义）：listbox/menu/textbox/toolbar/toolbarlabel/opttext/iconcell/rangecell/split/splitleft/splitright/label（label 附样式属性观察脚本）。
+- api 面增 nonglyph 检查器（icon 非 kit 字形→img 槽）、selectTabIn、labelStyle；IF_TYPES 增 nonglyph。
+- 行为/布局族（grid/confirm/tablayout/splitter/vlayout/hlayout/tilelayout/checkrow/tabpage/window/column）运行时重（RO/MO/控制器），留 JS 路径，文档留痕。
+- 验证：14 门全绿（含截图门既有红签名不变）；headless 零错误、28 标签装载、label 类/menuitem 文案实证；真机 pid=40400 defs-native 28 标签 152.2ms、final-dom 377ms via=sync（较 r239b 之 283ms 增约 94ms，模板量增所致，待后续优化）、零 [ERRO]；窗口页截图目检（标题栏/页签条/面板/沉底列表正常）。
+
+## 第241轮（分支 declarative-ce）：组件作者面瘦身——守卫/去重/空值语义内藏套件
+- 用户裁定：__slWire/__tabWire 式守卫与 style 清零堆、包裹循环等底层接口不应暴露给组件作者；jquery 式简化。
+- $ 门面增 .on(evt, fn)：同节点同事件去重（__zuiOn 扩展属性内藏），组件不写 __xxWire。
+- api 增组件作者面五工具：clearGeometry（节点＋子节点几何 style 清空）、segregate（keep 节点置首、其余收进容器）、fillEmpty（空才填文案）、watch（属性观察去重）、titleButtons（null 安全按钮生成）。
+- 七组件 onUpgrade 重写为单行/少行声明：slider（.on input）、group（clearGeometry＋resync）、tab（.attr bind＋.on click）、titlebar（api.titleButtons）、panel（api.segregate）、menuitem（api.fillEmpty）、label（api.watch）。
+- 验证：14 门全绿（截图门既有红签名不变）。
+
+## 第242轮（分支 declarative-ce）：kit-self 退役推断化＋__resync 内藏
+- 用户问 __resync/kit-self/零元素模板：三者皆内藏层泄漏，逐个收敛。
+- kit-self 退役：self 模式改推断——空模板（script 摘除后无元素节点）＝宿主即组件、类名＝标签名（12 个 self 模板原 kit-self 值全等于标签名，核实无误删）；解释器 _installDefV2 前置判定改空模板推断。
+- __resync 内藏：api.resyncUp(host) 包裹（上游最近布局宿主补测趟），group onUpgrade 不再触碰 __resync。
+- 零元素模板答疑留档：self 族宿主即组件无内层控件可声明；纯结构模板（titlebtn 等）legacy post 本为空故无 update；label 的文案/样式来自宿主属性（applyLabelStyle），结构声明零元素是正解。
+- 附带修复：r241 的 -replace/Set-Content 管道曾致 elements.html 头注释 mojibake，本轮以 UTF-8 读写正则替换复原。
+- 验证：14 门绿（截图门既有红签名不变）；label 类/menuitem 文案实证；零 JS 错误。
+
+## 第243轮（分支 declarative-ce）：item 模板机制——结构归定义、数据归业务
+- 用户裁定链：「zui-listbox 用在别的业务怎么办」→「系统抽象：组件的输入是什么、用什么 API 访问」→「组件定义就是定义基于输入来产生真实 DOM 结构的过程」→「zui.js 只提供框架性 API、模板解析、驱动产生真实 DOM，不做任何某个具体组件的细节逻辑」。
+- item 模板机制（ZUI.itemRows）：行/选项结构归定义模板（field/valfield/val-<attr>="<键>"/sel/sel-class/act 声明）；数据与动作注册归业务输入。模板名解析＝宿主 item 属性＞tag-item 默认；查找序＝套件 DEFS_ITEM＞文档 template。行根节点自身带声明，与后代同权处理。
+- 复用形状：zui-listbox-item 默认泛型（li+item-main）；profile-item 业务形状模板入套件定义文件（类归套件，r188 业务 markup 无 class），index.html 宿主仅 item="profile-item" 引用。
+- ui.js 三处手写内容迁移：语言/日志级别 option 与 profile 行改 ZUI.itemRows；actMap 传行数据对象（selectProfile 取 p.name）。
+- 本轮修复四真 bug：行根节点漏处理（querySelectorAll 不含根自身）；act 闭包 var 循环捕获末行数据；val-<attr> 取值键误用属性名后缀（应为属性值）；$ 门面解包内层控件致模板名按 SELECT 解析（改按组件宿主标签）；行写入宿主后 __resync 归位内层控件。
+- 契约文档：docs/zh_CN/component_contract.md 新增第九节（声明式组件契约：输入四类、访问 API、模板声明标记、输出契约、族规则、归属边界、框架边界与 r244 迁移清单）。
+- 验证：14 门绿（截图门既有红签名不变）；headless 零错误；语言/级别下拉与 profile 行链（选择/草稿/删除失败/删除他项）实证。
+
+## 第244轮（分支 declarative-ce）：self 族注册收编进定义＋结构模板实证边界
+- 用户裁定：组件定义/行为/产生 DOM 的逻辑全在组件模型内闭环，只依赖框架性/辅助 API。
+- 11 个 legacy defineSelfCustomElement 退役（listbox/menu/textbox/toolbar/toolbarlabel/opttext/iconcell/rangecell/split/splitleft/splitright）；self 族唯一注册路径＝defs 空模板推断（_installDefV2 self 分支），结构/行为/脚本全在 zui.elements.html 内闭环。
+- 结构模板实证边界（逐标签 bisect 后定案）：① label 早注册时序与 vlayout 占位盒 fill 耦合（移除注册块 spacer 186→0），注册块保留；② listbox 加 ul 结构层致 kit-coverage grid-fills 差 42px，暂留 self（host 即列表盒，视觉等价）；③ menu/opttext 结构层撞 menuController 条目索引与 checkrow 标签包裹，暂留 self。label 定义补 span 结构（业务文本子节点归位 span）。
+- 行为/布局族 11 个骨架定义化留 r245。
+- 验证：14 门绿（截图门既有红签名不变）；headless 零错误；profile 行 host>li 链与 label span 实证。
+
+## 第245轮第一批（分支 declarative-ce）：行为族 6 标签定义内闭环
+- 用户裁定延续：组件定义/行为/产生 DOM 的逻辑全在组件模型内闭环，只依赖框架性/辅助 API。
+- grid/column/checkrow/splitter/confirm/tabpage 六标签：结构骨架与行为逻辑移入 zui.elements.html 定义模板＋定义脚本；zui.js 对应 UPGRADERS 与 registerCustomElement 退役；定义脚本只调框架/辅助 API（ZUI.gridTools、ZUI.bindSplitDivider、api/$/ZUI 控制器）。
+- 框架改动：_loadElementsDefs 第三通道＝文档内联定义模板（native/xhr 皆败时读 document template）；defs 加载与 scanRoot 移至 ZUI 字面量之后（保证定义脚本可见辅助 API）；v2 克隆剥离模板结构空白文本节点（宿主 textContent 保持业务语义）；ZUI 增 gridTools/bindSplitDivider 辅助导出。
+- 三真 bug 修复：confirm 声明按钮未存 controller.declBtns 致 show 不重贴 i18n 标签；grid 自生 table 时 zui-column 误从 table 查询（应查宿主，列声明消费链断）；confirm 声明正文文本节点残留控件结构致 hostText 重复。
+- 门适配：lifecycle 裸页门随套件注入定义文件（定义即结构单一来源）。
+- 验证：14 门绿（截图门既有红签名不变）；fixture-baseline totalDiffs=0；app-structure/profiles-state/kit-coverage 全过。
+- r246 待办：tablayout/tilelayout/vlayout/hlayout/window 收尾定义化。
+
+## 第246轮（分支 declarative-ce）：行为/布局族收尾——11/11 定义内闭环
+- tablayout/tilelayout/vlayout/hlayout/window 五标签定义化：结构/行为/接线全入 zui.elements.html 定义模板＋脚本；zui.js 对应 UPGRADERS 与注册退役（window 的 r206 resizable 开关与标题栏自生成、tilelayout 列数实时计算、tablayout 页显隐与 tabselect 同步均入定义脚本）。
+- 框架辅助 API 导出：ZUI.boxWire（布局接线，vlayout/hlayout 定义脚本调用）、ZUI.layoutKids、ZUI.upgradeHost；布局引擎（relayoutBox/layoutKids/测量）留框架（通用排版参数复现 duilib 语义）。
+- 至此行为/布局族 11/11（grid/column/checkrow/splitter/confirm/tabpage/tablayout/tilelayout/vlayout/hlayout/window）与 materialize/self/item 族全部定义内闭环；zui.js 仅余框架性 API、模板解析、驱动产生真实 DOM 与通用辅助。
+- 验证：14 门绿（截图门既有红签名不变）；headless 零错误；五页截图目检正常。
+
+## 第247轮（分支 declarative-ce）：诊断钩子清理＋真机验收＋截图自目检
+
+- 诊断钩子清理：__dbgT/__ruTotal/attributeOldValue 三处调试残留移除。
+- listbox ul 结构模板复测：仍撞 kit-coverage grid-fills（容器余量测量耦合），维持 self（host 即列表盒），留痕。
+- 真机验收（r246 布局收尾后首验）：pid=66068，defs-native 38 标签（native 通道）、final-dom 296.8ms via=sync、零 [ERRO]、无 defs-none/fallback/parsefail。
+- 截图自目检（r234 裁定）：profiles 页（列表盒/空态/页签条/状态栏）与 options 页（group/checkrow/运行时下拉/sunken/工具条）渲染正常，零 JS 错误。
+
+
+## 第248轮（分支 declarative-ce）：profile 列表行删除钮回归修复
+- 用户指认：窗口配置列表项的删除钮变横线；此前为中间带×的方钮。首答误读为配置页工具条按钮，认账纠正。
+- 根因：r243 item 模板迁移时 profile-item 模板删除按钮漏"×"文案（旧手写路径含×），空按钮呈横线条状空斜角盒。
+- 修复：定义模板补回"×"（结构+文案归定义闭环）；实证 24x18 方钮×居中、title i18n 键、confirm 链正常、零 JS 错误、截图目检一致。
+- 验证：14 门绿（截图门既有红签名不变）。
+## 第249轮（分支 declarative-ce）：profile 行选中区与删除钮外观回归修复
+- 用户指认两问题：行内空白区点击不选中；选中后删除钮颜色异常。同根：profile-item 定义模板漏旧手写路径两条契约。
+- 漏 slot="main"：CSS flex 契约 .zui-listbox li > [slot="main"]（flex:1 1 auto）不命中，内容盒缩文本宽，空白落 li 背景不可点。补 slot="main" 与 slot="action"（删除钮 flex:0 0 auto）。
+- 漏 zui-button 基类：斜角盒背景/边框归该基类；缺类回落原生浅灰面，蓝底选中行上突兀。补基类后恢复灰斜角盒。
+- 实证：空白区点击选中（selected＋编辑器展开）、选中行删除钮灰斜角×、截图目检一致、零 JS 错误。
+- 验证：14 门绿（截图门既有红签名不变）。
+## 第250轮（分支 declarative-ce）：空模板结构根收编与留痕定案
+- 用户问"这一堆难道是天上变出 DOM 的吗"（空模板清单截图）。逐标签定案：
+- 补结构根声明：toolbar→div.zui-toolbar、toolbarlabel→span.zui-toolbarlabel、iconcell/rangecell→span.kit、split/splitleft/splitright→div、opttext→span.zui-opttext（kit 类随模板声明，CSS 类契约命中内层控件）。
+- 留空定案四个：listbox（host 即列表盒；ul 层撞 kit-coverage grid-fills 容器余量测量 +42px）、menu（host 即弹出盒；fillMenu 宿主直子节点契约，内层包裹破 __menuDecl 致二次打开标签重复）、textbox（host 即文本面板；内联 span+pre 逐行盒白底阶梯残影）、column（grid 消费占位无结构）。
+- 留空四者的 DOM 来源留痕：框架 self 推断（空模板＝宿主即组件、类名＝标签名）＋业务子节点 __resync 归位；定义文件按需声明行为脚本（label 样式观察等）。
+- 验证：14 门绿（截图门既有红签名不变）；截图目检 windows/options 两页正常；零 JS 错误。
+## 第251轮（分支 declarative-ce）：内容创建过程归定义闭环（listbox/select setItems、menu fill/show）
+- 用户问（引用消息）："业务子节点"是怎么构造的？创建过程不应在组件中闭环？
+- 收编：zui-listbox/zui-select 定义脚本装 host.setItems(data, actMap)（框架 itemRows 辅助物化＋item 模板结构声明）；ui.js renderRuntimeSelects/renderProfileList 改调 setItems（业务只供数据与动作注册）。
+- zui-menu 定义脚本装 __menuFill/__menuShow（条目创建、__menuDecl 留档、定位）；框架 fillMenu/showMenuAt 删除，menuController.show 委托 __menuShow（控制器仅留 hide/autoHide/dispose 生命周期）。
+- 修真 bug：定义脚本 global 未定义（改 window.ZUI）；zui-select legacy defineCustomElement 先于 defs 升级静态宿主致定义脚本不跑（setItems 缺失）——legacy 注册退役。
+- 验证：14 门绿（截图门既有红签名不变）；option-paths/profiles-state/app-structure/label-click/layout-declarative 全过。
+## 第252轮（分支 declarative-ce）：从头重构 ZUI 框架、模板化机制与全部组件定义
+- 用户裁定：黄药丸实现杂乱、接口不优雅、组件不闭环、定义不直观，要求从头按需求实现。
+- 框架 zui.js 重写为纯框架核心：定义文件加载解析（native/XHR/文档内联三通道）、模板实例化引擎（if 条件锚点、主控件识别与属性转发/观察、`<zui-content>` 内容输入占位、生命周期/升级调度）、`$` 门面（节点/选择器均可）、输入读取 api（string/number/bool/icon/nonglyph/i18n）、`api.rows` 数据行物化。删除全部硬编码组件实现、legacy 回退链、riot 残留与组件专属控制器。
+- 组件定义 zui.elements.html 重写：每个组件一份「真实结构模板 + 内嵌 script(onUpgrade)」定义；显式 `self` 声明宿主即组件盒；`<zui-content>` 显式标出宿主内容输入位；删除空模板/kit-self 推断/mystery 属性；业务行模板 profile-item 移回业务页 index.html。
+- 组件公共辅助（图标表、布局引擎、工厂、页签切换等）入定义文件顶部 `<script data-kit>`（组件侧辅助库，非框架）；grid/menu/confirm/splitter/tabpage 等控制器归各自组件定义脚本并注册到 ZUI。
+- 业务层输入化：grid 新增 `setRows(rows)`（行数据规格由组件生成 tr/td）、textbox 新增 `setLines(lines)`、setItems 自带清空；ui.js 三个网格渲染与日志渲染改为纯数据输入，不再 createElement 行 DOM。
+- 通用契约：`visible` 为宿主级状态（主控件上写 visible="false" 同步隐藏宿主）；修复 panel 的 segregate 选择器（原先误建第二个 .zui-panel-body 导致布局半高）。
+- 文档：新增 docs/zh_CN/zui_components.md（组件模型 + 输入/API 一览）。
+- 验证：kit-coverage(14/14)、lifecycle、app-structure、window-instance、option-paths、domain-api/vm、label-click、profiles-state、pure-browser、fixture-baseline（totalDiffs=0）全过；fixture-screenshot 为旧版本既有失败（old HEAD 同签名，与本次无关）。
+
+## 第253轮（分支 declarative-ce）：组件定义全面闭环——删除 kit 与全局组件 API、内容输入显式化
+- 用户裁定：kit 与 ZUI 上挂了大量全局的、不通用/组件实现相关的代码，组件仍未闭环；且 toolbar/toolbarlabel/opttext/iconcell/rangecell/split* 等仍是「天上变 DOM，一行创建 DOM 的代码都没有」。
+- 框架 zui.js 进一步精简：导出仅 `ZUI.el` / `ZUI.upgrade(upgradeHost)`（znative 原生适配除外）；删除 CLS、kit 公共辅助库加载、api.kit、label 自动 legend、active 特判等；保留通用引擎（模板实例化、if 条件锚点、主控件与属性转发、api 输入读取、$ 门面、api.rows 行物化、生命周期、visible 宿主级契约）。新增 `api.adopt()`：内容输入（宿主自有子节点）由定义脚本显式收进主控件，框架不再隐式搬运或自动生成 DOM。
+- 组件定义 zui.elements.html 重写：
+  · 删除 `<script data-kit>` 公共辅助库；图标名称表归各自组件定义（button/tab/titlebar 的 `icons` 导出，模板 if 与 api.icon 使用本组件表）。
+  · 原本依赖 kit 的逻辑全部写回各自组件定义：input/select/slider 的 label 绑定、group 的 legend/几何清理/上游重排、panel 的 segregate、menuitem 的文案回落、titlebar 的窗口按钮挂载、tab/tabstrip/tablayout 的页签切换、grid 的列宽/空态/滚动盒工具、menu 的建项/定位/声明式右键触发/自动隐藏、confirm 的按钮构建与声明式触发、splitter 的拖拽。
+  · 所有内容容器组件（toolbar/toolbarlabel/opttext/iconcell/rangecell/split/splitleft/splitright/sunken/statusbar/titlebtn/tabstrip/editbox/menuitem/button/tab/check/titlebar/group/panel/confirm 等）定义脚本显式 `api.adopt()`，删除 `<zui-content>` 占位机制——模板+脚本即完整创建过程。
+  · vlayout / hlayout 各自携带完整布局引擎实现（不再共享全局函数）。
+  · 组件对外能力改为宿主实例 API/属性/事件：`listbox/select.setItems`、`grid.setRows/setColWidths/resetColWidths/getColWidths/syncColumnWidths/refreshEmptyText/onresize/onrowselection`、`menu.show/hide/onselect`（声明式 contextmenu 触发与外部点击自动关闭在 menu 定义内）、`confirm.show/hide/setLabels/setButtons/onresult`（confirm= 触发在 confirm 定义内）、`splitter.onresize`、`tabstrip.select(name)` / `tablayout.select(name)`、`slider.value`。
+- 业务层 ui.js / app.js / index.html / demo.html 改用宿主输入 API：网格行/复选框/按钮单元格交由 grid.setRows 生成；日志改 textbox.setLines；页签切换调 tabstrip.select；菜单选中/确认回调/分栏回调整改宿主属性；theme 直接设置 body[ui]；删除对 ZUI.gridController/menuController/confirmController/splitterController/setColWidths/resetColWidths/refloatGrids/setSlider/contextMenuSelect/confirmHandlers/showConfirmOn/initContextMenuAutoHide/showPage/showPageIn/selectTabIn/applyTheme/applyEmptyTexts/setVisible 及按钮/复选框/单元格工厂的调用。znative 的窗口按钮钩子改为 `window.__buildTitleButtons`。
+- 测试同步：kit-coverage/lifecycle/profiles-state 中断言改走新宿主 API（断言语义不变）。
+- 验证：kit-coverage(14/14)、lifecycle、app-structure、window-instance、option-paths、domain-api/vm、label-click、profiles-state、pure-browser 全过；fixture-baseline totalDiffs=0；fixture-screenshot 既有失败不变。

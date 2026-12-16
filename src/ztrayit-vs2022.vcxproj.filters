@@ -90,6 +90,9 @@
     <ClInclude Include="ui\web_ui.h">
       <Filter>src\ui</Filter>
     </ClInclude>
+    <ClInclude Include="ui\zion_host.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
     <ClInclude Include="ui\web_window.h">
       <Filter>src\ui</Filter>
     </ClInclude>
@@ -156,6 +159,9 @@
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="ui\web_ui.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\zion_host.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
     <ClCompile Include="ui\web_window.cpp">

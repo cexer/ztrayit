@@ -39,6 +39,9 @@ bool ZLangService::initializeInstance(const ZString& langDirectory, const ZStrin
     }
 
     // 默认语言不存在时退到目录中第一个可用语言
+    // An in-place upgrade can leave both generations in the language directory.
+    if (p->m_displayNames.count(L"zh_CN")) p->m_displayNames.erase(L"zh-CN");
+    if (p->m_displayNames.count(L"en_US")) p->m_displayNames.erase(L"en");
     ZString start = defaultLanguage;
     if (p->m_displayNames.find(start) == p->m_displayNames.end())
     {

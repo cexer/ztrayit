@@ -1,6 +1,14 @@
 ﻿#include "app_config.h"
+#include <zionjs.h>
+#include <cstring>
 #include "log_service.h"
 #include "xml_utils.h"
+
+static ZString defaultUiLanguage()
+{
+    const char* name = zionjsGetOSLanguage();
+    return !strncmp(name, "zh_", 3) || !strcmp(name, "zh") ? L"zh_CN" : L"en_US";
+}
 
 static TrayConfig* s_config = NULL;
 
@@ -30,7 +38,7 @@ TrayConfig::TrayConfig()
     m_splitWidth = 300;
     m_scanIntervalMs = 3000;
     m_logLevel = ZTEXT("info");
-    m_language = ZTEXT("zh-CN");
+    m_language = defaultUiLanguage();
     m_dirty = false;
     m_firstRun = false;
     _applyDefaults();
@@ -44,7 +52,7 @@ void TrayConfig::_applyDefaults()
 {
     m_options = TrayOptions();
     if (m_language.empty())
-        m_language = ZTEXT("zh-CN");
+        m_language = defaultUiLanguage();
 }
 
 bool TrayConfig::_readBoolAttr(ZXmlNode node, const ZChar* name, bool defaultValue)
@@ -70,7 +78,7 @@ bool TrayConfig::load(const ZString& path)
     m_configPath = path;
 
     _applyDefaults();
-    m_language = ZTEXT("zh-CN");
+    m_language = defaultUiLanguage();
     m_logLevel = ZTEXT("info");
     m_mainWindowX = -1;
     m_mainWindowY = -1;
@@ -148,11 +156,11 @@ bool TrayConfig::load(const ZString& path)
     ZXmlAttribute hAttr = mwNode.attribute(ZTEXT("h"));
     if (hAttr.as_string() && *hAttr.as_string())
         m_mainWindowH = hAttr.as_int(m_mainWindowH);
-    // 用户要求最小 880x637
+    // 用户要求最小 880x660
     if (m_mainWindowW < 880)
         m_mainWindowW = 880;
-    if (m_mainWindowH < 637)
-        m_mainWindowH = 637;
+    if (m_mainWindowH < 660)
+        m_mainWindowH = 660;
 
     ZXmlAttribute swAttr = uiNode.attribute(ZTEXT("splitWidth"));
     if (swAttr.as_string() && *swAttr.as_string())
@@ -185,6 +193,9 @@ bool TrayConfig::load(const ZString& path)
     ZXmlAttribute langAttr = generalNode.attribute(ZTEXT("language"));
     if (langAttr.as_string() && *langAttr.as_string())
         m_language = langAttr.as_string();
+    // Legacy settings used the old XML basenames.
+    if (m_language == L"zh-CN") m_language = L"zh_CN";
+    else if (m_language == L"en") m_language = L"en_US";
     ZXmlAttribute logAttr = generalNode.attribute(ZTEXT("logLevel"));
     if (logAttr.as_string() && *logAttr.as_string())
         m_logLevel = logAttr.as_string();

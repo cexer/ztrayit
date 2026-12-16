@@ -8,14 +8,14 @@ const fs = require("fs");
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("F:/Develop/project/tools/botmux/node_modules/playwright-core"); }
 const CHROME = process.env.ZTRAYIT_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const ROOT = path.resolve(__dirname, "..");
-const XML = fs.readFileSync(path.join(ROOT, "src", "lang", "zh-CN.xml"), "utf8");
+const XML = fs.readFileSync(path.join(ROOT, "src", "lang", "zh_CN.xml"), "utf8");
 const results = [];
 function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, extra: extra || null }); }
 
 (async () => {
-    const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });
+    const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ["--allow-file-access-from-files"] });
     try {
-        const page = await browser.newPage({ viewport: { width: 880, height: 637 } });
+        const page = await browser.newPage({ viewport: { width: 880, height: 660 } });
         const errs = [];
         page.on("pageerror", e => errs.push(String(e.message)));
         await page.addInitScript(({ xml }) => {
@@ -23,11 +23,12 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
             new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("S").forEach(x => { strings[x.getAttribute("key")] = x.textContent; });
             window.__calls = [];
             window.__store = { profiles: [{ name: "Seed", appName: "A.EXE", classPattern: "", titlePattern: "", enabled: true, showInTray: true, windowCount: 0, transparency: 2 }] };
+            window.wkeCallNative = (name,json) => window.native.callNative(JSON.stringify({name,args:JSON.parse(json)}));
             window.native = {
                 callNative(raw) {
                     const q = JSON.parse(raw); window.__calls.push(q); let r = { ok: true };
                     switch (q.name) {
-                        case "getBootstrap": r = { version: "t", strings, language: "zh-CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: false }, uiPrefs: {} }; break;
+                        case "getBootstrap": r = { version: "t", strings, language: "zh_CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: false }, uiPrefs: {} }; break;
                         case "getProfiles": r = { profiles: window.__store.profiles }; break;
                         case "getManagedWindows": r = { windows: [] }; break;
                         case "getActiveWindows": r = { windows: [] }; break;
@@ -41,9 +42,11 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
                 }
             };
         }, { xml: XML });
-        await page.goto("file:///" + path.join(ROOT, "src", "ui", "web", "index.html").replace(/\\/g, "/"));
-        await page.evaluate(() => window.onNativeReady());
-        await page.waitForTimeout(400);
+        // Exercise the domain without either native rendering or a page template.
+        await page.goto("about:blank");
+        for (const file of ["../zionjs/i18n.js", "../zionjs/native.js", "app.js"])
+            await page.addScriptTag({path:path.join(ROOT, "bin", "ui", file)});
+        await page.evaluate(() => {  window.ZAPP.initialize(); });
 
         /* 移除 UI 全局，证明 app 领域接口不反向依赖它们。 */
         await page.evaluate(() => {
@@ -66,10 +69,10 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
         push("onOptionChanged-plain-data", opt.length === 1 && opt[0].args.options.singleClickActivate === true && opt[0].args.scanIntervalMs === 4000, opt);
 
         /* onLanguageChange：普通字符串 → setLanguage */
-        await page.evaluate(() => { window.__calls = []; window.ZAPP.onLanguageChange("en"); });
+        await page.evaluate(() => { window.__calls = []; window.ZAPP.onLanguageChange("en_US"); });
         await page.waitForTimeout(120);
         let lang = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "setLanguage"));
-        push("setLanguage-plain-string", lang.length === 1 && lang[0].args.language === "en", lang);
+        push("setLanguage-plain-string", lang.length === 1 && lang[0].args.language === "en_US", lang);
 
         /* deleteProfile：普通名称 → deleteProfile 原生请求 + 状态移除 */
         await page.evaluate(() => { window.__calls = []; window.ZAPP.deleteProfile("Domain fixture"); });

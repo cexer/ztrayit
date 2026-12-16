@@ -15,7 +15,7 @@ solution("ztrayit", function()
 			"src/ui",
 			"src/app",
 			"3rdparty/pugixml",
-			"3rdparty/webview2"
+			"3rdparty/webview2", "3rdparty/zionjs/include"
 		}
 
 		defines {
@@ -27,7 +27,9 @@ solution("ztrayit", function()
 
 		cppdialect("C++17")
 
+		libdirs { "3rdparty/zionjs/lib" }
 		links {
+			"zionjs", "Comctl32",
 			"Shell32",
 			"Ole32",
 			"Version",

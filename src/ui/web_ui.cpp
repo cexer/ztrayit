@@ -7,9 +7,11 @@
 #include "app_config.h"
 #include "lang_service.h"
 #include "log_service.h"
+#include "perf_trace.h"
 #include "resource.h"
 
 #include <shellapi.h>
+#include <shlwapi.h>
 #include <shlobj.h>
 #include <commdlg.h>
 
@@ -41,11 +43,34 @@ static ZString _windowIconDataUrl(HWND hwnd);
 static const char* kLogLevels[] = { "trace", "debug", "info", "warn", "error", "fatal" };
 static const int kLogLevelCount = 6;
 
+static bool useWke = true;
+
+void WebUi::selectEngine(bool wke)
+{
+    useWke = wke;
+    ZINFO(L"UI engine=%s", wke ? L"wke" : L"webview2");
+}
+
 WebUi::WebUi()
     : m_app(NULL)
     , m_visible(false)
     , m_langListenerHandle(0)
     , m_inNativeCommand(false)
+    , m_showRedeemed(false)
+    , m_showRedeemPosted(false)
+    , m_showRedeemInFlight(false)
+    , m_hiddenRenderStarted(false)
+    , m_showTimeoutActive(false)
+    , m_shuttingDown(false)
+    , m_showPolicy(SHOW_POLICY_PENDING)
+    , m_showPolicyId(0)
+    , m_contentReady(false)
+    , m_showLoadError()
+    , m_captureGate(ZTEXT("none"))
+    , m_bootPolicyId(0)
+    , m_bootCandidate(false)
+    , m_bootConfirmed(false)
+    , m_bootConsumed(false)
 {
 }
 
@@ -54,91 +79,478 @@ bool WebUi::initialize(TrayItApp* app)
     m_app = app;
     m_visible = false;
     m_langListenerHandle = 0;
+    zperf::mark(L"webui_initialize_begin");
 
-    if (!ZWebWindow2::initializeEnvironment())
+    if (useWke)
     {
-        ZERROR(ZTEXT("Web ui environment initialization failed"));
-        return false;
-    }
-
-    m_window = ZWebWindow2::createOne(ZTEXT("main"));
-    if (!m_window)
-    {
-        ZERROR(ZTEXT("Web window creation failed"));
-        return false;
-    }
-
-    // 用户要求：窗口最小 880x637，不能再小
-    m_window->setMinMaxSize(880, 637, 0, 0);
-
-    ZWebWindow2* rawWindow = m_window.get();
-    m_window->setClosingCallback([this, rawWindow](bool* shouldCancel)
-    {
-        // 点关闭按钮 → 隐藏而不是销毁（托盘常驻语义）
-        *shouldCancel = true;
-        if (m_visible)
+        m_zion = std::make_unique<ZionHost>();
+        if (!m_zion->create([this](const ZString& name, ZJsonHandle args, ZJsonOwned* result) {
+                return _onNativeCommand(name, args, result);
+            }, [this] { _closeMainWindow(); }))
         {
-            RECT bounds = rawWindow->bounds();
-            TrayConfig::instance()->setMainWindowPosition(bounds.left, bounds.top);
-            TrayConfig::instance()->setMainWindowSize(bounds.right - bounds.left, bounds.bottom - bounds.top);
-            m_visible = false;
-            rawWindow->show(false);
-            if (TrayConfig::instance()->options().closeToTray)
-            {
-                TrayItApp* app = TrayItApp::instance();
-                if (app)
-                    app->onMainWindowHiddenToTray();
-            }
+            ZERROR(L"WKE initialization failed");
+            m_zion.reset();
+            return false;
         }
-    });
-
-    m_window->setNativeCommandCallback(
-        std::bind(&WebUi::_onNativeCommand, this,
-            std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
-
-    ZString indexPath = zbase_utils::currentModuleSubPath(ZTEXT("ui\\index.html"));
-    if (!zbase_utils::pathExists(indexPath))
-        ZWARN(ZTEXT("Web index not found: %s"), indexPath.c_str());
-    m_window->loadFile(indexPath);
-
-    _applyFramelessStyle();
-    _applyTaskbarIcon();
-
-    if (ZLangService::instance())
-    {
-        m_langListenerHandle = ZLangService::instance()->addChangeListener(
-            std::bind(&WebUi::pushStrings, this, false));
+        _applyTaskbarIcon();
+        if (ZLangService::instance())
+            m_langListenerHandle = ZLangService::instance()->addChangeListener(
+                std::bind(&WebUi::pushStrings, this, false));
+        zperf::mark(L"webui_initialize_done");
+        return true;
     }
 
-    ZINFO(ZTEXT("Web ui initialized: index=%s"), indexPath.c_str());
-    return true;
+    ZERROR(L"WebView2 is not supported by this ZionJS build");
+    return false;
 }
 
 void WebUi::shutdown()
 {
+    m_shuttingDown = true;
+    _cancelShowTimeout();
+    m_showRedeemPosted = false;
     if (m_langListenerHandle && ZLangService::instance())
         ZLangService::instance()->removeChangeListener(m_langListenerHandle);
     m_langListenerHandle = 0;
 
     if (m_window)
     {
+        m_window->setNavigationStartingCallback(std::function<void()>());
         m_window->setClosingCallback(ZWebWindowClosingCallback());
         m_window->close();
         m_window.reset();
     }
 
-    ZWebWindow2::finalzieEnvironment();
+    if (useWke) m_zion.reset();
+    else ZWebWindow2::finalzieEnvironment();
     ZINFO(ZTEXT("Web ui shutdown"));
+}
+
+const wchar_t* WebUi::_showPolicyName() const
+{
+    switch (m_showPolicy)
+    {
+    case SHOW_POLICY_STARTUP: return L"startup";
+    case SHOW_POLICY_FULLLOADED: return L"fullloaded";
+    case SHOW_POLICY_ERROR: return L"error";
+    default: return L"pending";
+    }
+}
+
+void WebUi::_beginHiddenRender()
+{
+    if (m_hiddenRenderStarted || !m_window)
+        return;
+    m_hiddenRenderStarted = true;
+    m_window->setHiddenRender(true);
+    zperf::mark(L"show_gate_hidden_render");
+    ZINFO(ZTEXT("[ZTshow] hidden render staged (host HWND hidden, controller visible)"));
+}
+
+void WebUi::_startShowTimeout()
+{
+    if (m_showTimeoutActive || !m_app || !m_app->hwndMessage())
+        return;
+    unsigned timeoutMs = 5000;
+    wchar_t buf[32] = { 0 };
+    DWORD n = GetEnvironmentVariableW(L"ZTRAYIT_SHOW_TIMEOUT_MS", buf, 31);
+    if (n > 0 && n < 31)
+    {
+        int v = _wtoi(buf);
+        if (v >= 100 && v <= 60000)
+            timeoutMs = (unsigned)v;
+    }
+    if (SetTimer(m_app->hwndMessage(), 3, timeoutMs, NULL))
+    {
+        m_showTimeoutActive = true;
+        wchar_t det[64];
+        _snwprintf_s(det, _countof(det), _TRUNCATE, L"timeoutMs=%u", timeoutMs);
+        zperf::mark(L"show_gate_timeout_armed", det);
+    }
+}
+
+void WebUi::_cancelShowTimeout()
+{
+    if (!m_showTimeoutActive)
+        return;
+    if (m_app && m_app->hwndMessage())
+        KillTimer(m_app->hwndMessage(), 3);
+    m_showTimeoutActive = false;
+}
+
+void WebUi::_showNativeErrorShell(const ZString& message)
+{
+    if (!m_window)
+        return;
+    ZString msg = message;
+    if (msg.empty())
+        msg = ZTEXT("UI failed to load");
+    m_window->setErrorShell(msg);
+    zperf::mark(L"show_gate_error_shell");
+    ZINFO(ZTEXT("[ZTshow] native error shell: %s"), msg.c_str());
+}
+
+void WebUi::_scheduleShowRedeem()
+{
+    if (m_showRedeemPosted)
+        return;
+    if (!m_app || !m_app->hwndMessage())
+    {
+        processPendingShow();
+        return;
+    }
+    m_showRedeemPosted = true;
+    PostMessageW(m_app->hwndMessage(), WM_APP + 35, 0, 0);
+}
+
+void WebUi::_onNavigationStarting()
+{
+    if (m_shuttingDown || !m_window || (m_app && m_app->exiting())) return;
+    m_documentShown = false;
+    ++m_showPolicyId;
+    m_showPolicy = SHOW_POLICY_PENDING;
+    m_contentReady = false;
+    m_showRedeemed = false;
+    m_showLoadError.clear();
+    m_captureGate = ZTEXT("navigation-pending");
+    _invalidateBootstrapStrings();
+    _cancelShowTimeout();
+    m_showRedeemPosted = false;
+    m_hiddenRenderStarted = false;
+    m_window->hideHostForNavigation();
+    m_window->setErrorShell(ZString());
+    zperf::mark(L"show_navigation_invalidated");
+    if (m_visible && m_app && m_app->hwndMessage()) _scheduleShowRedeem();
+}
+
+void WebUi::processPendingShow()
+{
+    m_showRedeemPosted = false;
+    if (!m_window || !m_visible || m_showRedeemed || m_showRedeemInFlight || m_shuttingDown || (m_app && m_app->exiting()))
+        return;
+    if (m_showPolicy == SHOW_POLICY_PENDING)
+    {
+        _beginHiddenRender();
+        _startShowTimeout();
+        return;
+    }
+    if (m_showPolicy == SHOW_POLICY_STARTUP)
+        _redeemShow(false);
+    else if (m_showPolicy == SHOW_POLICY_FULLLOADED && m_contentReady)
+        _redeemShow(false);
+    else if (m_showPolicy == SHOW_POLICY_ERROR)
+        _redeemShow(false);
+}
+
+void WebUi::checkShowTimeout()
+{
+    // Win32 SetTimer 是周期定时器：先 KillTimer 并清状态，保证一次性超时
+    _cancelShowTimeout();
+    if (!m_window || !m_visible || m_showRedeemed)
+        return;
+    if (m_showPolicy == SHOW_POLICY_PENDING || (m_showPolicy == SHOW_POLICY_FULLLOADED && !m_contentReady))
+    {
+        ZString lang = ZTEXT("zh_CN");
+        if (TrayConfig* cfg = TrayConfig::instance())
+            lang = cfg->language();
+        bool zh = lang.empty() || lang.find(ZTEXT("zh")) == 0;
+        ZString msg = zh ? ZTEXT("界面加载超时，请检查日志后重试") : ZTEXT("UI load timed out; check logs and retry");
+        m_showPolicy = SHOW_POLICY_ERROR;
+        m_showPolicyId++;
+        m_contentReady = false;
+        _invalidateBootstrapStrings();
+        m_showLoadError = msg;
+        m_captureGate = ZTEXT("timeout");
+        ZERROR(ZTEXT("[ZTshow] show gate timeout: native error shell fallback"));
+        zperf::mark(L"show_gate_timeout");
+        _redeemShow(false);
+    }
+}
+
+void WebUi::_redeemShow(bool calledFromShowRequest)
+{
+    if (!m_window || m_showRedeemed || !m_visible || m_showPolicy == SHOW_POLICY_PENDING)
+        return;
+    if (m_showRedeemInFlight)
+    {
+        ZINFO(ZTEXT("[ZTshow] redeem re-entry ignored (capture/prep in progress)"));
+        return;
+    }
+    if (m_shuttingDown || (m_app && m_app->exiting()))
+        return;
+    m_redeemCancelled = false;
+    m_showRedeemInFlight = true;
+    ZWebWindow2Ptr guard = m_window;
+    int policyAtStart = m_showPolicy;
+    unsigned idAtStart = m_showPolicyId;
+
+    auto basicValid = [&](const wchar_t* stage, bool checkPolicy) -> bool {
+        bool ok = !m_redeemCancelled && !m_shuttingDown && !(m_app && m_app->exiting())
+            && m_window && m_window.get() == guard.get()
+            && m_visible && !m_showRedeemed;
+        if (ok && checkPolicy)
+            ok = (m_showPolicy == policyAtStart && m_showPolicyId == idAtStart);
+        if (ok)
+        {
+            HWND h = guard->nativeWindow();
+            if (!h || !IsWindow(h))
+                ok = false;
+        }
+        if (!ok)
+        {
+            ZINFO(ZTEXT("[ZTshow] redeem aborted at %ls (visible=%d policy=%s id=%u expectedPolicy=%ls expectedId=%u shuttingDown=%d exiting=%d)"),
+                stage, m_visible ? 1 : 0, _showPolicyName(), m_showPolicyId,
+                policyAtStart == SHOW_POLICY_STARTUP ? L"startup" : (policyAtStart == SHOW_POLICY_FULLLOADED ? L"fullloaded" : L"error"),
+                idAtStart, m_shuttingDown ? 1 : 0, (m_app && m_app->exiting()) ? 1 : 0);
+            zperf::mark(L"show_gate_redeem_aborted", stage);
+        }
+        return ok;
+    };
+    auto abortRedeem = [&](const wchar_t* stage, bool checkPolicy) {
+        (void)stage; (void)checkPolicy;
+        m_showRedeemInFlight = false;
+        if (m_visible && m_window && !m_shuttingDown && !(m_app && m_app->exiting()) && !m_showRedeemed)
+        {
+            HWND h = m_window->nativeWindow();
+            if (h && IsWindow(h) && (m_showPolicy == SHOW_POLICY_STARTUP || (m_showPolicy == SHOW_POLICY_FULLLOADED && m_contentReady) || m_showPolicy == SHOW_POLICY_ERROR
+                || (m_showPolicy == SHOW_POLICY_PENDING && !m_hiddenRenderStarted)))
+                _scheduleShowRedeem();
+        }
+    };
+
+    if (policyAtStart != SHOW_POLICY_ERROR)
+    {
+        // A hide while waiting for contentReady also turns the controller off.
+        _beginHiddenRender();
+        if (!basicValid(L"controller-ready", true))
+        {
+            abortRedeem(L"controller-ready", true);
+            return;
+        }
+    }
+
+    if (policyAtStart == SHOW_POLICY_ERROR)
+    {
+        _cancelShowTimeout();
+        ZString msg = m_showLoadError.empty() ? ZString(ZTEXT("UI failed to load")) : m_showLoadError;
+        _applyFramelessStyle();
+        _applyTaskbarIcon();
+        if (!basicValid(L"error-prep", true))
+        {
+            abortRedeem(L"error-prep", true);
+            return;
+        }
+        _showNativeErrorShell(msg);
+        guard->showErrorShell(!calledFromShowRequest);
+        if (!basicValid(L"after-error-show", true))
+        {
+            abortRedeem(L"after-error-show", true);
+            return;
+        }
+        m_showRedeemed = true;
+        m_bootConsumed = true;
+        _invalidateBootstrapStrings();
+        m_captureGate = ZTEXT("error-shell");
+        zperf::mark(L"show_gate_redeem", L"policy=error captureGate=error-shell");
+        ZINFO(ZTEXT("[ZTshow] redeem error shell"));
+        m_showRedeemInFlight = false;
+        if (!calledFromShowRequest && m_app)
+            m_app->onWebUiShowRedeemed();
+        return;
+    }
+
+    // 样式/图标/文案/__reflow 都会改变 DOM 或客户区几何，必须先于 CapturePreview 门完成；
+    // 这些同步 callJs 会泵消息，返回后逐点复核取消/退出/策略/token/window。
+    _applyFramelessStyle();
+    _applyTaskbarIcon();
+    if (!basicValid(L"after-style", true))
+    {
+        abortRedeem(L"after-style", true);
+        return;
+    }
+    if (!_consumeBootstrapStrings())
+        pushStrings();
+    if (!basicValid(L"after-pushStrings", true))
+    {
+        abortRedeem(L"after-pushStrings", true);
+        return;
+    }
+    guard->callJs("__reflow", NULL, NULL);
+    if (!basicValid(L"after-reflow", true))
+    {
+        abortRedeem(L"after-reflow", true);
+        return;
+    }
+
+    wchar_t gateMode[4] = { 0 };
+    const bool bypass = policyAtStart == SHOW_POLICY_FULLLOADED
+        && GetEnvironmentVariableW(L"ZTRAYIT_TEST_SHOW_CAPTURE_GATE", gateMode, _countof(gateMode)) == 3
+        && ZString(gateMode) == ZTEXT("off");
+    if (m_documentShown)
+    {
+        m_captureGate = ZTEXT("same-document");
+        zperf::mark(L"show_gate_restore");
+    }
+    else if (bypass)
+    {
+        m_captureGate = ZTEXT("bypassed-experiment");
+        zperf::mark(L"show_gate_capture_bypassed", L"explicit off");
+        if (!basicValid(L"after-bypass", true))
+        {
+            abortRedeem(L"after-bypass", true);
+            return;
+        }
+    }
+    else if (policyAtStart == SHOW_POLICY_FULLLOADED)
+    {
+        m_captureGate = ZTEXT("pending");
+        zperf::mark(L"show_gate_capture_begin");
+        std::vector<unsigned char> png;
+        bool okShot = false;
+        {
+            wchar_t failFlag[8] = { 0 };
+            DWORD failLen = GetEnvironmentVariableW(L"ZTRAYIT_TEST_CAPTURE_FAIL", failFlag, 7);
+            if (failLen > 0 && failFlag[0] == L'1')
+                okShot = false;
+            else
+                okShot = guard->capturePreviewBytes(&png);
+        }
+        wchar_t det[256];
+        _snwprintf_s(det, _countof(det), _TRUNCATE, L"policy=fullloaded ok=%d bytes=%llu", okShot ? 1 : 0, (unsigned long long)png.size());
+        zperf::mark(L"show_gate_capture_end", det);
+        // capture 会泵消息：返回后必须复核 desired/窗口/策略/token/退出，再决定是否显示
+        if (!basicValid(L"after-capture", true))
+        {
+            if (m_captureGate == ZTEXT("pending")) m_captureGate = ZTEXT("aborted");
+            abortRedeem(L"after-capture", true);
+            return;
+        }
+        if (!okShot || png.empty())
+        {
+            m_captureGate = ZTEXT("fail");
+            ZERROR(ZTEXT("[ZTshow] capture gate failed; showing native error shell instead of revealing blank window"));
+            zperf::mark(L"show_gate_capture_fail");
+            _cancelShowTimeout();
+            m_showPolicy = SHOW_POLICY_ERROR;
+            m_showPolicyId++;
+            m_contentReady = false;
+            _invalidateBootstrapStrings();
+            ZString lang = ZTEXT("zh_CN");
+            if (TrayConfig* cfg = TrayConfig::instance())
+                lang = cfg->language();
+            bool zh = lang.empty() || lang.find(ZTEXT("zh")) == 0;
+            m_showLoadError = zh ? ZTEXT("界面渲染确认失败，请检查日志后重试") : ZTEXT("UI render verification failed; check logs and retry");
+            _applyFramelessStyle();
+            _applyTaskbarIcon();
+            if (!basicValid(L"capture-fail-prep", false) || m_showPolicy != SHOW_POLICY_ERROR)
+            {
+                abortRedeem(L"capture-fail-prep", false);
+                return;
+            }
+            _showNativeErrorShell(m_showLoadError);
+            guard->showErrorShell(!calledFromShowRequest);
+            if (!basicValid(L"after-failure-show", false) || m_showPolicy != SHOW_POLICY_ERROR)
+            {
+                abortRedeem(L"after-failure-show", false);
+                return;
+            }
+            m_showRedeemed = true;
+            m_bootConsumed = true;
+            _invalidateBootstrapStrings();
+            zperf::mark(L"show_gate_redeem", L"policy=error captureGate=fail");
+            ZINFO(ZTEXT("[ZTshow] redeem error shell after capture failure"));
+            m_showRedeemInFlight = false;
+            if (!calledFromShowRequest && m_app)
+                m_app->onWebUiShowRedeemed();
+            return;
+        }
+        m_captureGate = ZTEXT("ok");
+        ZINFO(ZTEXT("[ZTshow] capture gate ok=%d bytes=%llu"), okShot ? 1 : 0, (unsigned long long)png.size());
+        {
+            wchar_t savePath[1024] = { 0 };
+            DWORD saveLen = GetEnvironmentVariableW(L"ZTRAYIT_SHOW_GATE_PNG", savePath, 1023);
+            if (saveLen > 0 && saveLen < 1023)
+            {
+                HANDLE fh = CreateFileW(savePath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+                if (fh != INVALID_HANDLE_VALUE)
+                {
+                    DWORD written = 0;
+                    WriteFile(fh, png.data(), (DWORD)png.size(), &written, NULL);
+                    CloseHandle(fh);
+                }
+            }
+        }
+    }
+    else
+    {
+        m_captureGate = ZTEXT("none");
+    }
+
+    if (!basicValid(L"before-show", true))
+    {
+        abortRedeem(L"before-show", true);
+        return;
+    }
+    _cancelShowTimeout();
+    guard->show(true);
+    if (!basicValid(L"after-show", true))
+    {
+        if (!m_visible && m_window == guard) guard->show(false);
+        abortRedeem(L"after-show", true);
+        return;
+    }
+    if (!IsWindowVisible(guard->nativeWindow()))
+    {
+        m_showRedeemInFlight = false;
+        return;
+    }
+    m_documentShown = true;
+    m_showRedeemed = true;
+    m_bootConsumed = true;
+    _invalidateBootstrapStrings();
+    m_showRedeemInFlight = false;
+    wchar_t det2[256];
+    _snwprintf_s(det2, _countof(det2), _TRUNCATE, L"policy=%s contentReady=%d captureGate=%s", _showPolicyName(), m_contentReady ? 1 : 0, m_captureGate.c_str());
+    zperf::mark(L"webui_show_redeem", det2);
+    zperf::mark(L"show_gate_redeem", det2);
+    ZINFO(ZTEXT("[ZTshow] redeem window %ls"), det2);
+    if (!calledFromShowRequest && m_app)
+        m_app->onWebUiShowRedeemed();
+}
+
+void WebUi::_closeMainWindow()
+{
+    if (!m_visible || m_shuttingDown) return;
+    if (m_app)
+    {
+        m_app->showMainWindow(false);
+        if (!m_visible) m_app->onMainWindowHiddenToTray();
+    }
+    else show(false);
 }
 
 void WebUi::show(bool show)
 {
+    if (m_zion)
+    {
+        if (!show) captureBoundsIfVisible();
+        bool resume = show && !m_visible && m_documentShown;
+        m_visible = m_showRedeemed = show;
+        m_documentShown |= show;
+        m_zion->show(show);
+        if (resume) { pushStrings(); pushWindowsChanged(); }
+        ZINFO(L"WKE show=%d", show);
+        return;
+    }
     if (!m_window)
         return;
 
-    ZINFO(ZTEXT("WebUi::show(%d) m_visible=%d"), show ? 1 : 0, m_visible ? 1 : 0);
+    ZINFO(ZTEXT("WebUi::show(%d) m_visible=%d policy=%s redeemed=%d"), show ? 1 : 0, m_visible ? 1 : 0, _showPolicyName(), m_showRedeemed ? 1 : 0);
     if (show)
     {
+        zperf::mark(L"webui_show");
+        m_visible = true;
+        if (m_showRedeemInFlight) return;
         TrayConfig* config = TrayConfig::instance();
         int x = config->mainWindowX();
         int y = config->mainWindowY();
@@ -149,34 +561,57 @@ void WebUi::show(bool show)
             m_window->setBounds(x, y, w, h);
         else
             m_window->moveToCenter();
-        m_window->show(true);
-        m_visible = true;
-        // 首次显示时窗口句柄才存在：应用无边框样式与任务栏图标
-        _applyFramelessStyle();
-        _applyTaskbarIcon();
-        // 显示时刷新文案（语言可能在隐藏期间被切换）
-        pushStrings();
-        m_window->callJs("__reflow", NULL, NULL);
+        if (!m_visible)
+            return;
+        bool resolved = (m_showPolicy == SHOW_POLICY_STARTUP)
+            || (m_showPolicy == SHOW_POLICY_FULLLOADED && m_contentReady)
+            || (m_showPolicy == SHOW_POLICY_ERROR);
+        if (resolved)
+        {
+            // TrayItApp brings an already shown window to the foreground.
+            if (!m_showRedeemed && !m_showRedeemInFlight) _redeemShow(true);
+        }
+        else
+        {
+            // initial show request is staged until policy declaration (startup) / contentReady (fullloaded)
+            m_showRedeemed = false;
+            _beginHiddenRender();
+            _startShowTimeout();
+            wchar_t det[128];
+            _snwprintf_s(det, _countof(det), _TRUNCATE, L"policy=%s", _showPolicyName());
+            zperf::mark(L"show_gate_deferred", det);
+            ZINFO(ZTEXT("[ZTshow] show deferred policy=%s"), _showPolicyName());
+        }
     }
     else
     {
-        if (m_visible)
+        bool wasRedeemed = m_showRedeemed;
+        if (wasRedeemed && m_visible)
             captureBoundsIfVisible();
-        m_window->show(false);
         m_visible = false;
+        if (m_showRedeemInFlight)
+        {
+            m_redeemCancelled = true;
+            if (m_captureGate == ZTEXT("pending")) m_captureGate = ZTEXT("aborted");
+        }
+        _cancelShowTimeout();
+        m_showRedeemPosted = false;
+        m_showRedeemed = false;
+        m_hiddenRenderStarted = false;
+        if (wasRedeemed) m_window->show(false);
+        else m_window->setHiddenRender(false);
     }
 }
 
 HWND WebUi::nativeHwnd() const
 {
+    if (m_zion) return m_zion->hwnd();
     return m_window ? m_window->nativeWindow() : NULL;
 }
 
 void WebUi::bringToFront()
 {
-    if (!m_window)
-        return;
-    HWND hwnd = m_window->nativeWindow();
+    HWND hwnd = nativeHwnd();
     if (!hwnd)
         return;
 
@@ -196,9 +631,13 @@ void WebUi::bringToFront()
 
 void WebUi::captureBoundsIfVisible()
 {
-    if (!m_window || !m_visible)
-        return;
-    RECT bounds = m_window->bounds();
+    if (!nativeHwnd() || !m_visible || !m_showRedeemed) return;
+    RECT bounds{};
+    if (m_zion)
+    {
+        if (IsIconic(nativeHwnd()) || IsZoomed(nativeHwnd()) || !GetWindowRect(nativeHwnd(), &bounds)) return;
+    }
+    else bounds = m_window->bounds();
     // 隐藏态遗留的 -32000 离屏位置/坍缩尺寸不入库，避免污染下次 show 的 setBounds
     int bw = bounds.right - bounds.left;
     int bh = bounds.bottom - bounds.top;
@@ -208,9 +647,38 @@ void WebUi::captureBoundsIfVisible()
     TrayConfig::instance()->setMainWindowSize(bw, bh);
 }
 
+void WebUi::_invalidateBootstrapStrings()
+{
+    m_bootCandidate = false;
+    m_bootConfirmed = false;
+    m_bootStrings.clear();
+}
+
+bool WebUi::_consumeBootstrapStrings()
+{
+    wchar_t enabled[4] = { 0 };
+    GetEnvironmentVariableW(L"ZTRAYIT_P0_DEDUP", enabled, _countof(enabled));
+    if (enabled[0] != L'1' || m_showRedeemed || m_bootConsumed
+        || !m_bootCandidate || !m_bootConfirmed || !m_contentReady
+        || m_bootPolicyId != m_showPolicyId || !ZLangService::instance())
+        return false;
+    // Consume before any possible message pumping; normal/forced pushes never confirm delivery.
+    m_bootConsumed = true;
+    std::map<ZString, ZString> all;
+    ZLangService::instance()->dumpStrings(&all);
+    if (m_bootLang != ZLangService::instance()->currentLanguage() || all != m_bootStrings)
+    {
+        _invalidateBootstrapStrings();
+        return false;
+    }
+    zperf::mark(L"show_gate_pushstrings_skip", L"bootstrap-confirmed-once");
+    return true;
+}
+
 void WebUi::pushStrings(bool force)
 {
-    if (!m_window || (!m_visible && !force) || !ZLangService::instance())
+    _invalidateBootstrapStrings();
+    if ((!m_window && !m_zion) || (!m_visible && !force) || !ZLangService::instance())
         return;
 
     ZJsonOwned payload;
@@ -230,14 +698,14 @@ void WebUi::pushStrings(bool force)
 
 void WebUi::pushWindowsChanged()
 {
-    if (!m_window || !m_visible)
+    if ((!m_window && !m_zion) || !m_visible)
         return;
     _pushToJs("onWindowsChanged", NULL);
 }
 
 void WebUi::openProfileEditor(const ZString& profileName)
 {
-    if (!m_window || !m_visible)
+    if ((!m_window && !m_zion) || !m_visible)
         return;
     ZJsonOwned payload;
     payload.createObjectIfNull();
@@ -323,7 +791,7 @@ bool WebUi::capturePreview(const ZString& path)
 
 void WebUi::showPage(const ZString& page)
 {
-    if (!m_window)
+    if (!m_window && !m_zion)
         return;
     ZJsonOwned payload;
     payload.createObjectIfNull();
@@ -333,6 +801,7 @@ void WebUi::showPage(const ZString& page)
 
 void WebUi::debugProbe()
 {
+    if (m_zion) { m_zion->probe(); return; }
     if (!m_window)
     {
         ZWARN(ZTEXT("Probe: web window unavailable"));
@@ -385,6 +854,11 @@ void WebUi::flushPendingJs()
 
 void WebUi::_pushToJs(const char* func, ZJsonOwned* payload)
 {
+    if (m_zion)
+    {
+        m_zion->push(func, payload ? payload->toStringUtf8() : "{}");
+        return;
+    }
     if (!m_window)
         return;
 
@@ -452,6 +926,25 @@ bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonO
     if (name == ZTEXT("getTrayDiag"))        return _cmdGetTrayDiag(args, result);
     if (name == ZTEXT("chooseIconFile"))     return _cmdChooseIconFile(args, result);
     if (name == ZTEXT("setFinderMode"))      return _cmdSetFinderMode(args, result);
+    /* r230: 页面加载阶段计时上报（[ZT] 前缀入日志）。 */
+    if (name == ZTEXT("pageLog"))
+    {
+        ZString text = args.stringValue("text");
+        ZINFO(ZTEXT("%s"), text.c_str());
+        if (zperf::enabled() && text.find(ZTEXT("[ZTperf] page")) == 0)
+        {
+            HWND hwnd = nativeHwnd();
+            wchar_t detail[256];
+            _snwprintf_s(detail, _countof(detail), _TRUNCATE, L"hwndDpi=%d", hwnd ? GetDpiForWindow(hwnd) : 0);
+            zperf::mark(L"page_stable_received", detail);
+        }
+        if (result)
+        {
+            result->createObjectIfNull();
+            result->setBool("ok", true);
+        }
+        return true;
+    }
     if (name == ZTEXT("regenerateProfileGuid")) return _cmdRegenerateProfileGuid(args, result);
     if (name == ZTEXT("importPredefined"))   return _cmdImportPredefined(args, result);
     if (name == ZTEXT("exportSettings"))     return _cmdExportSettings(args, result);
@@ -459,7 +952,8 @@ bool WebUi::_dispatchNativeCommand(const ZString& name, ZJsonHandle args, ZJsonO
 
     if (name == ZTEXT("exitApp"))
     {
-        if (m_app) m_app->exitApp();
+        if (m_app && m_zion) PostMessageW(m_app->hwndMessage(), WM_APP + 32, 0, 0);
+        else if (m_app) m_app->exitApp();
         if (result) result->createObjectIfNull().setBool("ok", true);
         return true;
     }
@@ -531,6 +1025,8 @@ void WebUi::_fillOptionsJson(ZJsonOwned* out, const TrayOptions& o)
 bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
 {
     UNREFERENCED_PARAMETER(args);
+    _invalidateBootstrapStrings();
+    zperf::mark(L"native_bootstrap_begin");
     if (!result)
         return true;
 
@@ -579,6 +1075,14 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
         lang->dumpStrings(&all);
         for (std::map<ZString, ZString>::const_iterator it = all.begin(); it != all.end(); ++it)
             strings.setString(it->first.c_str(), it->second);
+        if (!m_showRedeemed && !m_contentReady && !m_bootConsumed && m_window && m_window->tracksDocumentNavigation())
+        {
+            m_bootLang = lang->currentLanguage();
+            m_bootStrings = all;
+            m_bootPolicyId = m_showPolicyId;
+            m_bootCandidate = true;
+            zperf::mark(L"native_p0_boot_snapshot");
+        }
     }
     result->setField("strings", strings.detach());
     ZTRACE(ZTEXT("Bootstrap: strings ok"));
@@ -612,6 +1116,7 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
         _iconToDataUrl((HICON)LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_TRAYIT_APP))));
 
     ZTRACE(ZTEXT("Bootstrap: done"));
+    zperf::mark(L"native_bootstrap_done");
 
     return true;
 }
@@ -689,7 +1194,7 @@ bool WebUi::_cmdChooseIconFile(ZJsonHandle args, ZJsonOwned* result)
     }
 
     int iconIndex = 0;
-    HWND owner = m_window ? m_window->nativeWindow() : NULL;
+    HWND owner = nativeHwnd();
     int ret = PickIconDlg(owner, buf, MAX_PATH, &iconIndex);
     bool ok = ret != 0;
 
@@ -929,7 +1434,7 @@ bool WebUi::_cmdManageWindow(ZJsonHandle args, ZJsonOwned* result)
 
 bool WebUi::_cmdNewProfileFromWindow(ZJsonHandle args, ZJsonOwned* result)
 {
-    if (!m_window)
+    if (!m_window && !m_zion)
         return true;
 
     ZJsonOwned payload;
@@ -979,9 +1484,7 @@ void WebUi::_applyFramelessStyle()
 
 void WebUi::_applyTaskbarIcon()
 {
-    if (!m_window)
-        return;
-    HWND hwnd = m_window->nativeWindow();
+    HWND hwnd = nativeHwnd();
     if (!hwnd || !IsWindow(hwnd))
         return;
     HICON icon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_TRAYIT_APP));
@@ -1003,7 +1506,7 @@ bool WebUi::_cmdGetWindowState(ZJsonHandle args, ZJsonOwned* result)
     if (!result)
         return true;
 
-    HWND hwnd = m_window ? m_window->nativeWindow() : NULL;
+    HWND hwnd = nativeHwnd();
     bool alive = hwnd && IsWindow(hwnd);
 
     result->createObjectIfNull();
@@ -1011,16 +1514,185 @@ bool WebUi::_cmdGetWindowState(ZJsonHandle args, ZJsonOwned* result)
     result->setBool("minimized", alive ? IsIconic(hwnd) != FALSE : false);
     result->setBool("maximized", alive ? IsZoomed(hwnd) != FALSE : false);
     result->setBool("frameless", true);
+    result->setString("showPolicy", _showPolicyName());
+    result->setInt("showPolicyId", (int)m_showPolicyId);
+    result->setBool("contentReady", m_zion ? m_zion->ready() : m_contentReady);
+    result->setBool("showDeferred", isShowDeferred());
+    result->setBool("showRedeemed", m_showRedeemed);
+    result->setBool("documentShown", m_documentShown);
+    result->setString("showLoadError", m_showLoadError);
+    result->setString("captureGate", m_captureGate);
     return true;
 }
 
 bool WebUi::_cmdWindowCommand(ZJsonHandle args, ZJsonOwned* result)
 {
     ZString command = args.stringValue("command");
-    HWND hwnd = m_window ? m_window->nativeWindow() : NULL;
+    HWND hwnd = nativeHwnd();
     bool ok = false;
+    if ((command == ZTEXT("setShowPolicy") || command == ZTEXT("contentReady") || command == ZTEXT("showLoadError"))
+        && (m_shuttingDown || !m_window || !m_window->isDocumentReady()))
+    {
+        if (result) { result->createObjectIfNull(); result->setBool("ok", false); result->setString("error", ZTEXT("document not ready")); }
+        return true;
+    }
 
-    if (m_window && hwnd && IsWindow(hwnd))
+    if (command == ZTEXT("setShowPolicy"))
+    {
+        if (result)
+            result->createObjectIfNull();
+        ZString showat = args.stringValue("showat");
+        int newPolicy = -1;
+        if (showat == ZTEXT("startup")) newPolicy = SHOW_POLICY_STARTUP;
+        else if (showat == ZTEXT("fullloaded")) newPolicy = SHOW_POLICY_FULLLOADED;
+        if (newPolicy < 0)
+        {
+            ZWARN(ZTEXT("[ZTshow] setShowPolicy invalid showat=%s"), showat.c_str());
+            if (result)
+            {
+                result->setBool("ok", false);
+                result->setString("error", ZTEXT("invalid showat"));
+            }
+            return true;
+        }
+        bool changed = (m_showPolicy != newPolicy);
+        if (changed)
+        {
+            m_showPolicy = newPolicy;
+            m_showPolicyId++;
+            m_contentReady = false;
+            _invalidateBootstrapStrings();
+            ZINFO(ZTEXT("[ZTshow] setShowPolicy showat=%s policyId=%u changed=1"), showat.c_str(), m_showPolicyId);
+            wchar_t det[128];
+            _snwprintf_s(det, _countof(det), _TRUNCATE, L"showat=%ls policyId=%u", showat.c_str(), m_showPolicyId);
+            zperf::mark(L"show_policy_declared", det);
+            if (m_visible && !m_showRedeemed)
+            {
+                if (newPolicy == SHOW_POLICY_STARTUP)
+                    _scheduleShowRedeem();
+                else
+                {
+                    _beginHiddenRender();
+                    _startShowTimeout();
+                }
+            }
+        }
+        else
+        {
+            ZINFO(ZTEXT("[ZTshow] setShowPolicy showat=%s policyId=%u changed=0 (idempotent)"), showat.c_str(), m_showPolicyId);
+        }
+        if (result)
+        {
+            result->setBool("ok", true);
+            result->setString("showat", showat);
+            result->setInt("policyId", (int)m_showPolicyId);
+            result->setBool("contentReady", m_zion ? m_zion->ready() : m_contentReady);
+            result->setBool("deferred", isShowDeferred());
+            result->setBool("shown", m_showRedeemed);
+        }
+        return true;
+    }
+    if (command == ZTEXT("contentReady"))
+    {
+        if (result)
+            result->createObjectIfNull();
+        if (m_showPolicy != SHOW_POLICY_FULLLOADED)
+        {
+            ZWARN(ZTEXT("[ZTshow] contentReady rejected: no fullloaded policy (policy=%s)"), _showPolicyName());
+            if (result)
+            {
+                result->setBool("ok", false);
+                result->setString("error", ZTEXT("no fullloaded policy"));
+            }
+            return true;
+        }
+        int pid = args.intValue("policyId", -1);
+        if (pid <= 0)
+        {
+            ZWARN(ZTEXT("[ZTshow] contentReady rejected: policyId required"));
+            if (result)
+            {
+                result->setBool("ok", false);
+                result->setString("error", ZTEXT("policyId required"));
+            }
+            return true;
+        }
+        if ((unsigned)pid != m_showPolicyId)
+        {
+            ZWARN(ZTEXT("[ZTshow] contentReady rejected: policyId mismatch got=%d expected=%u"), pid, m_showPolicyId);
+            if (result)
+            {
+                result->setBool("ok", false);
+                result->setString("error", ZTEXT("policyId mismatch"));
+                result->setInt("expected", (int)m_showPolicyId);
+            }
+            return true;
+        }
+        bool duplicate = m_contentReady;
+        if (!m_contentReady)
+        {
+            m_contentReady = true;
+            if (m_bootCandidate && m_bootPolicyId == m_showPolicyId && !m_bootConsumed)
+            {
+                m_bootConfirmed = true;
+                zperf::mark(L"native_p0_boot_confirmed");
+            }
+            ZINFO(ZTEXT("[ZTshow] contentReady accepted policyId=%u"), m_showPolicyId);
+            wchar_t det[64];
+            _snwprintf_s(det, _countof(det), _TRUNCATE, L"policyId=%u", m_showPolicyId);
+            zperf::mark(L"show_content_ready", det);
+            if (m_visible && !m_showRedeemed)
+                _scheduleShowRedeem();
+        }
+        if (result)
+        {
+            result->setBool("ok", true);
+            result->setBool("accepted", true);
+            result->setBool("duplicate", duplicate);
+            result->setInt("policyId", (int)m_showPolicyId);
+            result->setBool("shown", m_showRedeemed);
+            result->setBool("deferred", isShowDeferred());
+        }
+        return true;
+    }
+    if (command == ZTEXT("showLoadError"))
+    {
+        if (result)
+            result->createObjectIfNull();
+        ZString message = args.stringValue("message");
+        if (message.empty())
+            message = ZTEXT("UI failed to load");
+        ZERROR(ZTEXT("[ZTshow] showLoadError: %s"), message.c_str());
+        m_showPolicy = SHOW_POLICY_ERROR;
+        m_showPolicyId++;
+        m_contentReady = false;
+        _invalidateBootstrapStrings();
+        m_showLoadError = message;
+        m_captureGate = ZTEXT("load-error");
+        zperf::mark(L"show_load_error");
+        if (m_visible && !m_showRedeemed)
+            _scheduleShowRedeem();
+        if (result)
+        {
+            result->setBool("ok", true);
+            result->setBool("shown", m_showRedeemed);
+            result->setString("error", message);
+            result->setBool("deferred", isShowDeferred());
+        }
+        return true;
+    }
+
+    if (m_zion && hwnd)
+    {
+        UINT action = 0;
+        if (command == L"minimize") action = SC_MINIMIZE;
+        if (command == L"maximize") action = SC_MAXIMIZE;
+        if (command == L"restore") action = SC_RESTORE;
+        if (command == L"toggleMaximize") action = IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE;
+        if (command == L"close") action = SC_CLOSE;
+        ok = action && PostMessageW(hwnd, WM_SYSCOMMAND, action, 0);
+    }
+    else if (m_window && hwnd && IsWindow(hwnd))
     {
         if (command == ZTEXT("minimize"))
             ShowWindow(hwnd, SW_MINIMIZE);
@@ -1031,7 +1703,7 @@ bool WebUi::_cmdWindowCommand(ZJsonHandle args, ZJsonOwned* result)
         else if (command == ZTEXT("toggleMaximize"))
             ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
         else if (command == ZTEXT("close"))
-            show(false);
+            _closeMainWindow();
         else if (command == ZTEXT("dragMove"))
             m_window->beginManualMove();
         else if (command == ZTEXT("startResize"))
@@ -1382,7 +2054,7 @@ bool WebUi::_cmdSetLogLevel(ZJsonHandle args, ZJsonOwned* result)
 
 void WebUi::pushFinderPick(HWND hwnd)
 {
-    if (!m_window || !m_visible || !hwnd)
+    if ((!m_window && !m_zion) || !m_visible || !hwnd)
         return;
 
     ZString title;
@@ -1395,7 +2067,7 @@ void WebUi::pushFinderPick(HWND hwnd)
     payload.setDouble("hwnd", (double)(INT_PTR)hwnd);
     payload.setString("title", title);
     payload.setString("className", className);
-    m_window->callJs("onFinderPick", payload, NULL);
+    _pushToJs("onFinderPick", &payload);
 }
 
 struct _ActiveWindowsContext
@@ -1827,7 +2499,7 @@ bool WebUi::_cmdExportSettings(ZJsonHandle args, ZJsonOwned* result)
     OPENFILENAMEW ofn;
     ZeroMemory(&ofn, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = m_window ? m_window->nativeWindow() : NULL;
+    ofn.hwndOwner = nativeHwnd();
     ofn.lpstrFilter = ZTEXT("XML (*.xml)\0*.xml\0All Files (*.*)\0*.*\0");
     ofn.lpstrFile = szFile;
     ofn.nMaxFile = MAX_PATH;

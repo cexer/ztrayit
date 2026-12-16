@@ -1,7 +1,8 @@
-﻿#include "web_window.h"
+#include "web_window.h"
 
 
 #include "log_service.h"
+#include "perf_trace.h"
 #include <functional>
 #include <functional>
 
@@ -65,6 +66,66 @@ public:
 
 private:
     LONG m_refCount;
+};
+
+// 仅测量开关：ZTRAYIT_WEBVIEW_DEBUG_PORT 设置合法端口时传给 WebView2 远程调试参数；默认完全走原路径（options=NULL）
+class ZEnvironmentOptions
+    : public ICoreWebView2EnvironmentOptions
+    , public ZComBase
+{
+public:
+    explicit ZEnvironmentOptions(LPCWSTR additionalBrowserArguments)
+        : m_additionalArgs(additionalBrowserArguments ? additionalBrowserArguments : L"")
+        , m_language(L"")
+        , m_targetVersion(L"119.0.2151.40")
+        , m_allowSso(FALSE)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown) || IsEqualIID(riid, IID_ICoreWebView2EnvironmentOptions))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef() { return addRef(); }
+    ULONG STDMETHODCALLTYPE Release() { return release(); }
+
+    static HRESULT _copyOut(const std::wstring& value, LPWSTR* out)
+    {
+        if (!out)
+            return E_POINTER;
+        size_t bytes = (value.size() + 1) * sizeof(wchar_t);
+        LPWSTR buf = (LPWSTR)CoTaskMemAlloc(bytes);
+        if (!buf)
+            return E_OUTOFMEMORY;
+        memcpy(buf, value.c_str(), bytes);
+        *out = buf;
+        return S_OK;
+    }
+
+    HRESULT STDMETHODCALLTYPE get_AdditionalBrowserArguments(LPWSTR* value) { return _copyOut(m_additionalArgs, value); }
+    HRESULT STDMETHODCALLTYPE put_AdditionalBrowserArguments(LPCWSTR value) { m_additionalArgs = value ? value : L""; return S_OK; }
+    HRESULT STDMETHODCALLTYPE get_Language(LPWSTR* value) { return _copyOut(m_language, value); }
+    HRESULT STDMETHODCALLTYPE put_Language(LPCWSTR value) { m_language = value ? value : L""; return S_OK; }
+    HRESULT STDMETHODCALLTYPE get_TargetCompatibleBrowserVersion(LPWSTR* value) { return _copyOut(m_targetVersion, value); }
+    HRESULT STDMETHODCALLTYPE put_TargetCompatibleBrowserVersion(LPCWSTR value) { m_targetVersion = value ? value : L""; return S_OK; }
+    HRESULT STDMETHODCALLTYPE get_AllowSingleSignOnUsingOSPrimaryAccount(BOOL* allow) { if (!allow) return E_POINTER; *allow = m_allowSso; return S_OK; }
+    HRESULT STDMETHODCALLTYPE put_AllowSingleSignOnUsingOSPrimaryAccount(BOOL allow) { m_allowSso = allow; return S_OK; }
+
+private:
+    std::wstring m_additionalArgs;
+    std::wstring m_language;
+    std::wstring m_targetVersion;
+    BOOL m_allowSso;
 };
 
 class ZEnvironmentCompletedHandler
@@ -240,7 +301,35 @@ public:
     ZCapturePreviewCompletedHandler(HANDLE eventHandle)
         : m_eventHandle(eventHandle)
         , m_errorCode(E_FAIL)
+        , m_closed(false)
     {
+        InitializeCriticalSection(&m_lock);
+    }
+
+    ~ZCapturePreviewCompletedHandler()
+    {
+        EnterCriticalSection(&m_lock);
+        if (m_eventHandle)
+        {
+            CloseHandle(m_eventHandle);
+            m_eventHandle = NULL;
+        }
+        m_closed = true;
+        LeaveCriticalSection(&m_lock);
+        DeleteCriticalSection(&m_lock);
+    }
+
+    // 取消/超时后安全断开 event：后续迟到的 Invoke 不会对已关闭/复用的 HANDLE SetEvent
+    void CloseEvent()
+    {
+        EnterCriticalSection(&m_lock);
+        m_closed = true;
+        if (m_eventHandle)
+        {
+            CloseHandle(m_eventHandle);
+            m_eventHandle = NULL;
+        }
+        LeaveCriticalSection(&m_lock);
     }
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
@@ -271,15 +360,20 @@ public:
 
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT errorCode)
     {
+        EnterCriticalSection(&m_lock);
         m_errorCode = errorCode;
-        SetEvent(m_eventHandle);
+        if (!m_closed && m_eventHandle)
+            SetEvent(m_eventHandle);
+        LeaveCriticalSection(&m_lock);
         return S_OK;
     }
 
     HRESULT m_errorCode;
 
 private:
+    CRITICAL_SECTION m_lock;
     HANDLE m_eventHandle;
+    bool m_closed;
 };
 
 class ZExecuteScriptLogOnlyHandler
@@ -397,6 +491,61 @@ private:
     HANDLE m_eventHandle;
 };
 
+class ZWebWindow2::_NavigationStartingHandler
+    : public ICoreWebView2NavigationStartingEventHandler
+    , public ZComBase
+{
+public:
+    _NavigationStartingHandler(ZWebWindow2* owner)
+        : m_owner(owner)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = NULL;
+        if (IsEqualIID(riid, IID_IUnknown)
+            || IsEqualIID(riid, IID_ICoreWebView2NavigationStartingEventHandler))
+        {
+            *ppvObject = this;
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef()
+    {
+        return addRef();
+    }
+
+    ULONG STDMETHODCALLTYPE Release()
+    {
+        return release();
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, ICoreWebView2NavigationStartingEventArgs* args)
+    {
+        UINT64 id = 0;
+        if (m_owner && args && SUCCEEDED(args->get_NavigationId(&id)))
+            m_owner->_onNavigationStarting(id);
+        else if (m_owner)
+        {
+            m_owner->m_documentReady = false;
+            m_owner->m_navigationObserved = false;
+            zperf::mark(L"webview2_navigation_id_unavailable");
+            if (!m_owner->m_destroying && m_owner->m_navigationStartingCallback) m_owner->m_navigationStartingCallback();
+        }
+        return S_OK;
+    }
+
+private:
+    ZWebWindow2* m_owner;
+};
+
 class ZWebWindow2::_DOMContentLoadedHandler
     : public ICoreWebView2DOMContentLoadedEventHandler
     , public ZComBase
@@ -435,8 +584,9 @@ public:
 
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, ICoreWebView2DOMContentLoadedEventArgs* args)
     {
-        if (m_owner)
-            m_owner->_onDocumentReadyCallback();
+        UINT64 id = 0;
+        if (m_owner && args && SUCCEEDED(args->get_NavigationId(&id)))
+            m_owner->_onDocumentReadyCallback(id);
         return S_OK;
     }
 
@@ -1141,6 +1291,7 @@ bool ZWebWindow2::initializeEnvironment()
     if (s_environmentInitialized2)
         return true;
 
+    zperf::mark(L"webview2_env_begin");
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 initializeEnvironment begin, thread=%u"), GetCurrentThreadId());
 
     s_mainThreadId2 = GetCurrentThreadId();
@@ -1158,12 +1309,17 @@ bool ZWebWindow2::initializeEnvironment()
         return false;
     }
 
-    // WebView2 用户数据目录：%Temp%\ztrayit\webview2-data（不污染 exe 目录）
+    // WebView2 用户数据目录：%Temp%\ztrayit\webview2-data（不污染 exe 目录）；受控测试后缀隔离数据目录
     ZChar tempPath[MAX_PATH + 1] = { 0 };
     GetTempPathW(MAX_PATH, tempPath);
-    ZString userDataFolder = zbase_utils::pathAppend(ZString(tempPath), ZTEXT("ztrayit\\webview2-data"));
+    ZString webDataSub = ZTEXT("ztrayit\\webview2-data");
+    ZString testSuffix = zbase_utils::testInstanceSuffix();
+    if (!testSuffix.empty())
+        webDataSub += ZString(ZTEXT("-")) + testSuffix;
+    ZString userDataFolder = zbase_utils::pathAppend(ZString(tempPath), webDataSub);
     zbase_utils::pathCreateDirectoryRecursive(userDataFolder);
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 userDataFolder=%s"), userDataFolder.c_str());
+    ZINFO(ZTEXT("[ZTtest] isolation suffix=%s udf=%s"), testSuffix.c_str(), userDataFolder.c_str());
 
     if (!s_webView2LoaderModule)
     {
@@ -1197,10 +1353,34 @@ bool ZWebWindow2::initializeEnvironment()
     if (!eventHandle)
         return false;
 
+    zperf::mark(L"webview2_env_create_begin");
     ZEnvironmentCompletedHandler* handler = new ZEnvironmentCompletedHandler(eventHandle);
-    hr = createEnvironment(NULL, userDataFolder.c_str(), NULL, handler);
+    ZEnvironmentOptions* testOptions = NULL;
+    {
+        wchar_t portBuf[16] = { 0 };
+        DWORD portLen = GetEnvironmentVariableW(L"ZTRAYIT_WEBVIEW_DEBUG_PORT", portBuf, 16);
+        if (portLen > 0 && portLen < 16)
+        {
+            bool digitsOnly = true;
+            for (DWORD i = 0; i < portLen; ++i)
+            {
+                if (portBuf[i] < L'0' || portBuf[i] > L'9') { digitsOnly = false; break; }
+            }
+            int port = digitsOnly ? _wtoi(portBuf) : 0;
+            if (digitsOnly && port >= 1 && port <= 65535)
+            {
+                wchar_t argsBuf[128];
+                _snwprintf_s(argsBuf, _countof(argsBuf), _TRUNCATE, L"--remote-debugging-port=%d --remote-allow-origins=*", port);
+                testOptions = new ZEnvironmentOptions(argsBuf);
+                ZINFO(ZTEXT("WebView2 test debug port enabled: %d"), port);
+            }
+        }
+    }
+    hr = createEnvironment(NULL, userDataFolder.c_str(), testOptions, handler);
     if (FAILED(hr))
     {
+        if (testOptions)
+            testOptions->Release();
         handler->Release();
         CloseHandle(eventHandle);
         ZERROR(ZTEXT("CreateCoreWebView2EnvironmentWithOptions failed: 0x%08X"), hr);
@@ -1209,6 +1389,8 @@ bool ZWebWindow2::initializeEnvironment()
 
     DWORD waitRet = _waitHandleWithMessageLoop(eventHandle, 1000 * 30);
     CloseHandle(eventHandle);
+    if (testOptions)
+        testOptions->Release();
 
     if (waitRet != WAIT_OBJECT_0 || FAILED(handler->m_errorCode) || !handler->m_environment)
     {
@@ -1224,6 +1406,7 @@ bool ZWebWindow2::initializeEnvironment()
 
     s_environmentInitialized2 = true;
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2 initializeEnvironment success, env=%p"), s_webViewEnvironment2);
+    zperf::mark(L"webview2_env_ready");
     return true;
 }
 
@@ -1308,10 +1491,23 @@ ZWebWindow2::ZWebWindow2(const ZString& name)
     , m_controllerCreating(false)
     , m_documentReady(false)
     , m_visible(false)
+    , m_waitBgEnabled(false)
+    , m_waitShellEnabled(false)
+    , m_errorShellEnabled(false)
+    , m_waitBkColor(RGB(245, 246, 248))
+    , m_waitShellTitle(L"ZTrayIt")
+    , m_waitShellText(L"")
+    , m_errorShellText(L"")
+    , m_initialUiHintSet(false)
+    , m_initialUiClassic(true)
+    , m_initialUiBgHex(L"#c0c0c0")
     , m_manualMoveActive(false)
+    , m_manualMoveGhostShown(false)
     , m_manualResizeActive(false)
+    , m_manualResizeGhostShown(false)
     , m_manualResizeHitTest(Z_WEB_MOVE_RESIZE_HIT_NONE)
 {
+    ZeroMemory(&m_navigationStartingToken, sizeof(m_navigationStartingToken));
     ZeroMemory(&m_domContentLoadedToken, sizeof(m_domContentLoadedToken));
     ZeroMemory(&m_titleChangedToken, sizeof(m_titleChangedToken));
     ZeroMemory(&m_webMessageReceivedToken, sizeof(m_webMessageReceivedToken));
@@ -1474,6 +1670,92 @@ LRESULT ZWebWindow2::_windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
     {
     case WM_NCCREATE:
         return TRUE;
+    case WM_ERASEBKGND:
+        if (m_waitBgEnabled || m_errorShellEnabled)
+        {
+            HDC hdc = (HDC)wParam;
+            RECT rc = { 0 };
+            GetClientRect(hwnd, &rc);
+            HBRUSH brush = CreateSolidBrush(m_waitBgEnabled ? m_waitBkColor : (m_initialUiClassic ? RGB(192, 192, 192) : RGB(245, 246, 248)));
+            if (brush)
+            {
+                FillRect(hdc, &rc, brush);
+                DeleteObject(brush);
+            }
+            return 1;
+        }
+        break;
+    case WM_PAINT:
+        if (m_waitBgEnabled || m_errorShellEnabled)
+        {
+            PAINTSTRUCT ps;
+            HDC hdc = BeginPaint(hwnd, &ps);
+            RECT rc = { 0 };
+            GetClientRect(hwnd, &rc);
+            HBRUSH brush = CreateSolidBrush(m_waitBgEnabled ? m_waitBkColor : (m_initialUiClassic ? RGB(192, 192, 192) : RGB(245, 246, 248)));
+            if (brush)
+            {
+                FillRect(hdc, &rc, brush);
+                DeleteObject(brush);
+            }
+            if ((m_waitShellEnabled || m_errorShellEnabled) && rc.right > 80 && rc.bottom > 40)
+            {
+                RECT bar = { 0, 0, rc.right, 26 };
+                COLORREF titleBg = m_initialUiClassic ? RGB(0, 0, 128) : RGB(40, 44, 52);
+                HBRUSH tb = CreateSolidBrush(titleBg);
+                if (tb)
+                {
+                    FillRect(hdc, &bar, tb);
+                    DeleteObject(tb);
+                }
+                int savedMode = SetBkMode(hdc, TRANSPARENT);
+                HFONT font = CreateFontW(-14, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                    OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Microsoft YaHei UI");
+                HFONT oldFont = (HFONT)SelectObject(hdc, font ? font : GetStockObject(DEFAULT_GUI_FONT));
+                SetTextColor(hdc, RGB(255, 255, 255));
+                RECT tr = { 10, 3, rc.right - 10, 24 };
+                DrawTextW(hdc, m_waitShellTitle.c_str(), -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+                HFONT bodyFont = CreateFontW(-13, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                    OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Microsoft YaHei UI");
+                if (bodyFont)
+                    SelectObject(hdc, bodyFont);
+                if (m_errorShellEnabled)
+                {
+                    SetTextColor(hdc, RGB(176, 0, 32));
+                    RECT brc = { 18, 42, rc.right - 18, rc.bottom - 12 };
+                    DrawTextW(hdc, m_errorShellText.c_str(), -1, &brc, DT_CENTER | DT_VCENTER | DT_WORDBREAK);
+                }
+                else
+                {
+                    SetTextColor(hdc, m_initialUiClassic ? RGB(0, 0, 0) : RGB(34, 34, 34));
+                    RECT brc = { 12, 34, rc.right - 12, rc.bottom - 8 };
+                    DrawTextW(hdc, m_waitShellText.c_str(), -1, &brc, DT_CENTER | DT_VCENTER | DT_WORDBREAK);
+                }
+                if (bodyFont)
+                {
+                    SelectObject(hdc, font ? font : GetStockObject(DEFAULT_GUI_FONT));
+                    DeleteObject(bodyFont);
+                }
+                if (oldFont)
+                    SelectObject(hdc, oldFont);
+                if (font)
+                    DeleteObject(font);
+                SetBkMode(hdc, savedMode);
+                HPEN pen = CreatePen(PS_SOLID, 1, m_initialUiClassic ? RGB(0, 0, 0) : RGB(58, 65, 80));
+                if (pen)
+                {
+                    HPEN oldPen = (HPEN)SelectObject(hdc, pen);
+                    HBRUSH oldBrush = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
+                    Rectangle(hdc, rc.left, rc.top, rc.right, rc.bottom);
+                    SelectObject(hdc, oldBrush);
+                    SelectObject(hdc, oldPen);
+                    DeleteObject(pen);
+                }
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        break;
     case WM_GETMINMAXINFO:
         {
             MINMAXINFO* mmi = (MINMAXINFO*)lParam;
@@ -1513,6 +1795,15 @@ LRESULT ZWebWindow2::_windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
         _endManualResize(false);
         break;
     case WM_SIZE:
+        /* r230: 首次客户区尺寸确定 = "resize 完成" 的 native 基线。 */
+        {
+            static bool s_r230FirstSize = false;
+            if (!s_r230FirstSize)
+            {
+                s_r230FirstSize = true;
+                ZINFO(ZTEXT("[ZT] first-resize-native %dx%d"), LOWORD(lParam), HIWORD(lParam));
+            }
+        }
     case WM_MOVE:
         relayoutIfNeeded();
         break;
@@ -1585,6 +1876,7 @@ void ZWebWindow2::_ensureControllerCreated()
         m_hwnd,
         m_visible,
         _trimLogText(m_pendingUrl, 180).c_str());
+    zperf::mark(L"webview2_controller_create_begin");
     _ControllerCreatedHandler* handler = new _ControllerCreatedHandler(shared_from_this());
     HRESULT hr = s_webViewEnvironment2->CreateCoreWebView2Controller(m_hwnd, handler);
     handler->Release();
@@ -1626,6 +1918,41 @@ void ZWebWindow2::_onControllerCreated(HRESULT hr, ICoreWebView2Controller* crea
 
     m_controller->QueryInterface(IID_ICoreWebView2Controller2, (void**)&m_controller2);
     m_controller->QueryInterface(IID_ICoreWebView2Controller3, (void**)&m_controller3);
+    if (m_waitBgEnabled && m_controller2)
+    {
+        COREWEBVIEW2_COLOR bgColor;
+        bgColor.A = 255;
+        bgColor.R = GetRValue(m_waitBkColor);
+        bgColor.G = GetGValue(m_waitBkColor);
+        bgColor.B = GetBValue(m_waitBkColor);
+        HRESULT hrBg = m_controller2->put_DefaultBackgroundColor(bgColor);
+        wchar_t det[160];
+        _snwprintf_s(det, _countof(det), _TRUNCATE, L"a=255 r=%d g=%d b=%d hr=0x%08X", (int)bgColor.R, (int)bgColor.G, (int)bgColor.B, hrBg);
+        zperf::mark(L"webview2_default_bg_set", det);
+        ZINFO(ZTEXT("WebView2(%s) DefaultBackgroundColor %s"), m_name.c_str(), det);
+    }
+    // 测试用 DPI 模拟（仅进程环境变量 ZTRAYIT_TEST_RASTER_SCALE 设置时生效）：
+    // 只调整 WebView2 RasterizationScale，不修改系统缩放/DPI/注册表，也不代表 WM_DPICHANGED。
+    if (m_controller3)
+    {
+        wchar_t scaleBuf[64] = { 0 };
+        DWORD scaleLen = GetEnvironmentVariableW(L"ZTRAYIT_TEST_RASTER_SCALE", scaleBuf, 64);
+        if (scaleLen > 0 && scaleLen < 64)
+        {
+            wchar_t* endPtr = NULL;
+            double testScale = wcstod(scaleBuf, &endPtr);
+            while (endPtr && (*endPtr == L' ' || *endPtr == L'\t' || *endPtr == L'\r' || *endPtr == L'\n'))
+                endPtr++;
+            if (endPtr && endPtr != scaleBuf && *endPtr == 0 && testScale >= 0.25 && testScale <= 4.0)
+            {
+                m_controller3->put_ShouldDetectMonitorScaleChanges(FALSE);
+                HRESULT hrScale = m_controller3->put_RasterizationScale(testScale);
+                wchar_t det[128];
+                _snwprintf_s(det, _countof(det), _TRUNCATE, L"requested=%.4f hr=0x%08X", testScale, hrScale);
+                zperf::mark(L"test_raster_scale_apply", det);
+            }
+        }
+    }
 
     hr = m_controller->get_CoreWebView2(&m_webview);
     if (FAILED(hr) || !m_webview)
@@ -1643,10 +1970,24 @@ void ZWebWindow2::_onControllerCreated(HRESULT hr, ICoreWebView2Controller* crea
 
     m_controller->put_IsVisible(m_visible ? TRUE : FALSE);
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) controller ready, set visible=%d"), m_name.c_str(), m_visible);
+    {
+        wchar_t detail[256];
+        int dpi = m_hwnd ? GetDpiForWindow(m_hwnd) : 0;
+        double rasterScale = 0.0;
+        BOOL detectMonitor = FALSE;
+        if (m_controller3)
+        {
+            m_controller3->get_RasterizationScale(&rasterScale);
+            m_controller3->get_ShouldDetectMonitorScaleChanges(&detectMonitor);
+        }
+        _snwprintf_s(detail, _countof(detail), _TRUNCATE, L"hwndDpi=%d rasterizationScale=%.4f detectMonitorScale=%d", dpi, rasterScale, (int)detectMonitor);
+        zperf::mark(L"webview2_controller_ready", detail);
+    }
     if (!m_pendingUrl.empty())
     {
         ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) navigate pending url=%s"), m_name.c_str(), _trimLogText(m_pendingUrl, 180).c_str());
         m_webview->Navigate(m_pendingUrl.c_str());
+        zperf::mark(L"webview2_navigate_issued");
     }
 }
 
@@ -1683,6 +2024,9 @@ void ZWebWindow2::_configureWebView()
     {
         ICoreWebView2DocumentTitleChangedEventHandler* handler = new _TitleChangedHandler(this);
         m_webview->add_DocumentTitleChanged(handler, &m_titleChangedToken);
+        _NavigationStartingHandler* navigationHandler = new _NavigationStartingHandler(this);
+        m_navigationStartingRegistered = SUCCEEDED(m_webview->add_NavigationStarting(navigationHandler, &m_navigationStartingToken));
+        navigationHandler->Release();
         handler->Release();
     }
 
@@ -1713,23 +2057,38 @@ void ZWebWindow2::_bindJsObject()
     VariantClear(&objectVar);
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) AddHostObjectToScript hr=0x%08X"), m_name.c_str(), hostHr);
 
-    std::wstring bootstrapCode =
+    std::wstring bootstrapCode;
+    if (zperf::enabled())
+        bootstrapCode += L"window.__ZTRAYIT_PERF=true;";
+    if (m_initialUiHintSet)
+    {
+        bootstrapCode += m_initialUiClassic ? L"window.__ZTRAYIT_INITIAL_UI=\"classic\";" : L"window.__ZTRAYIT_INITIAL_UI=\"default\";";
+        bootstrapCode += L"window.__ZTRAYIT_INITIAL_BG=";
+        bootstrapCode += _toJsStringLiteral(std::wstring(m_initialUiBgHex.c_str()));
+        bootstrapCode += L";";
+    }
 #if (_DEBUG)
-        /* 开发开关：debug 构建置位，使 index.html 加载/安装调试探针；release 产品不置位。 */
-        L"window.__ZTRAYIT_DEV=true;"
+    /* 开发开关：debug 构建置位，使 index.html 加载/安装调试探针；release 产品不置位。 */
+    bootstrapCode += L"window.__ZTRAYIT_DEV=true;";
 #endif
+    bootstrapCode +=
         L"(function(){"
-        L"var __z_native_ready_called = false;"
+        L"var __z_native_ready_called = false, __z_document_ticket = null;"
         L"function __z_try_bind_native(){"
         L"try{"
         L"if (window.chrome && chrome.webview && chrome.webview.hostObjects && chrome.webview.hostObjects.sync && chrome.webview.hostObjects.sync.native) {"
         L"window.native = chrome.webview.hostObjects.sync.native;"
-        L"if ((!__z_native_ready_called) && typeof window.onNativeReady === 'function') { __z_native_ready_called = true; window.onNativeReady(); }"
-        L"return true;"
+        L"if ((!__z_native_ready_called) && __z_document_ticket !== null && typeof window.onNativeReady === 'function') { __z_native_ready_called = window.onNativeReady(__z_document_ticket) === true; }"
+        L"return __z_native_ready_called;"
         L"}"
         L"}catch(e){}"
         L"return false;"
         L"}"
+        L"window.__ztNativeDocumentReady = function(ticket){"
+        L"if (typeof ticket !== 'string' || !/^[0-9]{1,20}$/.test(ticket)) return false;"
+        L"if (__z_document_ticket !== null && __z_document_ticket !== ticket) return false;"
+        L"__z_document_ticket = ticket; return __z_try_bind_native();"
+        L"};"
         L"if (!__z_try_bind_native()) {"
         L"var __z_retry_count = 0;"
         L"var __z_retry_timer = setInterval(function(){"
@@ -1779,8 +2138,8 @@ bool ZWebWindow2::capturePreviewToFile(const ZString& path)
     {
         if (mem)
             GlobalFree(mem);
+        handler->CloseEvent();
         handler->Release();
-        CloseHandle(eventHandle);
         ZERROR(ZTEXT("WebView2(%s) CapturePreview stream create failed"), m_name.c_str());
         return false;
     }
@@ -1789,11 +2148,11 @@ bool ZWebWindow2::capturePreviewToFile(const ZString& path)
     if (SUCCEEDED(hr))
     {
         DWORD waitRet = _waitHandleWithMessageLoop(eventHandle, 10000);
-        hr = (waitRet == WAIT_OBJECT_0) ? handler->m_errorCode : WAIT_TIMEOUT;
+        hr = (waitRet == WAIT_OBJECT_0) ? handler->m_errorCode : HRESULT_FROM_WIN32(ERROR_TIMEOUT);
     }
 
+    handler->CloseEvent();
     handler->Release();
-    CloseHandle(eventHandle);
 
     if (FAILED(hr))
     {
@@ -1969,18 +2328,37 @@ void ZWebWindow2::close()
         DestroyWindow(m_hwnd);
 }
 
+static UINT _resizeCursorId(int hitTest)
+{
+    switch (hitTest)
+    {
+    case HTLEFT: case HTRIGHT: return (UINT)(INT_PTR)IDC_SIZEWE;
+    case HTTOP: case HTBOTTOM: return (UINT)(INT_PTR)IDC_SIZENS;
+    case HTTOPLEFT: case HTBOTTOMRIGHT: return (UINT)(INT_PTR)IDC_SIZENWSE;
+    case HTTOPRIGHT: case HTBOTTOMLEFT: return (UINT)(INT_PTR)IDC_SIZENESW;
+    }
+    return (UINT)(INT_PTR)IDC_ARROW;
+}
+
 void ZWebWindow2::beginManualMove()
 {
     if (!m_hwnd || !IsWindow(m_hwnd))
+        return;
+    /* r225: 命令经异步桥到达时手势可能已结束（mouseup 先于 begin 处理），
+       否则 ghost 捕获卡死：后续任意鼠标移动都触发 move/resize。 */
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
         return;
 
     GetCursorPos(&m_manualMoveStartCursor);
     GetWindowRect(m_hwnd, &m_manualMoveStartRect);
     m_manualMoveCurrentRect = m_manualMoveStartRect;
     _ensureMoveResizeGhostWindow();
-    _updateMoveResizeGhostWindow(m_manualMoveCurrentRect);
+    /* r229: 点击即出现 move 框太早；ghost 延迟到实际移动超阈值才显示。 */
+    m_manualMoveGhostShown = false;
     m_manualMoveActive = true;
+    ZINFO(ZTEXT("R225 beginMove"));
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
+    SetCursor(LoadCursorW(NULL, IDC_SIZEALL));
 }
 
 void ZWebWindow2::_ensureMoveResizeGhostWindow()
@@ -2036,14 +2414,20 @@ void ZWebWindow2::beginManualResize(int hitTest)
         m_manualResizeHitTest != HTBOTTOMLEFT &&
         m_manualResizeHitTest != HTBOTTOMRIGHT)
         return;
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+        return;
 
     GetCursorPos(&m_manualResizeStartCursor);
     GetWindowRect(m_hwnd, &m_manualResizeStartRect);
     m_manualResizeCurrentRect = m_manualResizeStartRect;
     _ensureMoveResizeGhostWindow();
-    _updateMoveResizeGhostWindow(m_manualResizeCurrentRect);
+    /* r229: ghost 延迟到实际移动超阈值才显示（点击边柄不应出现框）。 */
+    m_manualResizeGhostShown = false;
     m_manualResizeActive = true;
+    ZINFO(ZTEXT("R225 beginResize hit=%d"), hitTest);
     SetCapture(m_moveResizeGhostHwnd ? m_moveResizeGhostHwnd : m_hwnd);
+    /* r226: 捕获转移到 ghost 后 WM_SETCURSOR 亦随捕获走，拖动期间显式设置对应尺寸光标。 */
+    SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(_resizeCursorId(hitTest))));
 }
 
 void ZWebWindow2::setMinMaxSize(int minWidth, int minHeight, int maxWidth, int maxHeight)
@@ -2209,6 +2593,121 @@ void ZWebWindow2::repaintIfNeeded()
         InvalidateRect(m_hwnd, NULL, FALSE);
 }
 
+void ZWebWindow2::setWaitingAppearance(bool enabled, COLORREF bkColor, bool shell, const ZString& shellTitle, const ZString& shellText)
+{
+    m_waitBgEnabled = enabled;
+    m_waitBkColor = bkColor;
+    m_waitShellEnabled = shell;
+    m_waitShellTitle = shellTitle;
+    m_waitShellText = shellText;
+    if (m_hwnd && IsWindow(m_hwnd))
+        InvalidateRect(m_hwnd, NULL, TRUE);
+}
+
+void ZWebWindow2::setInitialUiHint(bool classic, const ZString& bgHex)
+{
+    m_initialUiHintSet = true;
+    m_initialUiClassic = classic;
+    m_initialUiBgHex = bgHex;
+}
+
+void ZWebWindow2::setHiddenRender(bool visible)
+{
+    m_visible = visible;
+    _ensureControllerCreated();
+    if (!m_hwnd)
+        return;
+    if (visible)
+    {
+        // host HWND stays hidden; keep controller visible so page scripts/layout can advance
+        if (m_controller)
+            m_controller->put_IsVisible(TRUE);
+    }
+    else
+    {
+        ShowWindow(m_hwnd, SW_HIDE);
+        if (m_controller)
+            m_controller->put_IsVisible(FALSE);
+    }
+}
+
+void ZWebWindow2::showErrorShell(bool activate)
+{
+    m_visible = false;
+    _ensureControllerCreated();
+    if (m_controller)
+        m_controller->put_IsVisible(FALSE);
+    if (m_hwnd)
+    {
+        ShowWindow(m_hwnd, activate ? SW_SHOW : SW_SHOWNOACTIVATE);
+        InvalidateRect(m_hwnd, NULL, TRUE);
+        UpdateWindow(m_hwnd);
+    }
+}
+
+void ZWebWindow2::setErrorShell(const ZString& text)
+{
+    m_errorShellEnabled = !text.empty();
+    m_errorShellText = text;
+    if (m_hwnd && IsWindow(m_hwnd)) InvalidateRect(m_hwnd, NULL, TRUE);
+}
+
+void ZWebWindow2::hideHostForNavigation()
+{
+    if (m_hwnd && IsWindow(m_hwnd)) ShowWindow(m_hwnd, SW_HIDE);
+}
+
+bool ZWebWindow2::capturePreviewBytes(std::vector<unsigned char>* outPng)
+{
+    if (outPng)
+        outPng->clear();
+    if (!m_webview || !outPng)
+        return false;
+    HANDLE eventHandle = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!eventHandle)
+        return false;
+    ZCapturePreviewCompletedHandler* handler = new ZCapturePreviewCompletedHandler(eventHandle);
+    IStream* stream = NULL;
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, 0);
+    if (!mem || FAILED(CreateStreamOnHGlobal(mem, TRUE, &stream)))
+    {
+        if (mem)
+            GlobalFree(mem);
+        handler->CloseEvent();
+        handler->Release();
+        return false;
+    }
+    HRESULT hr = m_webview->CapturePreview(COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG, stream, handler);
+    if (SUCCEEDED(hr))
+    {
+        DWORD waitRet = _waitHandleWithMessageLoop(eventHandle, 5000);
+        hr = (waitRet == WAIT_OBJECT_0) ? handler->m_errorCode : HRESULT_FROM_WIN32(ERROR_TIMEOUT);
+    }
+    handler->CloseEvent();
+    handler->Release();
+    if (FAILED(hr))
+    {
+        ZWARN(ZTEXT("WebView2(%s) CapturePreview gate failed: 0x%08X"), m_name.c_str(), hr);
+        stream->Release();
+        return false;
+    }
+    bool ok = false;
+    LARGE_INTEGER pos;
+    pos.QuadPart = 0;
+    if (SUCCEEDED(stream->Seek(pos, STREAM_SEEK_SET, NULL)))
+    {
+        char buf[65536];
+        ULONG cb = 0;
+        while (SUCCEEDED(stream->Read(buf, sizeof(buf), &cb)) && cb > 0)
+        {
+            outPng->insert(outPng->end(), buf, buf + cb);
+            ok = true;
+        }
+    }
+    stream->Release();
+    return ok && !outPng->empty();
+}
+
 void ZWebWindow2::relayoutIfNeeded()
 {
     _updateControllerBounds();
@@ -2224,10 +2723,24 @@ void ZWebWindow2::_updateManualMove()
 
     if (!m_manualMoveActive || !m_hwnd || !IsWindow(m_hwnd))
         return;
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+    {
+        _endManualMove(true);
+        return;
+    }
 
     GetCursorPos(&current);
     dx = current.x - m_manualMoveStartCursor.x;
     dy = current.y - m_manualMoveStartCursor.y;
+
+    /* r229: 阈值内不显示 ghost（纯点击不进入可见 move 状态）。 */
+    if (!m_manualMoveGhostShown)
+    {
+        if (abs(dx) + abs(dy) < 3)
+            return;
+        m_manualMoveGhostShown = true;
+        ZINFO(ZTEXT("R229 ghostMove"));
+    }
 
     m_manualMoveCurrentRect = m_manualMoveStartRect;
     OffsetRect(&m_manualMoveCurrentRect, dx, dy);
@@ -2241,6 +2754,8 @@ void ZWebWindow2::_endManualMove(bool releaseCaptureFlag)
     if (!m_manualMoveActive)
         return;
     m_manualMoveActive = false;
+    m_manualMoveGhostShown = false;
+    ZINFO(ZTEXT("R225 endMove"));
     if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))
         ReleaseCapture();
     if (m_moveResizeGhostHwnd && IsWindow(m_moveResizeGhostHwnd))
@@ -2271,10 +2786,25 @@ void ZWebWindow2::_updateManualResize()
 
     if (!m_manualResizeActive || !m_hwnd || !IsWindow(m_hwnd))
         return;
+    /* r225 自愈：按钮已释放却仍 active（捕获/消息路由丢失 mouseup）则立即收尾。 */
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+    {
+        _endManualResize(true);
+        return;
+    }
 
     GetCursorPos(&current);
     dx = current.x - m_manualResizeStartCursor.x;
     dy = current.y - m_manualResizeStartCursor.y;
+
+    /* r229: 阈值内不显示 ghost（纯点击边柄不应出现框）。 */
+    if (!m_manualResizeGhostShown)
+    {
+        if (abs(dx) + abs(dy) < 3)
+            return;
+        m_manualResizeGhostShown = true;
+        ZINFO(ZTEXT("R229 ghostResize"));
+    }
 
     if (m_manualResizeHitTest == HTLEFT || m_manualResizeHitTest == HTTOPLEFT || m_manualResizeHitTest == HTBOTTOMLEFT)
         rc.left += dx;
@@ -2326,6 +2856,8 @@ void ZWebWindow2::_endManualResize(bool releaseCaptureFlag)
     if (!m_manualResizeActive)
         return;
     m_manualResizeActive = false;
+    m_manualResizeGhostShown = false;
+    ZINFO(ZTEXT("R225 endResize"));
     m_manualResizeHitTest = Z_WEB_MOVE_RESIZE_HIT_NONE;
     if (releaseCaptureFlag && (captureHwnd == m_hwnd || captureHwnd == m_moveResizeGhostHwnd))
         ReleaseCapture();
@@ -2352,15 +2884,49 @@ void ZWebWindow2::showDevTools(const ZString& inspectorHtmlPath)
         m_webview->OpenDevToolsWindow();
 }
 
-void ZWebWindow2::_onDocumentReadyCallback()
+
+void ZWebWindow2::_onNavigationStarting(unsigned long long navigationId)
 {
+    if (m_destroying) return;
+    m_documentReady = false;
+    m_activeNavigationId = navigationId;
+    m_navigationObserved = true;
+    wchar_t detail[64] = { 0 };
+    _snwprintf_s(detail, _countof(detail), _TRUNCATE, L"sdkNavigationId=%llu", navigationId);
+    zperf::mark(L"webview2_navigation_start", detail);
+    if (m_navigationStartingCallback) m_navigationStartingCallback();
+}
+
+ZString ZWebWindow2::_documentNavigationToken() const
+{
+    wchar_t token[32] = { 0 };
+    _snwprintf_s(token, _countof(token), _TRUNCATE, L"%llu", m_activeNavigationId);
+    return ZString(token);
+}
+
+bool ZWebWindow2::_acceptsDocumentCommand(const ZString& token) const
+{
+    return !m_destroying && m_documentReady && m_navigationObserved
+        && !token.empty() && token == _documentNavigationToken();
+}
+
+void ZWebWindow2::_onDocumentReadyCallback(unsigned long long navigationId)
+{
+    if (m_destroying || !m_navigationObserved || navigationId != m_activeNavigationId)
+    {
+        zperf::mark(L"webview2_stale_dcl_ignored");
+        return;
+    }
     m_documentReady = true;
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) document ready"), m_name.c_str());
+    zperf::mark(L"webview2_domcontentloaded");
     runJs(
         ZTEXT("(function(){")
         ZTEXT("try{ if ((!window.native) && window.chrome && chrome.webview && chrome.webview.hostObjects && chrome.webview.hostObjects.sync && chrome.webview.hostObjects.sync.native) window.native = chrome.webview.hostObjects.sync.native; }catch(e){}")
-        ZTEXT("try{ if (typeof window.onNativeReady === 'function') window.onNativeReady(); }catch(e){ try{ if(window.console&&console.error) console.error(e); }catch(e2){} }")
-        ZTEXT("})();"));
+        + ZString(ZTEXT("try{ if (typeof window.__ztNativeDocumentReady === 'function') window.__ztNativeDocumentReady('")) + _documentNavigationToken()
+        + ZTEXT("'); }catch(e){ try{ if(window.console&&console.error) console.error(e); }catch(e2){} }")
+        + ZTEXT("})();"));
+    zperf::mark(L"webview2_on_native_ready_injected");
     _flushPendingScripts();
 }
 
@@ -2404,13 +2970,20 @@ void ZWebWindow2::_onWindowDestroyCallback()
 
     ZDEBUG_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) destroy"), m_name.c_str());
 
+    m_navigationStartingCallback = std::function<void()>();
     if (m_webview)
     {
+        if (m_navigationStartingRegistered)
+        {
+            m_webview->remove_NavigationStarting(m_navigationStartingToken);
+            m_navigationStartingRegistered = false;
+        }
         m_webview->remove_DocumentTitleChanged(m_titleChangedToken);
         m_webview->remove_WindowCloseRequested(m_windowCloseRequestedToken);
         m_webview->RemoveHostObjectFromScript(L"native");
     }
 
+    m_navigationStartingRegistered = false;
     if (m_webview2)
         m_webview2->remove_DOMContentLoaded(m_domContentLoadedToken);
 
@@ -2460,6 +3033,17 @@ void ZWebWindow2::_jsCallNativeCallback(ZJsonHandle arguments, ZJsonOwned* resul
 
     ZString name = arguments.stringValue("name");
     ZJsonHandle args = arguments.objectValue("args");
+    if (name == ZTEXT("windowCommand"))
+    {
+        ZString command = args.stringValue("command");
+        if ((command == ZTEXT("setShowPolicy") || command == ZTEXT("contentReady") || command == ZTEXT("showLoadError"))
+            && !_acceptsDocumentCommand(arguments.stringValue("navigationId")))
+        {
+            if (result) { result->createObjectIfNull(); result->setBool("ok", false); result->setString("error", ZTEXT("stale or unready document")); }
+            zperf::mark(L"native_stale_document_command_rejected");
+            return;
+        }
+    }
     // 通用桥接只记录调用名，不记录可能包含密钥等敏感信息的参数和结果。
     ZINFO_IF(s_webView2TraceLog, ZTEXT("WebView2(%s) _jsCallNativeCallback name=%s"),
         m_name.c_str(),

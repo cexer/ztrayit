@@ -12,7 +12,9 @@ static bool _wildcardMatchRaw(const ZChar* s, const ZChar* p)
     const ZChar* ss = NULL;
     const ZChar* pp = NULL;
 
-    while (*s && *p)
+    /* 经典回溯通配：循环条件仅看 *s；模式提前耗尽时靠 ss 回溯分支推进
+       （旧条件 *s && *p 使纯 "*" / 尾随 * 模式对非空文本恒假） */
+    while (*s)
     {
         if (*p == ZTEXT('?') || towlower(*s) == towlower(*p))
         {

@@ -1,0 +1,11 @@
+[Syntax]
+File=zut.mac
+Ext=zut
+Mode=
+Title=ZUT
+Tab=2
+SoftTab=Y
+ParseMax=10000
+ToolGroup=-1
+OutlineMethod=1
+OutlineMax=10000

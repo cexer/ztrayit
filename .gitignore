@@ -1,7 +1,11 @@
 # 构建中间产物
 build/
-# 输出目录
-bin/
+# 输出目录（bin/ui 为 web 资源唯一维护副本，r199 裁定）
+bin/*
+!bin/ui/
+!/bin/*.dll
+!/bin/*.exe
+!/bin/lang/
 # VS 用户文件
 .vs/
 *.user
@@ -22,3 +26,24 @@ bin/
 # 运行时产物
 tmp/
 log/
+# 运行时生成的 UI 编译缓存（随 ui 目录复制分发，不入库）
+bin/ui/cache/
+node_modules/
+
+/bin/ui/app.html
+/bin/ui/app*.html.*.tmp
+!bin/AGENTS.md
+!bin/docs/
+bin/docs/*
+!bin/docs/*.md
+
+!bin/zionjs/
+!3rdparty/zionjs/lib/zionjs.lib
+/dist/
+/tests/reports/
+/tests/shots/
+/docs/images/residual-*/
+/docs/zh_CN/dpi_perf_summary.md
+/docs/zh_CN/real_perf_report.md
+/docs/startup-results-*.md
+/tests/baseline/

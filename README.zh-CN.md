@@ -1,8 +1,14 @@
 ﻿# ZTrayIt 使用说明（中文）
 
-ZTrayIt 是 [TrayIt! 4.6.5.5](http://www.trayit.com) 的独立重实现：把任意应用的窗口"收进"系统托盘，需要时一键恢复，并管理这些窗口的图标、属性与配置。技术栈：C++ / Win32 + WebView2（界面为本地 HTML）。
+ZTrayIt 是 [TrayIt! 4.6.5.5](http://www.trayit.com) 的独立重实现：把任意应用的窗口"收进"系统托盘，需要时一键恢复，并管理这些窗口的图标、属性与配置。技术栈：C++ / Win32 + WKE（界面为本地 HTML）。
 
 English overview: see [README.md](README.md).
+
+## ZionJS 桌面界面
+
+运行 `bin/ztrayit.exe` 即可启动。程序通过 [ZionJS](https://github.com/cexer/zionjs) 的 C 接口创建 WKE 窗口，使用动态 LuaJIT 渲染 `bin/ui/app.xml`。框架资源在 `bin/zionjs/`，页面缓存为 `bin/ui/app.html`。中文系统默认简体中文，其他系统默认英文，已保存的语言选择优先。当前版本不支持 WebView2。详见 [模板机制](docs/zui-template.md)。
+
+使用 VS2022、Windows tar 和 `build.bat`（默认 Release x64） 构建。LuaJIT 源码随仓库提供，WKE x64 DLL 自动部署到 bin/。安装 64 位 Python 3 和 Pillow 后用 npm run test:wke 运行模板及真实内核模拟数据回归。截图在 tmp/wke-smoke。
 
 ## 功能总览
 
@@ -44,8 +50,8 @@ English overview: see [README.md](README.md).
 
 ## 安装与构建
 
-- 依赖：Windows 10+、WebView2 Runtime、VS2022（MSVC）。
-- 构建：仓库根目录 `build.bat d`（调试）或 `build.bat`（发布），产物在 `bin/`。
+- 依赖：Windows 10+、VS2022（MSVC）。
+- 构建：仓库根目录 `build.bat`（默认 Release x64），产物在 `bin/`。
 - 配置：`bin/settings/settings.xml`（全局选项/界面状态）、`bin/settings/profiles.xml`（窗口配置）。
 - 日志：`bin/log/ztrayit-<date>.log`。
 
@@ -54,3 +60,4 @@ English overview: see [README.md](README.md).
 - [development_progress.md](docs/zh_CN/development_progress.md)：逐轮开发进度记录。
 - [drag_autotest.md](docs/zh_CN/drag_autotest.md)：列宽拖拽自动测试方法（探针 0x800D 回归）。
 - [feature_traceability.md](docs/zh_CN/feature_traceability.md)：TrayIt! 4.6.5.5 反编译特征与 ZTrayIt 实现对照。
+ZTrayIt 自有代码采用 [0BSD](LICENSE)。第三方许可见 [licenses](licenses/) 和 [ZionJS 随附许可](3rdparty/zionjs/)。

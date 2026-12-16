@@ -1,0 +1,6 @@
+<zui-window title="AutoLayout">
+  <zui-autolayout layout="H:|[left]-10-[right(==left)]|;V:|[left]|;V:|[right]|">
+    <zui-label id="left" name="left">Left</zui-label>
+    <zui-label id="right" name="right">Right</zui-label>
+  </zui-autolayout>
+</zui-window>

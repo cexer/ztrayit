@@ -1569,6 +1569,68 @@ ZString zbase_utils::currentModuleSubPath(const ZString& subPath)
     return path;
 }
 
+ZString zbase_utils::testInstanceSuffix()
+{
+    wchar_t buf[64] = { 0 };
+    DWORD n = GetEnvironmentVariableW(L"ZTRAYIT_TEST_INSTANCE_SUFFIX", buf, 63);
+    if (n == 0 || n >= 63)
+        return ZString();
+    ZString s(buf);
+    if (s.empty() || s.size() > 32)
+        return ZString();
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        wchar_t c = s[i];
+        bool ok = (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') || c == L'-' || c == L'_';
+        if (!ok)
+            return ZString();
+    }
+    return s;
+}
+
+unsigned zbase_utils::startupOptFlags()
+{
+    wchar_t buf[128] = { 0 };
+    DWORD n = GetEnvironmentVariableW(L"ZTRAYIT_STARTUP_OPT", buf, 127);
+    if (n == 0 || n >= 127)
+        return ZSTARTUP_OPT_DEFAULT;
+    ZString s(buf);
+    if (s.empty())
+        return ZSTARTUP_OPT_DEFAULT;
+    bool numeric = true;
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        if (s[i] < L'0' || s[i] > L'9') { numeric = false; break; }
+    }
+    if (numeric)
+        return (unsigned)_wtoi(s.c_str());
+    unsigned flags = 0;
+    size_t i = 0;
+    while (i < s.size())
+    {
+        while (i < s.size() && (s[i] == L',' || s[i] == L';' || s[i] == L' ' || s[i] == L'\t'))
+            i++;
+        size_t j = i;
+        while (j < s.size() && s[j] != L',' && s[j] != L';' && s[j] != L' ' && s[j] != L'\t')
+            j++;
+        if (j > i)
+        {
+            ZString tok = s.substr(i, j - i);
+            for (size_t k = 0; k < tok.size(); ++k)
+            {
+                if (tok[k] >= L'A' && tok[k] <= L'Z')
+                    tok[k] = (wchar_t)(tok[k] - L'A' + L'a');
+            }
+            if (tok == ZTEXT("bg")) flags |= ZSTARTUP_OPT_BG;
+            else if (tok == ZTEXT("shell")) flags |= ZSTARTUP_OPT_SHELL;
+            else if (tok == ZTEXT("overlap")) flags |= ZSTARTUP_OPT_OVERLAP;
+            else if (tok == ZTEXT("all")) flags |= (ZSTARTUP_OPT_BG | ZSTARTUP_OPT_SHELL | ZSTARTUP_OPT_OVERLAP);
+        }
+        i = j;
+    }
+    return flags;
+}
+
 ZString zbase_utils::pathEnsureDirectoryLastSlash(const ZString& dir)
 {
     ZString fixed = dir;

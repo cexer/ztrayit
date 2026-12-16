@@ -19,7 +19,7 @@ public:
     static TrayItApp* instance();
     static void finalizeInstance();
 
-    bool initialize(HINSTANCE hInstance);
+    bool initialize(HINSTANCE hInstance, bool isolatedUi = false);
     void run();               // 消息循环（阻塞）
     void exitApp();           // 清理 + PostQuitMessage
     bool exiting() const { return m_exiting; }
@@ -37,7 +37,7 @@ public:
 
     // ---- 主窗口 ----
     void showMainWindow(bool show);
-    void toggleMainWindow();
+    void onWebUiShowRedeemed();             // show 门控兑现后前台激活/自身图标状态落地
     bool mainWindowVisible() const;
     // closeToTray 开启时主窗口隐藏后自身托盘图标常驻（放入托盘）
     void onMainWindowHiddenToTray();
@@ -67,7 +67,7 @@ public:
     void setFinderMode(bool on);
 
     // 开机自启：HKCU Run 键
-    static void applyRunAtStartup(bool enable);
+    void applyRunAtStartup(bool enable);
 
 protected:
     TrayItApp();
@@ -121,6 +121,7 @@ protected:
     bool m_mainWindowVisible;
     bool m_selfPark;                 // closeToTray park：自身托盘图标常驻
     bool m_exiting;
+    bool m_isolatedUi = false;
     UINT_PTR m_scanTimerId;
     HWND m_pendingFgHwnd;         // 托盘激活后 300ms 再确认前台（恢复动画竞态）
     std::vector<HWND> m_menuWindowHwnds;

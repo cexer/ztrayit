@@ -37,6 +37,8 @@
 | zwin98-splitter | data-min/data-max | onResize(width)（经控制器） | 前一兄弟为左栏 | 随宿主移除 |
 | zwin98-listbox / empty / label / textbox / toolbar / formrow / checkrow / optgrid / opttext / iconcell / rangecell / editor / group / statusbar / titlebar / titlebtn / panel | 见各自样式/结构注释 | — | — | — |
 | zwin98-label | 通用文本标签：size/color/font/weight/margin 属性设置外观（纯数字 size 自动补 px；单主题 win98，无主题限定值）；wrap="break"＝break-all 换行；nowrap＝不换行 | — | 文本内容；i18n title | 取代 zwin98-hint（含原 zwin98-meta 语义） |
+| zwin98-vlayout / zwin98-hlayout | 声明布局容器（r171 分支）：容器 spacing/padding；子项 size="N"（px）/"N%"（百分比基数＝主轴扣 spacing 余量）/"fill"（剩余均分：前 n-1 取 floor、末子取尽余数）；无 size＝内容测量；交叉轴拉伸；contents 子宿主几何落首元素子盒；引擎写内联几何、CSS 仅外观 | — | 子元素即布局内容 | 随宿主移除 |
+| zwin98-tablayout | 仅选中子项可见并充满宿主；selected 初始索引；zwin98-tabselect（bind 匹配子项）同步；__select(name) | `zwin98-tabselect` 入站 | 子元素＝互斥页 | 随宿主移除 |
 
 控制器（实例化，多实例互不干扰）：`confirmController(el)`、`menuController(el)`（show/hide/autoHide/dispose）、
 `splitterController(el)`、`gridController(el)`、`selectTabIn(strip,name)`、`showPageIn(root,name)`。
@@ -321,3 +323,57 @@ tmp/histprobe.cjs（历史 worktree 代码在当前 Chrome 下的盒模型测量
   属已关闭功能项，不重复交付。
 - 独立证据轨（待做，不以自动测试替代）：真实 WebView2 整窗验收（应用内 probe 0x800D 报告）+ 真机交互
   验收（真实鼠标/键盘/托盘/菜单/拖动）。
+
+## 九、声明式组件契约（r243，zui-* 声明路径）
+
+组件定义＝定义基于输入产生真实 DOM 结构的过程（r243 裁定）。本节为 zui-* 声明路径的系统抽象；
+第一~八节为 zwin98-* 历史契约（仍有效于旧路径组件）。
+
+### 9.1 输入（业务提供的四类）
+
+1. 宿主属性声明（静态 markup）：配置类（title/icon/label/size/color 等）；契约类
+   （confirm/padding/bind/visible/value/checked/disabled 等）；行形状引用 item="模板名"。
+2. markup 子节点：内容输入（写在宿主内；解释器按族规则归位内层控件或留宿主层）。
+3. 运行时数据：ZUI.itemRows(host, data[], actMap)——数据数组逐项物化行；actMap 注册业务动作函数。
+4. 公共接口：host.value/checked/disabled/focus 代理（registerCustomElement）。
+
+### 9.2 访问 API（谁读输入）
+
+- 解释器：宿主属性（if 三档条件、属性镜像、onUpgrade 的 api 参数）。
+- api 取值族：string/number/bool/icon/i18n/nonglyph(host,key)、attrScope(host)。
+- $ 门面：$(sel,context) 命名访问器 .text/.title/.d/.attr/.on（幂等＋空跳＋首命中＋去重接线）。
+- ZUI.itemRows：把数据喂进模板内 field/valfield/val-<attr>/sel/sel-class/act 声明；模板名解析＝
+  宿主 item 属性＞tag-item 默认；查找序＝套件 DEFS_ITEM＞文档 template（业务页可自带形状）。
+- 动作：actMap（item 行点击）＋既有属性约定（confirm/contextmenu）＋控制器 onResult。
+
+### 9.3 模板内声明标记（行/形状结构）
+
+field（文本内容）、valfield（value 属性）、val-<attr>="<键>"（任意属性按键取值）、
+sel/sel-class（选中态：option 设 selected、其余加类）、act（点击动作名，行根与后代同权）、
+@if 三档（裸名存在／名:检查器／完整表达式）、普通 live 属性照抄克隆。行根节点自身带声明
+（option/li 根），与后代一同处理。
+
+### 9.4 输出契约（组件保证）
+
+真实 DOM 形状＝模板嵌套结构（live 次序）；kit 类与 −ctl id；几何/状态镜像；公共接口代理；
+事件发出（zui-tabselect 等）；生命周期钩子（__resync 归位、__release/__rewire、__dispose）。
+
+### 9.5 族规则
+
+- materialize：内层控件＋内容区（宿主子节点归内层）；
+- self：宿主即组件（空模板推断，类名＝标签名）；
+- item：行形状模板（9.3 标记；item 属性可换形状）；
+- 行为/布局族（11 个）：JS 控制器，输入同为属性/数据。
+
+### 9.6 归属边界
+
+- 套件拥有：结构、条件、挂载次序、行为守卫、kit 类、行形状模板（含 profile-item 等业务形状
+  模板——类归套件定义，业务页仅以 item 属性引用，r188 业务 markup 无 class）。
+- 业务拥有：输入（属性、子节点、数据、动作函数）；不触底层接口（__inner/__resync 等）。
+
+### 9.7 框架边界（r243 裁定；r244 执行）
+
+zui.js 只提供：框架性 API、模板解析、驱动产生真实 DOM；不含任何单个组件的细节逻辑。
+现仍居 zui.js 的组件细节 helper（r244 迁入定义脚本/组件模块）：bindFieldLabel、makeLegend、
+injectIcon、ensureLabelSpan、applyLabelStyle、setSlider/syncSliderOutput、selectTabIn、
+buildTitleButtons、KIT_ICONS 字形表。

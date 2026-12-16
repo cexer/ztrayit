@@ -1,0 +1,145 @@
+' ZUT: XML component -> CDATA HTML -> CSS/JavaScript -> LuaJIT template tokens
+' EverEdit 5.0. Uses a private ZUT palette and stock JavaScript rules.
+Include(".\const.mac")
+Set zut = CreateParser()
+zut.Name = "source.zut"
+zut.SetTheme "ZUT.ini"
+
+' Match the template compiler: stop at the first matching delimiter.
+' One foreground across the entire token. Only statement braces use the bold slot.
+Set expr = zut.CreateRegion(COLOR_HIGHLIGHT1, "+{{+", "+}}+", True)
+Set stmt = zut.CreateRegion(COLOR_HIGHLIGHT1, "+{%+", "+%}+", True)
+Set braces = zut.CreateItem(COLOR_SUBLAN, "\{(?=%)|(?<=%)\}", True)
+Sub Templates(ByVal parent)
+    Dim block, base
+    For Each base In Array(expr, stmt)
+        Set block = zut.CopyRegion(base)
+        block.Name = "source.lua"
+        If base Is stmt Then block.AddItem braces
+        parent.AddRegion block
+    Next
+End Sub
+
+' Keep XML comments distinct from the template text in CDATA.
+Set markup = zut.CreateRegion(COLOR_DEFAULT, "+<![CDATA[+", "+]]>+", True)
+markup.Name = "source.html"
+markup.AddItem zut.CreateItem(COLOR_COMMENT2, "<!\[CDATA\[|\]\]>", True)
+zut.AddRegion markup
+zut.AddRegion zut.CreateRegion(COLOR_COMMENT1, "+<!--+", "+-->+", True)
+zut.AddRegion zut.CreateRegion(COLOR_COMMENT2, "+<?+", "+?>+", True)
+Set xmlTag = zut.CreateRegion(COLOR_HIGHLIGHT8, "</?[\w:.-]+", "/?>", True)
+xmlTag.AddRegion zut.CreateStringRegion(COLOR_STRING1, "'", "", True)
+xmlTag.AddRegion zut.CreateStringRegion(COLOR_STRING2, """", "", True)
+xmlTag.AddItem zut.CreateItem(COLOR_WORD2, "(?<![<\w:./-])[\w:.-]+(?:\s*=)?|=", True)
+zut.AddRegion xmlTag
+Templates markup
+Set htmlComment = zut.CreateRegion(COLOR_COMMENT1, "+<!--+", "+-->+", True)
+Templates htmlComment
+markup.AddRegion htmlComment
+markup.AddRegion zut.CreateRegion(COLOR_COMMENT2, "<!doctype\b", "+>+", False)
+markup.AddItem zut.CreateItem(COLOR_STRING1, "&(#x?[\da-f]+|\w+);", False)
+
+' Ordinary tag strings may contain template code with its own quotation marks.
+Sub Attributes(ByVal tag)
+    Dim sq, dq
+    Templates tag
+    Set sq = zut.CreateStringRegion(COLOR_STRING1, "'", "", True)
+    Set dq = zut.CreateStringRegion(COLOR_STRING2, """", "", True)
+    Templates sq
+    Templates dq
+    tag.AddRegion sq
+    tag.AddRegion dq
+    tag.AddItem zut.CreateItem(COLOR_WORD2, "(?<![<\w:./-])[\w:.-]+(?:\s*=)?|=", False)
+End Sub
+
+' Switching back to markup (not DefaultRegion) preserves the CDATA boundary.
+Sub Embedded(ByVal opening, ByVal body, ByVal ending, ByVal tint)
+    Dim lastTag
+    Attributes opening
+    opening.TransRegion = body
+    Set lastTag = zut.CreateRegion(tint, ending, "+>+", False)
+    lastTag.TransRegion = markup
+    body.AddRegion lastTag
+    Templates body
+    markup.AddRegion opening
+End Sub
+Set shortTag = zut.CreateRegion(COLOR_MACRO, "<(script|style)\b(?=[^>]*\/>)", "/>", False)
+shortTag.AddItem zut.CreateItem(COLOR_HIGHLIGHT6, "<style\b|(?<=<style\b[^>]*)/>", False)
+Attributes shortTag
+markup.AddRegion shortTag
+Set scriptTag = zut.CreateRegion(COLOR_MACRO, "<script\b", "+>+", False)
+Set styleTag = zut.CreateRegion(COLOR_HIGHLIGHT6, "<style\b", "+>+", False)
+Set rJsRegion = zut.CreateRegion(COLOR_HIGHLIGHT7, "", "(?!)", True)
+Set rCssRegion = zut.CreateRegion(COLOR_HIGHLIGHT5, "", "(?!)", True)
+rJsRegion.Name = "source.js"
+rCssRegion.Name = "source.css"
+Embedded scriptTag, rJsRegion, "</script\b", COLOR_MACRO
+Embedded styleTag, rCssRegion, "</style\b", COLOR_HIGHLIGHT6
+Set js_creator = zut
+Include(".\js_base.mac")
+Templates rJsString1
+Templates rJsString2
+Templates rJsString3
+Set closeScript = zut.CreateRegion(COLOR_MACRO, "</script\b", "+>+", False)
+closeScript.TransRegion = markup
+rJsLineComment.AddRegion closeScript
+Templates rJsLineComment
+Templates rJsBlockComment
+Templates rJsRegex
+' The stock CSS and JS files assign the same Word1 to properties and keywords.
+' Classify CSS by position so vendor and user-defined properties also get teal.
+Sub CssRules(ByVal css)
+    Dim note
+    Set note = zut.CreateRegion(COLOR_COMMENT1, "+/*+", "+*/+", True)
+    Templates note
+    css.AddRegion note
+    css.AddItem zut.CreateItem(COLOR_WORD3, "[a-z-][\w-]*(?=\s*:)", False)
+    css.AddItem zut.CreateItem(COLOR_WORD3, "[.#@][\w-]+|[a-z-][\w-]*(?=\()", False)
+    css.AddItem zut.CreateItem(COLOR_WORD4, "[-+]?(\d+(\.\d+)?|\.\d+)([a-z]+|%)?", False)
+    css.AddItem zut.CreateItem(COLOR_OPERATOR, "[{}:;(),>]", True)
+    css.CommentBlock "/*", "*/"
+End Sub
+CssRules rCssRegion
+For Each quote In Array("""", "'")
+    Set cssString = zut.CreateStringRegion(COLOR_STRING1, quote, "\", True)
+    Templates cssString
+    rCssRegion.AddRegion cssString
+Next
+
+' Inline style and event handlers have a different outer quote on each path.
+Set componentTag = zut.CreateRegion(COLOR_HIGHLIGHT8, "</?zui-[a-z][\w.-]*", "/?>", True)
+Attributes componentTag
+markup.AddRegion componentTag
+Set tag = zut.CreateRegion(COLOR_TAG, "</?[a-z][\w:.-]*", "/?>", False)
+For Each quote In Array("""", "'")
+    If quote = "'" Then
+        other = """"
+    Else
+        other = "'"
+    End If
+    Set rCssRegion = zut.CreateRegion(COLOR_HIGHLIGHT5, "(?<![\w:-])style\s*=\s*" & quote, quote, False)
+    rCssRegion.Name = "source.css"
+    Templates rCssRegion
+    CssRules rCssRegion
+    Set cssQuote = zut.CreateStringRegion(COLOR_STRING1, other, "\", True)
+    Templates cssQuote
+    rCssRegion.AddRegion cssQuote
+    tag.AddRegion rCssRegion
+    Set handler = zut.CreateRegion(COLOR_HIGHLIGHT7, "(?<![\w:-])on[a-z]+\s*=\s*" & quote, quote, False)
+    handler.Name = "source.js"
+    Templates handler
+    Set jsQuote = zut.CreateStringRegion(COLOR_STRING1, other, "\", True)
+    Templates jsQuote
+    handler.AddRegion jsQuote
+    handler.AddWord zut.CreateWord(COLOR_WORD1, "if else return var let const function new true false null this event window document", True)
+    handler.AddItem zut.CreateItem(COLOR_FUNCTION, "\b[\w$]+(?=\s*\()", True)
+    handler.AddItem zut.CreateItem(COLOR_NUMBER, "\b\d+\b", True)
+    tag.AddRegion handler
+Next
+Attributes tag
+markup.AddRegion tag
+markup.CommentBlock "<!--", "-->"
+zut.CommentBlock "<!--", "-->"
+zut.SetPairs "<>[]{}()""""''"
+zut.FoldText "<(zui-[\w-]+|template)\b[^>]*>", True
+zut.UnfoldText "</(zui-[\w-]+|template)\s*>", True

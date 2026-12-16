@@ -2,7 +2,13 @@
 
 **[中文说明（README.zh-CN.md）](README.zh-CN.md)** | Chinese version: [README.zh-CN.md](README.zh-CN.md)
 
-ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.com): park any application window into the system tray and restore it on demand, with per-app tray icons, window profiles, and tray icon management. Tech stack: C++ / Win32 + WebView2 (local HTML UI).
+ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.com): park any application window into the system tray and restore it on demand, with per-app tray icons, window profiles, and tray icon management. Tech stack: C++ / Win32 + WKE (local HTML UI).
+
+## ZionJS desktop UI
+
+Run bin/ztrayit.exe. [ZionJS](https://github.com/cexer/zionjs) 1.0.0.7 owns the Win32 window, WKE runtime, LuaJIT template compilation and event queue. ZTrayIt owns the tray, settings, business commands and message loop. The default and --engine=wke use ZionJS. WebView2 is unsupported on this branch. See [UI integration](docs/zui-template.md).
+
+Build with VS2022 using build.bat (Release x64). The build copies runtime DLLs from 3rdparty/zionjs/bin. Deploy bin/zionjs alongside bin/ui, the DLLs and language resources. Run npm run test:wke with 64-bit Python and Pillow for template tests and real WKE with simulated domain responses. Screenshots go to tmp/wke-smoke. Run `python -B tools/package.py` to build and verify a portable Release ZIP under `dist/`. Extract all files together and run `ztrayit.exe`. Settings, logs and the HTML cache are created locally on first use.
 
 ## Feature overview
 
@@ -44,8 +50,8 @@ ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.
 
 ## Install & build
 
-- Requirements: Windows 10+, WebView2 Runtime, VS2022 (MSVC).
-- Build: `build.bat d` (debug) or `build.bat` (release) at the repo root; output under `bin/`.
+- Requirements: Windows 10+, VS2022 (MSVC).
+- Build: `build.bat` (Release x64) at the repo root; output under `bin/`.
 - Config: `bin/settings/settings.xml` (global options / UI state), `bin/settings/profiles.xml` (window profiles).
 - Logs: `bin/log/ztrayit-<date>.log`.
 
@@ -54,3 +60,4 @@ ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.
 - [development_progress.md](docs/zh_CN/development_progress.md): per-round development progress log.
 - [drag_autotest.md](docs/zh_CN/drag_autotest.md): column-drag autotest method (probe 0x800D regression).
 - [feature_traceability.md](docs/zh_CN/feature_traceability.md): TrayIt! 4.6.5.5 decompilation features vs ZTrayIt implementation traceability.
+Original ZTrayIt code is licensed under [0BSD](LICENSE). Third-party terms are in [licenses](licenses/) and [the ZionJS distribution](3rdparty/zionjs/).

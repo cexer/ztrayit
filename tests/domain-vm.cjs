@@ -18,7 +18,7 @@ sandbox.callNative = (name, args) => {
     calls.push({ name, args: args || {} });
     let r = { ok: true };
     switch (name) {
-        case "getBootstrap": r = { version: "t", strings: {}, language: "zh-CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: false }, uiPrefs: {} }; break;
+        case "getBootstrap": r = { version: "t", strings: {}, language: "zh_CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: false }, uiPrefs: {} }; break;
         case "getProfiles": r = { profiles: store.profiles }; break;
         case "getManagedWindows": r = { windows: [] }; break;
         case "getActiveWindows": r = { windows: [] }; break;
@@ -37,8 +37,8 @@ sandbox.setInterval = () => 0;
 sandbox.clearInterval = () => { };
 vm.createContext(sandbox);
 try {
-    vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "ui", "web", "zi18n.js"), "utf8"), sandbox, { filename: "zi18n.js" });
-    vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "ui", "web", "app.js"), "utf8"), sandbox, { filename: "app.js" });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "bin", "zionjs", "i18n.js"), "utf8"), sandbox, { filename: "zi18n.js" });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "bin", "ui", "app.js"), "utf8"), sandbox, { filename: "app.js" });
     push("vm-load-no-document", true);
 } catch (e) {
     push("vm-load-no-document", false, String((e && e.message) || e));

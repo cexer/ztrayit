@@ -204,6 +204,19 @@ ZString currentProcessSubPath(const ZString& subPath);
 ZString currentModulePath();
 ZString currentModuleDirectory();
 ZString currentModuleSubPath(const ZString& subPath);
+// 受控测试实例后缀：仅 ZTRAYIT_TEST_INSTANCE_SUFFIX 非空且为 [A-Za-z0-9_-]{1,32} 时返回，否则空（正常路径完全不变）
+ZString testInstanceSuffix();
+// r276 启动 A/B 开关：ZTRAYIT_STARTUP_OPT
+// 未设置/空 = 默认 bg+overlap(5)；显式 0 = 完全回退原始行为；也可用位值或 bg/shell/overlap/all 逗号名精确指定
+// shell(2) 仅显式可选，不随默认开启
+enum {
+    ZSTARTUP_OPT_BG = 1,
+    ZSTARTUP_OPT_SHELL = 2,
+    ZSTARTUP_OPT_OVERLAP = 4,
+    ZSTARTUP_OPT_DEFAULT = 5
+};
+unsigned startupOptFlags();
+inline bool startupOptEnabled(unsigned bit) { return (startupOptFlags() & bit) != 0; }
 ZString getProcessLocalPath(HANDLE hProcess);
 
 // error
