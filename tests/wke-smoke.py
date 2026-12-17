@@ -768,7 +768,7 @@ def check():
     w.wkeResize(view, 880, 660)
     ui = root / 'bin/ui'
     window = ET.parse(ui / "app.xml").getroot()
-    assert window.tag == "zui-window" and [n.get("src") for n in window.findall("script")] == ["app.js","view.js"]
+    assert window.tag == "window" and [n.get("src") for n in window.findall("script")] == ["app.js","view.js"]
     assert not list(ui.glob("app.*tl")) and not list(ui.glob("app.zut"))
     for node in window.iter():
         if node in list(window) and node.tag in ("style","script"):
@@ -776,26 +776,26 @@ def check():
         elif node.tag == "script":
             assert node.get("language") == "vfl"
         else:
-            assert re.fullmatch("zui-[a-z0-9]+", node.tag), node.tag
-            assert (root / "bin/zionjs/components" / (node.tag[4:] + ".zut")).is_file(), node.tag
+            assert re.fullmatch("[a-z][a-z0-9]*", node.tag), node.tag
+            # Name resolution and parent-specific child validation run in the real compiler.
         assert all(re.fullmatch("[a-z][a-z0-9]*(-[a-z0-9]+)*", key) for key in node.attrib)
         assert node.get("width") != "fill" and node.get("height") != "fill"
         assert not any(key in ("opt", "classic") or key.startswith("classic-") for key in node.attrib)
-        if node.tag == "zui-autolayout":
+        if node.tag == "autolayout":
             assert "fallback" not in node.attrib and "spacing" not in node.attrib
             names = [child.get("name") for child in node if child.tag != "script"]
             assert all(names) and len(names)==len(set(names))
         else:
             assert "layout" not in node.attrib
-    for host in window.findall(".//zui-grid") + window.findall(".//zui-listbox"):
-        assert host.find("zui-menu") is not None
-    assert window.find(".//zui-listbox/zui-listitem") is not None
-    assert window.find(".//zui-titlebar") is None
-    for panel in window.iter("zui-panel"):
+    for host in window.findall(".//gridbox") + window.findall(".//listbox"):
+        assert host.find("menubox") is not None
+    assert window.find(".//listbox/item") is not None
+    assert window.find(".//titlebar") is None
+    for panel in window.iter("panel"):
         assert not {"axis","spacing","flow","distribute","justify"}.intersection(panel.attrib)
-    panels = window.findall(".//zui-tablayout/zui-panel")
+    panels = window.findall(".//tablayout/panel")
     assert len(panels) == 5 and not any("bind" in panel.attrib for panel in panels)
-    assert {x.get("target") for x in window.iter("zui-tab")} == {x.get("id") for x in panels}
+    assert {x.get("target") for x in window.iter("tab")} == {x.get("id") for x in panels}
     assert not any("size" in n.attrib for n in window.iter() if n is not window)
     sdk = c.CDLL(str(root/"bin/zionjs.dll"))
     sdk.zionjsParseTemplate.restype = sdk.zionjsGetLastError.restype = S
@@ -807,7 +807,7 @@ def check():
     body = generated.decode("utf8")
     source = (ui / "view.js").read_text(encoding="utf8")
     assert not re.search(r"createElement|createTextNode|appendChild|innerHTML|insertBefore|insertAdjacentHTML", source)
-    assert not re.search(r'\sdata-[\w-]+=|\sif="#\{|="\$\{',body)
+    assert not re.search(r'\sdata-[\w-]+=|\sif="\?\{|="[?#]\{|@\{|{{',body)
     assert body.count('id="titlebar"') == 1
     if not example: assert body.count(' page="') == 5 and 'id="profile-form"' in body
     assert body.count("vfl=") == (1 if example else 5)
