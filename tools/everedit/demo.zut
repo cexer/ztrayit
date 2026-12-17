@@ -1,7 +1,7 @@
 <!-- XML component, compiled by the ZUT regression test. -->
 <demo>
   <template><![CDATA[
-<section@{attributes} title="?{hint}">
+<section @{attributes} title="?{hint}">
   <h2 if="?{title}">#{title}</h2>
   {{ for i, child in ipairs(items) do }}
     <b data-index="#{i}">#{child.tag}</b>

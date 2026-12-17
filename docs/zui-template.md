@@ -54,7 +54,7 @@ bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，主题�
 
 ```xml
 <note><template><![CDATA[
-  <div@{attributes}>
+  <div @{attributes}>
     <b if="?{title}">#{title}</b>
     {{ children() }}
   </div>
