@@ -206,9 +206,10 @@ var ZuiLayout = (function () {
         sizeTiles(root);
         fillRows.forEach(function (resize) { resize(); });
         var title = root.querySelector(".zui-titlebar, .zui-dragstrip"), controls = root.querySelector(".zui-controls");
-        if (title && window.callNative) {
-            window.callNative("window.frame",[Math.round(title.getBoundingClientRect().bottom),
-                controls ? Math.round(controls.getBoundingClientRect().left) : window.innerWidth]);
+        if (window.callNative) {
+            window.callNative("window.frame",[title ? Math.round(title.getBoundingClientRect().bottom) : 0,
+                controls ? Math.round(controls.getBoundingClientRect().left) : window.innerWidth,
+                parseInt(getComputedStyle(document.body, null).borderTopLeftRadius, 10) || 0]);
         }
     }
     return {refresh:refresh,pixels:pixels};

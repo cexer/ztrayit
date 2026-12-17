@@ -44,7 +44,7 @@ def package():
     for name in ("licenses/wke/wke.LICENSE.txt","licenses/md5.LICENSE.txt","licenses/cjson.LICENSE.txt","licenses/pugixml.LICENSE.txt",
                  "licenses/luajit.LICENSE.txt","licenses/autolayout.LICENSE.txt","licenses/kiwi.LICENSE.txt",
                  "zionjs/compiler.lua","zionjs/components/window.zut","zionjs/autolayout/solver.js",
-                 "zionjs/themes/default.css","zionjs/themes/win98.css","lang/zh_CN.xml","lang/en_US.xml"):
+                 "zionjs/themes/default.css","zionjs/themes/win98.css","zionjs/themes/winxp.css","lang/zh_CN.xml","lang/en_US.xml"):
         if name not in files:
             raise FileNotFoundError(name)
     dist.mkdir(exist_ok=True)
