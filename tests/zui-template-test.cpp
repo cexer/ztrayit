@@ -20,6 +20,14 @@ int main(int argc, char** argv) {
     std::string output,error;
     const std::filesystem::path dir = "tmp/ZuiTemplate/zionjs/components";
     std::ofstream(dir/"child.zut") << "<child><template><![CDATA[{{ place('scripts','once',function() }}JS{{ end) }}#{text()}:#{name}]]></template></child>";
+    const auto demo = dir/"demo.zut";
+    std::filesystem::copy_file("tools/everedit/demo.zut", demo, std::filesystem::copy_options::overwrite_existing);
+    assert(render("<demo title='A &amp; B' locked='true' name='OK'><em>test</em></demo>",output,error));
+    assert(output.find("<h2>A &amp; B</h2>") != std::string::npos);
+    assert(output.find("<button disabled onclick=") != std::string::npos);
+    assert(output.find("<em>test</em>") != std::string::npos);
+    assert(output.find("<i>17</i>") != std::string::npos);
+    std::filesystem::remove(demo);
     auto test = [&](std::string body, std::string xml, bool expected) {
         std::ofstream(dir/"root.zut") << "<root><template><![CDATA[" << body << "]]></template></root>";
         bool ok = render(xml,output,error);
@@ -69,7 +77,7 @@ int main(int argc, char** argv) {
     }
     for (const auto* bad : {"<hlayout layout='H:|[bad]|'/>", "<static labelWidth='30'/>",
                              "<autolayout spacing='5'/>", "<autolayout fallback='hlayout'/>", "<panel axis='vertical'/>", "<panel spacing='8'/>", "<panel distribute='between'/>",
-                             "<window><titlebar/></window>", "<static win98-size='10'/>", "<zui-tabpage/>", "<zui-auto-layout/>"}) {
+                             "<window><titlebar/></window>", "<static win98-size='10'/>", "<zui-window/>", "<window><zui-button/></window>", "<gridbox><zui-column/></gridbox>"}) {
         assert(!render( bad,output,error));
         assert(!error.empty());
     }
