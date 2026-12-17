@@ -1,8 +1,8 @@
 # WKE 前端兼容性与回归
 
-适用范围为 ZTrayIt 的 wke 分支。以下现象来自仓库随附的 x64 WKE，核对日期为 2026-12-16。换内核后重新跑用例。旧 WebKit 的 CSS 解析结果、实际绘制和局部重绘可能互不一致。
+适用于 ZTrayIt 的 ZionJS 界面。以下现象来自仓库随附的 x64 WKE，核对日期为 2026-12-16。换内核后重新跑用例。旧 WebKit 的 CSS 解析结果、实际绘制和局部重绘可能互不一致。
 
-本地 x64 版使用 [WKE](https://github.com/cexer/wke) 1.2.1.4。其 wkeInitialize、wkeJSParam、wkeFireMouseEvent 等入口和旧版不同，升级时必须同时更换 ZionJS 与 WKE 的 DLL。
+本地 x64 版使用 [WKE](https://github.com/cexer/wke) 1.2.1.5。其 wkeInitialize、wkeJSParam、wkeFireMouseEvent 等入口和旧版不同，升级时必须同时更换 ZionJS 与 WKE 的 DLL。
 
 ## 从哪里改
 
@@ -12,7 +12,7 @@
 | `zionjs/components/*.zut` | 控件结构、主控件、属性转发和重复内容 |
 | `zionjs/compiler.lua`、`controls.js` | LuaJIT 渲染和 ES5 实例化、交互 |
 | `zionjs/layout.js` | 读取声明、测量及排版 |
-| `zionjs/ui.css`、`themes/default.css`、`themes/win98.css` | 通用结构、普通主题、Win98 主题 |
+| `zionjs/ui.css`、`themes/default.css`、`themes/win98.css`、`themes/winxp.css` | 通用结构、现代主题、Win98 和 XP 主题 |
 | `ui/view.js`、`app.js`、`style.css` | 业务绑定、领域操作、业务状态色 |
 
 `window.zut` 输出一份完整 HTML。宿主读取固定本地资源，向 WKE 提交内存文档。改 XML、ZUT 或 Lua 后重启，检查日志中的 `ZionJS app.xml cache=written`。重复启动应为 `hit`。缓存 `ui/app.html` 由程序生成，CSS 和 JS 在加载时内联，单改它们无需清缓存。双击 HTML 不能验证原生桥。
@@ -21,9 +21,9 @@
 
 ## 窗口、容器和布局的分工
 
-- 每份窗口文档由 `zui-window` 自动包含一次内部模板 `zui-titlebar`。标题取自窗口的 `title`，业务层只提供版本、图标和当前语言。系统按钮由 `controls.js` 绑定。不要在业务 XML 中再放一个标题栏。
-- `zui-panel` 提供普通内容区，可设置外观、padding 和滚动。它的 width、height、inset 是外层布局读取的声明。没有内部布局时，普通子元素保留文档流。不要给 panel 指定 axis、spacing、distribute 或 flow。
-- 布局引擎会穿过普通容器查找布局根。横排、竖排和 AutoLayout 在容器内默认使用可用宽高，嵌套布局交由上级布局计算。要让内容撑高并由外层容器滚动，可以像配置编辑器一样用 `<zui-panel scroll="auto">` 包住 `<zui-vlayout height="auto" spacing="8">`，由内容组声明 `height="auto"`。各页顶部和底部的 8px 间距来自主面板的内容区内边距。
+- 每份窗口文档由 `window` 自动包含一次内部模板 `zui-titlebar`。标题取自窗口的 `title`，业务层只提供版本、图标和当前语言。系统按钮由 `controls.js` 绑定。不要在业务 XML 中再放一个标题栏。
+- `panel` 提供普通内容区，可设置外观、padding 和滚动。它的 width、height、inset 是外层布局读取的声明。没有内部布局时，普通子元素保留文档流。不要给 panel 指定 axis、spacing、distribute 或 flow。
+- 布局引擎会穿过普通容器查找布局根。横排、竖排和 AutoLayout 在容器内默认使用可用宽高，嵌套布局交由上级布局计算。要让内容撑高并由外层容器滚动，可以像配置编辑器一样用 `<panel scroll="auto">` 包住 `<vlayout height="auto" spacing="8">`，由内容组声明 `height="auto"`。各页顶部和底部的 8px 间距来自主面板的内容区内边距。
 
 ## 已复现的绘制问题
 
@@ -86,13 +86,13 @@ ZUI 会“借用” HTML 原生属性存放由框架解释的值。WKE 可能在
 
 ## 宽度与滚动条
 
-`zui-tilelayout` 读取最终内容区 clientWidth，按 `max(1, floor((可用宽度 + 列距) / (列宽 + 列距)))` 计算列数。应用声明 column-width="140"、column-gap="8"、row-gap="6"，四列需要 584px，五列需要 732px。窗口总宽度还包含列表、分隔条、边框、内边距和滚动条，不能直接代入。
+`tilelayout` 读取最终内容区 clientWidth，按 `max(1, floor((可用宽度 + 列距) / (列宽 + 列距)))` 计算列数。应用声明 column-width="140"、column-gap="8"、row-gap="6"，四列需要 584px，五列需要 732px。窗口总宽度还包含列表、分隔条、边框、内边距和滚动条，不能直接代入。
 
 优先分配父容器宽度，再测行高。旧 WebKit 可能沿用缩小前的横向溢出状态，暂时预留 17px 滚动条。业务页只允许纵向滚动，恢复滚动条后若实际宽度变化则重新排版。测放大、缩回、切页、拖分隔条和英文换行。本次模拟数据下配置组宽 496、612、792px 分别排 3、4、5 列；相同 980px 窗宽下左栏从 300 拖到 340px，右侧从 4 列回到 3 列。
 
 ## Win98 滚动条与列表
 
-旧 WKE 会在滚动条两端各生成两枚按钮。先隐藏所有 scrollbar-button，再只显示 start:decrement 和 end:increment。使用嵌入的 2×2 灰白棋盘图案和四个像素箭头，避免依赖 conic-gradient。实测纵横四个方向都要能点动，检查滚动偏移。表头由 zui-grid 的 Win98 主题规则统一绘制，不复用按钮的黑色双层斜边。为表头设 16px 行高和上下 4px 内边距即可得到 24px 实测高度；同时写 24px height 在旧 WKE 会算成 32px。行间细线为 1px。
+旧 WKE 会在滚动条两端各生成两枚按钮。先隐藏所有 scrollbar-button，再只显示 start:decrement 和 end:increment。使用嵌入的 2×2 灰白棋盘图案和四个像素箭头，避免依赖 conic-gradient。实测纵横四个方向都要能点动，检查滚动偏移。表头由 gridbox 的 Win98 主题规则统一绘制，不复用按钮的黑色双层斜边。为表头设 16px 行高和上下 4px 内边距即可得到 24px 实测高度；同时写 24px height 在旧 WKE 会算成 32px。行间细线为 1px。
 
 旧内核的固定布局表格不一定执行 min-width。内容溢出时设置实际表宽，空间有余时用 100% 宽度让最后一列填满。表格单元格可能覆盖滚动容器的内阴影，导致行线左端穿边、悬停后局部变黑。Win98 的表格和列表使用实占两像素的 inset 边框。检查悬停前后、滚动后和拖动列宽时的左侧像素。对照 Win98 在线示例的 Task Manager，右侧 2px 白线属于滚动容器的外框。末列表头自身只保留 1px 灰色斜边。出现纵向滚动条时，表头紧接箭头按钮，白线留在滚动条外侧。若把白边画在末列内部，未溢出时看似相同，溢出时会多出 2px 间隙。
 

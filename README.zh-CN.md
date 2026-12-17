@@ -10,6 +10,12 @@ English overview: see [README.md](README.md).
 
 使用 VS2022、Windows tar 和 `build.bat`（默认 Release x64） 构建。LuaJIT 源码随仓库提供，WKE x64 DLL 自动部署到 bin/。安装 64 位 Python 3 和 Pillow 后用 npm run test:wke 运行模板及真实内核模拟数据回归。截图在 tmp/wke-smoke。
 
+## XML 与 ZUT
+
+[下载 ZTrayIt 1.0.0.3 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.3)。本版使用 ZionJS 1.0.0.16，升级时请一起替换 DLL、`zionjs/` 和 `ui/`，保留 `settings/`。不要混用旧版模板。
+
+[app.xml](bin/ui/app.xml) 以 `window` 为根。在 `tabstrip` 中声明 `tab`，由 `target` 指向 `tablayout` 里的 `panel`。`gridbox` 使用 `column` 绑定字段，`menubox` 中的 `item` 和 `separator` 按顺序组成右键菜单。原生 HTML 可以直接混排。ZUT 中 `{{ code }}` 和 `{% code %}` 都执行 Lua，输出表达式用 `#{expr}`。参阅[模板手册](https://cexer.github.io/zionjs/zh/templates.html)和 [EverEdit 着色说明](tools/everedit/README.md)。
+
 ## 功能总览
 
 - **托盘托管**：按窗口配置（profile）把应用窗口收进托盘（NIS/隐藏或最小化语义），托盘图标左键恢复、右键菜单（隐藏/关闭/放入系统托盘开关/托管配置/选项/退出）；一个应用进程只占一个分组图标，组内多窗口时点击弹菜单选窗口（原版 TrayIt 行为）。

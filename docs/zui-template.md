@@ -7,7 +7,7 @@
 - bin/ui/app.xml 的唯一根组件是 `<window>`。页面以 `<panel id="activewin">` 声明，只有 `<tab target="activewin">` 指向它。面板无需反向绑定。
 - 窗口直接包含 `<style src="style.css"/>` 和两个 `<script src="…"/>`。框架先加载，随后依次运行 app.js 和 view.js。
 - bin/zionjs/components 下的 groupbox.zut 对应 groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
-- 实验分支使用 ZionJS feature/zut-html 的 DLL、组件模板和 Lua 编译器。升级时一起替换这两部分。
+- ZTrayIt 1.0.0.3 使用 [ZionJS 1.0.0.16](https://github.com/cexer/zionjs/releases/tag/v1.0.0.16)。DLL、组件模板和 Lua 编译器需同时升级。参阅[新旧语法对照](https://cexer.github.io/zionjs/zh/templates.html)。
 - src/ui/zion_host.cpp 使用 zionjsCreateWindow 加载 ui/app.xml，接收 onWebCall 并通过 zionjsPostToWeb 投递事件。托盘消息循环继续由应用驱动，窗口关闭时隐藏，退出时调用 zionjsDestroyWindow。
 - ZionJS 用 compiler.lua 和 LuaJIT 展开模板。controls.js 负责控件交互，view.js 绑定业务数据，app.js 处理领域操作。
 
@@ -46,11 +46,11 @@ listbox 用于单列配置选择。gridbox 有列头、列宽和多列数据，�
 
 缓存保留 CSS 和 JS 引用。原生桥令牌、当前窗口和个人配置不落入缓存。WKE 加载前再内联资源，因此改 JS 和 CSS 无须清缓存。直接双击 HTML 只能查看静态部分，实时业务数据需要宿主。
 
-bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，themes/default.css 和 themes/win98.css 管主题。style.css 只保留业务状态色。
+bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，主题来自 zionjs/themes/ 下的 CSS，包括 win98、winxp 和 default。style.css 只保留业务状态色。
 
 ## 组件示例
 
-在 bin/zionjs/components/note.zut 中添加定义。
+在 `bin/ui/components/note.zut` 中添加应用自己的定义。业务 XML 使用无前缀标签，框架内部的模板标识和 CSS 类名仍可包含 `zui-`。
 
 ```xml
 <note><template><![CDATA[
@@ -79,4 +79,4 @@ npm test 运行领域测试、C++ 模板用例和 WKE DLL 模拟数据回归。t
 
 ## 消息与重绘
 
-TrayItApp 保留自己的 GetMessage 循环，负责托盘、扫描、热键和退出。窗口隐藏后进程仍驻留。ZionJS 的 wkeOnRepaintRequested 回调通过 InvalidateRect 请求绘制，原生事件由窗口私有消息唤醒，WM_PAINT 中直接从视图 DC 复制。因此显示更新不依赖宿主调用 zionjsRunLoop。必须派发当前线程全部窗口的消息，不能只筛选主 HWND。
+TrayItApp 保留自己的 GetMessage 循环，负责托盘、扫描、热键和退出。窗口隐藏后进程仍驻留。ZionJS 的 wkeOnRepaintRequested 回调通过 InvalidateRect 请求绘制，原生事件由窗口私有消息唤醒，WM_PAINT 中普通窗口复制脏区，XP 圆角窗口使用 UpdateLayeredWindow 提交带 Alpha 的位图。因此显示更新不依赖宿主调用 zionjsRunLoop。必须派发当前线程全部窗口的消息，不能只筛选主 HWND。
