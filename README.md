@@ -12,7 +12,7 @@ Build with VS2022 using build.bat (Release x64). The build copies runtime DLLs f
 
 ## XML and ZUT
 
-[Download ZTrayIt 1.0.0.3 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.3). This version uses ZionJS 1.0.0.16. Replace the DLLs, `zionjs/` and `ui/` together. Keep your `settings/` directory.
+[Download ZTrayIt 1.0.0.3 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.3). Extract the archive and run `ztrayit.exe`. Settings are stored in `settings/`.
 
 In [app.xml](bin/ui/app.xml), `window` hosts the UI. Each `tab` in a `tabstrip` targets a `panel` in the `tablayout`. A `gridbox` binds fields through `column`. Its `menubox` uses `item` and `separator` for context actions. Components can contain native HTML. In ZUT, `{{ code }}` and `{% code %}` execute Lua and `#{expr}` emits escaped output. See the [template guide](https://cexer.github.io/zionjs/templates.html) and [EverEdit syntax files](tools/everedit/README.md).
 
