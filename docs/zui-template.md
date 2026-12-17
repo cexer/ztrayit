@@ -4,37 +4,37 @@
 
 ## 从声明到页面
 
-- bin/ui/app.xml 的唯一根组件是 `<zui-window>`。页面以 `<zui-panel id="activewin">` 声明，只有 `<zui-tab target="activewin">` 指向它。面板无需反向绑定。
+- bin/ui/app.xml 的唯一根组件是 `<window>`。页面以 `<panel id="activewin">` 声明，只有 `<tab target="activewin">` 指向它。面板无需反向绑定。
 - 窗口直接包含 `<style src="style.css"/>` 和两个 `<script src="…"/>`。框架先加载，随后依次运行 app.js 和 view.js。
-- bin/zionjs/components 下的 groupbox.zut 对应 zui-groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
-- 3rdparty/zionjs 提供 1.0.0.15 SDK 的头文件、导入库、运行库和许可。bin/zionjs 来自同一版本。升级时一起替换这两部分。
+- bin/zionjs/components 下的 groupbox.zut 对应 groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
+- ZTrayIt 1.0.0.3 使用 [ZionJS 1.0.0.16](https://github.com/cexer/zionjs/releases/tag/v1.0.0.16)。DLL、组件模板和 Lua 编译器需同时升级。参阅[新旧语法对照](https://cexer.github.io/zionjs/zh/templates.html)。
 - src/ui/zion_host.cpp 使用 zionjsCreateWindow 加载 ui/app.xml，接收 onWebCall 并通过 zionjsPostToWeb 投递事件。托盘消息循环继续由应用驱动，窗口关闭时隐藏，退出时调用 zionjsDestroyWindow。
 - ZionJS 用 compiler.lua 和 LuaJIT 展开模板。controls.js 负责控件交互，view.js 绑定业务数据，app.js 处理领域操作。
 
 ## 布局和控件选择
 
-通过 zui-hlayout、zui-vlayout 描述横向和纵向分配。横排读取 width，竖排读取 height。默认填满剩余空间，省略 fill，按内容取尺寸时显式写 auto。32 是 32px，百分比要写 32%。flow="row" 用于单行，flow="wrap" 允许换行。share="label" 在同一组内按当前字体和译文共享标签宽度。主题切换时重测，不在业务声明中列举各个主题的尺寸。
+通过 hlayout、vlayout 描述横向和纵向分配。横排读取 width，竖排读取 height。默认填满剩余空间，省略 fill，按内容取尺寸时显式写 auto。32 是 32px，百分比要写 32%。flow="row" 用于单行，flow="wrap" 允许换行。share="label" 在同一组内按当前字体和译文共享标签宽度。主题切换时重测，不在业务声明中列举各个主题的尺寸。
 
 ```xml
-<zui-hlayout flow="row" spacing="5">
-  <zui-label for="language" label="label.language" width="auto" share="label" />
-  <zui-select id="language" />
-</zui-hlayout>
+<hlayout flow="row" spacing="5">
+  <static for="language" label="label.language" width="auto" share="label" />
+  <dropbox id="language" />
+</hlayout>
 ```
 
-zui-listbox 用于单列配置选择。zui-grid 有列头、列宽和多列数据，用于托管窗口、活动窗口和系统托盘图标。
+listbox 用于单列配置选择。gridbox 有列头、列宽和多列数据，用于托管窗口、活动窗口和系统托盘图标。
 
-每个 zui-grid 通过自己的 zui-column 声明字段、标题、宽度、图标及行内按钮。组件根据列生成表头、单元格和空态行。zui-listitem 放在所属 zui-listbox 内。下拉选项由 zui-select 按数据生成。
+每个 gridbox 通过自己的 column 声明字段、标题、宽度、图标及行内按钮。组件根据列生成表头、单元格和空态行。item 放在所属 listbox 内。下拉选项由 dropbox 按数据生成。
 
 菜单写在对应的表格或列表里。visible-if、hidden-if 和 checked-if 读取记录上的布尔字段。业务层提供记录与命令处理函数，组件处理弹出位置、勾选、分隔线和关闭。菜单、行、空态、选项的原型在各自控件内部维护。
 
 ### 表格列宽
 
-在 zui-grid 上声明 resizable="true" 和 preferences 键。表头分界左右 5px 接受主键拖动，拖动过程不写配置，松开一次提交一份列宽。Escape、失焦和切页取消。前列改变宽度时末列补偿，最小宽度 60px，空间不足时保留横向滚动。表格变宽时末列补满，前列保持原值。列宽与配置页分栏值一起保存。
+在 gridbox 上声明 resizable="true" 和 preferences 键。表头分界左右 5px 接受主键拖动，拖动过程不写配置，松开一次提交一份列宽。Escape、失焦和切页取消。前列改变宽度时末列补偿，最小宽度 60px，空间不足时保留横向滚动。表格变宽时末列补满，前列保持原值。列宽与配置页分栏值一起保存。
 
 ## AutoLayout
 
-布局由标签唯一指定。zui-autolayout 使用 layout 属性或内部 script language="vfl" 定义约束，间距只在 VFL 中声明，例如 H:|[left]-5-[right]|。不要写 spacing 或 fallback。引用同一容器直接子项的 name。缺少求解器、无效约束或子项未被约束时直接报错。纯横竖布局的文档不加载求解器。
+布局由标签唯一指定。autolayout 使用 layout 属性或内部 script language="vfl" 定义约束，间距只在 VFL 中声明，例如 H:|[left]-5-[right]|。不要写 spacing 或 fallback。引用同一容器直接子项的 name。缺少求解器、无效约束或子项未被约束时直接报错。纯横竖布局的文档不加载求解器。
 
 全局选项页的左右栏使用宽度比 1.8169（约 64.5 : 35.5），5px 间距单独列在 VFL 中。求解模型在本次挂载期间复用，切页重新挂载时重建。
 
@@ -46,30 +46,30 @@ zui-listbox 用于单列配置选择。zui-grid 有列头、列宽和多列数�
 
 缓存保留 CSS 和 JS 引用。原生桥令牌、当前窗口和个人配置不落入缓存。WKE 加载前再内联资源，因此改 JS 和 CSS 无须清缓存。直接双击 HTML 只能查看静态部分，实时业务数据需要宿主。
 
-bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，themes/default.css 和 themes/win98.css 管主题。style.css 只保留业务状态色。
+bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，主题来自 zionjs/themes/ 下的 CSS，包括 win98、winxp 和 default。style.css 只保留业务状态色。
 
 ## 组件示例
 
-在 bin/zionjs/components/note.zut 中添加定义。
+在 `bin/ui/components/note.zut` 中添加应用自己的定义。业务 XML 使用无前缀标签，框架内部的模板标识和 CSS 类名仍可包含 `zui-`。
 
 ```xml
-<zui-note><template><![CDATA[
-  <div{{include zui-attributes}}>
-    {% if title then %}<b>{{title}}</b>{% end %}
-    {{text()}}{{children()}}
+<note><template><![CDATA[
+  <div@{attributes}>
+    <b if="?{title}">#{title}</b>
+    {{ children() }}
   </div>
-]]></template></zui-note>
+]]></template></note>
 ```
 
 在 app.xml 中引用它。
 
 ```xml
-<zui-note class="hint" title="示例"><zui-button label="button.refresh"/></zui-note>
+<note class="hint" title="示例"><pushbutton label="button.refresh"/></note>
 ```
 
-按钮的 label 在挂载时翻译，业务事件由 view.js 绑定。表达式中可用属性名、this["属性名"]、text()、ipairs、tonumber、tostring、string。属性是字符串，text() 读取首段直接文本，不支持混排富文本。表达式输出转义 HTML 特殊字符，不能用作脚本或 CSS 转义。控制块使用 {% ... %}。标记按第一个对应闭合符结束，字符串内也不能直接嵌入闭合符。
+按钮的 label 在挂载时翻译，业务事件由 view.js 绑定。模板使用 #{expr} 转义输出，?{expr} 可省略属性，if="?{expr}" 包含或跳过元素，@{name} 引用模板，{{ ... }} 和 {% ... %} 均执行 Lua。children() 按原顺序展开文字和控件，text() 读取直接文本。
 
-include 在当前节点环境复用另一个定义。children() 依次展开直接子节点。{{placeholder tabs}} 可以在内容前后出现一次。{{placeto tabs}}...{{/placeto}} 按遍历顺序追加，带 #id 时在同一槽内只输出第一次。槽不嵌套。
+模板可用 {{ slot("tabs") }} 定义输出位置，{{ place("tabs","once",function() }}...{{ end) }} 向其中追加内容。同一槽的非空标识只输出一次。
 
 模板和脚本只允许受信任的本地开发资源。模板可生成 HTML，不能作为不可信代码沙箱。限制包括最大 64 层、4 MiB 输出计数和指令钩子。缺少模板、递归超限或语法错误会记录错误并终止文档构造。
 
@@ -79,4 +79,4 @@ npm test 运行领域测试、C++ 模板用例和 WKE DLL 模拟数据回归。t
 
 ## 消息与重绘
 
-TrayItApp 保留自己的 GetMessage 循环，负责托盘、扫描、热键和退出。窗口隐藏后进程仍驻留。ZionJS 的 wkeOnRepaintRequested 回调通过 InvalidateRect 请求绘制，原生事件由窗口私有消息唤醒，WM_PAINT 中直接从视图 DC 复制。因此显示更新不依赖宿主调用 zionjsRunLoop。必须派发当前线程全部窗口的消息，不能只筛选主 HWND。
+TrayItApp 保留自己的 GetMessage 循环，负责托盘、扫描、热键和退出。窗口隐藏后进程仍驻留。ZionJS 的 wkeOnRepaintRequested 回调通过 InvalidateRect 请求绘制，原生事件由窗口私有消息唤醒，WM_PAINT 中普通窗口复制脏区，XP 圆角窗口使用 UpdateLayeredWindow 提交带 Alpha 的位图。因此显示更新不依赖宿主调用 zionjsRunLoop。必须派发当前线程全部窗口的消息，不能只筛选主 HWND。

@@ -1,28 +1,29 @@
-<?xml version="1.0"?>
-<!-- XML component -->
-<zui-demo>
+<!-- XML component, compiled by the ZUT regression test. -->
+<demo>
   <template><![CDATA[
-<section class="{{class or 'normal'}}"{{include zui-attributes}}>
-  {% for i, child in ipairs(items) do %}
-  <b data-zui-{{key}}="{{this[key]}}" style="color: {{tone}}; padding: 4px"
-     onclick="return show('{{id}}', 42)">{{children()}} &amp; {{text()}}</b>
-  {% end %}
-  {{placeto popups #menu}}<div>{{title}}</div>{{/placeto}}
-  {{placeholder popups}}
-  {% --[[ loop note
-     continued ]] local n = 17 %}<i>{{n}}</i>
+<section@{attributes} title="?{hint}">
+  <h2 if="?{title}">#{title}</h2>
+  {{ for i, child in ipairs(items) do }}
+    <b data-index="#{i}">#{child.tag}</b>
+  {{ end }}
+  <div class="content">{{ children() }}</div>
+  <button disabled="?{locked=='true'}" onclick="return show(this.id, 42)">#{label or 'Run'}</button>
+  {{ place("popups","menu",function() }}<div>#{title}</div>{{ end) }}
+  {{ slot("popups") }}
+  {{ --[[ Multi-line Lua comment
+          and nested expressions. ]]
+     local n = 17 }}
+  <i>#{n}</i>
   <style>
-    /* CSS */
-    .demo { color: #369; padding: {{size or 8}}px; content: "{{label}}"; }
+    .demo { color: #369; padding: 8px; }
+    @keyframes fade { 0%{opacity:0} 100%{opacity:1} }
   </style>
-  <script src="{{file}}"></script>
   <script>
-    // JavaScript
-    const name = "{{title or 'untitled'}}";
-    function show(x) { return x + {{count or 2}}; }
+    // Literal JS, even when braces occur inside a string.
+    var value = "raw";
+    function show(id, count) { return count + 2; }
   </script>
-  <script src="{{other}}" />
-  <span title='{{this["tip"]}}'>{{name}}</span>
+  <span title='?{this["tip"]}'>#{name}</span>
 </section>
   ]]></template>
-</zui-demo>
+</demo>

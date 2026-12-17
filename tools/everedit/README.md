@@ -5,17 +5,17 @@
 ## 检查要点
 
 - XML 注释、组件和 template 标签在外层。CDATA 内按 HTML 着色，结束后回到 XML。
-- 在文本、标签、属性名和属性值中识别 `{{...}}` 和 `{%...%}`，包括 children、include、placeholder、placeto 和 /placeto。Lua 环境名称对应 `bin/zionjs/compiler.lua`。
-- style 和 script 结束后回到 HTML。检查两种引号、内联 style、事件属性、脚本及样式字符串中的插值，以及同一行多次语言切换。
-- 用实际组件 `zui-attributes.zut` 检查跨行循环和动态属性，用 `zui-window.zut` 检查多个脚本标签与动态 src。
+- 在模板 HTML 中识别 #{expr}、?{expr}、@{name} 和两种等价的 Lua 代码块 {{ code }}、{% code %}。问号用于完整属性值；if="?{expr}" 控制整个元素。
+- CSS、JS、事件处理器和内联样式保留各自语法。高亮仅辅助编辑，包含嵌套花括号或字符串时以 Lua 编译器结果为准。
+- 用 attributes.zut 检查跨行循环，用 window.zut 检查条件资源标签。
 
 ## ZUT 专用浅色主题
 
-`zut.SetTheme "ZUT.ini"` 只为 ZUT 指定主题。各层语法与正文使用同一背景。框架与 HTML 的起止标签和自闭合标签加粗，属性和内嵌代码使用常规字重。Lua 模板整段使用同一灰色，插值 `{{...}}` 使用常规字重，仅语句 `{%...%}` 的两侧大括号加粗。颜色在 `theme/ZUT.ini` 中按背景色、前景色排列。此版本固定为浅色，不跟随全局主题切换。
+`zut.SetTheme "ZUT.ini"` 只为 ZUT 指定主题。各层语法与正文使用同一背景。框架与 HTML 的起止标签和自闭合标签加粗，属性和内嵌代码使用常规字重。Lua 模板整段使用同一灰色，插值 `#{...}` 使用常规字重，两种语句块的起止符均加粗。颜色在 `theme/ZUT.ini` 中按背景色、前景色排列。此版本固定为浅色，不跟随全局主题切换。
 
 | 角色 | 标识 | 主要配色项 |
 | --- | --- | --- |
-| 外层 XML 中的组件和 template、正文中的 zui-* 标签 | 亮蓝色粗体（#003CFF） | Highlight8 |
+| 外层 XML 中的组件和 template | 亮蓝色粗体（#003CFF） | Highlight8 |
 | 普通 HTML 标签 | 蓝紫色粗体（#7020CC） | Tag |
 | style 标签 | 绿色粗体（#008032） | Highlight6 |
 | script 标签 | 红色粗体（#C4202B） | Macro |
@@ -24,7 +24,7 @@
 | CSS 和 JS | 青色 CSS 属性，紫色 JS 关键字 | Word3、Word1、Highlight5、Highlight7 |
 | 注释和文档标记 | 灰蓝色 | Comment1/2 |
 
-例如 `data-label="{{label}}"` 中，双引号属于 HTML，两个双大括号及 label 都属于 Lua。与 `zui-template.lua` 一样，遇到第一个对应结束符就返回原上下文。
+例如 `title="?{hint}"` 中，双引号属于 HTML，`?{hint}` 是可选属性表达式。编辑器按定界符着色，编译器另行处理 Lua 字符串、注释和嵌套括号。
 
 CSS 根据冒号前的属性名着色，支持自定义属性和浏览器前缀。伪类选择器冒号前的名称有可能同样着色。
 
