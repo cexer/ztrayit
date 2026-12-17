@@ -10,13 +10,14 @@ Set expr = zut.CreateRegion(COLOR_HIGHLIGHT1, "+#{+", "+}+", True)
 Set optionalAttr = zut.CreateRegion(COLOR_HIGHLIGHT1, "+?{+", "+}+", True)
 Set fragmentRef = zut.CreateRegion(COLOR_HIGHLIGHT1, "+@{+", "+}+", True)
 Set stmt = zut.CreateRegion(COLOR_HIGHLIGHT1, "+{{+", "+}}+", True)
-Set braces = zut.CreateItem(COLOR_SUBLAN, "\{\{|\}\}", True)
+Set percentStmt = zut.CreateRegion(COLOR_HIGHLIGHT1, "+{%+", "+%}+", True)
+Set braces = zut.CreateItem(COLOR_SUBLAN, "\{\{|\}\}|\{%|%\}", True)
 Sub Templates(ByVal parent)
     Dim block, base
-    For Each base In Array(expr, optionalAttr, fragmentRef, stmt)
+    For Each base In Array(expr, optionalAttr, fragmentRef, stmt, percentStmt)
         Set block = zut.CopyRegion(base)
         block.Name = "source.lua"
-        If base Is stmt Then block.AddItem braces
+        If (base Is stmt) Or (base Is percentStmt) Then block.AddItem braces
         parent.AddRegion block
     Next
 End Sub

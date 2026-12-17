@@ -67,7 +67,7 @@ bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，themes/d
 <note class="hint" title="示例"><pushbutton label="button.refresh"/></note>
 ```
 
-按钮的 label 在挂载时翻译，业务事件由 view.js 绑定。模板使用 #{expr} 转义输出，?{expr} 可省略属性，if="?{expr}" 包含或跳过元素，@{name} 引用模板，{{ ... }} 执行 Lua。children() 按原顺序展开文字和控件，text() 读取直接文本。
+按钮的 label 在挂载时翻译，业务事件由 view.js 绑定。模板使用 #{expr} 转义输出，?{expr} 可省略属性，if="?{expr}" 包含或跳过元素，@{name} 引用模板，{{ ... }} 和 {% ... %} 均执行 Lua。children() 按原顺序展开文字和控件，text() 读取直接文本。
 
 模板可用 {{ slot("tabs") }} 定义输出位置，{{ place("tabs","once",function() }}...{{ end) }} 向其中追加内容。同一槽的非空标识只输出一次。
 
