@@ -752,6 +752,18 @@ def check_editor_menu():
     js("document.activeElement.blur()")
 
 
+def check_profile_switch():
+    # Count synchronous passes only. A later window resize is a separate request.
+    result = js("""(function () {
+        var refresh=ZuiLayout.refresh, count=0;
+        ZuiLayout.refresh=function () {count++; return refresh.apply(this,arguments);};
+        try {document.getElementById("tab-profiles").click();}
+        finally {ZuiLayout.refresh=refresh;}
+        return count;
+    })()""")
+    assert result == "1", ("profile layout passes", result)
+
+
 def check():
     w.wkeResize(view, 880, 660)
     ui = root / 'bin/ui'
@@ -862,7 +874,10 @@ def check():
     assert [q["args"] for q in calls if q["name"] == "setOptions"] == [
         {"options": {"singleClickActivate": True}, "scanIntervalMs": 3000}]
     for name in ["windows", "activewin", "profiles", "logs"]:
-        js("document.getElementById('tab-%s').click()" % name)
+        if name == "profiles":
+            check_profile_switch()
+        else:
+            js("document.getElementById('tab-%s').click()" % name)
         if name == "windows":
             check_row_cursor("#managed td span")
             check_row_cursor("#icons td")
@@ -937,7 +952,8 @@ def check():
     pump(.1)
     assert js("ZAPP.selProfile()") == "Sample"
     js("var field=document.getElementById('profile-app-name'); field.value='DRAFT.EXE'; field.oninput()")
-    js("document.getElementById('tab-logs').click();document.getElementById('tab-profiles').click()")
+    js("document.getElementById('tab-logs').click()")
+    check_profile_switch()
     assert js("document.getElementById('profile-app-name').value") == "DRAFT.EXE"
     js("document.getElementById('save').click()")
     assert profiles[0]["appName"] == "DRAFT.EXE"

@@ -184,6 +184,7 @@
         draft = JSON.parse(JSON.stringify(data || {}));
         snapshot = JSON.stringify(draft);
         editor();
+        ZuiLayout.refresh();
     }
     function editor() {
         var panel = byId("editor");
@@ -213,7 +214,6 @@
             icon.oninput();
         };
         flags(panel, draft, false);
-        ZuiLayout.refresh();
         updateButtons();
     }
     function profileList() {
@@ -234,11 +234,6 @@
     }
     var releaseSplit;
     function profiles() {
-        var prefs = z.boot().uiPrefs || {};
-        releaseSplit = ZionJSTemplate.splitter(byId("split-divider"), byId("profile-list"),
-            prefs.splitWidth, function (width) {
-                persistWidth("splitWidth",width);
-            });
         byId("new").onclick = function () {
             z.setSelProfile(null);
             profileList();
@@ -260,6 +255,13 @@
         };
         z.refreshProfiles(false);
         editor();
+        // The splitter applies its width and lays out the whole window.
+        // Mount it last so it measures the final form visibility and values.
+        var prefs = z.boot().uiPrefs || {};
+        releaseSplit = ZionJSTemplate.splitter(byId("split-divider"), byId("profile-list"),
+            prefs.splitWidth, function (width) {
+                persistWidth("splitWidth",width);
+            });
     }
     var render = {options: options, windows: windows, activewin: activewin, profiles: profiles, logs: logs};
     function show(name) {
@@ -270,7 +272,7 @@
         if (releaseSplit) { releaseSplit(); releaseSplit = null; }
         tabs.select(name);
         render[name]();
-        ZuiLayout.refresh();
+        if (name !== "profiles") ZuiLayout.refresh();
     }
     z.subscribe("status", status);
     z.subscribe("theme", applyTheme);
