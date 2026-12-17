@@ -28,7 +28,7 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
                 callNative(raw) {
                     const q = JSON.parse(raw); window.__calls.push(q); let r = { ok: true };
                     switch (q.name) {
-                        case "getBootstrap": r = { version: "t", strings, language: "zh_CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: false }, uiPrefs: {} }; break;
+                        case "getBootstrap": r = { version: "t", strings, language: "zh_CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, themes: ["default"], options: { uiTheme: "default" }, uiPrefs: {} }; break;
                         case "getProfiles": r = { profiles: window.__store.profiles }; break;
                         case "getManagedWindows": r = { windows: [] }; break;
                         case "getActiveWindows": r = { windows: [] }; break;

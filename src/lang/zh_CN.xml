@@ -32,7 +32,10 @@
     <S key="option.status-monitor-fallback">状态监控兜底</S>
     <S key="option.unhookable-extra-processing">不可挂钩窗口额外处理</S>
     <S key="option.close-to-tray">关闭时只放入托盘不退出应用</S>
-    <S key="option.ui-classic">Win98 紧凑界面风格</S>
+    <S key="label.theme">界面主题</S>
+    <S key="theme.win98">Windows 98</S>
+    <S key="theme.winxp">Windows XP</S>
+    <S key="theme.default">现代</S>
 
     <S key="label.options-section">全局选项</S>
     <S key="label.language">界面语言</S>
@@ -177,7 +180,7 @@
     <S key="tip.window-attributes-menu">托盘菜单显示窗口属性子菜单</S>
     <S key="tip.status-monitor-fallback">不可挂钩的窗口回退到状态监控轮询</S>
     <S key="tip.close-to-tray">点主窗口关闭按钮时隐藏到托盘（显示自身托盘图标），应用不退出</S>
-    <S key="tip.ui-classic">界面切换为 Win98 对话框紧凑风格</S>
+    <S key="tip.theme">选择界面主题，立即生效</S>
     <S key="tip.unhookable-extra-processing">对不可挂钩窗口执行额外处理</S>
     <S key="tip.shell-icons-removal">启用多余 Shell 托盘图标移除（NIS_HIDDEN）</S>
     <S key="tip.enabled">启用该窗口配置的托管</S>

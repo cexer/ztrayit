@@ -30,7 +30,10 @@
 <S key="option.status-monitor-fallback">Status monitor fallback</S>
 <S key="option.unhookable-extra-processing">Extra processing for unhookable windows</S>
 <S key="option.close-to-tray">Park in tray on close instead of exiting</S>
-<S key="option.ui-classic">Win98 compact interface style</S>
+<S key="label.theme">Theme</S>
+<S key="theme.win98">Windows 98</S>
+<S key="theme.winxp">Windows XP</S>
+<S key="theme.default">Modern</S>
 <S key="label.options-section">Global Options</S>
 <S key="label.language">UI Language</S>
 <S key="label.log-level">Log Level</S>
@@ -168,7 +171,7 @@
 <S key="tip.window-attributes-menu">Show window attributes submenu in tray menu</S>
 <S key="tip.status-monitor-fallback">Fall back to status monitor polling for unhookable windows</S>
 <S key="tip.close-to-tray">Closing the main window hides it and parks ZTrayIt in the tray (own tray icon) without exiting</S>
-<S key="tip.ui-classic">Switch the UI to the Win98 dialog compact style</S>
+<S key="tip.theme">Select a theme to apply it immediately</S>
 <S key="tip.unhookable-extra-processing">Apply extra processing to unhookable windows</S>
 <S key="tip.shell-icons-removal">Enable extra Shell icon removal (NIS_HIDDEN)</S>
 <S key="tip.enabled">Enable management for this profile</S>

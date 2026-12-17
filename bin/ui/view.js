@@ -36,8 +36,15 @@
         if (box.checked !== checked) status(T("message.load-failed"));
     }
     function applyTheme() {
-        var theme = z.boot().options.uiClassic ? "win98" : "default";
-        if (document.body.className !== theme) ZionJS.theme(theme);
+        var boot = z.boot(), name = boot.options.uiTheme;
+        if ((boot.themes || []).indexOf(name) < 0) name = "win98";
+        if (document.body.className !== name) {
+            try { ZionJS.theme(name); }
+            catch (error) {
+                console.error("Cannot apply theme", name, error);
+                if (document.body.className !== "win98") ZionJS.theme("win98");
+            }
+        }
         ZionJSTemplate.syncWindow(z.boot().language);
         ZuiLayout.refresh();
     }
@@ -45,6 +52,25 @@
         var boot = z.boot();
         flags(page, boot.options, true);
         ZionJSTemplate.setOptions(byId("language"), boot.languages, boot.language, z.onLanguageChange);
+        var picker = byId("theme");
+        var themes = (boot.themes || []).map(function (name) {
+            var key = "theme." + name;
+            return {name:name, displayName:ZI18N.has(key) ? T(key) : name};
+        });
+        ZionJSTemplate.setOptions(picker, themes, document.body.className, function (name) {
+            var previous = document.body.className;
+            if (name === previous) return;
+            try {
+                ZionJS.theme(name);
+                z.onOptionChanged({uiTheme:name});
+                if (boot.options.uiTheme === name) return;
+                ZionJS.theme(previous);
+            } catch (error) {
+                console.error("Cannot select theme", name, error);
+            }
+            picker.value = previous;
+            status(T("message.load-failed"));
+        });
         ZionJSTemplate.setOptions(byId("level"), boot.logLevels, boot.logLevel, z.onLogLevelChange);
         var interval = byId("interval");
         interval.value = boot.scanIntervalMs;
@@ -295,7 +321,8 @@
         }
         function point(selector) { return center(document.querySelector(selector)); }
         var controls = {
-            width: innerWidth,
+            width: innerWidth, theme: document.body.className,
+            themes: z.boot().themes, themePoint: point("#theme"),
             points: [].map.call(document.querySelectorAll("#tabs button,input[name=singleClickActivate]"), function (el) {
                 return center(el).concat(!!el.checked);
             }),

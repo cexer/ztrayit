@@ -18,7 +18,7 @@ sandbox.callNative = (name, args) => {
     calls.push({ name, args: args || {} });
     let r = { ok: true };
     switch (name) {
-        case "getBootstrap": r = { version: "t", strings: {}, language: "zh_CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, options: { uiClassic: false }, uiPrefs: {} }; break;
+        case "getBootstrap": r = { version: "t", strings: {}, language: "zh_CN", languages: [], logLevels: ["INFO"], logLevel: "INFO", scanIntervalMs: 3000, themes: ["default"], options: { uiTheme: "default" }, uiPrefs: {} }; break;
         case "getProfiles": r = { profiles: store.profiles }; break;
         case "getManagedWindows": r = { windows: [] }; break;
         case "getActiveWindows": r = { windows: [] }; break;

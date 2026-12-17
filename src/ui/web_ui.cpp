@@ -1019,7 +1019,31 @@ void WebUi::_fillOptionsJson(ZJsonOwned* out, const TrayOptions& o)
     out->setBool("unhookableExtraProcessing", o.unhookableExtraProcessing);
     out->setBool("shellIconsRemoval", o.shellIconsRemoval);
     out->setBool("closeToTray", o.closeToTray);
-    out->setBool("uiClassic", o.uiClassic);
+    out->setString("uiTheme", o.uiTheme);
+}
+
+// Use the same file-name grammar as ZionJS.theme and window.readTheme.
+static std::vector<ZString> availableThemes()
+{
+    std::vector<ZString> names;
+    WIN32_FIND_DATAW file{};
+    const auto pattern = zbase_utils::currentModuleSubPath(L"zionjs\\themes\\*.css");
+    HANDLE search = FindFirstFileW(pattern.c_str(), &file);
+    if (search == INVALID_HANDLE_VALUE)
+        return names;
+    do {
+        if (file.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))
+            continue;
+        ZString name(file.cFileName);
+        if (name.size() <= 4 || _wcsicmp(name.c_str() + name.size() - 4, L".css") != 0)
+            continue;
+        name.resize(name.size() - 4);
+        if (name.find_first_not_of(L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == ZString::npos)
+            names.push_back(name);
+    } while (FindNextFileW(search, &file));
+    FindClose(search);
+    std::sort(names.begin(), names.end());
+    return names;
 }
 
 bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
@@ -1064,6 +1088,12 @@ bool WebUi::_cmdGetBootstrap(ZJsonHandle args, ZJsonOwned* result)
         }
     }
     result->setField("languages", languages.detach());
+
+    ZJsonOwned themes;
+    themes.createArrayIfNull();
+    for (const auto& name : availableThemes())
+        themes.addString(name);
+    result->setField("themes", themes.detach());
     ZTRACE(ZTEXT("Bootstrap: languages ok"));
 
     // 全部文案
@@ -1218,10 +1248,22 @@ bool WebUi::_cmdSetOptions(ZJsonHandle args, ZJsonOwned* result)
 {
     TrayConfig* config = TrayConfig::instance();
     TrayOptions& o = config->options();
+    const TrayOptions previous = o;
 
     ZJsonHandle in = args.objectValue("options");
     if (in)
     {
+        if (in.field("uiTheme"))
+        {
+            const auto name = in.stringValue("uiTheme");
+            const auto themes = availableThemes();
+            if (std::find(themes.begin(), themes.end(), name) == themes.end())
+            {
+                if (result) { result->createObjectIfNull(); result->setBool("ok", false); }
+                return true;
+            }
+            o.uiTheme = name;
+        }
         o.singleClickActivate       = in.boolValue("singleClickActivate", o.singleClickActivate);
         o.minimizeWhenForeground    = in.boolValue("minimizeWhenForeground", o.minimizeWhenForeground);
         o.showIconOnlyWhenMinimized = in.boolValue("showIconOnlyWhenMinimized", o.showIconOnlyWhenMinimized);
@@ -1237,14 +1279,20 @@ bool WebUi::_cmdSetOptions(ZJsonHandle args, ZJsonOwned* result)
         o.unhookableExtraProcessing = in.boolValue("unhookableExtraProcessing", o.unhookableExtraProcessing);
         o.shellIconsRemoval         = in.boolValue("shellIconsRemoval", o.shellIconsRemoval);
         o.closeToTray               = in.boolValue("closeToTray", o.closeToTray);
-        o.uiClassic                 = in.boolValue("uiClassic", o.uiClassic);
     }
 
-    int scanInterval = args.intValue("scanIntervalMs", config->scanIntervalMs());
+    const int previousInterval = config->scanIntervalMs();
+    int scanInterval = args.intValue("scanIntervalMs", previousInterval);
     if (scanInterval > 0)
         config->setScanIntervalMs(scanInterval);
 
-    config->save();
+    if (!config->save())
+    {
+        o = previous;
+        config->setScanIntervalMs(previousInterval);
+        if (result) { result->createObjectIfNull(); result->setBool("ok", false); }
+        return true;
+    }
     if (m_app)
         m_app->applyOptionsChanged();
 
@@ -2543,7 +2591,7 @@ bool WebUi::_cmdExportSettings(ZJsonHandle args, ZJsonOwned* result)
         configNode.append_attribute(ZTEXT("statusMonitorFallback")).set_value(opt.statusMonitorFallback ? 1 : 0);
         configNode.append_attribute(ZTEXT("unhookableExtraProcessing")).set_value(opt.unhookableExtraProcessing ? 1 : 0);
         configNode.append_attribute(ZTEXT("closeToTray")).set_value(opt.closeToTray ? 1 : 0);
-        configNode.append_attribute(ZTEXT("uiClassic")).set_value(opt.uiClassic ? 1 : 0);
+        configNode.append_attribute(ZTEXT("uiTheme")).set_value(opt.uiTheme.c_str());
 
         ZXmlNode profilesNode = root.append_child(ZTEXT("Profiles"));
         const std::vector<TrayProfile>& all = store->profiles();

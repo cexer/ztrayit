@@ -57,7 +57,8 @@ windows = [{"appName": "EDITOR.EXE", "title": "<Panel>", "className": "Demo", "h
             "profileName": "Sample", "managed": True, "x": 1, "y": 2, "w": 600, "h": 450}]
 responses = {
     "getBootstrap": {"strings": strings("zh_CN"), "version": "WKE preview", "language": "zh_CN",
-                     "options": {"uiClassic": True, "selfTrayIcon": True, "groupIcons": True},
+                     "themes": ["default","win98","winxp","sample-dark"],
+                     "options": {"uiTheme": "win98", "selfTrayIcon": True, "groupIcons": True},
                      "languages": [{"name": "zh_CN", "displayName": "简体中文"}, {"name": "en_US"}],
                      "scanIntervalMs": 3000, "logLevels": ["INFO", "DEBUG"], "logLevel": "INFO"},
     "getManagedWindows": {"windows": windows}, "getActiveWindows": {"windows": windows},
@@ -71,7 +72,8 @@ def bridge(es):
     name = w.wkeJSToTempString(es,w.wkeJSParam(es,0)).decode()
     raw = w.wkeJSToTempString(es,w.wkeJSParam(es,1)).decode()
     if name=="window.readTheme":
-        assert raw in ("win98","default")
+        assert raw in responses["getBootstrap"]["themes"]
+        if raw == "sample-dark": raw = "default"
         return w.wkeJSString(es,(root/"bin/zionjs/themes"/(raw+".css")).read_bytes())
     request = {"name":name,"args":json.loads(raw)}
     if request["name"] == "saveProfile":
@@ -97,6 +99,13 @@ def js(expr):
         n = w.wkeJSToDouble(w.wkeGlobalExec(view), result)
         return str(int(n)) if n.is_integer() else str(n)
     return w.wkeJSToTempString(w.wkeGlobalExec(view), result).decode()
+
+
+def choose_theme(name):
+    js("var picker=document.getElementById('theme');picker.value="+json.dumps(name)+";picker.onchange()")
+    pump(.08)
+    assert js("document.body.className") == name
+    assert js("document.getElementById('theme').value") == name
 
 
 def surface(width=880,height=660):
@@ -608,11 +617,9 @@ def compare_layouts():
     target.mkdir(exist_ok=True, parents=True)
     for lang in ("zh_CN","en_US"):
         js("__zionjsEvent('onLangChanged',JSON.stringify("+json.dumps({"language":lang,"strings":strings(lang)})+"))")
-        for theme in ("classic","default"):
+        for theme in ("classic","default","winxp"):
             js("document.getElementById('tab-options').click()")
-            if (js("document.body.className") == "win98") != (theme=="classic"):
-                js("document.querySelector('input[name=uiClassic]').click()")
-            assert (js("document.body.className")=="win98") == (theme=="classic")
+            choose_theme("win98" if theme=="classic" else theme)
             for page in ("options","windows","activewin","profiles","logs"):
                 js("document.getElementById('tab-%s').click()"%page)
                 if page=="profiles":
@@ -636,7 +643,10 @@ def compare_layouts():
                         return [content.top-panel.top,panel.right-content.right,
                                 panel.bottom-content.bottom,content.left-panel.left];
                     })())"""))
-                    assert gaps == [8,8,8,8], (key,gaps)
+                    # XP draws a 1 px frame inside the measured outer rect.
+                    border = int(js("parseInt(getComputedStyle(document.getElementById('main-panel'),null).borderLeftWidth,10)"))
+                    assert border == (1 if theme=="winxp" else 0), (key,border)
+                    assert gaps == [8+border]*4, (key,gaps)
                     if page=="profiles":
                         assert js("document.getElementById('profile-list').getBoundingClientRect().top===document.getElementById('page').getBoundingClientRect().top")=="true"
                     if page in ("activewin","profiles"):
@@ -645,7 +655,7 @@ def compare_layouts():
                             var items=document.querySelectorAll('#active,#profile-list,#footer,#footer button');
                             return [].map.call(items,function(item){return panel.bottom-item.getBoundingClientRect().bottom;});
                         })())"""))
-                        assert len(gaps)==(6 if page=="profiles" else 1) and set(gaps)=={8}, (key,gaps)
+                        assert len(gaps)==(6 if page=="profiles" else 1) and set(gaps)=={8+border}, (key,gaps)
                     im=surface(width,height)
                     im.save(target/key)
                     entry={"image":key}
@@ -821,7 +831,7 @@ def check():
     assert js("document.getElementById('ZuiTemplates') === null") == "true"
     assert js("document.querySelectorAll('#profile-list').length") == "0"
     assert js("document.querySelectorAll('#runtime').length") == "1"
-    assert json.loads(js("__probe()"))["options"] == 16
+    assert json.loads(js("__probe()"))["options"] == 15
     assert js("typeof ZuiAutoLayoutSolver") == "object"
     assert js("ZuiAutoLayout.stats().builds") == "1"
     js("window.initialModel=document.querySelector('[vfl]')._zuiConstraints.view")
@@ -916,7 +926,9 @@ def check():
     assert js("typeof window.__zionjsError") == "undefined", js("window.__zionjsError")
     shot("english")
     check_tip("#tab-logs",strings("en_US")["tab.logs"],"tab-en")
-    js("document.querySelector('input[name=uiClassic]').click()")
+    choose_theme("sample-dark")
+    choose_theme("winxp")
+    choose_theme("default")
     assert js("document.body.className") == "default"
     shot("default")
     check_tip("#checks input",strings("en_US")["tip.single-click-activate"],"check-en")
@@ -944,7 +956,7 @@ def check():
         compare_layouts()
     js("document.getElementById('tab-options').click()")
     if js("document.body.className") != "win98":
-        js("document.querySelector('input[name=uiClassic]').click()")
+        choose_theme("win98")
     check_drag()
     check_dimensions()
     # A missing dependency must not silently select another layout.

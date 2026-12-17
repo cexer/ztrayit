@@ -88,7 +88,7 @@ def capture(name="initial"):
     bmp = w.HANDLE(g.CreateCompatibleBitmap(dc, width, height))
     old = w.HANDLE(g.SelectObject(mem, bmp))
     try:
-        assert owned(host) and u.PrintWindow(host, mem, 1)
+        assert owned(host) and u.PrintWindow(host, mem, 3 if u.GetWindowLongW(host, -20) & 0x80000 else 1)
         g.SelectObject(mem, old)
         info = (c.c_int * 10)(40, width, -height, 1 | (32 << 16))
         pixels = c.create_string_buffer(width * height * 4)

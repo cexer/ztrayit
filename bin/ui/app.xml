@@ -65,6 +65,11 @@
                 <!-- 语言选项：切换 ZTrayIt 的显示语言。 -->
                 <zui-select id="language" />
               </zui-hlayout>
+              <!-- 选择当前界面主题，切换后立即生效。 -->
+              <zui-hlayout flow="row" spacing="5">
+                <zui-label label="label.theme" width="auto" for="theme" share="label" />
+                <zui-select id="theme" tooltip="tip.theme" />
+              </zui-hlayout>
               <zui-hlayout flow="row" spacing="5">
                 <zui-label label="label.log-level" width="auto" for="level" share="label" />
                 <!-- 日志级别：选择要记录的最低级别。 -->
@@ -81,8 +86,6 @@
                 <!-- 确认后执行卸载。 -->
                 <zui-button width="auto" id="uninstall" label="button.uninstall" />
               </zui-hlayout>
-              <!-- 界面切换为 Win98 对话框紧凑风格 -->
-              <zui-check title="option.ui-classic" full="true" name="uiClassic" />
             </zui-groupbox>
           </zui-autolayout>
           <!-- 关于 ZTrayIt：版本、作者、项目主页和参考来源。 -->
