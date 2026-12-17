@@ -1,4 +1,4 @@
-﻿# ZTrayIt 使用说明（中文）
+# ZTrayIt 使用说明（中文）
 
 ZTrayIt 是 [TrayIt! 4.6.5.5](http://www.trayit.com) 的独立重实现：把任意应用的窗口"收进"系统托盘，需要时一键恢复，并管理这些窗口的图标、属性与配置。技术栈：C++ / Win32 + [WKE](https://github.com/cexer/wke)（界面为本地 HTML）。
 
@@ -18,17 +18,19 @@ English overview: see [README.md](README.md).
 - **窗口配置（profile）**：进程名 + 类名/标题通配匹配（子串语义），可设图标文件、透明度、置顶/分层/64 位兼容等属性；改名保存原地覆盖；只托管配置命中的窗口。
 - **全局选项（分组）**：核心功能（单击激活、前台最小化、仅最小化显示图标、Shift 快捷最小化、禁用快速最小化、自身托盘图标、开机自启、同应用图标合并）；窗口与其他（显示句柄、菜单窗口属性、状态监控兜底、不可挂钩额外处理、配置名提示、Shell 图标移除、关闭时只放入托盘不退出应用）。
 - **列表列宽记忆**：托管窗口/活动窗口/图标列表三张表列宽持久化（settings.xml），容器缩小不压缩列宽，仅手动拖拽或末列补留白改变列宽。
-- **Win98 紧凑风格**：全局选项"Win98 紧凑界面风格"切换对话框式紧凑界面（灰底、蚀刻分组框、立体按钮/页签、两栏紧凑排布），视觉语言参考 [wieslawsoltes/Win98](https://github.com/wieslawsoltes/Win98)（MIT），见 [截图](docs/images/zh/shot_classic.png)。
+- **Win98 紧凑风格**：全局选项"Win98 紧凑界面风格"切换对话框式紧凑界面（灰底、蚀刻分组框、立体按钮/页签、两栏紧凑排布），视觉语言参考 [wieslawsoltes/Win98](https://github.com/wieslawsoltes/Win98)（MIT），见 [截图](docs/images/zh/shot_options.png)。
 - **日志页**：应用日志级别、最近日志、一键清空、打开日志目录。
 - **Shell 图标清理**：NIS_HIDDEN 隐藏多余 Shell 托盘图标（可配）。
 
-## 窗口完整截图示例
+## 界面截图
+
+以下为 Win98 主题。窗口、配置和日志使用示例数据。托盘菜单展示两个隐藏窗口共用一个图标的情形。
 
 ### 全局页（选项分组 + 运行时 + 关于）
 
 ![全局页](docs/images/zh/shot_options.png)
 
-### 托管窗口页（列宽可拖拽记忆、右键复制日志式文本）
+### 托管窗口与通知区域图标
 
 ![托管窗口页](docs/images/zh/shot_managed.png)
 
@@ -36,7 +38,7 @@ English overview: see [README.md](README.md).
 
 ![活动窗口页](docs/images/zh/shot_activewin.png)
 
-### 窗口配置页（配置编辑器与 Shell 图标列表）
+### 窗口配置与匹配规则
 
 ![窗口配置页](docs/images/zh/shot_profiles.png)
 
@@ -46,7 +48,7 @@ English overview: see [README.md](README.md).
 
 ### 托盘分组图标右键菜单（组内多窗口弹菜单）
 
-![托盘菜单示例](docs/images/zh/tray_menu_example.jpg)
+![托盘菜单示例](docs/images/zh/tray_menu.png)
 
 ## 安装与构建
 

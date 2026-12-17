@@ -18,17 +18,19 @@ Build with VS2022 using build.bat (Release x64). The build copies runtime DLLs f
 - **Window profiles**: process name + class/title wildcard matching (substring semantics), per-profile icon file, transparency, topmost/layered/64-bit compatibility attributes; renaming a profile overwrites the original entry in place; only profile-matched windows are managed.
 - **Global options (grouped)**: core features (single-click activate, minimize-when-foreground, show icon only when minimized, Shift quick-minimize, disable quick minimize, own tray icon, run at startup, merge same-app icons); window & others (show handle, window-attributes menu, status monitor fallback, unhookable extra processing, profile-name tooltip, shell icon removal, park in tray on close instead of exiting).
 - **Column-width memory**: managed-windows / active-windows / shell-icon lists persist column widths (settings.xml); shrinking the container never shrinks columns; widths change only on manual drag or last-column whitespace fill.
-- **Win98 compact style**: the "Win98 compact interface style" global option switches the UI to a dialog-like compact theme (gray face, etched group boxes, 3D buttons/tabs, two-column compact layout); visual language referenced from [wieslawsoltes/Win98](https://github.com/wieslawsoltes/Win98) (MIT); see [screenshot](docs/images/zh/shot_classic.png).
+- **Win98 compact style**: the "Win98 compact interface style" global option switches the UI to a dialog-like compact theme (gray face, etched group boxes, 3D buttons/tabs, two-column compact layout); visual language referenced from [wieslawsoltes/Win98](https://github.com/wieslawsoltes/Win98) (MIT); see [screenshot](docs/images/en/shot_options.png).
 - **Logs page**: log level, recent logs, one-click clear, open log folder.
 - **Shell icon cleanup**: hide surplus shell tray icons with NIS_HIDDEN (configurable).
 
-## Full-window screenshot examples
+## Screenshots
+
+The Win98 theme is shown with sample windows, profiles and logs. The tray menu shows two hidden windows grouped under one icon.
 
 ### Global page (option groups + runtime + about)
 
 ![Global page](docs/images/en/shot_options.png)
 
-### Managed windows page (draggable, remembered column widths)
+### Managed windows and notification icons
 
 ![Managed windows page](docs/images/en/shot_managed.png)
 
@@ -36,7 +38,7 @@ Build with VS2022 using build.bat (Release x64). The build copies runtime DLLs f
 
 ![Active windows page](docs/images/en/shot_activewin.png)
 
-### Profiles page (profile editor and shell icon list)
+### Profiles and window matching rules
 
 ![Profiles page](docs/images/en/shot_profiles.png)
 
@@ -46,7 +48,7 @@ Build with VS2022 using build.bat (Release x64). The build copies runtime DLLs f
 
 ### Grouped tray icon right-click menu (multi-window group pops menu)
 
-![Tray menu example](docs/images/tray_menu_example.jpg)
+![Tray menu example](docs/images/en/tray_menu.png)
 
 ## Install & build
 
