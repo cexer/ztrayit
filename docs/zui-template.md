@@ -7,7 +7,7 @@
 - bin/ui/app.xml 的唯一根组件是 `<zui-window>`。页面以 `<zui-panel id="activewin">` 声明，只有 `<zui-tab target="activewin">` 指向它。面板无需反向绑定。
 - 窗口直接包含 `<style src="style.css"/>` 和两个 `<script src="…"/>`。框架先加载，随后依次运行 app.js 和 view.js。
 - bin/zionjs/components 下的 groupbox.zut 对应 zui-groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
-- 3rdparty/zionjs 提供 1.0.0.12 SDK 的头文件、导入库、运行库和许可。bin/zionjs 来自同一版本。升级时一起替换这两部分。
+- 3rdparty/zionjs 提供 1.0.0.13 SDK 的头文件、导入库、运行库和许可。bin/zionjs 来自同一版本。升级时一起替换这两部分。
 - src/ui/zion_host.cpp 使用 zionjsCreateWindow 加载 ui/app.xml，接收 onWebCall 并通过 zionjsPostToWeb 投递事件。托盘消息循环继续由应用驱动，窗口关闭时隐藏，退出时调用 zionjsDestroyWindow。
 - ZionJS 用 compiler.lua 和 LuaJIT 展开模板。controls.js 负责控件交互，view.js 绑定业务数据，app.js 处理领域操作。
 
@@ -76,3 +76,7 @@ include 在当前节点环境复用另一个定义。children() 依次展开直�
 ## 验证和分支边界
 
 npm test 运行领域测试、C++ 模板用例和 WKE DLL 模拟数据回归。tests/wke-native.py --sha <Release 程序 SHA256> 直接启动 bin/ztrayit.exe，使用现有 bin/ui、bin/log 和 bin/settings，会实际切换选项、调整窗口并正常退出。只向自己启动的进程发窗口消息，测试报告和截图复用 tmp/wke-native。当前验证范围为 WKE。
+
+## 消息与重绘
+
+TrayItApp 保留自己的 GetMessage 循环，负责托盘、扫描、热键和退出。窗口隐藏后进程仍驻留。ZionJS 的 wkeOnRepaintRequested 回调通过 InvalidateRect 请求绘制，原生事件由窗口私有消息唤醒，WM_PAINT 中直接从视图 DC 复制。因此显示更新不依赖宿主调用 zionjsRunLoop。必须派发当前线程全部窗口的消息，不能只筛选主 HWND。

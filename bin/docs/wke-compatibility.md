@@ -2,7 +2,7 @@
 
 适用范围为 ZTrayIt 的 wke 分支。以下现象来自仓库随附的 x64 WKE，核对日期为 2026-12-16。换内核后重新跑用例。旧 WebKit 的 CSS 解析结果、实际绘制和局部重绘可能互不一致。
 
-本地 x64 版使用 [WKE](https://github.com/cexer/wke) 1.2.1.3。其 wkeInitialize、wkeJSParam、wkeFireMouseEvent 等入口和旧版不同，升级时必须同时更换 ZionJS 与 WKE 的 DLL。
+本地 x64 版使用 [WKE](https://github.com/cexer/wke) 1.2.1.4。其 wkeInitialize、wkeJSParam、wkeFireMouseEvent 等入口和旧版不同，升级时必须同时更换 ZionJS 与 WKE 的 DLL。
 
 ## 从哪里改
 
@@ -48,7 +48,7 @@ label 参与同排控件的 middle 对齐。文字用块盒自然换行，13px �
 
 ### 悬停提示与标题栏
 
-- 旧 WKE 的窗口提交路径使用 wkePaint2，单独设置 title 未能显示提示。窗口模板挂载一份 zui-tooltip，前端统一处理 450ms 悬停、文案、避让边缘以及移出、滚动和切页时隐藏。可在 XML 声明 tooltip 翻译键，动态内容使用 textContent。验证时观察真实像素和移出后的隐藏状态。
+- 旧 WKE 的窗口提交路径使用离屏绘制，单独设置 title 未能显示提示。窗口模板挂载一份 zui-tooltip，前端统一处理 450ms 悬停、文案、避让边缘以及移出、滚动和切页时隐藏。可在 XML 声明 tooltip 翻译键，动态内容使用 textContent。验证时观察真实像素和移出后的隐藏状态。
 - 对照 Win98 在线示例，普通窗口顶边占 3px，蓝色标题栏占 18px，按钮高 14px、上下各 2px。页签起点 y29。标题栏和页签之间保留灰色间隔，避免页签进入 Win32 标题拖动区。
 - WKE 测试桥回读 JS 数字时使用 wkeJSIsNumber 和 wkeJSToDouble。在同一进程内曾遇到数字 5 经 jsToString 返回 540，而 JSON 数组读回仍为 5。不要将这种读数当作列表内容异常。
 

@@ -6,7 +6,7 @@ ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.
 
 ## ZionJS desktop UI
 
-Run bin/ztrayit.exe. [ZionJS](https://github.com/cexer/zionjs) 1.0.0.12 owns the Win32 window, WKE runtime, LuaJIT template compilation and event queue. ZTrayIt owns the tray, settings, business commands and message loop. The default and --engine=wke use ZionJS. WebView2 is unsupported on this branch. See [UI integration](docs/zui-template.md).
+Run bin/ztrayit.exe. [ZionJS](https://github.com/cexer/zionjs) 1.0.0.13 owns the Win32 window, WKE runtime, LuaJIT template compilation and event queue. ZTrayIt owns the tray, settings, business commands and message loop. The default and --engine=wke use ZionJS. WebView2 is unsupported on this branch. See [UI integration](docs/zui-template.md).
 
 Build with VS2022 using build.bat (Release x64). The build copies runtime DLLs from 3rdparty/zionjs/bin. Deploy bin/zionjs alongside bin/ui, the DLLs and language resources. Run npm run test:wke with 64-bit Python and Pillow for template tests and real WKE with simulated domain responses. Screenshots go to tmp/wke-smoke. Run `python -B tools/package.py` to build and verify a portable Release ZIP under `dist/`. Extract all files together and run `ztrayit.exe`. Settings, logs and the HTML cache are created locally on first use.
 
