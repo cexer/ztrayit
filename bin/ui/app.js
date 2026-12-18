@@ -32,7 +32,7 @@
 
 
     /* app 不再持 $/__inner：DOM 读取归 ui（window.__uiGet 仅供探针注入表面）。 */
-    function call(name, args) { return window.callNative(name, args || {}); }
+    function call(name, args) { return ZionJS.call(name, args || {}); }
     function perfMark(name) { if (typeof window.__ztPerfMark === "function") window.__ztPerfMark(name); }
     /* 领域事件：app 发布普通数据变化；ui 订阅后做视图编排（app 不反向调 window.render*）。 */
     var DOMSUB = {};
@@ -70,13 +70,13 @@
     // 领域入口收普通数据（不依赖 Event/Element/this）；ui 层读 DOM 后传入。
     function onLanguageChange(language) {
         var r = call("setLanguage", { language: language });
-        if (r && r.ok) setStatus(T("message.saved"));
+        if (r && r.ok) setStatus(ZT("message.saved"));
     }
 
     function onLogLevelChange(level) {
         var r = call("setLogLevel", { level: level });
         if (r && r.ok) {
-            setStatus(T("message.saved"));
+            setStatus(ZT("message.saved"));
             if (BOOT) BOOT.logLevel = r.minLevel || level;
         }
     }
@@ -87,13 +87,13 @@
 
     function onExportSettings() {
         var r = call("exportSettings", {});
-        setStatus((r && r.ok) ? T("message.exported") : T("message.load-failed"));
+        setStatus((r && r.ok) ? ZT("message.exported") : ZT("message.load-failed"));
     }
 
     /* 卸载确认交互归 ui（按钮→ui 确认→回调领域卸载）；app 为纯领域操作。 */
     function onUninstall() {
         var r = call("uninstall", {});
-        setStatus((r && r.ok) ? T("message.uninstalled") : T("message.load-failed"));
+        setStatus((r && r.ok) ? ZT("message.uninstalled") : ZT("message.load-failed"));
     }
 
     function onOptionChanged(optionData, scanIntervalMs) {
@@ -102,7 +102,7 @@
         if (typeof scanIntervalMs === "number" && !isNaN(scanIntervalMs)) args.scanIntervalMs = scanIntervalMs;
         var r = call("setOptions", args);
         if (r && r.ok) {
-            setStatus(T("message.saved"));
+            setStatus(ZT("message.saved"));
             /* 先提交全部领域状态，再发布事件（订阅者在事件中读到新状态）。 */
             if (BOOT) {
                 for (var k in o) { if (BOOT.options) BOOT.options[k] = o[k]; }
@@ -229,17 +229,17 @@
 
     function saveProfile(profileData) {
         var p = profileData || {};
-        if (!p.name) { setStatus(T("message.name-required")); return; }
-        if (!p.appName) { setStatus(T("message.app-name-required")); return; }
+        if (!p.name) { setStatus(ZT("message.name-required")); return; }
+        if (!p.appName) { setStatus(ZT("message.app-name-required")); return; }
         var orig = SEL_PROFILE;
         var r = call("saveProfile", { profile: p, origName: orig || "" });
         if (r && r.ok) {
-            setStatus(T("message.saved"));
+            setStatus(ZT("message.saved"));
             SEL_PROFILE = p.name;
             refreshProfiles(true);
             emitD("form");
         } else {
-            setStatus((r && r.error) || T("message.load-failed"));
+            setStatus((r && r.error) || ZT("message.load-failed"));
         }
     }
 
@@ -269,7 +269,7 @@
             refreshProfiles(false);
             refreshWindows();
         } else {
-            setStatus((r && r.error) || T("message.load-failed"));
+            setStatus((r && r.error) || ZT("message.load-failed"));
         }
         return r;
     }
@@ -317,8 +317,7 @@
     }
 
     // ---------- 业务 API：供 ui.js 桥接/编排层调用（数据读写/原生调用/业务渲染） ----------
-    window.ZAPP = {
-        T: T,
+    window.zapp = {
         boot: function () { return BOOT; },
         activeTab: function () { return ACTIVE_TAB; },
         setActiveTab: function (n) { ACTIVE_TAB = n; },
@@ -346,7 +345,6 @@
             return r;
         },
         shellIcons: function () { return SHELL_ICONS; },
-        brand: function () { return { version: BOOT.version || "", appIcon: BOOT.appIcon || "" }; },
         shellEnabled: function () { return SHELL_ENABLED; },
         refreshShellOnly: refreshShellOnly,
         windows: function () { return WINDOWS; },
@@ -402,12 +400,12 @@
     // ---------- 原生 → 页面事件 ----------
 
 
-    window.defineJsCall("onNewProfileFromWindow", function (data) {
+    ZionJS.on("onNewProfileFromWindow", function (data) {
         if (!data) return;
         emitD("navigate", { tab: "profiles", draft: data });
     });
 
-    window.defineJsCall("onLangChanged", function (data) {
+    ZionJS.on("onLangChanged", function (data) {
         if (!data) return;
         // 先更新 BOOT 数据，applyBootstrap 会用 BOOT.strings 调 ZI18N.init
         if (BOOT)
@@ -418,16 +416,16 @@
         applyBootstrap();
     });
 
-    window.defineJsCall("onWindowsChanged", function () {
+    ZionJS.on("onWindowsChanged", function () {
         emitD("windowsChanged");
     });
 
-    window.defineJsCall("onOpenProfile", function (data) {
+    ZionJS.on("onOpenProfile", function (data) {
         if (!data || !data.name) return;
         emitD("navigate", { tab: "profiles", profileName: data.name });
     });
 
-    window.defineJsCall("onFinderPick", function (data) {
+    ZionJS.on("onFinderPick", function (data) {
         if (!data) return;
         emitD("finderPick", data);
         setStatus((data.title || data.className || ""));

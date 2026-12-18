@@ -17,7 +17,7 @@
 
 `window.zut` 输出一份完整 HTML。宿主读取固定本地资源，向 WKE 提交内存文档。改 XML、ZUT 或 Lua 后重启，检查日志中的 `ZionJS app.xml cache=written`。重复启动应为 `hit`。缓存 `ui/app.html` 由程序生成，CSS 和 JS 在加载时内联，单改它们无需清缓存。双击 HTML 不能验证原生桥。
 
-脚本使用 ES5。旧 WebKit 不提供现代 HTMLTemplateElement 的实例化路径，本项目用脱离活动文档的原型节点和 cloneNode。表格行在 tbody 里生成，选项在 select 里生成。避免把业务数据拼入 HTML 或脚本。
+脚本使用 ES5。旧 WebKit 不提供现代 HTMLTemplateElement 的实例化路径，本项目用脱离活动文档的原型节点和 cloneNode。页签面板首次创建后保留，切换时只改变显隐。测试可见内容时用 `#page > :not([hidden])` 限定查询范围。表格行在 tbody 里生成，选项在 select 里生成。避免把业务数据拼入 HTML 或脚本。
 
 ## 窗口、容器和布局的分工
 

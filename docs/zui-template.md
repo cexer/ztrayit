@@ -1,15 +1,21 @@
 # WKE 的 ZionJS
 
-参考 cexer/qframework 的 qwebui 和 qplayer 示例（9b560e1）的职责划分和常用标记，重新实现了一个子集。没有引入该项目的源码、生成脚本、插件系统、jQuery 或 EasyUI。
+ZTrayIt 通过 ZionJS 创建窗口，用 XML 声明控件。框架随附 jQuery 3.7.1，应用脚本直接使用 [ZUI、ZI18N 和 jQuery 插件](https://cexer.github.io/zionjs/zh/javascript.html)。
 
 ## 从声明到页面
 
 - bin/ui/app.xml 的唯一根组件是 `<window>`。页面以 `<panel id="activewin">` 声明，只有 `<tab target="activewin">` 指向它。面板无需反向绑定。
 - 窗口直接包含 `<style src="style.css"/>` 和两个 `<script src="…"/>`。框架先加载，随后依次运行 app.js 和 view.js。
 - bin/zionjs/components 下的 groupbox.zut 对应 groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
-- ZTrayIt 1.0.0.3 使用 [ZionJS 1.0.0.16](https://github.com/cexer/zionjs/releases/tag/v1.0.0.16)。参阅[XML 与模板语法](https://cexer.github.io/zionjs/zh/templates.html)。
+- ZTrayIt 1.0.0.3 使用 [ZionJS 1.0.0.17](https://github.com/cexer/zionjs)。参阅[XML 与模板语法](https://cexer.github.io/zionjs/zh/templates.html)。
 - src/ui/zion_host.cpp 使用 zionjsCreateWindow 加载 ui/app.xml，接收 onWebCall 并通过 zionjsPostToWeb 投递事件。托盘消息循环继续由应用驱动，窗口关闭时隐藏，退出时调用 zionjsDestroyWindow。
 - ZionJS 用 compiler.lua 和 LuaJIT 展开模板。controls.js 负责控件交互，view.js 绑定业务数据，app.js 处理领域操作。
+
+## 切页与数据刷新
+
+`ZUI.tabStrip` 优先创建当前页，随后分批准备隐藏页。提前点击的页签会立即准备。用 `onPrepare(name, panel)` 绑定首次创建的控件，切页时调用 `tabs.select(name)`，刷新需要更新的数据后执行 `ZUI.layout()`。
+
+五个面板保留各自的节点和编辑状态。用 `zapp.activeTab()` 判断当前页。窗口、托盘和配置列表在激活时查询，日志自动刷新只在日志页运行。查询页面内控件时限定面板范围。
 
 ## 布局和控件选择
 
@@ -36,9 +42,9 @@ listbox 用于单列配置选择。gridbox 有列头、列宽和多列数据，�
 
 布局由标签唯一指定。autolayout 使用 layout 属性或内部 script language="vfl" 定义约束，间距只在 VFL 中声明，例如 H:|[left]-5-[right]|。不要写 spacing 或 fallback。引用同一容器直接子项的 name。缺少求解器、无效约束或子项未被约束时直接报错。纯横竖布局的文档不加载求解器。
 
-全局选项页的左右栏使用宽度比 1.8169（约 64.5 : 35.5），5px 间距单独列在 VFL 中。求解模型在本次挂载期间复用，切页重新挂载时重建。
+全局选项页的左右栏使用宽度比 1.8169（约 64.5 : 35.5），5px 间距单独列在 VFL 中。首次选中页面时建立求解模型，返回该页时复用已有面板和模型。
 
-性能统计 ZuiAutoLayout.stats() 的 totalMs 累计每次 solve 函数内的经过时间，包括首次解析、建模、尺寸读取、求解和样式写入。它不包含外部脚本加载、子控件后续排版或屏幕呈现。部分旧内核只提供毫秒时钟，单次结果可能为零。
+测试探针中的 layoutStats.totalMs 累计每次 solve 函数内的经过时间，包括首次解析、建模、尺寸读取、求解和样式写入。它不包含外部脚本加载、子控件后续排版或屏幕呈现。部分旧内核只提供毫秒时钟，单次结果可能为零。
 
 ## 缓存与样式
 

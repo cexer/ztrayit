@@ -46,7 +46,7 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
         await page.goto("about:blank");
         for (const file of ["../zionjs/i18n.js", "../zionjs/native.js", "app.js"])
             await page.addScriptTag({path:path.join(ROOT, "bin", "ui", file)});
-        await page.evaluate(() => {  window.ZAPP.initialize(); });
+        await page.evaluate(() => {  window.zapp.initialize(); });
 
         /* 移除 UI 全局，证明 app 领域接口不反向依赖它们。 */
         await page.evaluate(() => {
@@ -56,29 +56,29 @@ function push(name, pass, extra) { results.push({ probe: name, pass: !!pass, ext
         });
 
         /* saveProfile：普通数据 → 一次 saveProfile 原生请求 + 状态更新 */
-        await page.evaluate(() => { window.__calls = []; window.ZAPP.saveProfile({ name: "Domain fixture", appName: "NOTEPAD.EXE", classPattern: "N", titlePattern: "R", iconPath: "", iconIndex: 0, complexity: 0, transparency: 2, windowCount: 1 }); });
+        await page.evaluate(() => { window.__calls = []; window.zapp.saveProfile({ name: "Domain fixture", appName: "NOTEPAD.EXE", classPattern: "N", titlePattern: "R", iconPath: "", iconIndex: 0, complexity: 0, transparency: 2, windowCount: 1 }); });
         await page.waitForTimeout(120);
         let sv = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "saveProfile"));
-        let profs = await page.evaluate(() => window.ZAPP.profiles().map(p => p.name));
+        let profs = await page.evaluate(() => window.zapp.profiles().map(p => p.name));
         push("saveProfile-plain-data", sv.length === 1 && sv[0].args.profile.name === "Domain fixture" && profs.indexOf("Domain fixture") >= 0, { sv, profs });
 
         /* onOptionChanged：普通数据 → setOptions 含所选值+扫描间隔 */
-        await page.evaluate(() => { window.__calls = []; window.ZAPP.onOptionChanged({ singleClickActivate: true }, 4000); });
+        await page.evaluate(() => { window.__calls = []; window.zapp.onOptionChanged({ singleClickActivate: true }, 4000); });
         await page.waitForTimeout(120);
         let opt = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "setOptions"));
         push("onOptionChanged-plain-data", opt.length === 1 && opt[0].args.options.singleClickActivate === true && opt[0].args.scanIntervalMs === 4000, opt);
 
         /* onLanguageChange：普通字符串 → setLanguage */
-        await page.evaluate(() => { window.__calls = []; window.ZAPP.onLanguageChange("en_US"); });
+        await page.evaluate(() => { window.__calls = []; window.zapp.onLanguageChange("en_US"); });
         await page.waitForTimeout(120);
         let lang = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "setLanguage"));
         push("setLanguage-plain-string", lang.length === 1 && lang[0].args.language === "en_US", lang);
 
         /* deleteProfile：普通名称 → deleteProfile 原生请求 + 状态移除 */
-        await page.evaluate(() => { window.__calls = []; window.ZAPP.deleteProfile("Domain fixture"); });
+        await page.evaluate(() => { window.__calls = []; window.zapp.deleteProfile("Domain fixture"); });
         await page.waitForTimeout(120);
         let dl = await page.evaluate(() => (window.__calls || []).filter(q => q.name === "deleteProfile"));
-        profs = await page.evaluate(() => window.ZAPP.profiles().map(p => p.name));
+        profs = await page.evaluate(() => window.zapp.profiles().map(p => p.name));
         push("deleteProfile-plain-data", dl.length === 1 && dl[0].args.name === "Domain fixture" && profs.indexOf("Domain fixture") === -1, { dl, profs });
 
         push("no-pageerror", errs.length === 0, errs.slice(0, 4));

@@ -14,7 +14,8 @@ const calls = [];
 const store = { profiles: [{ name: "Seed", appName: "A.EXE", classPattern: "", titlePattern: "", enabled: true, showInTray: true, windowCount: 0, transparency: 2 }] };
 const sandbox = { console };
 sandbox.window = sandbox;
-sandbox.callNative = (name, args) => {
+sandbox.ZionJS = {};
+sandbox.ZionJS.call = (name, args) => {
     calls.push({ name, args: args || {} });
     let r = { ok: true };
     switch (name) {
@@ -30,8 +31,7 @@ sandbox.callNative = (name, args) => {
     }
     return r;
 };
-sandbox.defineJsCall = (name, fn) => { (sandbox.__jsCalls = sandbox.__jsCalls || {})[name] = fn; };
-sandbox.onAllReady = () => { };
+sandbox.ZionJS.on = (name, fn) => { (sandbox.__jsCalls = sandbox.__jsCalls || {})[name] = fn; };
 sandbox.setTimeout = (fn) => { try { fn(); } catch (e) { } return 0; };
 sandbox.setInterval = () => 0;
 sandbox.clearInterval = () => { };
@@ -45,7 +45,7 @@ try {
     console.log(JSON.stringify(results, null, 2)); process.exitCode = 1; process.exit(0);
 }
 
-const z = sandbox.ZAPP;
+const z = sandbox.zapp;
 /* 启动（无 document）：initialize 不应抛 ReferenceError */
 let initErr = null;
 try { z.initialize(); } catch (e) { initErr = String((e && e.message) || e); }
@@ -77,7 +77,7 @@ push("vm-deleteProfile-plain", dlErr === null && dl.length === 1 && z.profiles()
 const navs = [];
 z.subscribe("navigate", (n) => navs.push(n));
 let neErr = null;
-try { (sandbox.__jsCalls || {})["onNewProfileFromWindow"] && sandbox.__jsCalls["onNewProfileFromWindow"]({ appName: "A.EXE", className: "N", title: "T" }); } catch (e) { neErr = String((e && e.message) || e); }
+try { (sandbox.__jsCalls || {})["onNewProfileFromWindow"] && sandbox.__jsCalls["onNewProfileFromWindow"]({ appName: "A.EXE", className: "N", title: "ZT" }); } catch (e) { neErr = String((e && e.message) || e); }
 let oeErr = null;
 try { (sandbox.__jsCalls || {})["onOpenProfile"] && sandbox.__jsCalls["onOpenProfile"]({ name: "Seed" }); } catch (e) { oeErr = String((e && e.message) || e); }
 push("vm-native-events-navigate-no-ui", neErr === null && oeErr === null && navs.length >= 2 && navs.every(n => n && n.tab === "profiles"), { neErr, oeErr, navs });

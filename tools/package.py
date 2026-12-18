@@ -37,6 +37,8 @@ def package():
     for name in filter(None, paths):
         path = root/name
         files[path.relative_to(home if name.startswith("bin/") else sdk).as_posix()] = path
+    files["zionjs/jquery.js"] = home/"zionjs/jquery.js"
+    files["licenses/jquery.LICENSE.txt"] = sdk/"licenses/jquery.LICENSE.txt"
     files["LICENSE"] = root/"LICENSE"
     for path in (root/"licenses").rglob("*.txt"):
         files[path.relative_to(root).as_posix()] = path

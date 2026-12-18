@@ -23,4 +23,4 @@ const source = ts.transpileModule(result.outputFiles[0].text, {
     compilerOptions: {target:ts.ScriptTarget.ES5, module:ts.ModuleKind.None}
 }).outputText;
 const bundle = esbuild.transformSync(source,{target:"es5",minify:true}).code;
-fs.writeFileSync(path.join(out,"solver.js"),bundle);
+fs.writeFileSync(path.join(out,"solver.js"),bundle.replace("var ZuiAutoLayoutSolver=","ZionJS._solver="));

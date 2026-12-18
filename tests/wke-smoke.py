@@ -155,7 +155,7 @@ def check_frame(im, margin):
 def white_desktop():
     # Render the surround in the engine so clipping and body background propagation are tested.
     w.wkeResize(view,928,708)
-    js("document.documentElement.style.cssText='background:white;padding:24px';ZuiLayout.refresh()")
+    js("document.documentElement.style.cssText='background:white;padding:24px';ZUI.layout()")
     pump(.15)
     image = surface(928,708)
     check_frame(image,24)
@@ -402,7 +402,7 @@ def check_dimensions():
             ["horizontal","vertical","horizontal"].forEach(function(axis,i){
                 if(i===2) host.style.width="800px";
                 host.setAttribute("axis",axis);
-                ZuiLayout.refresh();
+                ZUI.layout();
                 rows.push([child.offsetWidth,child.offsetHeight,child.getAttribute("width"),child.getAttribute("height")]);
             });
         } finally { document.body.removeChild(host); }
@@ -511,10 +511,10 @@ def check_last_edge(im, left, top, width, height, scrollbar=0):
 
 def check_headers(count):
     im=surface()
-    headers=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('.zui-grid th'),function(t){
+    headers=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#page > :not([hidden]) .zui-grid th'),function(t){
         var b=t.getBoundingClientRect();return [b.left,b.top,b.width,b.height]}))"""))
     assert len(headers)==count
-    grids=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('.zui-grid'),function(g){
+    grids=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#page > :not([hidden]) .zui-grid'),function(g){
         var r=g.getBoundingClientRect();
         return [r.left+g.clientLeft,r.top+g.clientTop,g.clientWidth,g.clientHeight]}))"""))
     for rect in grids:
@@ -628,12 +628,12 @@ def compare_layouts():
                     js("var f=document.getElementById('filter');f.value='';f.oninput()")
                 w.wkeFireMouseEvent(view,0x2a3,0,0,0)
                 pump(.09)
-                js("window.trackedModel=document.querySelector('[vfl]')._zuiConstraints.view")
+                js("window.trackedModel=document.querySelector('#page > :not([hidden]) [vfl]')._zuiConstraints.view")
                 for width,height in ((880,660),(1160,800)):
                     w.wkeResize(view,width,height)
                     pump(.09)
-                    assert js("trackedModel===document.querySelector('[vfl]')._zuiConstraints.view")=="true"
-                    assert js("ZAPP.activeTab()")==page
+                    assert js("trackedModel===document.querySelector('#page > :not([hidden]) [vfl]')._zuiConstraints.view")=="true"
+                    assert js("zapp.activeTab()")==page
                     assert js("typeof __zionjsError")=="undefined"
                     assert js("JSON.stringify(__subErrors)")=="[]"
                     key="%s-%s-%s-%s.png"%(theme,lang,page,width)
@@ -653,7 +653,7 @@ def compare_layouts():
                         gaps = json.loads(js("""JSON.stringify((function(){
                             var panel=document.getElementById('main-panel').getBoundingClientRect();
                             var items=document.querySelectorAll('#active,#profile-list,#footer,#footer button');
-                            return [].map.call(items,function(item){return panel.bottom-item.getBoundingClientRect().bottom;});
+                            return [].filter.call(items,function(item){ return item.offsetWidth; }).map(function(item){return panel.bottom-item.getBoundingClientRect().bottom;});
                         })())"""))
                         assert len(gaps)==(6 if page=="profiles" else 1) and set(gaps)=={8+border}, (key,gaps)
                     im=surface(width,height)
@@ -747,7 +747,7 @@ def check_editor_menu():
                 shortcut("V")
                 assert js("sink.value.length>0 && sink.value.indexOf(document.getElementById('help').textContent.slice(0,6))===0")=="true"
                 js("sink.parentNode.removeChild(sink)")
-        js("ZionJSTemplate.closeMenu();window.getSelection().removeAllRanges()")
+        js("ZUI.closeMenu();window.getSelection().removeAllRanges()")
         if selector=="#test-area": js("area.parentNode.removeChild(area)")
     js("document.activeElement.blur()")
 
@@ -755,13 +755,43 @@ def check_editor_menu():
 def check_profile_switch():
     # Count synchronous passes only. A later window resize is a separate request.
     result = js("""(function () {
-        var refresh=ZuiLayout.refresh, count=0;
-        ZuiLayout.refresh=function () {count++; return refresh.apply(this,arguments);};
+        var refresh=ZUI.layout, count=0;
+        ZUI.layout=function () {count++; return refresh.apply(this,arguments);};
         try {document.getElementById("tab-profiles").click();}
-        finally {ZuiLayout.refresh=refresh;}
+        finally {ZUI.layout=refresh;}
         return count;
     })()""")
     assert result == "1", ("profile layout passes", result)
+
+
+def check_lazy_tabs():
+    # Independent host with the real panel definitions. No timer can run during this first JS turn.
+    assert js("""(function () {
+        var shell=document.createElement('div'), host=document.createElement('div');
+        shell.hidden=true;
+        shell.setAttribute('hidden','');
+        shell.appendChild(host);
+        document.body.appendChild(shell);
+        var order=[], strip=document.getElementById('tabs').cloneNode(true);
+        var demo=ZUI.tabStrip(strip,host,ZT,function(name){demo.select(name);},
+            {onPrepare:function(name){order.push(name);}});
+        var first=demo.select('options');
+        if (host.children.length!==1 || first.hasAttribute('hidden')) return false;
+        strip.lastElementChild.click();
+        var last=host.lastElementChild;
+        if (last.id!=='logs' || host.children.length!==2 || !first.hasAttribute('hidden')) return false;
+        window.finishTabs=function () {
+            var ok=host.children.length===5 && host.querySelectorAll('[hidden]').length>=4 &&
+                demo.select('options')===first && demo.select('logs')===last &&
+                order.join(',')==='options,logs,windows,activewin,profiles';
+            document.body.removeChild(shell);
+            return ok;
+        };
+        return true;
+    })()""") == "true"
+    pump(.35)
+    assert js("finishTabs()") == "true"
+    print("Tab lazy mount, early selection, background completion and node reuse passed")
 
 
 def check():
@@ -824,13 +854,13 @@ def check():
         for key,cmd in [("minimize","minimize"),("maximize","toggleMaximize"),("close","close")]:
             js("document.getElementById('%s').click()"%key)
             assert calls[-1]["name"]=="window."+cmd
-        js("ZuiLayout.refresh()")
+        js("ZUI.layout()")
         print(js("JSON.stringify([document.querySelector('[vfl]').clientWidth, document.getElementById('left').offsetWidth,document.getElementById('right').offsetLeft])"))
         assert js("document.getElementById('left').offsetWidth*2+10===document.querySelector('[vfl]').clientWidth") == "true"
         js("window.model=document.querySelector('[vfl]')._zuiConstraints.view")
         w.wkeResize(view,1160,800)
         pump(.12)
-        js("ZuiLayout.refresh()")
+        js("ZUI.layout()")
         print(js("JSON.stringify([document.querySelector('[vfl]').clientWidth, document.getElementById('left').offsetWidth,document.getElementById('right').offsetLeft])"))
         assert js("document.getElementById('left').offsetWidth*2+10===document.querySelector('[vfl]').clientWidth") == "true"
         assert js("model===document.querySelector('[vfl]')._zuiConstraints.view") == "true"
@@ -841,12 +871,15 @@ def check():
     assert js("document.getElementById('caption').textContent")=="ZTrayIt WKE preview"
     assert js("typeof window.riot") == "undefined"
     assert js("document.getElementById('ZuiTemplates') === null") == "true"
-    assert js("document.querySelectorAll('#profile-list').length") == "0"
+    assert not any(q["name"] in ("getProfiles","getActiveWindows","getManagedWindows","getLogs","getShellIcons") for q in calls)
+    check_lazy_tabs()
+    assert js("document.querySelectorAll('#profile-list').length") == "1"
+    assert js("document.querySelectorAll('#page > [hidden]').length") == "4"
     assert js("document.querySelectorAll('#runtime').length") == "1"
     assert json.loads(js("__probe()"))["options"] == 15
-    assert js("typeof ZuiAutoLayoutSolver") == "object"
-    assert js("ZuiAutoLayout.stats().builds") == "1"
-    js("window.initialModel=document.querySelector('[vfl]')._zuiConstraints.view")
+    assert js("typeof ZionJS._auto.solve") == "function"
+    assert js("ZionJS._auto.stats().builds") == "1"
+    js("window.initialModel=document.querySelector('#page > :not([hidden]) [vfl]')._zuiConstraints.view")
     before = int(js("document.getElementById('checks').offsetWidth"))
     w.wkeResize(view, 1160, 800)
     pump(.12)
@@ -854,7 +887,7 @@ def check():
     w.wkeResize(view, 880, 660)
     pump(.12)
     assert abs(float(js("document.getElementById('runtime').getBoundingClientRect().right-document.getElementById('about').getBoundingClientRect().right"))) <= 1
-    assert js("initialModel===document.querySelector('[vfl]')._zuiConstraints.view") == "true"
+    assert js("initialModel===document.querySelector('#page > :not([hidden]) [vfl]')._zuiConstraints.view") == "true"
     if private_clipboard:
         check_editor_menu()
         print("Private WKE clipboard passed")
@@ -923,13 +956,13 @@ def check():
             pump(.12)
             assert [q["args"]["splitWidth"] for q in calls if q["name"]=="setUiPrefs"] == [340]
         pump(.05)
-        assert js("ZAPP.activeTab()") == name
-        assert js("document.getElementById('page').firstElementChild.id") == name
+        assert js("zapp.activeTab()") == name
+        assert js("document.querySelector('#page > :not([hidden])').id") == name
         assert js("typeof window.__zionjsError") == "undefined", js("window.__zionjsError")
-        assert js("!!document.querySelector('[vfl]')._zuiConstraints") == "true"
+        assert js("!!document.querySelector('#page > :not([hidden]) [vfl]')._zuiConstraints") == "true"
         shot(name)
-    print("Five pages",js("JSON.stringify(ZuiAutoLayout.stats())"))
-    assert js("ZuiAutoLayout.stats().builds") == "5"
+    print("Five pages",js("JSON.stringify(ZionJS._auto.stats())"))
+    assert js("ZionJS._auto.stats().builds") == "5"
     assert json.loads(js("JSON.stringify([document.getElementById('log-text').textContent])")) == [
         "[INFO] WKE ready\n[DEBUG] One embedded view\nfirst\nsecond\n\nlast "
     ]
@@ -950,11 +983,14 @@ def check():
     check_title_buttons(False)
     js("__zionjsEvent('onOpenProfile',JSON.stringify({name:'Sample'}))")
     pump(.1)
-    assert js("ZAPP.selProfile()") == "Sample"
-    js("var field=document.getElementById('profile-app-name'); field.value='DRAFT.EXE'; field.oninput()")
+    assert js("zapp.selProfile()") == "Sample"
+    js("var field=document.getElementById('profile-app-name'); field.value='DRAFT.EXE'; field.oninput();window.savedHandler=field.oninput;field.value='DOM-ONLY.EXE'")
     js("document.getElementById('tab-logs').click()")
     check_profile_switch()
-    assert js("document.getElementById('profile-app-name').value") == "DRAFT.EXE"
+    assert js("field===document.getElementById('profile-app-name') && document.body.contains(field)") == "true"
+    assert js("field.value") == "DOM-ONLY.EXE"
+    assert js("field.oninput===savedHandler") == "true"
+    js("field.value='DRAFT.EXE';field.oninput()")
     js("document.getElementById('save').click()")
     assert profiles[0]["appName"] == "DRAFT.EXE"
     assert js("document.getElementById('save').disabled") == "true"
@@ -963,7 +999,7 @@ def check():
     js("document.getElementById('tab-activewin').click()")
     assert js("document.querySelector('#active td').textContent") == "<Panel>"
     assert js("document.getElementById('filter').placeholder")==strings("en_US")["label.search"]
-    js("var filter=document.querySelector('#page input');filter.value='absent';filter.oninput()")
+    js("var filter=document.querySelector('#filter');filter.value='absent';filter.oninput()")
     assert js("document.querySelector('#active td').textContent") == strings("en_US")["message.no-active-windows"]
     js("document.getElementById('tab-options').click()")
     assert js("JSON.stringify(__subErrors)") == "[]"
@@ -977,8 +1013,8 @@ def check():
     check_dimensions()
     # A missing dependency must not silently select another layout.
     adapter = (root / "bin/zionjs/autolayout.js").read_text(encoding="utf8")
-    missing = js("(function(ZuiAutoLayoutSolver){" + adapter + """
-        try { ZuiAutoLayout.solve(document.querySelector('[vfl]')); }
+    missing = js("(function(){var ZionJS={};" + adapter + """
+        try { ZionJS._auto.solve(document.querySelector('#page > :not([hidden]) [vfl]')); }
         catch(e) { return String(e); }
         return "no error";
     })()""")
@@ -988,7 +1024,7 @@ def check():
         error = js("""(function(vfl){
             var h=document.createElement('div'), item=document.createElement('div');
             item.setAttribute('name','real');h.appendChild(item);h.setAttribute('vfl',vfl);
-            try { ZuiAutoLayout.solve(h); } catch(e) { return String(e); }
+            try { ZionJS._auto.solve(h); } catch(e) { return String(e); }
             return 'no error';
         })(%s)"""%json.dumps(bad))
         assert error and error!="no error",(bad,error)

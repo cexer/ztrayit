@@ -6,7 +6,7 @@ English overview: see [README.md](README.md).
 
 ## ZionJS 桌面界面
 
-运行 `bin/ztrayit.exe` 即可启动。程序通过 [ZionJS](https://github.com/cexer/zionjs) 的 C 接口创建 WKE 窗口，使用动态 LuaJIT 渲染 `bin/ui/app.xml`。框架资源在 `bin/zionjs/`，页面缓存为 `bin/ui/app.html`。中文系统默认简体中文，其他系统默认英文，已保存的语言选择优先。当前版本不支持 WebView2。详见 [模板机制](docs/zui-template.md)。
+运行 `bin/ztrayit.exe` 即可启动。程序通过 [ZionJS](https://github.com/cexer/zionjs) 的 C 接口创建 WKE 窗口，使用动态 LuaJIT 渲染 `bin/ui/app.xml`。框架资源在 `bin/zionjs/`，页面缓存为 `bin/ui/app.html`。中文系统默认简体中文，其他系统默认英文，已保存的语言选择优先。[ZionJS 1.0.0.17 的 JS 接口](https://cexer.github.io/zionjs/zh/javascript.html)提供控件和宿主通信，`zapp` 管理业务数据和动作。详见 [模板机制](docs/zui-template.md)。
 
 使用 VS2022、Windows tar 和 `build.bat`（默认 Release x64） 构建。LuaJIT 源码随仓库提供，WKE x64 DLL 自动部署到 bin/。安装 64 位 Python 3 和 Pillow 后用 npm run test:wke 运行模板及真实内核模拟数据回归。截图在 tmp/wke-smoke。
 

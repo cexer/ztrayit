@@ -1,9 +1,9 @@
-// ES5 presentation for the in-process engine. All application data and actions use ZAPP.
+// ES5 presentation for the in-process engine. All application data and actions use zapp.
 (function (z) {
     "use strict";
     var page = byId("page");
-    var tabs = ZionJSTemplate.tabStrip(byId("tabs"), page, T, show);
-    var dialog = ZionJSTemplate.confirmDialog(byId("overlay"), T);
+    var tabs = ZUI.tabStrip(byId("tabs"), page, ZT, show, {onPrepare:prepare});
+    var dialog = ZUI.messageBox(byId("overlay"), ZT);
     var draft = null, snapshot = "", search = "", picked = null, autoLog = false, finder = false;
     var refreshTimer, intentTimer;
     function byId(id) { return document.getElementById(id); }
@@ -21,7 +21,7 @@
         Array.prototype.forEach.call(parent.querySelectorAll("input[key]"), function (input) {
             var key = input.name;
             var token = key === "setAttrsOnStart" ? "set-attributes-on-start" : kebab(key);
-            input.parentNode.title = ZI18N.has("tip." + token) ? T("tip." + token) : input.parentNode.textContent;
+            input.parentNode.title = ZI18N.has("tip." + token) ? ZT("tip." + token) : input.parentNode.textContent;
             check(input, values[key], function (checked) {
                 if (option) saveOption(key, checked, input);
                 else { draft[key] = checked; updateButtons(); }
@@ -33,45 +33,45 @@
         change[key] = checked;
         z.onOptionChanged(change, z.boot().scanIntervalMs);
         box.checked = !!z.boot().options[key];
-        if (box.checked !== checked) status(T("message.load-failed"));
+        if (box.checked !== checked) status(ZT("message.load-failed"));
     }
     function applyTheme() {
         var boot = z.boot(), name = boot.options.uiTheme;
         if ((boot.themes || []).indexOf(name) < 0) name = "win98";
         if (document.body.className !== name) {
-            try { ZionJS.theme(name); }
+            try { ZUI.theme(name); }
             catch (error) {
                 console.error("Cannot apply theme", name, error);
-                if (document.body.className !== "win98") ZionJS.theme("win98");
+                if (document.body.className !== "win98") ZUI.theme("win98");
             }
         }
-        ZionJSTemplate.syncWindow(z.boot().language);
-        ZuiLayout.refresh();
+        window.sync(z.boot().language);
+        ZUI.layout();
     }
     function options() {
         var boot = z.boot();
-        flags(page, boot.options, true);
-        ZionJSTemplate.setOptions(byId("language"), boot.languages, boot.language, z.onLanguageChange);
+        flags(byId("options"), boot.options, true);
+        ZUI.options(byId("language"), boot.languages, boot.language, z.onLanguageChange);
         var picker = byId("theme");
         var themes = (boot.themes || []).map(function (name) {
             var key = "theme." + name;
-            return {name:name, displayName:ZI18N.has(key) ? T(key) : name};
+            return {name:name, displayName:ZI18N.has(key) ? ZT(key) : name};
         });
-        ZionJSTemplate.setOptions(picker, themes, document.body.className, function (name) {
+        ZUI.options(picker, themes, document.body.className, function (name) {
             var previous = document.body.className;
             if (name === previous) return;
             try {
-                ZionJS.theme(name);
+                ZUI.theme(name);
                 z.onOptionChanged({uiTheme:name});
                 if (boot.options.uiTheme === name) return;
-                ZionJS.theme(previous);
+                ZUI.theme(previous);
             } catch (error) {
                 console.error("Cannot select theme", name, error);
             }
             picker.value = previous;
-            status(T("message.load-failed"));
+            status(ZT("message.load-failed"));
         });
-        ZionJSTemplate.setOptions(byId("level"), boot.logLevels, boot.logLevel, z.onLogLevelChange);
+        ZUI.options(byId("level"), boot.logLevels, boot.logLevel, z.onLogLevelChange);
         var interval = byId("interval");
         interval.value = boot.scanIntervalMs;
         interval.onchange = function () {
@@ -80,7 +80,7 @@
             interval.value = boot.scanIntervalMs;
         };
         byId("export-settings").onclick = z.onExportSettings;
-        byId("uninstall").onclick = function () { dialog.show(T("message.confirm-uninstall"), z.onUninstall); };
+        byId("uninstall").onclick = function () { dialog.show(ZT("message.confirm-uninstall"), z.onUninstall); };
         byId("version").textContent = boot.version;
         byId("repo").onclick = function () { z.onRepoLinkClick(this.textContent); };
     }
@@ -105,10 +105,10 @@
         }).map(function (w) {
             return {hwnd:w.hwnd, title:w.title, icon:w.icon, appName:w.appName, className:w.className,
                 profileName:w.profileName, hasProfile:!!w.profileName && (!active || !!w.managed), handler:w.handler, hidden:w.hidden, managed:w.managed,
-                showTray:w.showInTray, state:T(w.hidden ? "status.hidden" : "status.visible"),
+                showTray:w.showInTray, state:ZT(w.hidden ? "status.hidden" : "status.visible"),
                 position:w.x + "," + w.y + " " + w.w + "x" + w.h};
         });
-        ZionJSTemplate.rows(host, records, {
+        ZUI.rows(host, records, {
             widths:widths(host), onColumnResize:persistWidth, selectable:true,
             decorate:function (row,w) {
                 row.setAttribute("window-handle", String(w.hwnd));
@@ -128,7 +128,7 @@
         var records = z.shellIcons().map(function (icon) {
             return {tooltip:icon.tooltip || icon.iconKey, iconKey:icon.iconKey, hidden:icon.hidden};
         });
-        ZionJSTemplate.rows(host,records,{
+        ZUI.rows(host,records,{
             widths:widths(host), onColumnResize:persistWidth, selectable:true,
             command:function (action,icon,checked) {
                 if (action === "toggleShellIcon") z.setShellIconHidden(icon.iconKey,checked);
@@ -140,30 +140,32 @@
     }
     function windows() {
         byId("refresh-managed").onclick = z.refreshWindows;
-        z.refreshWindows();
     }
     function activewin() {
         var filter = byId("filter");
         filter.value = search;
         filter.oninput = function () { search = filter.value; renderWindows(); };
-        byId("finder").title = T("label.finder-hint");
+        byId("finder").title = ZT("label.finder-hint");
         check(byId("finder"), finder, function (checked) {
             finder = checked;
             z.call("setFinderMode", {on:checked});
         });
         byId("refresh-active").onclick = z.refreshActiveWindows;
-        z.refreshActiveWindows();
     }
     function renderLogs() {
+        if (z.activeTab() !== "logs") return;
         var box = byId("log-text");
         if (!box) return;
         var result = z.logs(300);
-        byId("meta").textContent = T("label.minimum-level") + ": " + (result.minLevel || "") + "    " + T("label.log-file") + ": " + (result.logFilePath || "");
+        byId("meta").textContent = ZT("label.minimum-level") + ": " + (result.minLevel || "") + "    " + ZT("label.log-file") + ": " + (result.logFilePath || "");
         // The ring buffer includes the logger's terminator. Keep embedded newlines.
-        box.textContent = result.lines ? result.lines.map(function (line) {
+        var text = result.lines ? result.lines.map(function (line) {
             return String(line == null ? "" : line).replace(/(?:\r\n|\r|\n)$/, "");
         }).join("\n") : result.text || "";
-        box.scrollTop = box.scrollHeight;
+        if (box.textContent !== text) {
+            box.textContent = text;
+            box.scrollTop = box.scrollHeight;
+        }
     }
     function logs() {
         check(byId("auto-log"), autoLog, function (value) {
@@ -171,8 +173,6 @@
         });
         byId("refresh-log").onclick = renderLogs;
         byId("open-log").onclick = function () { z.call("openLogFolder"); };
-        renderLogs();
-        z.startStopLogTimer(autoLog);
     }
     function updateButtons() {
         if (!byId("save")) return;
@@ -184,7 +184,7 @@
         draft = JSON.parse(JSON.stringify(data || {}));
         snapshot = JSON.stringify(draft);
         editor();
-        ZuiLayout.refresh();
+        ZUI.layout();
     }
     function editor() {
         var panel = byId("editor");
@@ -198,9 +198,9 @@
         Array.prototype.forEach.call(panel.querySelectorAll("[field]"), function (input) {
             var key = input.getAttribute("field");
             var numeric = key === "transparency" || key === "complexity";
-            input.title = T("tip.profile." + kebab(key));
+            input.title = ZT("tip.profile." + kebab(key));
             var value = draft[key] == null ? (numeric ? 0 : "") : draft[key];
-            ZionJSTemplate.bindValue(input, value, function (current) {
+            ZUI.tie(input, value, function (current) {
                 draft[key] = numeric ? Number(current) : current;
                 updateButtons();
             });
@@ -224,9 +224,9 @@
         });
         function command(action, item) {
             if (action === "edit") z.selectProfile(item.name);
-            if (action === "delete") dialog.show(T("message.confirm-delete") + " " + item.name, function () { z.deleteProfile(item.name); });
+            if (action === "delete") dialog.show(ZT("message.confirm-delete") + " " + item.name, function () { z.deleteProfile(item.name); });
         }
-        ZionJSTemplate.rows(list,records,{
+        ZUI.rows(list,records,{
             command:command,
             selected:function (item) { return z.selProfile() === item.name; },
             choose:command
@@ -243,7 +243,7 @@
             if (!draft) return;
             var bad = function (v) { return v != null && (!isFinite(v) || v < 0 || v !== Math.floor(v)); };
             if (bad(draft.complexity) || bad(draft.transparency) || draft.transparency > 9) {
-                status(T("profile.complexity") + " >= 0, " + T("profile.transparency"));
+                status(ZT("profile.complexity") + " >= 0, " + ZT("profile.transparency"));
                 return;
             }
             z.saveProfile(draft);
@@ -251,36 +251,52 @@
         byId("revert").onclick = z.revertProfile;
         byId("delete").onclick = function () {
             var name = z.selProfile();
-            if (name) dialog.show(T("message.confirm-delete") + " " + name, function () { z.deleteProfile(name); });
+            if (name) dialog.show(ZT("message.confirm-delete") + " " + name, function () { z.deleteProfile(name); });
         };
-        z.refreshProfiles(false);
         editor();
+    }
+    function mountSplitter() {
         // The splitter applies its width and lays out the whole window.
         // Mount it last so it measures the final form visibility and values.
         var prefs = z.boot().uiPrefs || {};
-        releaseSplit = ZionJSTemplate.splitter(byId("split-divider"), byId("profile-list"),
+        releaseSplit = ZUI.splitter(byId("split-divider"), byId("profile-list"),
             prefs.splitWidth, function (width) {
                 persistWidth("splitWidth",width);
             });
     }
-    var render = {options: options, windows: windows, activewin: activewin, profiles: profiles, logs: logs};
+    var bind = {options: options, windows: windows, activewin: activewin, profiles: profiles, logs: logs};
+    function prepare(name) { bind[name](); }
     function show(name) {
         if (!tabs.has(name)) return;
         dialog.dismiss();
-        z.startStopLogTimer(false);
+        if (z.activeTab() === "logs") z.startStopLogTimer(false);
         z.setActiveTab(name);
-        if (releaseSplit) { releaseSplit(); releaseSplit = null; }
         tabs.select(name);
-        render[name]();
-        if (name !== "profiles") ZuiLayout.refresh();
+        // Only the visible page queries the host. Keep the editor and its draft intact.
+        if (name === "windows") z.refreshWindows();
+        if (name === "activewin") z.refreshActiveWindows();
+        if (name === "logs") { renderLogs(); z.startStopLogTimer(autoLog); }
+        if (name === "profiles") {
+            z.refreshProfiles(false);
+            if (!releaseSplit) { mountSplitter(); return; }
+        }
+        ZUI.layout();
     }
     z.subscribe("status", status);
     z.subscribe("theme", applyTheme);
-    z.subscribe("i18n", function () { if (window.__wkeReady) { ZionJSTemplate.syncWindow(z.boot().language); show(z.activeTab()); } });
+    z.subscribe("i18n", function () {
+        if (!window.__wkeReady) return;
+        window.sync(z.boot().language);
+        tabs.translate();
+        options();
+        if (byId("finder")) byId("finder").title = ZT("label.finder-hint");
+        if (byId("editor") && draft) editor();
+        show(z.activeTab());
+    });
     z.subscribe("logs", renderLogs);
-    z.subscribe("windows", function () { if (byId("managed")) renderWindows(); });
-    z.subscribe("shell", renderShell);
-    z.subscribe("activewin", function () { if (byId("active")) renderWindows(); });
+    z.subscribe("windows", function () { if (z.activeTab() === "windows") renderWindows(); });
+    z.subscribe("shell", function () { if (z.activeTab() === "windows") renderShell(); });
+    z.subscribe("activewin", function () { if (z.activeTab() === "activewin") renderWindows(); });
     z.subscribe("windowsChanged", function () {
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(function () {
@@ -295,7 +311,7 @@
     z.subscribe("finderPick", function (data) {
         picked = data.hwnd;
         search = "";
-        if (byId("active")) show("activewin");
+        if (z.activeTab() === "activewin") { byId("filter").value = ""; show("activewin"); }
     });
     z.subscribe("navigate", function (target) {
         clearTimeout(intentTimer);
@@ -313,7 +329,7 @@
     ZionJS.on("onSwitchPage", function (data) { if (data) show(data.page); });
     window.__probe = function () {
         return JSON.stringify({ok:!!window.__wkeReady,activeTab:z.activeTab(),tabs:byId("tabs").children.length,
-            options:document.querySelectorAll("#page input[type=checkbox]").length,errors:window.__subErrors});
+            options:document.querySelectorAll("#options input[type=checkbox]").length,errors:window.__subErrors});
     };
     ZionJS.on("probe", function () {
         function center(node) {
@@ -330,9 +346,9 @@
             }),
             checks: [].map.call(document.querySelectorAll("#checks .check input"), center),
             active: point("#active tbody tr[window-handle] td"), menu: byId("menu").offsetWidth,
-            editor: point("#filter,#log-text"), editActions: document.querySelectorAll("#menu button").length,
-            autoLayouts: document.querySelectorAll("[vfl]").length,
-            layoutStats: window.ZuiAutoLayout ? ZuiAutoLayout.stats() : null,
+            editor: point(z.activeTab() === "logs" ? "#log-text" : "#filter"), editActions: document.querySelectorAll("#menu button").length,
+            autoLayouts: document.querySelectorAll("#page > :not([hidden]) [vfl]").length,
+            layoutStats: ZionJS._auto ? ZionJS._auto.stats() : null,
             buttons: [point("#minimize"),point("#maximize"),point("#close")], error: window.__zionjsError
         };
         ZionJS.call("probeResult", {controls:JSON.stringify(controls), result:window.__probe()});
@@ -341,12 +357,13 @@
         if (window.__wkeReady) return;
         z.initialize();
         if (!z.boot() || !z.boot().options) throw Error("getBootstrap failed");
-        var brand = z.brand();
-        ZionJSTemplate.windowBrand(brand.version, brand.appIcon);
+        var boot = z.boot(), caption = $("#caption");
+        if (boot.version) caption.text(caption.text() + " " + boot.version);
+        if (boot.appIcon) window.icon(boot.appIcon);
         applyTheme();
         show("options");
         window.__wkeReady = true;
         ZionJS.call("appReady");
     }
     ZionJS.ready(start);
-})(window.ZAPP);
+})(window.zapp);
