@@ -133,11 +133,11 @@
             <!-- 托管窗口右键菜单：控制窗口可见性及其托盘图标。 -->
             <menubox>
               <item title="button.restore" command="restore" />
-              <item title="button.hide-window" command="hide" hidden-if="hidden" />
+              <item title="button.hide-window" command="hide" visible="eval:!data.hidden" />
               <item title="button.close-window" command="close" />
               <separator />
-              <item title="button.show-in-tray" command="toggleShowTray" visible-if="hasProfile" checked-if="showTray" />
-              <item title="button.edit-profile" command="openProfile" visible-if="hasProfile" />
+              <item title="button.show-in-tray" command="toggleShowTray" visible="eval:data.hasProfile" checked="eval:data.showTray" />
+              <item title="button.edit-profile" command="openProfile" visible="eval:data.hasProfile" />
             </menubox>
           </gridbox>
           <!-- 系统托盘图标：查看图标说明，切换隐藏或显示。 -->
@@ -149,8 +149,8 @@
               </column>
               <!-- 系统托盘图标右键菜单：显示或隐藏选中的图标。 -->
               <menubox>
-                <item title="button.show-icon" command="toggleShellIcon" visible-if="hidden" />
-                <item title="button.hide-icon" command="toggleShellIcon" hidden-if="hidden" />
+                <item title="button.show-icon" command="toggleShellIcon" visible="eval:data.hidden" />
+                <item title="button.hide-icon" command="toggleShellIcon" visible="eval:!data.hidden" />
               </menubox>
             </gridbox>
             <static class="hint" label="hint.shell-icons" height="14" />
@@ -187,9 +187,9 @@
               <item title="button.minimize-window" command="minimize" />
               <item title="button.close-window" command="close" />
               <separator />
-              <item title="button.edit-profile" command="openProfile" visible-if="hasProfile" />
-              <item title="button.manage-window" command="manageWindow" hidden-if="hasProfile" />
-              <item title="button.config-window" command="configWindow" hidden-if="hasProfile" />
+              <item title="button.edit-profile" command="openProfile" visible="eval:data.hasProfile" />
+              <item title="button.manage-window" command="manageWindow" visible="eval:!data.hasProfile" />
+              <item title="button.config-window" command="configWindow" visible="eval:!data.hasProfile" />
             </menubox>
           </gridbox>
         </autolayout>
@@ -362,7 +362,7 @@
               </hlayout>
               <!-- 当前日志级别与日志文件路径。 -->
               <static id="meta" class="hint" name="meta" />
-              <editbox multiline="true" readonly="true" id="log-text" class="pane" mode="lines" name="lines" />
+              <editbox multiline="true" readonly="true" id="log-text" class="zui-pane" mode="lines" name="lines" />
             </autolayout>
           </groupbox>
         </vlayout>
@@ -373,7 +373,6 @@
   <statusbar id="status" height="auto">ZTrayIt</statusbar>
   <!-- 确认删除窗口配置或卸载程序，也可以取消操作。 -->
   <messagebox id="overlay">
-    <static id="question" />
     <pushbutton id="ok" command="accept" label="button.ok" />
     <pushbutton id="cancel" command="cancel" label="button.cancel" />
   </messagebox>

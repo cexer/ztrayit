@@ -169,7 +169,7 @@ def check_alignment(name):
     # Compare the actual ink, not just the line box, with each checkbox and peer.
     selector = {"options":"#checks", "activewin":"#finder-tools",
                 "logs":"#log-tools","profiles":"#profile-form"}[name]
-    groups = json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('%s .check'),function(n){
+    groups = json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('%s .zui-checkbox'),function(n){
         function rect(e){var r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]}
         var peers=n.parentNode.querySelectorAll('button,input[type=text]');
         return [rect(n.firstElementChild),rect(n.lastElementChild),[].map.call(peers,rect)]
@@ -195,7 +195,7 @@ def check_alignment(name):
 
 
 def tile_metrics(selector):
-    groups = json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('%s .tiles'),function(host){
+    groups = json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('%s .zui-tilelayout'),function(host){
         var origin=host.getBoundingClientRect(), children=host.children, first=children[0].getBoundingClientRect();
         return [host.clientWidth,[].map.call(children,function(n){
           var b=n.getBoundingClientRect();return [b.left-origin.left,b.top-first.top,b.width,b.height]})]
@@ -296,7 +296,7 @@ def check_hover():
         return Image.frombytes("RGB",(880,660),buf.raw,"raw","BGRX")
     def move(x,y):
         w.wkeFireMouseEvent(view,0x200,int(x),int(y),0)
-    rects = json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#checks .check'),function(n){
+    rects = json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#checks .zui-checkbox'),function(n){
         var r=n.getBoundingClientRect();return [r.left,r.top,r.width,r.height];}))"""))
     assert len(rects) == 15
     w.wkeSetFocus(view)
@@ -511,10 +511,10 @@ def check_last_edge(im, left, top, width, height, scrollbar=0):
 
 def check_headers(count):
     im=surface()
-    headers=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#page > :not([hidden]) .zui-grid th'),function(t){
+    headers=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#page > :not([hidden]) .zui-gridbox th'),function(t){
         var b=t.getBoundingClientRect();return [b.left,b.top,b.width,b.height]}))"""))
     assert len(headers)==count
-    grids=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#page > :not([hidden]) .zui-grid'),function(g){
+    grids=json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#page > :not([hidden]) .zui-gridbox'),function(g){
         var r=g.getBoundingClientRect();
         return [r.left+g.clientLeft,r.top+g.clientTop,g.clientWidth,g.clientHeight]}))"""))
     for rect in grids:
@@ -596,6 +596,30 @@ def check_scrollbars():
         js("grid.querySelector('table').style.width=''")
         del windows[1:]
         js("document.getElementById('refresh-active').click()")
+
+
+def check_menu_bindings():
+    # The same menu template must be re-evaluated for every row and every opening.
+    original = responses["getManagedWindows"]
+    try:
+        records = [dict(windows[0], hidden=False, showInTray=True),
+                   dict(windows[0], hwnd=43, hidden=True, profileName="", showInTray=False)]
+        responses["getManagedWindows"] = {"windows":records}
+        js("zapp.refreshWindows()")
+        for index in (1, 2, 1):
+            mouse("#managed tbody tr:nth-child(%d) td" % index, True)
+            actions = json.loads(js("""JSON.stringify($("#menu button").map(function(){
+                return this.getAttribute("invoke");
+            }).get())"""))
+            assert ("openProfile" in actions) == (index == 1),actions
+            assert ("hide" in actions) == (index == 1),actions
+            assert ("toggleShowTray" in actions) == (index == 1),actions
+            assert int(js("$('#menu [invoke=toggleShowTray] i:not([hidden])').length")) == int(index==1)
+            js("ZUI.closeMenu()")
+    finally:
+        responses["getManagedWindows"] = original
+        js("zapp.refreshWindows()")
+    print("Menu conditions, check mark and A/B/A record switching passed")
 
 
 def row_menu(selector, name, item_count):
@@ -870,7 +894,7 @@ def check():
     assert js("window.__wkeReady") == "true", js("document.body && document.body.innerText")
     assert js("document.getElementById('caption').textContent")=="ZTrayIt WKE preview"
     assert js("typeof window.riot") == "undefined"
-    assert js("document.getElementById('ZuiTemplates') === null") == "true"
+    assert js("document.getElementById('zui-templates') === null") == "true"
     assert not any(q["name"] in ("getProfiles","getActiveWindows","getManagedWindows","getLogs","getShellIcons") for q in calls)
     check_lazy_tabs()
     assert js("document.querySelectorAll('#profile-list').length") == "1"
@@ -897,7 +921,7 @@ def check():
     check_alignment("options")
     assert len(tile_metrics("#checks"))==2
     shot("options")
-    check_tip("#checks .check span",strings("zh_CN")["tip.single-click-activate"],"check")
+    check_tip("#checks .zui-checkbox span",strings("zh_CN")["tip.single-click-activate"],"check")
     check_tip("#language",strings("zh_CN")["label.language"],"language")
     check_tip("#export-settings",strings("zh_CN")["button.export-settings"],"export")
     check_tip("#close","\u5173\u95ed","close")
@@ -920,6 +944,7 @@ def check():
             assert js("document.querySelectorAll('#icons tbody tr.selected').length")=="1"
             assert not any(q["name"]=="setShellIconHidden" for q in calls)
             check_headers(7)
+            check_menu_bindings()
             row_menu("#managed td", name, 5)
             assert calls[-3] == {"name": "windowAction", "args": {"hwnd":42,"action":"restore"}}
             row_menu("#icons td", "shell", 1)
@@ -996,6 +1021,9 @@ def check():
     assert js("document.getElementById('save').disabled") == "true"
     js("document.getElementById('delete').click();document.getElementById('cancel').click()")
     assert not any(q["name"] == "deleteProfile" for q in calls)
+    js("document.getElementById('delete').click();document.getElementById('tab-options').click()")
+    js("document.getElementById('uninstall').click();document.getElementById('cancel').click()")
+    assert not any(q["name"] in ("deleteProfile","uninstall") for q in calls)
     js("document.getElementById('tab-activewin').click()")
     assert js("document.querySelector('#active td').textContent") == "<Panel>"
     assert js("document.getElementById('filter').placeholder")==strings("en_US")["label.search"]

@@ -3,7 +3,7 @@
     "use strict";
     var page = byId("page");
     var tabs = ZUI.tabStrip(byId("tabs"), page, ZT, show, {onPrepare:prepare});
-    var dialog = ZUI.messageBox(byId("overlay"), ZT);
+    var dialog = $("#overlay").messageBox();
     var draft = null, snapshot = "", search = "", picked = null, autoLog = false, finder = false;
     var refreshTimer, intentTimer;
     function byId(id) { return document.getElementById(id); }
@@ -80,7 +80,7 @@
             interval.value = boot.scanIntervalMs;
         };
         byId("export-settings").onclick = z.onExportSettings;
-        byId("uninstall").onclick = function () { dialog.show(ZT("message.confirm-uninstall"), z.onUninstall); };
+        byId("uninstall").onclick = function () { dialog.show(ZT("message.confirm-uninstall"), function (command) { if (command === "accept") z.onUninstall(); }); };
         byId("version").textContent = boot.version;
         byId("repo").onclick = function () { z.onRepoLinkClick(this.textContent); };
     }
@@ -112,7 +112,7 @@
             widths:widths(host), onColumnResize:persistWidth, selectable:true,
             decorate:function (row,w) {
                 row.setAttribute("window-handle", String(w.hwnd));
-                if (active && w.managed) row.className = "managed";
+                if (active && w.managed) $(row).addClass("managed");
             },
             selected:function (w) { return active && w.hwnd === picked; },
             command:function (action,w) { if (action === "restore") z.restoreWindow(w.hwnd); },
@@ -224,7 +224,7 @@
         });
         function command(action, item) {
             if (action === "edit") z.selectProfile(item.name);
-            if (action === "delete") dialog.show(ZT("message.confirm-delete") + " " + item.name, function () { z.deleteProfile(item.name); });
+            if (action === "delete") dialog.show(ZT("message.confirm-delete") + " " + item.name, function (command) { if (command === "accept") z.deleteProfile(item.name); });
         }
         ZUI.rows(list,records,{
             command:command,
@@ -251,7 +251,7 @@
         byId("revert").onclick = z.revertProfile;
         byId("delete").onclick = function () {
             var name = z.selProfile();
-            if (name) dialog.show(ZT("message.confirm-delete") + " " + name, function () { z.deleteProfile(name); });
+            if (name) dialog.show(ZT("message.confirm-delete") + " " + name, function (command) { if (command === "accept") z.deleteProfile(name); });
         };
         editor();
     }
@@ -344,7 +344,7 @@
             points: [].map.call(document.querySelectorAll("#tabs button,input[name=singleClickActivate]"), function (el) {
                 return center(el).concat(!!el.checked);
             }),
-            checks: [].map.call(document.querySelectorAll("#checks .check input"), center),
+            checks: [].map.call(document.querySelectorAll("#checks .zui-checkbox input"), center),
             active: point("#active tbody tr[window-handle] td"), menu: byId("menu").offsetWidth,
             editor: point(z.activeTab() === "logs" ? "#log-text" : "#filter"), editActions: document.querySelectorAll("#menu button").length,
             autoLayouts: document.querySelectorAll("#page > :not([hidden]) [vfl]").length,

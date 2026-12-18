@@ -165,7 +165,7 @@
        restoreColWidths）的 DOM 测量已移至 ui.js（window.*）；app.js 只编排调用。 */
 
     /* 托管窗口列表的 DOM 构建已迁 ui 层（视图职责）；app 只提供领域数据与委托入口。
-       行数据经 zui-grid 的 setRows 输入。 */
+       行数据经 zui-gridbox 的 setRows 输入。 */
     function renderWindows() {
         emitD("windows");
     }

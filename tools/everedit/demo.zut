@@ -1,29 +1,30 @@
-<!-- XML component, compiled by the ZUT regression test. -->
-<demo>
-  <template><![CDATA[
-<section @{attributes} title="?{hint}">
-  <h2 if="?{title}">#{title}</h2>
-  {{ for i, child in ipairs(items) do }}
-    <b data-index="#{i}">#{child.tag}</b>
-  {{ end }}
-  <div class="content">{{ children() }}</div>
-  <button disabled="?{locked=='true'}" onclick="return show(this.id, 42)">#{label or 'Run'}</button>
-  {{ place("popups","menu",function() }}<div>#{title}</div>{{ end) }}
-  {{ slot("popups") }}
-  {{ --[[ Multi-line Lua comment
-          and nested expressions. ]]
-     local n = 17 }}
-  <i>#{n}</i>
-  <style>
-    .demo { color: #369; padding: 8px; }
-    @keyframes fade { 0%{opacity:0} 100%{opacity:1} }
-  </style>
-  <script>
-    // Literal JS, even when braces occur inside a string.
-    var value = "raw";
-    function show(id, count) { return count + 2; }
-  </script>
-  <span title='?{this["tip"]}'>#{name}</span>
-</section>
+<?xml version="1.0" encoding="UTF-8"?>
+<zui>
+  <!-- XML component, compiled by the ZUT regression test. -->
+  <template name="demo"><![CDATA[
+    <section @{attributes} title="?{hint}">
+      <h2 if="?{title}">#{title}</h2>
+      {{ for i, child in ipairs(items) do }}
+        <b data-index="#{i}">#{child.tag}</b>
+      {{ end }}
+      <div class="content">{{ children() }}</div>
+      <button disabled="?{locked=='true'}" onclick="return show(this.id, 42)">#{label or 'Run'}</button>
+      {{ place("popups","menu",function() }}<div>#{title}</div>{{ end) }}
+      {{ slot("popups") }}
+      {{ --[[ Multi-line Lua comment
+              and nested expressions. ]]
+         local n = 17 }}
+      <i>#{n}</i>
+      <style>
+        .demo { color: #369; padding: 8px; }
+        @keyframes fade { 0%{opacity:0} 100%{opacity:1} }
+      </style>
+      <script>
+        // Literal JS, even when braces occur inside a string.
+        var value = "raw";
+        function show(id, count) { return count + 2; }
+      </script>
+      <span title='?{this["tip"]}'>#{name}</span>
+    </section>
   ]]></template>
-</demo>
+</zui>

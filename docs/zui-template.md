@@ -32,7 +32,7 @@ listbox 用于单列配置选择。gridbox 有列头、列宽和多列数据，�
 
 每个 gridbox 通过自己的 column 声明字段、标题、宽度、图标及行内按钮。组件根据列生成表头、单元格和空态行。item 放在所属 listbox 内。下拉选项由 dropbox 按数据生成。
 
-菜单写在对应的表格或列表里。visible-if、hidden-if 和 checked-if 读取记录上的布尔字段。业务层提供记录与命令处理函数，组件处理弹出位置、勾选、分隔线和关闭。菜单、行、空态、选项的原型在各自控件内部维护。
+菜单写在对应的表格或列表里。用 visible="eval:data.hasProfile" 和 checked="eval:data.showTray" 等条件按记录更新菜单。每次打开菜单时 this 指向当前按钮，data 来自右键所在行。复杂条件可用 [call: 与标签局部脚本](https://cexer.github.io/zionjs/zh/menuitem.html)。业务层提供记录与命令处理函数，组件处理弹出位置、勾选、分隔线和关闭。菜单、行、空态、选项的原型在各自控件内部维护。
 
 ### 表格列宽
 
@@ -59,12 +59,15 @@ bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，主题�
 在 `bin/ui/components/note.zut` 中添加应用自己的定义。业务 XML 使用无前缀标签，框架内部的模板标识和 CSS 类名仍可包含 `zui-`。
 
 ```xml
-<note><template><![CDATA[
+<?xml version="1.0" encoding="UTF-8"?>
+<zui>
+  <template name="note"><![CDATA[
   <div @{attributes}>
-    <b if="?{title}">#{title}</b>
-    {{ children() }}
-  </div>
-]]></template></note>
+      <b if="?{title}">#{title}</b>
+      {{ children() }}
+    </div>
+  ]]></template>
+</zui>
 ```
 
 在 app.xml 中引用它。
