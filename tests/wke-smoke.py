@@ -901,8 +901,8 @@ def check():
     assert js("document.querySelectorAll('#page > [hidden]').length") == "4"
     assert js("document.querySelectorAll('#runtime').length") == "1"
     assert json.loads(js("__probe()"))["options"] == 15
-    assert js("typeof ZionJS._auto.solve") == "function"
-    assert js("ZionJS._auto.stats().builds") == "1"
+    assert js("typeof ZUI.autolayout.solve") == "function"
+    assert js("ZUI.autolayout.builds") == "1"
     js("window.initialModel=document.querySelector('#page > :not([hidden]) [vfl]')._zuiConstraints.view")
     before = int(js("document.getElementById('checks').offsetWidth"))
     w.wkeResize(view, 1160, 800)
@@ -986,8 +986,8 @@ def check():
         assert js("typeof window.__zionjsError") == "undefined", js("window.__zionjsError")
         assert js("!!document.querySelector('#page > :not([hidden]) [vfl]')._zuiConstraints") == "true"
         shot(name)
-    print("Five pages",js("JSON.stringify(ZionJS._auto.stats())"))
-    assert js("ZionJS._auto.stats().builds") == "5"
+    print("Five pages",js("JSON.stringify(ZUI.autolayout)"))
+    assert js("ZUI.autolayout.builds") == "5"
     assert json.loads(js("JSON.stringify([document.getElementById('log-text').textContent])")) == [
         "[INFO] WKE ready\n[DEBUG] One embedded view\nfirst\nsecond\n\nlast "
     ]
@@ -1041,8 +1041,11 @@ def check():
     check_dimensions()
     # A missing dependency must not silently select another layout.
     adapter = (root / "bin/zionjs/components/autolayout.js").read_text(encoding="utf8")
-    missing = js("(function(){var ZionJS={};" + adapter + """
-        try { ZionJS._auto.solve(document.querySelector('#page > :not([hidden]) [vfl]')); }
+    # Keep the missing-solver probe separate from the live layout engine.
+    missing = js("""(function(){
+        var ZionJS={}, ZUI={};
+    """ + adapter + """
+        try { ZUI.autolayout.solve($("#page > :not([hidden]) [vfl]")[0]); }
         catch(e) { return String(e); }
         return "no error";
     })()""")
@@ -1052,7 +1055,7 @@ def check():
         error = js("""(function(vfl){
             var h=document.createElement('div'), item=document.createElement('div');
             item.setAttribute('name','real');h.appendChild(item);h.setAttribute('vfl',vfl);
-            try { ZionJS._auto.solve(h); } catch(e) { return String(e); }
+            try { ZUI.autolayout.solve(h); } catch(e) { return String(e); }
             return 'no error';
         })(%s)"""%json.dumps(bad))
         assert error and error!="no error",(bad,error)

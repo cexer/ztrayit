@@ -337,7 +337,7 @@
             active: point("#active tbody tr[window-handle] td"), menu: byId("menu").offsetWidth,
             editor: point(z.activeTab() === "logs" ? "#log-text" : "#filter"), editActions: document.querySelectorAll("#menu button").length,
             autoLayouts: document.querySelectorAll("#page > :not([hidden]) [vfl]").length,
-            layoutStats: ZionJS._auto ? ZionJS._auto.stats() : null,
+            layoutStats: ZUI.autolayout ? ZUI.autolayout : null,
             buttons: [point("#minimize"),point("#maximize"),point("#close")], error: window.__zionjsError
         };
         ZionJS.call("probeResult", {controls:JSON.stringify(controls), result:window.__probe()});
