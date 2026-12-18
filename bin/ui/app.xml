@@ -2,378 +2,380 @@
   <style src="style.css"/>
   <script src="app.js"/>
   <script src="view.js"/>
-  <!-- 主要功能：全局选项、托管窗口、活动窗口、窗口配置和日志。 -->
-  <tabstrip height="auto" inset="0 8">
-    <tab title="tab.options" target="options" />
-    <tab title="tab.windows" target="windows" />
-    <tab title="tab.active-windows" target="activewin" />
-    <tab title="tab.profiles" target="profiles" />
-    <tab title="tab.logs" target="logs" />
-  </tabstrip>
-  <panel inset="0 8 6" padding="8" id="main-panel" class="zui-frame">
-    <tablayout scroll="vertical">
-      <!-- 全局选项页：设置托盘行为、窗口操作、运行偏好，查看版本和帮助。 -->
-      <panel id="options">
-        <vlayout spacing="5">
-          <autolayout height="auto" layout="H:|[checks(runtime*1.8169)]-5-[runtime]|;V:|[checks];V:|[runtime]">
-            <vlayout id="checks" spacing="5" distribute="between" name="checks">
-              <!-- 核心功能 -->
-              <groupbox label="profile-group.basic" height="auto">
-                <tilelayout column-width="140" column-gap="8" row-gap="6">
-                  <!-- 单击托管窗口的托盘图标即激活（还原）该窗口 -->
-                  <checkbox title="option.single-click-activate" name="singleClickActivate" />
-                  <!-- 窗口已在前面时，点击托盘图标将其最小化 -->
-                  <checkbox title="option.minimize-when-foreground" name="minimizeWhenForeground" />
-                  <!-- 仅在窗口最小化时显示托盘图标 -->
-                  <checkbox title="option.show-icon-only-when-minimized" name="showIconOnlyWhenMinimized" />
-                  <!-- 快捷最小化操作改用 Shift 代替 Ctrl -->
-                  <checkbox title="option.shift-instead-of-ctrl" name="shiftInsteadOfCtrl" />
-                  <!-- 禁用 Ctrl/Shift 点击快捷最小化操作 -->
-                  <checkbox title="option.disable-quick-minimize" name="disableQuickMinimize" />
-                  <!-- 显示 ZTrayIt 自身托盘图标 -->
-                  <checkbox title="option.self-tray-icon" name="selfTrayIcon" />
-                  <!-- 开机自动启动 -->
-                  <checkbox title="option.run-at-startup" name="runAtStartup" />
-                  <!-- 同一应用的多个窗口合并为一个托盘图标 -->
-                  <checkbox title="option.group-icons" name="groupIcons" />
-                </tilelayout>
-              </groupbox>
-              <!-- 窗口与其他 -->
-              <groupbox label="option-group.window-other" height="auto">
-                <tilelayout column-width="140" column-gap="8" row-gap="6">
-                  <!-- 提示文字中显示窗口句柄（0x…） -->
-                  <checkbox title="option.show-window-handler" name="showWindowHandler" />
-                  <!-- 托盘菜单显示窗口属性子菜单 -->
-                  <checkbox title="option.window-attributes-menu" name="windowAttributesMenu" />
-                  <!-- 不可挂钩的窗口回退到状态监控轮询 -->
-                  <checkbox title="option.status-monitor-fallback" name="statusMonitorFallback" />
-                  <!-- 对不可挂钩窗口执行额外处理 -->
-                  <checkbox title="option.unhookable-extra-processing" name="unhookableExtraProcessing" />
-                  <!-- 托盘图标提示文字使用窗口配置名称 -->
-                  <checkbox title="option.use-profile-name-as-tooltip" name="useProfileNameAsTooltip" />
-                  <!-- 启用多余 Shell 托盘图标移除 -->
-                  <checkbox title="option.shell-icons-removal" name="shellIconsRemoval" />
-                  <!-- 点主窗口关闭按钮时隐藏到托盘（显示自身托盘图标），应用不退出 -->
-                  <checkbox title="option.close-to-tray" name="closeToTray" />
-                </tilelayout>
-              </groupbox>
-            </vlayout>
-            <!-- 运行时选项：语言、日志级别和扫描频率。 -->
-            <groupbox id="runtime" label="label.runtime-section" spacing="4" name="runtime">
-              <hlayout flow="row" spacing="5">
-                <static label="label.language" width="auto" for="language" share="label" />
-                <!-- 语言选项：切换 ZTrayIt 的显示语言。 -->
-                <dropbox id="language" />
-              </hlayout>
-              <!-- 选择当前界面主题，切换后立即生效。 -->
-              <hlayout flow="row" spacing="5">
-                <static label="label.theme" width="auto" for="theme" share="label" />
-                <dropbox id="theme" tooltip="tip.theme" />
-              </hlayout>
-              <hlayout flow="row" spacing="5">
-                <static label="label.log-level" width="auto" for="level" share="label" />
-                <!-- 日志级别：选择要记录的最低级别。 -->
-                <dropbox id="level" />
-              </hlayout>
-              <hlayout flow="row" spacing="5">
-                <static label="label.scan-interval" width="auto" for="interval" share="label" />
-                <!-- 扫描间隔：两次窗口扫描之间的等待时间，单位为毫秒。 -->
-                <editbox id="interval" />
-              </hlayout>
-              <hlayout spacing="5" flow="wrap" row-gap="5">
-                <!-- 导出当前设置。 -->
-                <pushbutton width="auto" id="export-settings" label="button.export-settings" />
-                <!-- 确认后执行卸载。 -->
-                <pushbutton width="auto" id="uninstall" label="button.uninstall" />
-              </hlayout>
-            </groupbox>
-          </autolayout>
-          <!-- 关于 ZTrayIt：版本、作者、项目主页和参考来源。 -->
-          <groupbox id="about" label="tab.about" axis="vertical" padding="24 9 8" spacing="4" minimum="188">
-            <hlayout flow="row" spacing="5" height="15">
-              <static label="ZTrayIt" width="156" />
-              <static id="version" />
-            </hlayout>
-            <hlayout flow="row" spacing="5" height="15">
-              <static label="about.author-label" width="156" />
-              <static label="about.author" />
-            </hlayout>
-            <hlayout flow="row" spacing="5" height="15">
-              <static label="about.home-label" width="156" />
-              <pushbutton id="repo" class="link" width="auto">https://github.com/cexer/ztrayit</pushbutton>
-            </hlayout>
-            <hlayout flow="row" spacing="5" height="15">
-              <static label="about.re-label" width="156" />
-              <static label="about.re" />
-            </hlayout>
-            <!-- 常用操作与快捷键帮助。 -->
-            <editbox multiline="true" readonly="true" id="help" mode="help" label="about.help-text" />
-          </groupbox>
-        </vlayout>
-      </panel>
-      <!-- 托管窗口页：查看已托管的窗口，执行还原、隐藏或关闭操作。 -->
-      <panel id="windows">
-        <autolayout>
-          <script language="vfl">
-            H:|[refresh]
-            H:|[managed]|
-            H:|[shell]|
-            V:|[refresh]-6-[managed]-6-[shell(180)]|
-          </script>
-          <pushbutton id="refresh-managed" label="button.refresh" height="auto" align="start" name="refresh" />
-          <!-- 已托管窗口：标题、应用、关联配置、可见状态和还原操作。 -->
-          <gridbox resizable="true" id="managed" empty="message.no-windows" preferences="winColWidths" name="managed">
-            <column width="32%" title="column.title" field="title" image="icon" />
-            <column width="16%" title="column.app" field="appName" />
-            <column width="18%" title="column.profile" field="profileName" />
-            <column width="14%" title="column.state" field="state" />
-            <column width="20%" title="column.actions">
-              <pushbutton label="button.restore" command="restore" />
-            </column>
-            <!-- 托管窗口右键菜单：控制窗口可见性及其托盘图标。 -->
-            <menubox>
-              <item title="button.restore" command="restore" />
-              <item title="button.hide-window" command="hide" visible="eval:!data.hidden" />
-              <item title="button.close-window" command="close" />
-              <separator />
-              <item title="button.show-in-tray" command="toggleShowTray" visible="eval:data.hasProfile" checked="eval:data.showTray" />
-              <item title="button.edit-profile" command="openProfile" visible="eval:data.hasProfile" />
-            </menubox>
-          </gridbox>
-          <!-- 系统托盘图标：查看图标说明，切换隐藏或显示。 -->
-          <groupbox id="shell" label="label.shell-icons-list" axis="vertical" padding="24 9 7" spacing="3" name="shell">
-            <gridbox resizable="true" id="icons" empty="message.no-shell-icons" preferences="shellColWidths">
-              <column width="70%" title="column.shell-icon" field="tooltip" />
-              <column width="30%" title="column.shell-hidden" field="hidden">
-                <checkbox command="toggleShellIcon" />
-              </column>
-              <!-- 系统托盘图标右键菜单：显示或隐藏选中的图标。 -->
-              <menubox>
-                <item title="button.show-icon" command="toggleShellIcon" visible="eval:data.hidden" />
-                <item title="button.hide-icon" command="toggleShellIcon" visible="eval:!data.hidden" />
-              </menubox>
-            </gridbox>
-            <static class="hint" label="hint.shell-icons" height="14" />
-          </groupbox>
-        </autolayout>
-      </panel>
-      <!-- 活动窗口页：查找当前窗口，查看窗口属性，选择需要托管的应用。 -->
-      <panel id="activewin">
-        <autolayout>
-          <script language="vfl">
-            H:|[tools]|
-            H:|[hint]|
-            H:|[active]|
-            V:|[tools]-4-[hint(14)]-4-[active]|
-          </script>
-          <hlayout id="finder-tools" height="auto" spacing="5" flow="wrap" name="tools">
-            <!-- 按标题、应用名称或窗口类名搜索。 -->
-            <editbox width="auto" id="filter" placeholder="label.search" />
-            <!-- 拾取窗口：在桌面选择窗口，并在活动列表中定位。 -->
-            <checkbox width="auto" id="finder" title="label.finder" full="true" />
-            <pushbutton width="auto" id="refresh-active" label="button.refresh" />
-          </hlayout>
-          <static class="hint" label="label.finder-hint" name="hint" />
-          <!-- 窗口详情：标题、类名、应用、位置与窗口句柄。 -->
-          <gridbox resizable="true" id="active" empty="message.no-active-windows" preferences="awColWidths" name="active">
-            <column width="36%" title="column.title" field="title" image="icon" />
-            <column width="22%" title="column.class" field="className" />
-            <column width="18%" title="column.app" field="appName" />
-            <column width="14%" title="column.position" field="position" />
-            <column width="10%" title="column.handler" field="handler" />
-            <!-- 活动窗口右键菜单：按托管状态提供管理或编辑配置操作。 -->
-            <menubox>
-              <item title="button.restore" command="restore" />
-              <item title="button.minimize-window" command="minimize" />
-              <item title="button.close-window" command="close" />
-              <separator />
-              <item title="button.edit-profile" command="openProfile" visible="eval:data.hasProfile" />
-              <item title="button.manage-window" command="manageWindow" visible="eval:!data.hasProfile" />
-              <item title="button.config-window" command="configWindow" visible="eval:!data.hasProfile" />
-            </menubox>
-          </gridbox>
-        </autolayout>
-      </panel>
-      <!-- 窗口配置页：维护应用的识别条件、启动行为和托盘偏好。 -->
-      <panel id="profiles">
-        <autolayout>
-          <script language="vfl">
-            H:|[list][divider(8)][details]|
-            V:|[list]|
-            V:|[divider]|
-            V:|[details]|
-          </script>
-          <!-- 按名称选择窗口配置，查看关联的窗口数量。 -->
-          <listbox id="profile-list" width="300" name="list">
-            <!-- 单个窗口配置的名称、使用窗口数和删除操作。 -->
-            <item class="profile-item">
-              <pushbutton field="label" command="edit" />
-              <pushbutton class="remove" command="delete" tooltip="button.delete-profile">×</pushbutton>
-            </item>
-            <!-- 窗口配置右键菜单：编辑或删除所选配置。 -->
-            <menubox>
-              <item title="button.edit-profile" command="edit" />
-              <item title="button.delete-profile" command="delete" />
-            </menubox>
-          </listbox>
-          <hsplitter id="split-divider" min-width="180" max-width="600" initial-width="300" name="divider" />
-          <vlayout padding="2 2 0" spacing="8" name="details">
-            <!-- 查看或修改当前配置，未选择时提示先选择配置。 -->
-            <panel id="editor" scroll="auto">
-              <!-- 尚未选择窗口配置。 -->
-              <static label="message.select-profile" id="empty-form" />
-              <vlayout id="profile-form" height="auto" spacing="8">
-                <!-- 基本信息 -->
-                <groupbox height="auto" label="profile-section.basic" spacing="4">
-                  <!-- 该窗口配置的标识名称 -->
-                  <hlayout flow="row" spacing="5">
-                    <static label="profile.name" width="auto" for="profile-name" share="label" />
-                    <editbox id="profile-name" field="name" />
-                  </hlayout>
-                  <!-- 进程 exe 文件名，如 NOTEPAD.EXE；大小写不敏感 -->
-                  <hlayout flow="row" spacing="5">
-                    <static label="profile.app-name" width="auto" for="profile-app-name" share="label" />
-                    <editbox id="profile-app-name" field="appName" />
-                  </hlayout>
-                  <!-- 窗口类名匹配模式，支持 * 和 ? 通配符 -->
-                  <hlayout flow="row" spacing="5">
-                    <static label="profile.class-pattern" width="auto" for="profile-class-pattern" share="label" />
-                    <editbox id="profile-class-pattern" field="classPattern" />
-                  </hlayout>
-                  <!-- 窗口标题匹配模式，支持 * 和 ? 通配符 -->
-                  <hlayout flow="row" spacing="5">
-                    <static label="profile.title-pattern" width="auto" for="profile-title-pattern" share="label" />
-                    <editbox id="profile-title-pattern" field="titlePattern" />
-                  </hlayout>
-                  <!-- 托盘图标文件（*.ico/*.exe/*.dll）；空则使用窗口自带图标 -->
-                  <hlayout flow="row" spacing="5">
-                    <static label="profile.icon-path" width="auto" for="profile-icon-path" share="label" />
-                    <editbox id="profile-icon-path" field="iconPath" />
-                    <pushbutton id="browse" label="button.browse-icon" width="auto" />
-                  </hlayout>
-                </groupbox>
+  <vlayout>
+    <!-- 主要功能：全局选项、托管窗口、活动窗口、窗口配置和日志。 -->
+    <tabstrip height="auto" inset="0 8">
+      <tab title="tab.options" target="options" />
+      <tab title="tab.windows" target="windows" />
+      <tab title="tab.active-windows" target="activewin" />
+      <tab title="tab.profiles" target="profiles" />
+      <tab title="tab.logs" target="logs" />
+    </tabstrip>
+    <panel inset="0 8 6" padding="8" id="main-panel" border="true">
+      <tablayout scroll="vertical">
+        <!-- 全局选项页：设置托盘行为、窗口操作、运行偏好，查看版本和帮助。 -->
+        <panel id="options">
+          <vlayout spacing="5">
+            <autolayout height="auto" layout="H:|[checks(runtime*1.8169)]-5-[runtime]|;V:|[checks];V:|[runtime]">
+              <vlayout id="checks" spacing="5" distribute="between" name="checks">
                 <!-- 核心功能 -->
-                <groupbox height="auto" label="profile-group.basic" spacing="4">
+                <groupbox label="profile-group.basic" height="auto">
                   <tilelayout column-width="140" column-gap="8" row-gap="6">
-                    <!-- 启用该窗口配置的托管 -->
-                    <checkbox title="profile.enabled" name="enabled" />
-                    <!-- 该配置的托管窗口放入托盘 -->
-                    <checkbox title="profile.show-in-tray" name="showInTray" />
-                    <!-- 启动时最小化托管窗口 -->
-                    <checkbox title="profile.start-minimized" name="startMinimized" />
-                    <!-- 启动时最大化托管窗口 -->
-                    <checkbox title="profile.start-maximized" name="startMaximized" />
-                    <!-- 启动时隐藏托管窗口进托盘 -->
-                    <checkbox title="profile.start-hidden" name="startHidden" />
-                    <!-- 始终隐藏任务栏按钮 -->
-                    <checkbox title="profile.hide-taskbar-always" name="hideTaskbarAlways" />
-                    <!-- 启动时应用透明度 -->
-                    <checkbox title="profile.transparency-enabled" name="transparencyEnabled" />
+                    <!-- 单击托管窗口的托盘图标即激活（还原）该窗口 -->
+                    <checkbox title="option.single-click-activate" name="singleClickActivate" />
+                    <!-- 窗口已在前面时，点击托盘图标将其最小化 -->
+                    <checkbox title="option.minimize-when-foreground" name="minimizeWhenForeground" />
+                    <!-- 仅在窗口最小化时显示托盘图标 -->
+                    <checkbox title="option.show-icon-only-when-minimized" name="showIconOnlyWhenMinimized" />
+                    <!-- 快捷最小化操作改用 Shift 代替 Ctrl -->
+                    <checkbox title="option.shift-instead-of-ctrl" name="shiftInsteadOfCtrl" />
+                    <!-- 禁用 Ctrl/Shift 点击快捷最小化操作 -->
+                    <checkbox title="option.disable-quick-minimize" name="disableQuickMinimize" />
+                    <!-- 显示 ZTrayIt 自身托盘图标 -->
+                    <checkbox title="option.self-tray-icon" name="selfTrayIcon" />
+                    <!-- 开机自动启动 -->
+                    <checkbox title="option.run-at-startup" name="runAtStartup" />
+                    <!-- 同一应用的多个窗口合并为一个托盘图标 -->
+                    <checkbox title="option.group-icons" name="groupIcons" />
                   </tilelayout>
                 </groupbox>
-                <!-- 窗口属性 -->
-                <groupbox height="auto" label="profile-group.window" spacing="4">
+                <!-- 窗口与其他 -->
+                <groupbox label="option-group.window-other" height="auto">
                   <tilelayout column-width="140" column-gap="8" row-gap="6">
-                    <!-- 启动时应用窗口属性（置顶/分层等） -->
-                    <checkbox title="profile.set-attributes-on-start" name="setAttrsOnStart" />
-                    <!-- 窗口保持永远置顶 -->
-                    <checkbox title="profile.topmost" name="topmost" />
-                    <!-- 使用分层窗口样式 -->
-                    <checkbox title="profile.layered" name="layered" />
-                    <!-- 处理 SDI 单文档应用窗口 -->
-                    <checkbox title="profile.handle-sdi" name="handleSdi" />
-                    <!-- 安全模式：跳过高级处理 -->
-                    <checkbox title="profile.safe-mode" name="safeMode" />
-                    <!-- 不可挂钩窗口的额外处理 -->
-                    <checkbox title="profile.unhookable-extra" name="unhookableExtra" />
-                    <!-- 64 位兼容：走 64 位挂钩路径 -->
-                    <checkbox title="profile.compat64-bit" name="compat64Bit" />
+                    <!-- 提示文字中显示窗口句柄（0x…） -->
+                    <checkbox title="option.show-window-handler" name="showWindowHandler" />
+                    <!-- 托盘菜单显示窗口属性子菜单 -->
+                    <checkbox title="option.window-attributes-menu" name="windowAttributesMenu" />
                     <!-- 不可挂钩的窗口回退到状态监控轮询 -->
-                    <checkbox title="profile.status-monitor-fallback" name="statusMonitorFallback" />
-                  </tilelayout>
-                </groupbox>
-                <!-- 匹配与其他 -->
-                <groupbox height="auto" label="profile-group.other" spacing="4">
-                  <tilelayout column-width="140" column-gap="8" row-gap="6">
-                    <!-- 启用标题模式匹配 -->
-                    <checkbox title="profile.title-match" name="titleMatch" />
-                    <!-- 启用类名模式匹配 -->
-                    <checkbox title="profile.class-match" name="classMatch" />
-                    <!-- 仅托管有子窗口的窗口 -->
-                    <checkbox title="profile.only-windows-with-children" name="onlyWindowsWithChildren" />
-                    <!-- 启用复杂度过滤（子窗口数阈值） -->
-                    <checkbox title="profile.complexity-enabled" name="complexityEnabled" />
-                    <!-- 视为主导窗口（应用主窗口） -->
-                    <checkbox title="profile.dominant" name="dominant" />
-                    <!-- 锁定设置：启动时忽略属性修改 -->
-                    <checkbox title="profile.lock-settings" name="lockSettings" />
-                    <!-- 锁定该窗口配置本身 -->
-                    <checkbox title="profile.locked" name="locked" />
-                    <!-- 轮询模式：用轮询代替事件钩子 -->
-                    <checkbox title="profile.use-polling" name="usePolling" />
+                    <checkbox title="option.status-monitor-fallback" name="statusMonitorFallback" />
+                    <!-- 对不可挂钩窗口执行额外处理 -->
+                    <checkbox title="option.unhookable-extra-processing" name="unhookableExtraProcessing" />
                     <!-- 托盘图标提示文字使用窗口配置名称 -->
-                    <checkbox title="profile.use-profile-name-as-tooltip" name="useProfileNameAsTooltip" />
-                    <!-- 使用配置图标文件作为托盘图标 -->
-                    <checkbox title="profile.icon-from-profile" name="iconFromProfile" />
+                    <checkbox title="option.use-profile-name-as-tooltip" name="useProfileNameAsTooltip" />
+                    <!-- 启用多余 Shell 托盘图标移除 -->
+                    <checkbox title="option.shell-icons-removal" name="shellIconsRemoval" />
+                    <!-- 点主窗口关闭按钮时隐藏到托盘（显示自身托盘图标），应用不退出 -->
+                    <checkbox title="option.close-to-tray" name="closeToTray" />
                   </tilelayout>
-                </groupbox>
-                <!-- 数值与其他 -->
-                <groupbox height="auto" label="profile-section.numeric" spacing="4">
-                  <!-- 复杂度过滤阈值：子窗口数达到该值才托管；0 表示不过滤 -->
-                  <hlayout flow="row" spacing="5">
-                    <static label="profile.complexity" width="auto" for="profile-complexity" share="label" />
-                    <editbox id="profile-complexity" field="complexity" />
-                  </hlayout>
-                  <!-- 启动时透明度 0（不透明）- 9（最透明），拖动滑块调整 -->
-                  <hlayout flow="row" spacing="5">
-                    <static label="profile.transparency" width="auto" for="profile-transparency" share="label" />
-                    <slider id="profile-transparency" output="profile-transparency-val" min="0" max="9" step="1" field="transparency" />
-                  </hlayout>
                 </groupbox>
               </vlayout>
-            </panel>
-            <!-- 配置操作：新建、保存、撤销未保存的修改，或确认删除。 -->
-            <hlayout id="footer" height="auto" justify="end" spacing="5" flow="wrap">
-              <pushbutton width="auto" id="new" label="button.new-profile" />
-              <pushbutton width="auto" id="save" label="button.save-profile" />
-              <pushbutton width="auto" id="revert" label="button.revert-profile" />
-              <pushbutton width="auto" id="delete" label="button.delete-profile" />
-            </hlayout>
-          </vlayout>
-        </autolayout>
-      </panel>
-      <!-- 日志页：查看最近的运行记录和日志文件位置。 -->
-      <panel id="logs">
-        <vlayout>
-          <!-- 最近日志 -->
-          <groupbox id="logbox" label="logs.recent" axis="vertical" padding="24 9 9">
-            <autolayout>
-              <script language="vfl">
-                H:|[tools]|
-                H:|[meta]|
-                H:|[lines]|
-                V:|[tools]-5-[meta(14)]-5-[lines]|
-              </script>
-              <hlayout id="log-tools" height="auto" spacing="5" flow="wrap" name="tools">
-                <!-- 自动刷新：停留在日志页时定期取得最新记录。 -->
-                <checkbox width="auto" id="auto-log" title="logs.auto-refresh" full="true" />
-                <pushbutton width="auto" id="refresh-log" label="button.refresh" />
-                <pushbutton width="auto" id="open-log" label="button.open-log-folder" />
-              </hlayout>
-              <!-- 当前日志级别与日志文件路径。 -->
-              <static id="meta" class="hint" name="meta" />
-              <editbox multiline="true" readonly="true" id="log-text" class="zui-pane" mode="lines" name="lines" />
+              <!-- 运行时选项：语言、日志级别和扫描频率。 -->
+              <groupbox id="runtime" label="label.runtime-section" spacing="4" name="runtime">
+                <hlayout flow="row" spacing="5">
+                  <static label="label.language" width="auto" for="language" share="label" />
+                  <!-- 语言选项：切换 ZTrayIt 的显示语言。 -->
+                  <dropbox id="language" />
+                </hlayout>
+                <!-- 选择当前界面主题，切换后立即生效。 -->
+                <hlayout flow="row" spacing="5">
+                  <static label="label.theme" width="auto" for="theme" share="label" />
+                  <dropbox id="theme" tooltip="tip.theme" />
+                </hlayout>
+                <hlayout flow="row" spacing="5">
+                  <static label="label.log-level" width="auto" for="level" share="label" />
+                  <!-- 日志级别：选择要记录的最低级别。 -->
+                  <dropbox id="level" />
+                </hlayout>
+                <hlayout flow="row" spacing="5">
+                  <static label="label.scan-interval" width="auto" for="interval" share="label" />
+                  <!-- 扫描间隔：两次窗口扫描之间的等待时间，单位为毫秒。 -->
+                  <editbox id="interval" />
+                </hlayout>
+                <hlayout spacing="5" flow="wrap" row-gap="5">
+                  <!-- 导出当前设置。 -->
+                  <pushbutton width="auto" id="export-settings" label="button.export-settings" />
+                  <!-- 确认后执行卸载。 -->
+                  <pushbutton width="auto" id="uninstall" label="button.uninstall" />
+                </hlayout>
+              </groupbox>
             </autolayout>
-          </groupbox>
-        </vlayout>
-      </panel>
-    </tablayout>
-  </panel>
-  <!-- 显示最近一次操作的结果。 -->
-  <statusbar id="status" height="auto">ZTrayIt</statusbar>
-  <!-- 确认删除窗口配置或卸载程序，也可以取消操作。 -->
-  <messagebox id="overlay">
-    <pushbutton id="ok" command="accept" label="button.ok" />
-    <pushbutton id="cancel" command="cancel" label="button.cancel" />
-  </messagebox>
+            <!-- 关于 ZTrayIt：版本、作者、项目主页和参考来源。 -->
+            <groupbox id="about" label="tab.about" axis="vertical" padding="24 9 8" spacing="4" minimum="188">
+              <hlayout flow="row" spacing="5" height="15">
+                <static label="ZTrayIt" width="156" />
+                <static id="version" />
+              </hlayout>
+              <hlayout flow="row" spacing="5" height="15">
+                <static label="about.author-label" width="156" />
+                <static label="about.author" />
+              </hlayout>
+              <hlayout flow="row" spacing="5" height="15">
+                <static label="about.home-label" width="156" />
+                <pushbutton id="repo" class="link" width="auto">https://github.com/cexer/ztrayit</pushbutton>
+              </hlayout>
+              <hlayout flow="row" spacing="5" height="15">
+                <static label="about.re-label" width="156" />
+                <static label="about.re" />
+              </hlayout>
+              <!-- 常用操作与快捷键帮助。 -->
+              <editbox multiline="true" readonly="true" id="help" mode="help" label="about.help-text" />
+            </groupbox>
+          </vlayout>
+        </panel>
+        <!-- 托管窗口页：查看已托管的窗口，执行还原、隐藏或关闭操作。 -->
+        <panel id="windows">
+          <autolayout>
+            <script language="vfl">
+              H:|[refresh]
+              H:|[managed]|
+              H:|[shell]|
+              V:|[refresh]-6-[managed]-6-[shell(180)]|
+            </script>
+            <pushbutton id="refresh-managed" label="button.refresh" height="auto" align="start" name="refresh" />
+            <!-- 已托管窗口：标题、应用、关联配置、可见状态和还原操作。 -->
+            <gridbox resizable="true" id="managed" empty="message.no-windows" preferences="winColWidths" name="managed">
+              <column width="32%" title="column.title" field="title" image="icon" />
+              <column width="16%" title="column.app" field="appName" />
+              <column width="18%" title="column.profile" field="profileName" />
+              <column width="14%" title="column.state" field="state" />
+              <column width="20%" title="column.actions">
+                <pushbutton label="button.restore" command="restore" />
+              </column>
+              <!-- 托管窗口右键菜单：控制窗口可见性及其托盘图标。 -->
+              <menubox>
+                <item title="button.restore" command="restore" />
+                <item title="button.hide-window" command="hide" visible="eval:!data.hidden" />
+                <item title="button.close-window" command="close" />
+                <separator />
+                <item title="button.show-in-tray" command="toggleShowTray" visible="eval:data.hasProfile" checked="eval:data.showTray" />
+                <item title="button.edit-profile" command="openProfile" visible="eval:data.hasProfile" />
+              </menubox>
+            </gridbox>
+            <!-- 系统托盘图标：查看图标说明，切换隐藏或显示。 -->
+            <groupbox id="shell" label="label.shell-icons-list" axis="vertical" padding="24 9 7" spacing="3" name="shell">
+              <gridbox resizable="true" id="icons" empty="message.no-shell-icons" preferences="shellColWidths">
+                <column width="70%" title="column.shell-icon" field="tooltip" />
+                <column width="30%" title="column.shell-hidden" field="hidden">
+                  <checkbox command="toggleShellIcon" />
+                </column>
+                <!-- 系统托盘图标右键菜单：显示或隐藏选中的图标。 -->
+                <menubox>
+                  <item title="button.show-icon" command="toggleShellIcon" visible="eval:data.hidden" />
+                  <item title="button.hide-icon" command="toggleShellIcon" visible="eval:!data.hidden" />
+                </menubox>
+              </gridbox>
+              <static class="hint" label="hint.shell-icons" height="14" />
+            </groupbox>
+          </autolayout>
+        </panel>
+        <!-- 活动窗口页：查找当前窗口，查看窗口属性，选择需要托管的应用。 -->
+        <panel id="activewin">
+          <autolayout>
+            <script language="vfl">
+              H:|[tools]|
+              H:|[hint]|
+              H:|[active]|
+              V:|[tools]-4-[hint(14)]-4-[active]|
+            </script>
+            <hlayout id="finder-tools" height="auto" spacing="5" flow="wrap" name="tools">
+              <!-- 按标题、应用名称或窗口类名搜索。 -->
+              <editbox width="auto" id="filter" placeholder="label.search" />
+              <!-- 拾取窗口：在桌面选择窗口，并在活动列表中定位。 -->
+              <checkbox width="auto" id="finder" title="label.finder" full="true" />
+              <pushbutton width="auto" id="refresh-active" label="button.refresh" />
+            </hlayout>
+            <static class="hint" label="label.finder-hint" name="hint" />
+            <!-- 窗口详情：标题、类名、应用、位置与窗口句柄。 -->
+            <gridbox resizable="true" id="active" empty="message.no-active-windows" preferences="awColWidths" name="active">
+              <column width="36%" title="column.title" field="title" image="icon" />
+              <column width="22%" title="column.class" field="className" />
+              <column width="18%" title="column.app" field="appName" />
+              <column width="14%" title="column.position" field="position" />
+              <column width="10%" title="column.handler" field="handler" />
+              <!-- 活动窗口右键菜单：按托管状态提供管理或编辑配置操作。 -->
+              <menubox>
+                <item title="button.restore" command="restore" />
+                <item title="button.minimize-window" command="minimize" />
+                <item title="button.close-window" command="close" />
+                <separator />
+                <item title="button.edit-profile" command="openProfile" visible="eval:data.hasProfile" />
+                <item title="button.manage-window" command="manageWindow" visible="eval:!data.hasProfile" />
+                <item title="button.config-window" command="configWindow" visible="eval:!data.hasProfile" />
+              </menubox>
+            </gridbox>
+          </autolayout>
+        </panel>
+        <!-- 窗口配置页：维护应用的识别条件、启动行为和托盘偏好。 -->
+        <panel id="profiles">
+          <autolayout>
+            <script language="vfl">
+              H:|[list][divider(8)][details]|
+              V:|[list]|
+              V:|[divider]|
+              V:|[details]|
+            </script>
+            <!-- 按名称选择窗口配置，查看关联的窗口数量。 -->
+            <listbox id="profile-list" width="300" name="list">
+              <!-- 单个窗口配置的名称、使用窗口数和删除操作。 -->
+              <item class="profile-item">
+                <pushbutton field="label" command="edit" />
+                <pushbutton class="remove" command="delete" tooltip="button.delete-profile">×</pushbutton>
+              </item>
+              <!-- 窗口配置右键菜单：编辑或删除所选配置。 -->
+              <menubox>
+                <item title="button.edit-profile" command="edit" />
+                <item title="button.delete-profile" command="delete" />
+              </menubox>
+            </listbox>
+            <hsplitter id="split-divider" min-width="180" max-width="600" initial-width="300" name="divider" />
+            <vlayout padding="2 2 0" spacing="8" name="details">
+              <!-- 查看或修改当前配置，未选择时提示先选择配置。 -->
+              <panel id="editor" scroll="auto">
+                <!-- 尚未选择窗口配置。 -->
+                <static label="message.select-profile" id="empty-form" />
+                <vlayout id="profile-form" height="auto" spacing="8">
+                  <!-- 基本信息 -->
+                  <groupbox height="auto" label="profile-section.basic" spacing="4">
+                    <!-- 该窗口配置的标识名称 -->
+                    <hlayout flow="row" spacing="5">
+                      <static label="profile.name" width="auto" for="profile-name" share="label" />
+                      <editbox id="profile-name" field="name" />
+                    </hlayout>
+                    <!-- 进程 exe 文件名，如 NOTEPAD.EXE；大小写不敏感 -->
+                    <hlayout flow="row" spacing="5">
+                      <static label="profile.app-name" width="auto" for="profile-app-name" share="label" />
+                      <editbox id="profile-app-name" field="appName" />
+                    </hlayout>
+                    <!-- 窗口类名匹配模式，支持 * 和 ? 通配符 -->
+                    <hlayout flow="row" spacing="5">
+                      <static label="profile.class-pattern" width="auto" for="profile-class-pattern" share="label" />
+                      <editbox id="profile-class-pattern" field="classPattern" />
+                    </hlayout>
+                    <!-- 窗口标题匹配模式，支持 * 和 ? 通配符 -->
+                    <hlayout flow="row" spacing="5">
+                      <static label="profile.title-pattern" width="auto" for="profile-title-pattern" share="label" />
+                      <editbox id="profile-title-pattern" field="titlePattern" />
+                    </hlayout>
+                    <!-- 托盘图标文件（*.ico/*.exe/*.dll）；空则使用窗口自带图标 -->
+                    <hlayout flow="row" spacing="5">
+                      <static label="profile.icon-path" width="auto" for="profile-icon-path" share="label" />
+                      <editbox id="profile-icon-path" field="iconPath" />
+                      <pushbutton id="browse" label="button.browse-icon" width="auto" />
+                    </hlayout>
+                  </groupbox>
+                  <!-- 核心功能 -->
+                  <groupbox height="auto" label="profile-group.basic" spacing="4">
+                    <tilelayout column-width="140" column-gap="8" row-gap="6">
+                      <!-- 启用该窗口配置的托管 -->
+                      <checkbox title="profile.enabled" name="enabled" />
+                      <!-- 该配置的托管窗口放入托盘 -->
+                      <checkbox title="profile.show-in-tray" name="showInTray" />
+                      <!-- 启动时最小化托管窗口 -->
+                      <checkbox title="profile.start-minimized" name="startMinimized" />
+                      <!-- 启动时最大化托管窗口 -->
+                      <checkbox title="profile.start-maximized" name="startMaximized" />
+                      <!-- 启动时隐藏托管窗口进托盘 -->
+                      <checkbox title="profile.start-hidden" name="startHidden" />
+                      <!-- 始终隐藏任务栏按钮 -->
+                      <checkbox title="profile.hide-taskbar-always" name="hideTaskbarAlways" />
+                      <!-- 启动时应用透明度 -->
+                      <checkbox title="profile.transparency-enabled" name="transparencyEnabled" />
+                    </tilelayout>
+                  </groupbox>
+                  <!-- 窗口属性 -->
+                  <groupbox height="auto" label="profile-group.window" spacing="4">
+                    <tilelayout column-width="140" column-gap="8" row-gap="6">
+                      <!-- 启动时应用窗口属性（置顶/分层等） -->
+                      <checkbox title="profile.set-attributes-on-start" name="setAttrsOnStart" />
+                      <!-- 窗口保持永远置顶 -->
+                      <checkbox title="profile.topmost" name="topmost" />
+                      <!-- 使用分层窗口样式 -->
+                      <checkbox title="profile.layered" name="layered" />
+                      <!-- 处理 SDI 单文档应用窗口 -->
+                      <checkbox title="profile.handle-sdi" name="handleSdi" />
+                      <!-- 安全模式：跳过高级处理 -->
+                      <checkbox title="profile.safe-mode" name="safeMode" />
+                      <!-- 不可挂钩窗口的额外处理 -->
+                      <checkbox title="profile.unhookable-extra" name="unhookableExtra" />
+                      <!-- 64 位兼容：走 64 位挂钩路径 -->
+                      <checkbox title="profile.compat64-bit" name="compat64Bit" />
+                      <!-- 不可挂钩的窗口回退到状态监控轮询 -->
+                      <checkbox title="profile.status-monitor-fallback" name="statusMonitorFallback" />
+                    </tilelayout>
+                  </groupbox>
+                  <!-- 匹配与其他 -->
+                  <groupbox height="auto" label="profile-group.other" spacing="4">
+                    <tilelayout column-width="140" column-gap="8" row-gap="6">
+                      <!-- 启用标题模式匹配 -->
+                      <checkbox title="profile.title-match" name="titleMatch" />
+                      <!-- 启用类名模式匹配 -->
+                      <checkbox title="profile.class-match" name="classMatch" />
+                      <!-- 仅托管有子窗口的窗口 -->
+                      <checkbox title="profile.only-windows-with-children" name="onlyWindowsWithChildren" />
+                      <!-- 启用复杂度过滤（子窗口数阈值） -->
+                      <checkbox title="profile.complexity-enabled" name="complexityEnabled" />
+                      <!-- 视为主导窗口（应用主窗口） -->
+                      <checkbox title="profile.dominant" name="dominant" />
+                      <!-- 锁定设置：启动时忽略属性修改 -->
+                      <checkbox title="profile.lock-settings" name="lockSettings" />
+                      <!-- 锁定该窗口配置本身 -->
+                      <checkbox title="profile.locked" name="locked" />
+                      <!-- 轮询模式：用轮询代替事件钩子 -->
+                      <checkbox title="profile.use-polling" name="usePolling" />
+                      <!-- 托盘图标提示文字使用窗口配置名称 -->
+                      <checkbox title="profile.use-profile-name-as-tooltip" name="useProfileNameAsTooltip" />
+                      <!-- 使用配置图标文件作为托盘图标 -->
+                      <checkbox title="profile.icon-from-profile" name="iconFromProfile" />
+                    </tilelayout>
+                  </groupbox>
+                  <!-- 数值与其他 -->
+                  <groupbox height="auto" label="profile-section.numeric" spacing="4">
+                    <!-- 复杂度过滤阈值：子窗口数达到该值才托管；0 表示不过滤 -->
+                    <hlayout flow="row" spacing="5">
+                      <static label="profile.complexity" width="auto" for="profile-complexity" share="label" />
+                      <editbox id="profile-complexity" field="complexity" />
+                    </hlayout>
+                    <!-- 启动时透明度 0（不透明）- 9（最透明），拖动滑块调整 -->
+                    <hlayout flow="row" spacing="5">
+                      <static label="profile.transparency" width="auto" for="profile-transparency" share="label" />
+                      <slider id="profile-transparency" output="profile-transparency-val" min="0" max="9" step="1" field="transparency" />
+                    </hlayout>
+                  </groupbox>
+                </vlayout>
+              </panel>
+              <!-- 配置操作：新建、保存、撤销未保存的修改，或确认删除。 -->
+              <hlayout id="footer" height="auto" justify="end" spacing="5" flow="wrap">
+                <pushbutton width="auto" id="new" label="button.new-profile" />
+                <pushbutton width="auto" id="save" label="button.save-profile" />
+                <pushbutton width="auto" id="revert" label="button.revert-profile" />
+                <pushbutton width="auto" id="delete" label="button.delete-profile" />
+              </hlayout>
+            </vlayout>
+          </autolayout>
+        </panel>
+        <!-- 日志页：查看最近的运行记录和日志文件位置。 -->
+        <panel id="logs">
+          <vlayout>
+            <!-- 最近日志 -->
+            <groupbox id="logbox" label="logs.recent" axis="vertical" padding="24 9 9">
+              <autolayout>
+                <script language="vfl">
+                  H:|[tools]|
+                  H:|[meta]|
+                  H:|[lines]|
+                  V:|[tools]-5-[meta(14)]-5-[lines]|
+                </script>
+                <hlayout id="log-tools" height="auto" spacing="5" flow="wrap" name="tools">
+                  <!-- 自动刷新：停留在日志页时定期取得最新记录。 -->
+                  <checkbox width="auto" id="auto-log" title="logs.auto-refresh" full="true" />
+                  <pushbutton width="auto" id="refresh-log" label="button.refresh" />
+                  <pushbutton width="auto" id="open-log" label="button.open-log-folder" />
+                </hlayout>
+                <!-- 当前日志级别与日志文件路径。 -->
+                <static id="meta" class="hint" name="meta" />
+                <editbox multiline="true" readonly="true" id="log-text" class="zui-pane" mode="lines" name="lines" />
+              </autolayout>
+            </groupbox>
+          </vlayout>
+        </panel>
+      </tablayout>
+    </panel>
+    <!-- 显示最近一次操作的结果。 -->
+    <statusbar id="status" height="auto">ZTrayIt</statusbar>
+    <!-- 确认删除窗口配置或卸载程序，也可以取消操作。 -->
+    <messagebox id="overlay">
+      <pushbutton id="ok" command="accept" label="button.ok" />
+      <pushbutton id="cancel" command="cancel" label="button.cancel" />
+    </messagebox>
+  </vlayout>
 </window>

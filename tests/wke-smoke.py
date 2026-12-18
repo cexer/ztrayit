@@ -667,9 +667,20 @@ def compare_layouts():
                         return [content.top-panel.top,panel.right-content.right,
                                 panel.bottom-content.bottom,content.left-panel.left];
                     })())"""))
-                    # XP draws a 1 px frame inside the measured outer rect.
+                    # XP and modern themes have a CSS border. Win98 paints an inset bevel.
+                    assert js("""(function(){
+                        var shell=$(".zui-window"), frame=shell.children(".zui-vlayout");
+                        var body=frame.children(".zui-window-content");
+                        var title=frame.children(".zui-titlebar");
+                        return shell.length===1 && !shell.is("[axis]") && frame.length===1 &&
+                            frame.attr("axis")==="vertical" && body.length===1 && body.is(".zui-panel") &&
+                            !body.is("[axis],.zui-frame") && body.children(".zui-vlayout").length===1 &&
+                            title.length===1 && title[0].getBoundingClientRect().bottom===body[0].getBoundingClientRect().top &&
+                            body[0].getBoundingClientRect().bottom===shell[0].getBoundingClientRect().bottom &&
+                            $("#main-panel").is(".zui-panel.zui-frame");
+                    })()""")=="true",key
                     border = int(js("parseInt(getComputedStyle(document.getElementById('main-panel'),null).borderLeftWidth,10)"))
-                    assert border == (1 if theme=="winxp" else 0), (key,border)
+                    assert border == (0 if theme=="classic" else 1), (key,border)
                     assert gaps == [8+border]*4, (key,gaps)
                     if page=="profiles":
                         assert js("document.getElementById('profile-list').getBoundingClientRect().top===document.getElementById('page').getBoundingClientRect().top")=="true"
@@ -705,7 +716,7 @@ def check_editor_menu():
             w.wkeFireMouseEvent(view,msg,x,y,flags)
         w.wkeFireContextMenuEvent(view,x,y,0)
         return json.loads(js("""JSON.stringify([].map.call(document.querySelectorAll('#menu button'),function(b){
-            return [b.getAttribute('invoke'), b.disabled, b.lastChild.textContent];
+            return [b.getAttribute('invoke'), b.disabled, $(b).find('[i18n]').text()];
         }))"""))
     def choose(command):
         x,y=point('#menu button[invoke="'+command+'"]')
@@ -732,6 +743,8 @@ def check_editor_menu():
         print("Edit menu",selector,items,flush=True)
         commands=["copy","select-all"] if selector=="#help" else ["cut","copy","paste","select-all"]
         assert [i[0] for i in items]==commands
+        assert json.loads(js("""JSON.stringify($("#menu .zui-shortcut").map(function(){return $(this).text();}).get())""")) == [
+            {"cut":"Ctrl+X","copy":"Ctrl+C","paste":"Ctrl+V","select-all":"Ctrl+A"}[cmd] for cmd in commands]
         assert all(label==strings("zh_CN")["edit."+cmd] for cmd,_,label in items)
         choose("select-all")
         def selected():

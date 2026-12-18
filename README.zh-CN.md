@@ -6,13 +6,13 @@ English overview: see [README.md](README.md).
 
 ## ZionJS 桌面界面
 
-运行 `bin/ztrayit.exe` 即可启动。程序通过 [ZionJS](https://github.com/cexer/zionjs) 的 C 接口创建 WKE 窗口，使用动态 LuaJIT 渲染 `bin/ui/app.xml`。框架资源在 `bin/zionjs/`，页面缓存为 `bin/ui/app.html`。中文系统默认简体中文，其他系统默认英文，已保存的语言选择优先。[ZionJS 1.0.0.17 的 JS 接口](https://cexer.github.io/zionjs/zh/javascript.html)提供控件和宿主通信，`zapp` 管理业务数据和动作。详见 [模板机制](docs/zui-template.md)。
+运行 `bin/ztrayit.exe` 即可启动。程序通过 [ZionJS](https://github.com/cexer/zionjs) 的 C 接口创建 WKE 窗口，使用动态 LuaJIT 渲染 `bin/ui/app.xml`。框架资源在 `bin/zionjs/`，页面缓存为 `bin/ui/app.html`。中文系统默认简体中文，其他系统默认英文，已保存的语言选择优先。[ZionJS 1.0.0.18 的 JS 接口](https://cexer.github.io/zionjs/zh/javascript.html)提供控件和宿主通信，`zapp` 管理业务数据和动作。详见 [模板机制](docs/zui-template.md)。
 
 使用 VS2022、Windows tar 和 `build.bat`（默认 Release x64） 构建。LuaJIT 源码随仓库提供，WKE x64 DLL 自动部署到 bin/。安装 64 位 Python 3 和 Pillow 后用 npm run test:wke 运行模板及真实内核模拟数据回归。截图在 tmp/wke-smoke。
 
 ## XML 与 ZUT
 
-[下载 ZTrayIt 1.0.0.3 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.3)。完整解压后运行 `ztrayit.exe`，设置保存在 `settings/` 目录。
+[下载 ZTrayIt 1.0.0.4 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.4)。完整解压后运行 `ztrayit.exe`，设置保存在 `settings/` 目录。
 
 [app.xml](bin/ui/app.xml) 以 `window` 为根。在 `tabstrip` 中声明 `tab`，由 `target` 指向 `tablayout` 里的 `panel`。`gridbox` 使用 `column` 绑定字段，`menubox` 中的 `item` 和 `separator` 按顺序组成右键菜单。原生 HTML 可以直接混排。ZUT 中 `{{ code }}` 和 `{% code %}` 都执行 Lua，输出表达式用 `#{expr}`。参阅[模板手册](https://cexer.github.io/zionjs/zh/templates.html)和 [EverEdit 着色说明](tools/everedit/README.md)。
 
