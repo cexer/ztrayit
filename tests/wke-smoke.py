@@ -57,7 +57,7 @@ windows = [{"appName": "EDITOR.EXE", "title": "<Panel>", "className": "Demo", "h
             "profileName": "Sample", "managed": True, "x": 1, "y": 2, "w": 600, "h": 450}]
 responses = {
     "getBootstrap": {"strings": strings("zh_CN"), "version": "WKE preview", "language": "zh_CN",
-                     "themes": ["default","win98","winxp","sample-dark"],
+                     "themes": ["modern","win98","winxp","sample-dark"],
                      "options": {"uiTheme": "win98", "selfTrayIcon": True, "groupIcons": True},
                      "languages": [{"name": "zh_CN", "displayName": "简体中文"}, {"name": "en_US"}],
                      "scanIntervalMs": 3000, "logLevels": ["INFO", "DEBUG"], "logLevel": "INFO"},
@@ -73,8 +73,8 @@ def bridge(es):
     raw = w.wkeJSToTempString(es,w.wkeJSParam(es,1)).decode()
     if name=="window.readTheme":
         assert raw in responses["getBootstrap"]["themes"]
-        if raw == "sample-dark": raw = "default"
-        return w.wkeJSString(es,(root/"bin/zionjs/themes"/(raw+".css")).read_bytes())
+        if raw == "sample-dark": raw = "modern"
+        return w.wkeJSString(es,theme_css(raw))
     request = {"name":name,"args":json.loads(raw)}
     if request["name"] == "saveProfile":
         profiles[0] = request["args"]["profile"]
@@ -227,7 +227,7 @@ def check_reflow():
 
 
 def check_title_buttons(classic):
-    theme = "classic" if classic else "default"
+    theme = "classic" if classic else "modern"
     start = len(calls)
     for state in ("minimize", "maximize", "restore", "close"):
         key = "maximize" if state == "restore" else state
@@ -361,7 +361,7 @@ def shot(name):
     buf = c.create_string_buffer(880 * 660 * 4)
     w.wkePaint2(view, buf, 880 * 4)
     assert js("document.getElementById('page').scrollWidth<=document.getElementById('page').clientWidth") == "true", name
-    if name in ("options","english","default"):
+    if name in ("options","english","modern"):
         assert js("Math.abs(document.getElementById('checks').lastElementChild.getBoundingClientRect().bottom-document.getElementById('runtime').getBoundingClientRect().bottom)<=1") == "true", name
         assert js("document.getElementById('help').offsetHeight > 90") == "true", name
         assert js("Math.abs(document.getElementById('about').getBoundingClientRect().bottom-document.getElementById('page').getBoundingClientRect().bottom)<=1") == "true", name
@@ -641,7 +641,7 @@ def compare_layouts():
     target.mkdir(exist_ok=True, parents=True)
     for lang in ("zh_CN","en_US"):
         js("__zionjsEvent('onLangChanged',JSON.stringify("+json.dumps({"language":lang,"strings":strings(lang)})+"))")
-        for theme in ("classic","default","winxp"):
+        for theme in ("classic","modern","winxp"):
             js("document.getElementById('tab-options').click()")
             choose_theme("win98" if theme=="classic" else theme)
             for page in ("options","windows","activewin","profiles","logs"):
@@ -692,6 +692,34 @@ def compare_layouts():
                         })())"""))
                         assert len(gaps)==(6 if page=="profiles" else 1) and set(gaps)=={8+border}, (key,gaps)
                     im=surface(width,height)
+                    if page=="activewin":
+                        assert js('$("#active .managed").css("background-color")')=="rgb(238, 248, 238)", key
+                    if theme=="modern":
+                        left,right,top,bottom = json.loads(js("""JSON.stringify((function(){
+                            var tab=$("#tabs .selected")[0].getBoundingClientRect();
+                            var pane=$("#main-panel")[0].getBoundingClientRect();
+                            return [tab.left,tab.right,pane.top,tab.bottom];
+                        })())"""))
+                        assert bottom==top+1, (key,top,bottom)
+                        # The selected tab covers the panel rule, not the adjacent tabs.
+                        assert all(im.getpixel((x,y))==(255,255,255)
+                                   for x in range(left+2,right-2) for y in (top-1,top,top+1)),key
+                        assert im.getpixel((width-25,top))==(187,203,214),key
+                    if page=="profiles":
+                        assert js("""(function(){
+                            var row=$("#profile-list .profile-item").first();
+                            var edit=row.find("[invoke=edit]")[0].getBoundingClientRect();
+                            var del=row.find("[invoke=delete]")[0].getBoundingClientRect();
+                            return edit.width>0 && edit.right<=del.left && del.width===29 &&
+                                del.right<=row[0].getBoundingClientRect().right;
+                        })()""")=="true",key
+                        x,y = json.loads(js("""JSON.stringify((function(){
+                            var r=$("#profile-list [invoke=delete]")[0].getBoundingClientRect();
+                            return [Math.round((r.left+r.right)/2),Math.round((r.top+r.bottom)/2)];
+                        })())"""))
+                        # A white cross on a selected row's white button is invisible.
+                        assert min(sum(im.getpixel((i,j))) for i in range(x-5,x+5)
+                                   for j in range(y-5,y+5)) < 430,key
                     im.save(target/key)
                     entry={"image":key}
                     if baseline:
@@ -831,6 +859,14 @@ def check_lazy_tabs():
     print("Tab lazy mount, early selection, background completion and node reuse passed")
 
 
+theme_files = {}
+
+
+def theme_css(name):
+    base = root/"bin/zionjs/themes"/(name+".css")
+    return b"\n".join(p.read_bytes() for p in [base, *theme_files.get(name, [])])
+
+
 def check():
     w.wkeResize(view, 880, 660)
     ui = root / 'bin/ui'
@@ -880,8 +916,19 @@ def check():
     assert body.count("vfl=") == (1 if example else 5)
     def asset(name):
         return (root/"bin" if name.startswith("zionjs/") else ui)/name
-    html = body
-    html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m: ('<style id="zionjs-theme">' if '/themes/' in m[1] else '<style>') + asset(m[1]).read_text(encoding='utf8') + '</style>', html)
+    theme_files.clear()
+    def register(match):
+        theme_files.setdefault(match[2], []).append(asset(match[1]))
+        return ""
+    html = re.sub(r'<link rel="stylesheet" href="([^"]+)" theme="([^"]+)">',register,body)
+    def css(match):
+        path=asset(match[1])
+        if match[1].startswith("zionjs/themes/"):
+            return '<style id="zionjs-theme">'+theme_css(path.stem).decode("utf8")+'</style>'
+        opening = '<style class="component">' if match[1].startswith(("zionjs/components/","components/")) else '<style>'
+        return opening+path.read_text(encoding="utf8")+'</style>'
+    html = re.sub(r'<link rel="stylesheet" href="([^"]+)">',css,html)
+    html = html.replace('</style><style class="component">', "\n")
     html = re.sub(r'<script src="([^"]+)"></script>', lambda m: '<script>' + asset(m[1]).read_text(encoding='utf-8-sig') + '</script>', html)
     w.wkeLoadHTML(view, html.encode())
     pump(.35)
@@ -1014,9 +1061,9 @@ def check():
     check_tip("#tab-logs",strings("en_US")["tab.logs"],"tab-en")
     choose_theme("sample-dark")
     choose_theme("winxp")
-    choose_theme("default")
-    assert js("document.body.className") == "default"
-    shot("default")
+    choose_theme("modern")
+    assert js("document.body.className") == "modern"
+    shot("modern")
     check_tip("#checks input",strings("en_US")["tip.single-click-activate"],"check-en")
     check_title_buttons(False)
     js("__zionjsEvent('onOpenProfile',JSON.stringify({name:'Sample'}))")
@@ -1053,7 +1100,7 @@ def check():
     check_drag()
     check_dimensions()
     # A missing dependency must not silently select another layout.
-    adapter = (root / "bin/zionjs/components/autolayout.js").read_text(encoding="utf8")
+    adapter = (root / "bin/zionjs/components/layout/autolayout.js").read_text(encoding="utf8")
     # Keep the missing-solver probe separate from the live layout engine.
     missing = js("""(function(){
         var ZionJS={}, ZUI={};

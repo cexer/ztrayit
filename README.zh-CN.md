@@ -25,6 +25,7 @@ English overview: see [README.md](README.md).
 - **全局选项（分组）**：核心功能（单击激活、前台最小化、仅最小化显示图标、Shift 快捷最小化、禁用快速最小化、自身托盘图标、开机自启、同应用图标合并）；窗口与其他（显示句柄、菜单窗口属性、状态监控兜底、不可挂钩额外处理、配置名提示、Shell 图标移除、关闭时只放入托盘不退出应用）。
 - **列表列宽记忆**：托管窗口/活动窗口/图标列表三张表列宽持久化（settings.xml），容器缩小不压缩列宽，仅手动拖拽或末列补留白改变列宽。
 - **界面主题**：在「全局 → 运行时 → 界面主题」下拉框中选择 Windows 98、Windows XP、现代主题或自定义主题。启动时枚举 `zionjs/themes/` 下的 CSS 文件，文件名主体使用英文字母、数字、下划线或连字符。添加后重启即可选择。
+  [主题样式说明](https://cexer.github.io/zionjs/zh/themes.html)介绍了 `win98`、`winxp` 和 `modern`。组件专属 CSS 和 ZUT 放在同一目录，不进入主题下拉列表。
 - **Win98 外观参考**：[wieslawsoltes/Win98](https://github.com/wieslawsoltes/Win98)（MIT），见 [截图](docs/images/zh/shot_options.png)。
 - **日志页**：应用日志级别、最近日志、一键清空、打开日志目录。
 - **Shell 图标清理**：NIS_HIDDEN 隐藏多余 Shell 托盘图标（可配）。

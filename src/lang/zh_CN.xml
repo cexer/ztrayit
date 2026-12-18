@@ -35,7 +35,7 @@
     <S key="label.theme">界面主题</S>
     <S key="theme.win98">Windows 98</S>
     <S key="theme.winxp">Windows XP</S>
-    <S key="theme.default">现代</S>
+    <S key="theme.modern">现代</S>
 
     <S key="label.options-section">全局选项</S>
     <S key="label.language">界面语言</S>

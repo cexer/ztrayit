@@ -8,7 +8,7 @@ ZTrayIt 通过 ZionJS 创建窗口，用 XML 声明控件。框架随附 jQuery 
 - 窗口内部由 `vlayout` 排列标题栏和无边框内容区。应用的 `vlayout` 在内容区内排列标签栏、主面板和状态栏。主面板使用 `border="true"` 取得当前主题的标签页边框。
 - `window.zut` 先声明私有 `titlebar`，再声明窗口。共用菜单浮层由 `menubox.zut` 定义，编辑菜单由 `editbox.zut` 声明，右键打开时按只读状态和选区更新。
 - 窗口直接包含 `<style src="style.css"/>` 和两个 `<script src="…"/>`。框架先加载，随后依次运行 app.js 和 view.js。
-- bin/zionjs/components 下的 groupbox.zut 对应 groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
+- bin/zionjs/components/groupbox/ 下的 groupbox.zut 对应 groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
 - ZTrayIt 1.0.0.4 使用 [ZionJS 1.0.0.18](https://github.com/cexer/zionjs)。参阅[XML 与模板语法](https://cexer.github.io/zionjs/zh/templates.html)。
 - src/ui/zion_host.cpp 使用 zionjsCreateWindow 加载 ui/app.xml，接收 onWebCall 并通过 zionjsPostToWeb 投递事件。托盘消息循环继续由应用驱动，窗口关闭时隐藏，退出时调用 zionjsDestroyWindow。
 - ZionJS 用 compiler.lua 和 LuaJIT 展开模板。ui.js 提供挂载和事件能力，components 目录下的 ZUT 与 JS 实现控件交互，view.js 绑定业务数据，app.js 处理领域操作。
@@ -54,7 +54,7 @@ listbox 用于单列配置选择。gridbox 有列头、列宽和多列数据，�
 
 缓存保留 CSS 和 JS 引用。原生桥令牌、当前窗口和个人配置不落入缓存。WKE 加载前再内联资源，因此改 JS 和 CSS 无须清缓存。直接双击 HTML 只能查看静态部分，实时业务数据需要宿主。
 
-bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，主题来自 zionjs/themes/ 下的 CSS，包括 win98、winxp 和 default。style.css 只保留业务状态色。
+bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 只提供文档基础。组件结构样式与主题覆盖样式由 ZUT 显式引用。主题列表只枚举 zionjs/themes/ 下的公共 CSS。style.css 只保留业务状态色。
 
 ## 组件示例
 

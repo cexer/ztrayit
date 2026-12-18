@@ -131,7 +131,7 @@ bool TrayConfig::load(const ZString& path)
     m_options.uiTheme = optionsNode.attribute(ZTEXT("uiTheme")).as_string();
     if (m_options.uiTheme.empty())
         m_options.uiTheme = _readBoolAttr(optionsNode, ZTEXT("uiClassic"), true)
-            ? ZTEXT("win98") : ZTEXT("default");
+            ? ZTEXT("win98") : ZTEXT("modern");
     m_options.shellIconsRemoval = _readBoolAttr(optionsNode, ZTEXT("shellIconsRemoval"), m_options.shellIconsRemoval);
 
     m_shellHiddenIcons.clear();

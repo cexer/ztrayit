@@ -33,7 +33,7 @@
 <S key="label.theme">Theme</S>
 <S key="theme.win98">Windows 98</S>
 <S key="theme.winxp">Windows XP</S>
-<S key="theme.default">Modern</S>
+<S key="theme.modern">Modern</S>
 <S key="label.options-section">Global Options</S>
 <S key="label.language">UI Language</S>
 <S key="label.log-level">Log Level</S>

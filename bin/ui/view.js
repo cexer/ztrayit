@@ -38,11 +38,11 @@
     function applyTheme() {
         var boot = z.boot(), name = boot.options.uiTheme;
         if ((boot.themes || []).indexOf(name) < 0) name = "win98";
-        if (document.body.className !== name) {
+        if (ZUI.theme() !== name) {
             try { ZUI.theme(name); }
             catch (error) {
                 console.error("Cannot apply theme", name, error);
-                if (document.body.className !== "win98") ZUI.theme("win98");
+                if (ZUI.theme() !== "win98") ZUI.theme("win98");
             }
         }
         window.sync(z.boot().language);
@@ -57,8 +57,8 @@
             var key = "theme." + name;
             return {name:name, displayName:ZI18N.has(key) ? ZT(key) : name};
         });
-        $(picker).dropbox.options(themes, document.body.className, function (name) {
-            var previous = document.body.className;
+        $(picker).dropbox.options(themes, ZUI.theme(), function (name) {
+            var previous = ZUI.theme();
             if (name === previous) return;
             try {
                 ZUI.theme(name);
@@ -328,7 +328,7 @@
         }
         function point(selector) { return center(document.querySelector(selector)); }
         var controls = {
-            width: innerWidth, theme: document.body.className,
+            width: innerWidth, theme: ZUI.theme(),
             themes: z.boot().themes, themePoint: point("#theme"),
             points: [].map.call(document.querySelectorAll("#tabs button,input[name=singleClickActivate]"), function (el) {
                 return center(el).concat(!!el.checked);

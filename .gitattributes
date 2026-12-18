@@ -1,1 +1,2 @@
 bin/zionjs/jquery.js -text
+bin/zionjs/components/layout/solver.js -text

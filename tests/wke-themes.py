@@ -63,12 +63,12 @@ if __name__=="__main__":
             shutil.copytree(source/folder,n.data/folder,ignore=shutil.ignore_patterns("*.html"))
         themes=n.data/"zionjs/themes"
         extra=themes/"sample-dark.css"
-        shutil.copyfile(themes/"default.css",extra)
+        shutil.copyfile(themes/"modern.css",extra)
         (themes/"skip.css").mkdir()
         config=n.data/"settings/settings.xml"
         config.parent.mkdir()
         config.write_text('<TrayItConfig><Options uiClassic="0"/></TrayItConfig>')
-        run("default","winxp")
+        run("modern","winxp")
         run("winxp","sample-dark")
         run("sample-dark")
         extra.unlink()

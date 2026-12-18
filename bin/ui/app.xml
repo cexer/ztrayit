@@ -208,8 +208,11 @@
             <listbox id="profile-list" width="300" name="list">
               <!-- 单个窗口配置的名称、使用窗口数和删除操作。 -->
               <item class="profile-item">
-                <pushbutton field="label" command="edit" />
-                <pushbutton class="remove" command="delete" tooltip="button.delete-profile">×</pushbutton>
+                <hlayout height="27">
+                  <pushbutton class="flat" field="label" command="edit"/>
+                  <pushbutton class="compact remove" width="37" inset="2 4"
+                              command="delete" tooltip="button.delete-profile">×</pushbutton>
+                </hlayout>
               </item>
               <!-- 窗口配置右键菜单：编辑或删除所选配置。 -->
               <menubox>
@@ -363,7 +366,7 @@
                 </hlayout>
                 <!-- 当前日志级别与日志文件路径。 -->
                 <static id="meta" class="hint" name="meta" />
-                <editbox multiline="true" readonly="true" id="log-text" class="zui-pane" mode="lines" name="lines" />
+                <editbox multiline="true" readonly="true" id="log-text" mode="lines" name="lines" />
               </autolayout>
             </groupbox>
           </vlayout>

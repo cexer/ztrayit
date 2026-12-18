@@ -9,10 +9,10 @@
 | 文件 | 职责 |
 | --- | --- |
 | `ui/app.xml` | 唯一业务界面声明，页面、分组、布局参数、字段、动作、菜单 |
-| `zionjs/components/*.zut` | 控件结构、主控件、属性转发和重复内容 |
+| `zionjs/components/<name>/<name>.zut` | 控件结构、主控件、属性转发和重复内容 |
 | `zionjs/compiler.lua`、`ui.js` | LuaJIT 渲染和 ES5 实例化、交互 |
 | `zionjs/layout.js` | 读取声明、测量及排版 |
-| `zionjs/ui.css`、`themes/default.css`、`themes/win98.css`、`themes/winxp.css` | 通用结构、现代主题、Win98 和 XP 主题 |
+| `zionjs/ui.css`、`themes/modern.css`、`themes/win98.css`、`themes/winxp.css` | 通用样式和三套主题的公共外观。组件的基础与主题 CSS 由各自的 ZUT 显式引入 |
 | `ui/view.js`、`app.js`、`style.css` | 业务绑定、领域操作、业务状态色 |
 
 `window.zut` 输出一份完整 HTML。宿主读取固定本地资源，向 WKE 提交内存文档。改 XML、ZUT 或 Lua 后重启，检查日志中的 `ZionJS app.xml cache=written`。重复启动应为 `hit`。缓存 `ui/app.html` 由程序生成，CSS 和 JS 在加载时内联，单改它们无需清缓存。双击 HTML 不能验证原生桥。
