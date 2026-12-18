@@ -10,7 +10,7 @@
 | --- | --- |
 | `ui/app.xml` | 唯一业务界面声明，页面、分组、布局参数、字段、动作、菜单 |
 | `zionjs/components/*.zut` | 控件结构、主控件、属性转发和重复内容 |
-| `zionjs/compiler.lua`、`runtime.js` | LuaJIT 渲染和 ES5 实例化、交互 |
+| `zionjs/compiler.lua`、`ui.js` | LuaJIT 渲染和 ES5 实例化、交互 |
 | `zionjs/layout.js` | 读取声明、测量及排版 |
 | `zionjs/ui.css`、`themes/default.css`、`themes/win98.css`、`themes/winxp.css` | 通用结构、现代主题、Win98 和 XP 主题 |
 | `ui/view.js`、`app.js`、`style.css` | 业务绑定、领域操作、业务状态色 |

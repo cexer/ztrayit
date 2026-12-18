@@ -9,7 +9,7 @@ ZTrayIt 通过 ZionJS 创建窗口，用 XML 声明控件。框架随附 jQuery 
 - bin/zionjs/components 下的 groupbox.zut 对应 groupbox。全局选项和配置复选框都用 name 绑定各自业务字段。
 - ZTrayIt 1.0.0.3 使用 [ZionJS 1.0.0.17](https://github.com/cexer/zionjs)。参阅[XML 与模板语法](https://cexer.github.io/zionjs/zh/templates.html)。
 - src/ui/zion_host.cpp 使用 zionjsCreateWindow 加载 ui/app.xml，接收 onWebCall 并通过 zionjsPostToWeb 投递事件。托盘消息循环继续由应用驱动，窗口关闭时隐藏，退出时调用 zionjsDestroyWindow。
-- ZionJS 用 compiler.lua 和 LuaJIT 展开模板。runtime.js 提供挂载和事件能力，components 目录下的 ZUT 与 JS 实现控件交互，view.js 绑定业务数据，app.js 处理领域操作。
+- ZionJS 用 compiler.lua 和 LuaJIT 展开模板。ui.js 提供挂载和事件能力，components 目录下的 ZUT 与 JS 实现控件交互，view.js 绑定业务数据，app.js 处理领域操作。
 
 ## 切页与数据刷新
 
