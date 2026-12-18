@@ -191,8 +191,11 @@ def hover_checks(controls):
     def move(point):
         x,y = [round(v*scale) for v in point]
         send(host, 0x200, 0, x | (y << 16))
+    # Prime the layered surface before comparing two hover/leave cycles.
+    move(points[0])
+    time.sleep(.12)
     move((4,12))
-    send(host, 0x2A3)  # WM_MOUSELEAVE, same neutral state for both captures
+    send(host, 0x2A3)
     time.sleep(.12)
     before = capture("hover-before")
     for idx in (0,3,6,7,11,14,13,1):
@@ -200,7 +203,7 @@ def hover_checks(controls):
         move(points[(idx+1)%len(points)])
         time.sleep(.04)
     move((4,12))
-    send(host, 0x2A3)  # WM_MOUSELEAVE, same neutral state for both captures
+    send(host, 0x2A3)
     time.sleep(.12)
     after = capture("hover-after")
     report["hoverDiff"] = ImageChops.difference(before,after).getbbox()
@@ -354,8 +357,9 @@ if __name__ == "__main__":
         report["readyLogMs"] = round((datetime.fromisoformat(ready).timestamp()-report["created"])*1000, 2)
         host = wait(main_hwnd)
         wait(lambda: u.IsWindowVisible(host))
+        # The layered window can be visible before WKE presents its first frame.
+        time.sleep(.35)
         if args.icons_only:
-            time.sleep(.35)
             capture("icon-window")
             check_icons()
             raise SystemExit(0)
@@ -365,7 +369,9 @@ if __name__ == "__main__":
         if suffix:
             assert "Test instance suffix active: "+suffix in log()
         controls = probe("options")
-        if controls["buttons"][0][1] < 17:
+        if controls["theme"] == "winxp":
+            assert all(button[1] == 14.5 for button in controls["buttons"])
+        elif controls["theme"] == "win98":
             assert all(button[1]==12 for button in controls["buttons"])
         hover_checks(controls)
         report["titleHoverSkipped"] = args.no_cursor
