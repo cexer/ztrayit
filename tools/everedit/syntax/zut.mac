@@ -1,4 +1,4 @@
-' ZUT: XML component -> CDATA HTML -> CSS/JavaScript -> LuaJIT template tokens
+' ZUT: XML envelope -> raw HTML -> CSS/JavaScript -> LuaJIT template tokens
 ' EverEdit 5.0. Uses a private ZUT palette and stock JavaScript rules.
 Include(".\const.mac")
 Set zut = CreateParser()
@@ -22,14 +22,10 @@ Sub Templates(ByVal parent)
     Next
 End Sub
 
-' Keep XML comments distinct from the template text in CDATA.
-Set markup = zut.CreateRegion(COLOR_DEFAULT, "+<![CDATA[+", "+]]>+", True)
-markup.Name = "source.html"
-markup.AddItem zut.CreateItem(COLOR_COMMENT2, "<!\[CDATA\[|\]\]>", True)
-zut.AddRegion markup
-zut.AddRegion zut.CreateRegion(COLOR_COMMENT1, "+<!--+", "+-->+", True)
+' Raw template markup and component scripts share the same top-level parser.
+Set markup = zut.DefaultRegion
 zut.AddRegion zut.CreateRegion(COLOR_COMMENT2, "+<?+", "+?>+", True)
-Set xmlTag = zut.CreateRegion(COLOR_HIGHLIGHT8, "</?[\w:.-]+", "/?>", True)
+Set xmlTag = zut.CreateRegion(COLOR_HIGHLIGHT8, "</?(zui|template)(?=[\s/>])", "/?>", True)
 xmlTag.AddRegion zut.CreateStringRegion(COLOR_STRING1, "'", "", True)
 xmlTag.AddRegion zut.CreateStringRegion(COLOR_STRING2, """", "", True)
 xmlTag.AddItem zut.CreateItem(COLOR_WORD2, "(?<![<\w:./-])[\w:.-]+(?:\s*=)?|=", True)
@@ -53,7 +49,7 @@ Sub Attributes(ByVal tag)
     tag.AddItem zut.CreateItem(COLOR_WORD2, "(?<![<\w:./-])[\w:.-]+(?:\s*=)?|=", False)
 End Sub
 
-' Switching back to markup (not DefaultRegion) preserves the CDATA boundary.
+' Return to the ZUT markup after scripts and styles at either level.
 Sub Embedded(ByVal opening, ByVal body, ByVal ending, ByVal tint)
     Dim lastTag
     Attributes opening
@@ -123,7 +119,6 @@ For Each quote In Array("""", "'")
 Next
 Attributes tag
 markup.AddRegion tag
-markup.CommentBlock "<!--", "-->"
 zut.CommentBlock "<!--", "-->"
 zut.SetPairs "<>[]{}()""""''"
 zut.FoldText "<([\w-]+)\b[^>]*>", True

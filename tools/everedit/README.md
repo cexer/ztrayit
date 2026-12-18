@@ -4,7 +4,7 @@
 
 ## 检查要点
 
-- XML 注释、组件和 template 标签在外层。CDATA 内按 HTML 着色，结束后回到 XML。
+- zui 和 template 标签使用框架颜色。模板正文直接按 HTML 着色，顶层和模板内的脚本都按 JavaScript 着色，无需 CDATA。
 - 在模板 HTML 中识别 #{expr}、?{expr}、@{name} 和两种等价的 Lua 代码块 {{ code }}、{% code %}。问号用于完整属性值；if="?{expr}" 控制整个元素。
 - CSS、JS、事件处理器和内联样式保留各自语法。高亮仅辅助编辑，包含嵌套花括号或字符串时以 Lua 编译器结果为准。
 - 用 attributes.zut 检查跨行循环，用 window.zut 检查条件资源标签。

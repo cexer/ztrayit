@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <zui>
-  <!-- XML component, compiled by the ZUT regression test. -->
-  <template name="demo"><![CDATA[
+  <!-- ZUT component, compiled by the ZUT regression test. -->
+  <template name="demo">
     <section @{attributes} title="?{hint}">
       <h2 if="?{title}">#{title}</h2>
       {{ for i, child in ipairs(items) do }}
         <b data-index="#{i}">#{child.tag}</b>
       {{ end }}
-      <div class="content">{{ children() }}</div>
+      <div class="content">
+        {{ children() }}
+      </div>
       <button disabled="?{locked=='true'}" onclick="return show(this.id, 42)">#{label or 'Run'}</button>
-      {{ place("popups","menu",function() }}<div>#{title}</div>{{ end) }}
+      {{ place("popups","menu",function() }}
+        <div>#{title}</div>
+      {{ end) }}
       {{ slot("popups") }}
-      {{ --[[ Multi-line Lua comment
-              and nested expressions. ]]
-         local n = 17 }}
+      {{
+        --[[ Multi-line Lua comment
+             and nested expressions. ]]
+        local n = 17
+      }}
       <i>#{n}</i>
       <style>
         .demo { color: #369; padding: 8px; }
@@ -26,5 +32,5 @@
       </script>
       <span title='?{this["tip"]}'>#{name}</span>
     </section>
-  ]]></template>
+  </template>
 </zui>

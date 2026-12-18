@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
     };
     std::string output,error;
     const auto dir = std::filesystem::path(argv[0]).parent_path() / "zionjs/components";
-    std::ofstream(dir/"child.zut") << R"zut(<?xml version="1.0" encoding="UTF-8"?><zui><template name="child"><![CDATA[{{ place('scripts','once',function() }}JS{{ end) }}#{text()}:#{name}]]></template></zui>)zut";
+    std::ofstream(dir/"child.zut") << R"zut(<?xml version="1.0" encoding="UTF-8"?><zui><template name="child">{{ place('scripts','once',function() }}JS{{ end) }}#{text()}:#{name}</template></zui>)zut";
     const auto demo = dir/"demo.zut";
     std::filesystem::copy_file("tools/everedit/demo.zut", demo, std::filesystem::copy_options::overwrite_existing);
     assert(render("<demo title='A &amp; B' locked='true' name='OK'><em>test</em></demo>",output,error));
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
     assert(output.find("<i>17</i>") != std::string::npos);
     std::filesystem::remove(demo);
     auto test = [&](std::string body, std::string xml, bool expected) {
-        std::ofstream(dir/"fixture.zut") << R"zut(<?xml version="1.0" encoding="UTF-8"?><zui><template name="fixture"><![CDATA[)zut" << body << R"zut(]]></template></zui>)zut";
+        std::ofstream(dir/"fixture.zut") << R"zut(<?xml version="1.0" encoding="UTF-8"?><zui><template name="fixture">)zut" << body << R"zut(</template></zui>)zut";
         bool ok = render(xml,output,error);
         if (ok != expected) std::cerr << error << std::endl;
         assert(ok == expected);

@@ -58,15 +58,17 @@ bin/zionjs/layout.js 负责布局，bin/zionjs/ui.css 管控件结构，主题�
 
 在 `bin/ui/components/note.zut` 中添加应用自己的定义。业务 XML 使用无前缀标签，框架内部的模板标识和 CSS 类名仍可包含 `zui-`。
 
+ZUT 以 XML 为外壳，`<zui>` 直属的 `<template>` 和 `<script>` 正文直接按原文读取，无需 CDATA。多个模板并列声明。`app.xml` 和默认实例仍使用标准 XML 转义。
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <zui>
-  <template name="note"><![CDATA[
-  <div @{attributes}>
+  <template name="note">
+    <div @{attributes}>
       <b if="?{title}">#{title}</b>
       {{ children() }}
     </div>
-  ]]></template>
+  </template>
 </zui>
 ```
 
