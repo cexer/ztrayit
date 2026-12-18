@@ -104,6 +104,53 @@ def capture(name="initial"):
         u.ReleaseDC(host, dc)
 
 
+def check_icons():
+    # Compare both native window icons with the EXE's own icon on two backgrounds.
+    # An incorrect AND mask can be invisible when painted on black alone.
+    u.SendMessageW.restype = c.c_ssize_t
+    u.LoadIconW.restype = k.LoadLibraryExW.restype = w.HANDLE
+    module = k.LoadLibraryExW(str(exe), None, 2)  # LOAD_LIBRARY_AS_DATAFILE
+    assert module
+    size = u.GetSystemMetrics(11)  # SM_CXICON
+    dc = w.HANDLE(u.GetDC(None))
+    mem = w.HANDLE(g.CreateCompatibleDC(dc))
+    bmp = w.HANDLE(g.CreateCompatibleBitmap(dc, size, size))
+    old = w.HANDLE(g.SelectObject(mem, bmp))
+
+    def paint(icon, rop):
+        g.SelectObject(mem, bmp)
+        assert g.PatBlt(mem, 0, 0, size, size, rop)
+        assert u.DrawIconEx(mem, 0, 0, w.HANDLE(icon), size, size, 0, None, 3)
+        g.SelectObject(mem, old)
+        info = (c.c_int * 10)(40, size, -size, 1 | (32 << 16))
+        pixels = c.create_string_buffer(size * size * 4)
+        assert g.GetDIBits(mem, bmp, 0, size, pixels, info, 0) == size
+        return Image.frombytes("RGB", (size, size), pixels.raw, "raw", "BGRX")
+
+    try:
+        original = u.LoadIconW(w.HANDLE(module), 101)  # IDI_TRAYIT_APP
+        assert original and owned(host)
+        icons = [u.SendMessageW(host, 0x7f, kind, 0) for kind in (0, 1)]
+        assert all(icons)
+        differences = {}
+        for color, rop in (("white", 0x00FF0062), ("black", 0x00000042)):
+            expected = paint(original, rop)
+            expected.save(out / ("resource-" + color + ".png"))
+            for name, icon in zip(("small", "large"), icons):
+                actual = paint(icon, rop)
+                actual.save(out / (name + "-" + color + ".png"))
+                differences[name + "-" + color] = ImageChops.difference(expected, actual).getbbox()
+        report["iconDiff"] = differences
+        print("Icon differences", differences)
+        assert not any(differences.values()), differences
+    finally:
+        g.SelectObject(mem, old)
+        g.DeleteObject(bmp)
+        g.DeleteDC(mem)
+        u.ReleaseDC(None, dc)
+        k.FreeLibrary(w.HANDLE(module))
+
+
 def probe(tab):
     n = log().count("Probe ok=1 result=")
     send(msg, APP + 13)
@@ -260,6 +307,7 @@ def modules():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--icons-only",action="store_true")
     parser.add_argument("--cache", choices=["written", "hit", "memory"])
     parser.add_argument("--no-cursor", action="store_true", help="Skip only real pointer movement over the title bar")
     parser.add_argument("--explicit", action="store_true")
@@ -306,6 +354,11 @@ if __name__ == "__main__":
         report["readyLogMs"] = round((datetime.fromisoformat(ready).timestamp()-report["created"])*1000, 2)
         host = wait(main_hwnd)
         wait(lambda: u.IsWindowVisible(host))
+        if args.icons_only:
+            time.sleep(.35)
+            capture("icon-window")
+            check_icons()
+            raise SystemExit(0)
         capture()
         modules()
         assert "UI engine=wke" in log() and ("Test instance suffix active" in log()) == bool(suffix)

@@ -19,11 +19,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "ztrayit"
             VALUE "FileDescription", "ZTrayIt - system tray window manager"
-            VALUE "FileVersion", "1.0.0.5"
+            VALUE "FileVersion", "1.0.0.6"
             VALUE "InternalName", "ztrayit"
             VALUE "OriginalFilename", "ztrayit.exe"
             VALUE "ProductName", "ZTrayIt"
-            VALUE "ProductVersion", "1.0.0.5"
+            VALUE "ProductVersion", "1.0.0.6"
         END
     END
     BLOCK "VarFileInfo"

@@ -12,7 +12,7 @@ English overview: see [README.md](README.md).
 
 ## XML 与 ZUT
 
-[下载 ZTrayIt 1.0.0.5 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.5)。完整解压后运行 `ztrayit.exe`，设置保存在 `settings/` 目录。
+[下载 ZTrayIt 1.0.0.6 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.6)。完整解压后运行 `ztrayit.exe`，设置保存在 `settings/` 目录。
 
 [app.xml](bin/ui/app.xml) 以 `window` 为根。在 `tabstrip` 中声明 `tab`，由 `target` 指向 `tablayout` 里的 `panel`。`gridbox` 使用 `column` 绑定字段，`menubox` 中的 `item` 和 `separator` 按顺序组成右键菜单。原生 HTML 可以直接混排。ZUT 中 `{{ code }}` 和 `{% code %}` 都执行 Lua，输出表达式用 `#{expr}`。参阅[模板手册](https://cexer.github.io/zionjs/zh/templates.html)和 [EverEdit 着色说明](tools/everedit/README.md)。
 

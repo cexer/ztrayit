@@ -2265,33 +2265,27 @@ static ZString _iconToDataUrl(HICON icon)
     bmiColor.bmiHeader.biBitCount = 32;
     GetDIBits(screen, info.hbmColor, 0, h, pixels.data(), &bmiColor, DIB_RGB_COLORS);
 
-    int mw = 0, mh = 0;
-    if (info.hbmMask)
-    {
-        BITMAP bmMask;
-        memset(&bmMask, 0, sizeof(bmMask));
-        GetObjectW(info.hbmMask, sizeof(bmMask), &bmMask);
-        mw = bmMask.bmWidth;
-        mh = bmMask.bmHeight / 2;
-    }
+    // This path requires hbmColor. Only monochrome HICONs stack AND and XOR
+    // in a double-height mask. A color icon has one AND row per color row.
+    BITMAP bmMask = {};
+    const int maskStride = ((w + 31) / 32) * 4;
     std::vector<unsigned char> mask;
-    int maskStride = 0;
-    if (info.hbmMask && mw > 0 && mh > 0)
+    if (info.hbmMask && GetObjectW(info.hbmMask, sizeof(bmMask), &bmMask)
+        && bmMask.bmWidth == w && bmMask.bmHeight == h)
     {
-        maskStride = ((mw + 31) / 32) * 4;
-        // GDI 对单色源做 1bpp GetDIBits 时会越界多写，缓冲与 BITMAPINFO 均留余量放堆上
-        mask.assign((size_t)maskStride * mh + 64, 0);
-        BITMAPINFO* bmiMask = (BITMAPINFO*)calloc(1, sizeof(BITMAPINFO) + 2 * sizeof(RGBQUAD));
-        if (bmiMask)
-        {
-            bmiMask->bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            bmiMask->bmiHeader.biWidth = mw;
-            bmiMask->bmiHeader.biHeight = -mh;
-            bmiMask->bmiHeader.biPlanes = 1;
-            bmiMask->bmiHeader.biBitCount = 1;
-            GetDIBits(screen, info.hbmMask, 0, mh, mask.data(), bmiMask, DIB_RGB_COLORS);
-            free(bmiMask);
-        }
+        struct MaskInfo {
+            BITMAPINFOHEADER header;
+            RGBQUAD colors[2];
+        } bmiMask = {};
+        bmiMask.header.biSize = sizeof(BITMAPINFOHEADER);
+        bmiMask.header.biWidth = w;
+        bmiMask.header.biHeight = -h;
+        bmiMask.header.biPlanes = 1;
+        bmiMask.header.biBitCount = 1;
+        mask.resize(static_cast<size_t>(maskStride) * h);
+        if (GetDIBits(screen, info.hbmMask, 0, h, mask.data(),
+                      reinterpret_cast<BITMAPINFO*>(&bmiMask), DIB_RGB_COLORS) != h)
+            mask.clear();
     }
     ReleaseDC(NULL, screen);
 
@@ -2312,7 +2306,7 @@ static ZString _iconToDataUrl(HICON icon)
         {
             size_t p = ((size_t)y * w + x) * 4;
             bool transparent = false;
-            if (maskStride > 0 && mw > 0 && y < mh && x < mw)
+            if (!mask.empty())
             {
                 const unsigned char* row = &mask[(size_t)y * maskStride];
                 transparent = (row[x >> 3] & (0x80 >> (x & 7))) != 0;
