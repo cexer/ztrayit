@@ -392,7 +392,7 @@ def check_dimensions():
     # Exercise the same declarations under both axes, then resize.
     result = js("""JSON.stringify((function(){
         var host=document.createElement("div"), child=document.createElement("div"), rows=[];
-        host.className="zui-window";
+        host.setAttribute("layout-root","");
         host.style.cssText="position:absolute;left:-2000px;width:500px;height:200px;border:none;padding:0";
         child.setAttribute("width","32%");
         child.setAttribute("height","32");
@@ -615,7 +615,7 @@ def check_menu_bindings():
             assert ("hide" in actions) == (index == 1),actions
             assert ("toggleShowTray" in actions) == (index == 1),actions
             assert int(js("$('#menu [invoke=toggleShowTray] i:not([hidden])').length")) == int(index==1)
-            js("ZUI.closeMenu()")
+            js("$menubox('#menu').close()")
     finally:
         responses["getManagedWindows"] = original
         js("zapp.refreshWindows()")
@@ -771,7 +771,7 @@ def check_editor_menu():
                 shortcut("V")
                 assert js("sink.value.length>0 && sink.value.indexOf(document.getElementById('help').textContent.slice(0,6))===0")=="true"
                 js("sink.parentNode.removeChild(sink)")
-        js("ZUI.closeMenu();window.getSelection().removeAllRanges()")
+        js("$menubox('#menu').close();window.getSelection().removeAllRanges()")
         if selector=="#test-area": js("area.parentNode.removeChild(area)")
     js("document.activeElement.blur()")
 
@@ -797,7 +797,7 @@ def check_lazy_tabs():
         shell.appendChild(host);
         document.body.appendChild(shell);
         var order=[], strip=document.getElementById('tabs').cloneNode(true);
-        var demo=ZUI.tabStrip(strip,host,ZT,function(name){demo.select(name);},
+        ZUI.mount(strip); var demo=$(strip).tabstrip.bind(host,ZT,function(name){demo.select(name);},
             {onPrepare:function(name){order.push(name);}});
         var first=demo.select('options');
         if (host.children.length!==1 || first.hasAttribute('hidden')) return false;
@@ -1040,7 +1040,7 @@ def check():
     check_drag()
     check_dimensions()
     # A missing dependency must not silently select another layout.
-    adapter = (root / "bin/zionjs/autolayout.js").read_text(encoding="utf8")
+    adapter = (root / "bin/zionjs/components/autolayout.js").read_text(encoding="utf8")
     missing = js("(function(){var ZionJS={};" + adapter + """
         try { ZionJS._auto.solve(document.querySelector('#page > :not([hidden]) [vfl]')); }
         catch(e) { return String(e); }

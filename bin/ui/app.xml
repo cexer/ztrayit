@@ -216,7 +216,7 @@
               <item title="button.delete-profile" command="delete" />
             </menubox>
           </listbox>
-          <splitter id="split-divider" min-width="180" max-width="600" initial-width="300" name="divider" />
+          <hsplitter id="split-divider" min-width="180" max-width="600" initial-width="300" name="divider" />
           <vlayout padding="2 2 0" spacing="8" name="details">
             <!-- 查看或修改当前配置，未选择时提示先选择配置。 -->
             <panel id="editor" scroll="auto">

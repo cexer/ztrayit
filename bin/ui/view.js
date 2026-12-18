@@ -1,27 +1,27 @@
 // ES5 presentation for the in-process engine. All application data and actions use zapp.
 (function (z) {
     "use strict";
-    var page = byId("page");
-    var tabs = ZUI.tabStrip(byId("tabs"), page, ZT, show, {onPrepare:prepare});
-    var dialog = $("#overlay").messageBox();
+    var page = $("#page");
+    var tabs = $("#tabs").tabstrip.bind(page, ZT, show, {onPrepare:prepare});
+    var dialog = $("#overlay").messagebox;
     var draft = null, snapshot = "", search = "", picked = null, autoLog = false, finder = false;
     var refreshTimer, intentTimer;
-    function byId(id) { return document.getElementById(id); }
+    function byId(id) { return $("#" + $.escapeSelector(id))[0]; }
     function hide(node, hidden) {
-        if (hidden) node.setAttribute("hidden", "hidden");
-        else node.removeAttribute("hidden");
+        $(node).prop("hidden",!!hidden);
     }
-    function status(text) { byId("status").textContent = text || ""; }
+    function status(text) { $("#status").text(text || ""); }
     function kebab(s) { return s.replace(/[A-Z]/g, function (x) { return "-" + x.toLowerCase(); }); }
     function check(input, checked, fn) {
-        input.checked = !!checked;
-        input.onchange = function () { fn(input.checked); };
+        $(input).prop("checked",!!checked).off("change.flag").on("change.flag",function () {
+            fn(this.checked);
+        });
     }
     function flags(parent, values, option) {
-        Array.prototype.forEach.call(parent.querySelectorAll("input[key]"), function (input) {
+        $(parent).find("input[key]").each(function (_,input) {
             var key = input.name;
             var token = key === "setAttrsOnStart" ? "set-attributes-on-start" : kebab(key);
-            input.parentNode.title = ZI18N.has("tip." + token) ? ZT("tip." + token) : input.parentNode.textContent;
+            if (ZI18N.has("tip." + token)) $(input).attr("title",ZT("tip." + token));
             check(input, values[key], function (checked) {
                 if (option) saveOption(key, checked, input);
                 else { draft[key] = checked; updateButtons(); }
@@ -51,13 +51,13 @@
     function options() {
         var boot = z.boot();
         flags(byId("options"), boot.options, true);
-        ZUI.options(byId("language"), boot.languages, boot.language, z.onLanguageChange);
+        $dropbox("#language").options(boot.languages, boot.language, z.onLanguageChange);
         var picker = byId("theme");
         var themes = (boot.themes || []).map(function (name) {
             var key = "theme." + name;
             return {name:name, displayName:ZI18N.has(key) ? ZT(key) : name};
         });
-        ZUI.options(picker, themes, document.body.className, function (name) {
+        $(picker).dropbox.options(themes, document.body.className, function (name) {
             var previous = document.body.className;
             if (name === previous) return;
             try {
@@ -71,7 +71,7 @@
             picker.value = previous;
             status(ZT("message.load-failed"));
         });
-        ZUI.options(byId("level"), boot.logLevels, boot.logLevel, z.onLogLevelChange);
+        $("#level").dropbox.options(boot.logLevels, boot.logLevel, z.onLogLevelChange);
         var interval = byId("interval");
         interval.value = boot.scanIntervalMs;
         interval.onchange = function () {
@@ -81,7 +81,7 @@
         };
         byId("export-settings").onclick = z.onExportSettings;
         byId("uninstall").onclick = function () { dialog.show(ZT("message.confirm-uninstall"), function (command) { if (command === "accept") z.onUninstall(); }); };
-        byId("version").textContent = boot.version;
+        $("#version").text(boot.version);
         byId("repo").onclick = function () { z.onRepoLinkClick(this.textContent); };
     }
     function persistWidth(key,value) {
@@ -108,7 +108,7 @@
                 showTray:w.showInTray, state:ZT(w.hidden ? "status.hidden" : "status.visible"),
                 position:w.x + "," + w.y + " " + w.w + "x" + w.h};
         });
-        ZUI.rows(host, records, {
+        $(host).gridbox.rows(records, {
             widths:widths(host), onColumnResize:persistWidth, selectable:true,
             decorate:function (row,w) {
                 row.setAttribute("window-handle", String(w.hwnd));
@@ -128,7 +128,7 @@
         var records = z.shellIcons().map(function (icon) {
             return {tooltip:icon.tooltip || icon.iconKey, iconKey:icon.iconKey, hidden:icon.hidden};
         });
-        ZUI.rows(host,records,{
+        $gridbox("#icons").rows(records,{
             widths:widths(host), onColumnResize:persistWidth, selectable:true,
             command:function (action,icon,checked) {
                 if (action === "toggleShellIcon") z.setShellIconHidden(icon.iconKey,checked);
@@ -157,7 +157,7 @@
         var box = byId("log-text");
         if (!box) return;
         var result = z.logs(300);
-        byId("meta").textContent = ZT("label.minimum-level") + ": " + (result.minLevel || "") + "    " + ZT("label.log-file") + ": " + (result.logFilePath || "");
+        $("#meta").text(ZT("label.minimum-level") + ": " + (result.minLevel || "") + "    " + ZT("label.log-file") + ": " + (result.logFilePath || ""));
         // The ring buffer includes the logger's terminator. Keep embedded newlines.
         var text = result.lines ? result.lines.map(function (line) {
             return String(line == null ? "" : line).replace(/(?:\r\n|\r|\n)$/, "");
@@ -195,12 +195,12 @@
             updateButtons();
             return;
         }
-        Array.prototype.forEach.call(panel.querySelectorAll("[field]"), function (input) {
+        $(panel).find("[field]").each(function (_,input) {
             var key = input.getAttribute("field");
             var numeric = key === "transparency" || key === "complexity";
             input.title = ZT("tip.profile." + kebab(key));
             var value = draft[key] == null ? (numeric ? 0 : "") : draft[key];
-            ZUI.tie(input, value, function (current) {
+            $(input).tie(value, function (current) {
                 draft[key] = numeric ? Number(current) : current;
                 updateButtons();
             });
@@ -211,7 +211,7 @@
             if (!r.ok) return;
             draft.iconIndex = r.iconIndex || 0;
             icon.value = r.path;
-            icon.oninput();
+            $(icon).trigger("input");
         };
         flags(panel, draft, false);
         updateButtons();
@@ -226,13 +226,12 @@
             if (action === "edit") z.selectProfile(item.name);
             if (action === "delete") dialog.show(ZT("message.confirm-delete") + " " + item.name, function (command) { if (command === "accept") z.deleteProfile(item.name); });
         }
-        ZUI.rows(list,records,{
+        $(list).listbox.rows(records,{
             command:command,
             selected:function (item) { return z.selProfile() === item.name; },
             choose:command
         });
     }
-    var releaseSplit;
     function profiles() {
         byId("new").onclick = function () {
             z.setSelProfile(null);
@@ -253,22 +252,15 @@
             var name = z.selProfile();
             if (name) dialog.show(ZT("message.confirm-delete") + " " + name, function (command) { if (command === "accept") z.deleteProfile(name); });
         };
+        var divider = byId("split-divider"), prefs = z.boot().uiPrefs;
+        if (prefs && prefs.splitWidth) divider.value = prefs.splitWidth;
+        divider.onchange = function () { persistWidth("splitWidth",divider.value); };
         editor();
-    }
-    function mountSplitter() {
-        // The splitter applies its width and lays out the whole window.
-        // Mount it last so it measures the final form visibility and values.
-        var prefs = z.boot().uiPrefs || {};
-        releaseSplit = ZUI.splitter(byId("split-divider"), byId("profile-list"),
-            prefs.splitWidth, function (width) {
-                persistWidth("splitWidth",width);
-            });
     }
     var bind = {options: options, windows: windows, activewin: activewin, profiles: profiles, logs: logs};
     function prepare(name) { bind[name](); }
     function show(name) {
         if (!tabs.has(name)) return;
-        dialog.dismiss();
         if (z.activeTab() === "logs") z.startStopLogTimer(false);
         z.setActiveTab(name);
         tabs.select(name);
@@ -276,10 +268,7 @@
         if (name === "windows") z.refreshWindows();
         if (name === "activewin") z.refreshActiveWindows();
         if (name === "logs") { renderLogs(); z.startStopLogTimer(autoLog); }
-        if (name === "profiles") {
-            z.refreshProfiles(false);
-            if (!releaseSplit) { mountSplitter(); return; }
-        }
+        if (name === "profiles") z.refreshProfiles(false);
         ZUI.layout();
     }
     z.subscribe("status", status);

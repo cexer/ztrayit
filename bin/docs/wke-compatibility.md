@@ -10,7 +10,7 @@
 | --- | --- |
 | `ui/app.xml` | 唯一业务界面声明，页面、分组、布局参数、字段、动作、菜单 |
 | `zionjs/components/*.zut` | 控件结构、主控件、属性转发和重复内容 |
-| `zionjs/compiler.lua`、`controls.js` | LuaJIT 渲染和 ES5 实例化、交互 |
+| `zionjs/compiler.lua`、`runtime.js` | LuaJIT 渲染和 ES5 实例化、交互 |
 | `zionjs/layout.js` | 读取声明、测量及排版 |
 | `zionjs/ui.css`、`themes/default.css`、`themes/win98.css`、`themes/winxp.css` | 通用结构、现代主题、Win98 和 XP 主题 |
 | `ui/view.js`、`app.js`、`style.css` | 业务绑定、领域操作、业务状态色 |
@@ -21,7 +21,7 @@
 
 ## 窗口、容器和布局的分工
 
-- 每份窗口文档由 `window` 自动包含一次内部模板 `zui-titlebar`。标题取自窗口的 `title`，业务层只提供版本、图标和当前语言。系统按钮由 `controls.js` 绑定。不要在业务 XML 中再放一个标题栏。
+- 每份窗口文档由 `window` 自动包含一次内部模板 `zui-titlebar`。标题取自窗口的 `title`，业务层只提供版本、图标和当前语言。系统按钮由 `components/window.js` 绑定。不要在业务 XML 中再放一个标题栏。
 - `panel` 提供普通内容区，可设置外观、padding 和滚动。它的 width、height、inset 是外层布局读取的声明。没有内部布局时，普通子元素保留文档流。不要给 panel 指定 axis、spacing、distribute 或 flow。
 - 布局引擎会穿过普通容器查找布局根。横排、竖排和 AutoLayout 在容器内默认使用可用宽高，嵌套布局交由上级布局计算。要让内容撑高并由外层容器滚动，可以像配置编辑器一样用 `<panel scroll="auto">` 包住 `<vlayout height="auto" spacing="8">`，由内容组声明 `height="auto"`。各页顶部和底部的 8px 间距来自主面板的内容区内边距。
 

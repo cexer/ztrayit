@@ -29,26 +29,26 @@ int main(int argc, char** argv) {
     assert(output.find("<i>17</i>") != std::string::npos);
     std::filesystem::remove(demo);
     auto test = [&](std::string body, std::string xml, bool expected) {
-        std::ofstream(dir/"root.zut") << R"zut(<?xml version="1.0" encoding="UTF-8"?><zui><template name="root"><![CDATA[)zut" << body << R"zut(]]></template></zui>)zut";
+        std::ofstream(dir/"fixture.zut") << R"zut(<?xml version="1.0" encoding="UTF-8"?><zui><template name="fixture"><![CDATA[)zut" << body << R"zut(]]></template></zui>)zut";
         bool ok = render(xml,output,error);
         if (ok != expected) std::cerr << error << std::endl;
         assert(ok == expected);
         if (!ok) assert(!error.empty() && output.empty());
     };
     test("{{ slot('scripts') }}{{for i=1,2 do}}#{i}{{end}}{{ children() }}",
-         "<root><child name='&quot;'>&lt;a&gt;</child><child name='B'/></root>", true);
+         "<fixture><child name='&quot;'>&lt;a&gt;</child><child name='B'/></fixture>", true);
     assert(output == "JS12&lt;a&gt;:&quot;:B");
-    test("{{ children() }}", "<root><zui-missing/></root>", false);
-    test("@{root}", "<root/>", false);
-    test("{{ slot('a') }}{{ slot('a') }}", "<root/>", false);
-    test("{{ place('a','',function() }}x{{ end) }}", "<root/>", false);
-    test("#{bad", "<root/>", false);
-    test("{{io.open('x')}}", "<root/>", false);
-    test("{{while true do end}}", "<root/>", false);
-    test("X", "<root>", false);
+    test("{{ children() }}", "<fixture><zui-missing/></fixture>", false);
+    test("@{fixture}", "<fixture/>", false);
+    test("{{ slot('a') }}{{ slot('a') }}", "<fixture/>", false);
+    test("{{ place('a','',function() }}x{{ end) }}", "<fixture/>", false);
+    test("#{bad", "<fixture/>", false);
+    test("{{io.open('x')}}", "<fixture/>", false);
+    test("{{while true do end}}", "<fixture/>", false);
+    test("X", "<fixture>", false);
     // Whole attributes and elements are conditional. Only nil/false are false in Lua.
     auto expect = [&](const char* body, const char* html) {
-        test(body, "<root title='&lt;&amp;&quot;&apos;'/>", true);
+        test(body, "<fixture title='&lt;&amp;&quot;&apos;'/>", true);
         if (output != html) std::cerr << "Expected " << html << ", got " << output << std::endl;
         assert(output == html);
     };
@@ -67,8 +67,8 @@ int main(int argc, char** argv) {
            R"zut(<i a="2">2</i>)zut");
     for (auto invalid : {R"(<i if="?{true}">)", R"(<div if="?{false}"><b></div>)",
                          R"(<input a="?{}">)", R"(<i if="?{true}" if="?{false}"/>)", R"(<i a="?{bad"/> )"})
-        test(invalid, "<root/>", false);
-    std::filesystem::remove(dir/"root.zut");
+        test(invalid, "<fixture/>", false);
+    std::filesystem::remove(dir/"fixture.zut");
     std::filesystem::remove(dir/"child.zut");
     for (std::string spec : {"<script language='vfl'>H:|[a]|</script>", "<script language='vfl'/>H:|[a]|"}) {
         assert(render(
