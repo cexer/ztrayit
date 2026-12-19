@@ -1,73 +1,89 @@
 # ZTrayIt
 
-**[中文说明（README.zh-CN.md）](README.zh-CN.md)** | Chinese version: [README.zh-CN.md](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Download latest x64 release](https://github.com/cexer/ztrayit/releases/latest)
 
-ZTrayIt is a standalone reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.com): park any application window into the system tray and restore it on demand, with per-app tray icons, window profiles, and tray icon management. Tech stack: C++ / Win32 + [WKE](https://github.com/cexer/wke) (local HTML UI).
-
-## ZionJS desktop UI
-
-Run bin/ztrayit.exe. [ZionJS](https://github.com/cexer/zionjs) 1.0.0.20 owns the Win32 window, WKE runtime, LuaJIT template compilation and event queue. ZTrayIt owns the tray, settings, business commands and message loop. Use [ZUI and jQuery](https://cexer.github.io/zionjs/javascript.html) for controls and `zapp` for application data and actions. See [UI integration](docs/zui-template.md).
-
-Build with VS2022 using build.bat (Release x64). The build copies runtime DLLs from 3rdparty/zionjs/bin. Deploy bin/zionjs alongside bin/ui, the DLLs and language resources. Run npm run test:wke with 64-bit Python and Pillow for template tests and real WKE with simulated domain responses. Screenshots go to tmp/wke-smoke. Run `python -B tools/package.py` to build and verify a portable Release ZIP under `dist/`. Extract all files together and run `ztrayit.exe`. Settings, logs and the HTML cache are created locally on first use.
-
-## XML and ZUT
-
-[Download ZTrayIt 1.0.0.7 x64](https://github.com/cexer/ztrayit/releases/tag/v1.0.0.7). Extract the archive and run `ztrayit.exe`. Settings are stored in `settings/`.
-
-In [app.xml](bin/ui/app.xml), `window` hosts the UI. Each `tab` in a `tabstrip` targets a `panel` in the `tablayout`. A `gridbox` binds fields through `column`. Its `menubox` uses `item` and `separator` for context actions. Components can contain native HTML. In ZUT, `{{ code }}` and `{% code %}` execute Lua and `#{expr}` emits escaped output. See the [template guide](https://cexer.github.io/zionjs/templates.html) and [EverEdit syntax files](tools/everedit/README.md).
-
-## Feature overview
-
-- **Tray parking**: manage application windows into the system tray per window profile (profile semantics: hide/minimize), restore with a left click on the tray icon, right-click menu (Hide / Close / Place-in-tray toggle / Managed config / Options / Exit). One grouped icon per application process; when a group has multiple windows, clicking pops a window-selection menu (original TrayIt behavior).
-- **Temporary tray parking**: Ctrl (or Shift, configurable) + click on the minimize button = temporary tray parking; tray icon left click / right-click menu hides / closes / toggles place-in-tray / edits the window config.
-- **Active windows page**: enumerate current top-level windows with icons; Finder mode picks a window and creates a window profile directly.
-- **Window profiles**: process name + class/title wildcard matching (substring semantics), per-profile icon file, transparency, topmost/layered/64-bit compatibility attributes; renaming a profile overwrites the original entry in place; only profile-matched windows are managed.
-- **Global options (grouped)**: core features (single-click activate, minimize-when-foreground, show icon only when minimized, Shift quick-minimize, disable quick minimize, own tray icon, run at startup, merge same-app icons); window & others (show handle, window-attributes menu, status monitor fallback, unhookable extra processing, profile-name tooltip, shell icon removal, park in tray on close instead of exiting).
-- **Column-width memory**: managed-windows / active-windows / shell-icon lists persist column widths (settings.xml); shrinking the container never shrinks columns; widths change only on manual drag or last-column whitespace fill.
-- **Themes**: choose Windows 98, Windows XP, Modern or a custom theme in Global → Runtime → Theme. At startup ZTrayIt lists CSS files in `zionjs/themes/` beside the executable. Use letters A–Z, digits, hyphens and underscores for theme names. Restart after adding files.
-  The [theme guide](https://cexer.github.io/zionjs/themes.html) covers `win98`, `winxp` and `modern`. Component styles live beside their ZUT files and stay out of the theme picker.
-- **Win98 design reference**: [wieslawsoltes/Win98](https://github.com/wieslawsoltes/Win98) (MIT); see [screenshot](docs/images/en/shot_options.png).
-- **Logs page**: log level, recent logs, one-click clear, open log folder.
-- **Shell icon cleanup**: hide surplus shell tray icons with NIS_HIDDEN (configurable).
-
-## Screenshots
-
-The Win98 theme is shown with sample windows, profiles and logs. The tray menu shows two hidden windows grouped under one icon.
-
-### Global page (option groups + runtime + about)
+ZTrayIt is a standalone Windows desktop tool that parks any application window into the system tray and restores it on demand, with per-application tray icons, window profiles and shell tray management. It is a reimplementation of [TrayIt! 4.6.5.5](http://www.trayit.com), built with C++/Win32 and a local HTML UI powered by [ZionJS](https://github.com/cexer/zionjs).
 
 ![Global page](docs/images/en/shot_options.png)
 
-### Managed windows and notification icons
+## Quick start
 
-![Managed windows page](docs/images/en/shot_managed.png)
+**From a release (recommended for users):** download the [latest x64 release](https://github.com/cexer/ztrayit/releases/latest), extract the whole archive, and run `ztrayit.exe`. Keep all files together; settings are created under `settings/`, logs under `log/`.
 
-### Active windows page (active window list with attributes)
+**From a source checkout (developers):** build with VS 2022 using `build.bat` (Release x64) and run `bin/ztrayit.exe`. In a source run, configuration lives in `bin/settings/settings.xml` and `bin/settings/profiles.xml`, logs under `bin/log/`. The build copies runtime DLLs from `3rdparty/zionjs/bin`; deploy `bin/zionjs/` beside `bin/ui/`, the DLLs and language resources.
 
-![Active windows page](docs/images/en/shot_activewin.png)
+Requirements: Windows 10 or newer, x64. Optional build tools: VS 2022 (MSVC), 64-bit Python 3 with Pillow and Node.js for WKE/template tests; `zmake` on `PATH` for regenerating projects.
 
-### Profiles and window matching rules
+## Features
 
-![Profiles page](docs/images/en/shot_profiles.png)
+### Tray parking and restoration
 
-### Logs page (log level, recent logs, clear and open folder)
+- **Managed windows by profile:** park matched application windows into the system tray (hide/minimize semantics per profile); restore with a left click on the tray icon, the grouped-icon menu, or the right-click menu (Hide / Close / Place-in-tray toggle / Managed config / Options / Exit).
+- **Grouped tray icons:** one tray icon per application process by default. When a group has multiple windows, clicking it pops a window-selection menu (original TrayIt behavior); merge same-app icons is configurable.
+- **Temporary tray parking:** Ctrl (or Shift, configurable) + click the minimize button of a window to park it temporarily; the tray icon's menu can hide, close, toggle place-in-tray or edit the window config.
+- **Close to tray:** optionally hide the main window on close instead of exiting; run at startup and self tray icon are options.
 
-![Logs page](docs/images/en/shot_logs.png)
+### Window profiles and matching
+
+- Match by process name plus class/title wildcard (substring semantics); only matched windows are managed.
+- Per-profile options: icon file and index, transparency, topmost, layered, 64-bit compatibility, start minimized/maximized/hidden, start attributes, only-children, polling/fallback and more.
+- Renaming a profile overwrites the original entry in place. The **Active windows** page enumerates top-level windows with icons, and **Finder** mode picks a window to create a profile directly.
+
+### Lists, layout and persistence
+
+- Managed windows, active windows and shell-icon lists persist column widths in `settings.xml`. Shrinking a container never shrinks columns; widths change only on manual drag or last-column whitespace fill. Table rows support context menus, row actions and empty-state hints.
+- Forms and option groups use explicit layouts (`hlayout`/`vlayout`, groups, tabbed pages); shared label widths (`share="label"`) keep translated captions aligned. See [UI template and integration guide](docs/zui-template.md) for how `app.xml`, ZUT templates and business scripts fit together.
+
+### Appearance and language
+
+- **Themes:** choose Win98 (default), Windows XP (Luna Blue), Modern or a custom theme under **Global → Runtime → Theme**. At startup ZTrayIt lists CSS files in `zionjs/themes/` beside the executable; theme names use letters, digits, hyphens and underscores. Restart after adding a theme file. Component styles live beside their ZUT templates and stay out of the theme picker; see the [ZionJS theme guide](https://cexer.github.io/zionjs/themes.html).
+- **Languages:** Simplified Chinese on Chinese systems, English otherwise; a saved preference wins. UI strings live in language tables; language changes update rendered labels without losing edit state.
+- **Win98 visual reference:** [wieslawsoltes/Win98](https://github.com/wieslawsoltes/Win98) (MIT); see [screenshot](docs/images/en/shot_options.png).
+
+### Diagnostics and shell integration
+
+- **Logs page:** choose the minimum log level (`trace/debug/info/warn/error/fatal`), view recent logs, clear them in one click, open the log folder. Log files append under `bin/log/ztrayit-<date>.log` (source) or `log/` (release).
+- **Shell icon cleanup:** hide surplus shell tray icons with `NIS_HIDDEN` (configurable).
+- **Windows and profiles pages:** context menus update per row; edits use Save/Revert/Delete with dirty-state tracking and validation.
+
+## Screenshots
+
+Win98 theme with sample data. The tray menu shows two hidden windows grouped under one icon.
+
+| Managed windows | Active windows |
+| --- | --- |
+| ![Managed windows page](docs/images/en/shot_managed.png) | ![Active windows page](docs/images/en/shot_activewin.png) |
+
+| Profiles and matching rules | Logs |
+| --- | --- |
+| ![Profiles page](docs/images/en/shot_profiles.png) | ![Logs page](docs/images/en/shot_logs.png) |
 
 ### Grouped tray icon right-click menu (multi-window group pops menu)
 
 ![Tray menu example](docs/images/en/tray_menu.png)
 
-## Install & build
+## Build, test and package
 
-- Requirements: Windows 10+, VS2022 (MSVC).
-- Build: `build.bat` (Release x64) at the repo root; output under `bin/`.
-- Config: `bin/settings/settings.xml` (global options / UI state), `bin/settings/profiles.xml` (window profiles).
-- Logs: `bin/log/ztrayit-<date>.log`.
+From the repository root:
 
-## Documentation index (docs/zh_CN, Chinese)
+```bat
+build.bat
+npm test
+python -B tools/package.py
+```
 
-- [development_progress.md](docs/zh_CN/development_progress.md): per-round development progress log.
-- [drag_autotest.md](docs/zh_CN/drag_autotest.md): column-drag autotest method (probe 0x800D regression).
-- [feature_traceability.md](docs/zh_CN/feature_traceability.md): TrayIt! 4.6.5.5 decompilation features vs ZTrayIt implementation traceability.
-Original ZTrayIt code is licensed under [0BSD](LICENSE). Third-party terms are in [licenses](licenses/) and [the ZionJS distribution](3rdparty/zionjs/).
+- `build.bat` builds Release x64 into `bin/`.
+- `npm test` runs domain tests (`npm run test:domain`) and the real WKE smoke suite (`tests/wke-smoke.py`) using simulated domain responses; screenshots go to `tmp/wke-smoke`.
+- `npm run test:all` extends this with layout matrix and example suites; see [docs/zui-template.md](docs/zui-template.md) and the internal [verification notes](docs/zh_CN/development_progress.md).
+- `python -B tools/package.py` builds and verifies a portable Release ZIP under `dist/`. Extract all files together and run `ztrayit.exe`.
+
+**Desktop test isolation:** smoke tests, packaging and native interaction tests launch desktop windows; some commands (`tests/wke-native.py`, `--no-cursor` and `--icons-only`) activate or inspect real windows. For unattended runs use a dedicated test session away from the active desktop, do not move the pointer or take focus without explicit permission for that run, and report unverified interaction separately. See [docs/zh_CN/feature_traceability.md](docs/zh_CN/feature_traceability.md) and [docs/zh_CN/drag_autotest.md](docs/zh_CN/drag_autotest.md) for probe methods.
+
+## Documentation
+
+- [UI template and integration guide](docs/zui-template.md) — how ZTrayIt uses ZionJS: template authoring, component style/theme adaptation, business consumption (`app.js`/`view.js`/`zapp`), bridge and verification boundaries (Chinese; framework reference is bilingual on the ZionJS site).
+- **Framework reference:** [ZionJS manual](https://cexer.github.io/zionjs/) · [Template authoring](https://cexer.github.io/zionjs/templates.html) · [Components & business integration](https://cexer.github.io/zionjs/components.html) · [Themes](https://cexer.github.io/zionjs/themes.html) · [JavaScript API](https://cexer.github.io/zionjs/javascript.html) · [C API](https://cexer.github.io/zionjs/api.html).
+- **Developer notes (Chinese):** [component_contract.md](docs/zh_CN/component_contract.md) · [zui_components.md](docs/zh_CN/zui_components.md) · [ui_runtime_cache.md](docs/zh_CN/ui_runtime_cache.md) · [startup_optimization.md](docs/zh_CN/startup_optimization.md) · [zui_batches_readme.md](docs/zh_CN/zui_batches_readme.md).
+- **Repository history and traceability (Chinese, internal):** [development_progress.md](docs/zh_CN/development_progress.md) · [feature_traceability.md](docs/zh_CN/feature_traceability.md) · [drag_autotest.md](docs/zh_CN/drag_autotest.md). Syntax-highlighting files are in [tools/everedit](tools/everedit/README.md).
+
+Original ZTrayIt code is licensed under [0BSD](LICENSE). Third-party terms are in [licenses](licenses/) and the [ZionJS distribution](3rdparty/zionjs/).
