@@ -35,7 +35,7 @@ for name, result, args in [
     ("wkeInitialize", None, []), ("wkeCreateWebView", P, []), ("wkeDestroyWebView", None, [P]),
     ("wkeLoadHTML", None, [P, S]), ("wkeResize", None, [P, I, I]),
     ("wkeFireKeyDownEvent", c.c_bool, [P, I, I, c.c_bool]), ("wkeFireKeyUpEvent", c.c_bool, [P, I, I, c.c_bool]),
-    ("wkeSetFocus", None, [P]), ("wkeEditorPaste", None, [P]),
+    ("wkeSetFocus", None, [P]), ("wkeKillFocus", None, [P]), ("wkeEditorPaste", None, [P]),
     ("wkeFireMouseEvent", c.c_bool, [P, I, I, I, I]),
     ("wkeFireContextMenuEvent", c.c_bool, [P, I, I, I]),
     ("wkePaint2", None, [P, P, I]), ("wkeFinalize", None, []),
@@ -224,6 +224,56 @@ def check_reflow():
         assert len(sizes)==3 and all(n==expected for _,n in sizes),sizes
         if width==980:
             surface(width).save(shots/"profiles-four.png")
+
+
+def check_message_overflow():
+    choose_theme("modern")
+    for text in (strings("zh_CN")["message.confirm-delete"] + " Sample",
+                 "First line\nSecond line", "Long message " * 100, "OK"):
+        js("$('#overlay').messagebox.show(" + json.dumps(text) + ")")
+        size = json.loads(js("""JSON.stringify((function () {
+            var node = $('#overlay .zui-messagebox-text')[0];
+            node.scrollTop = node.scrollHeight;
+            return [node.clientWidth, node.offsetWidth, node.clientHeight, node.scrollHeight, node.scrollTop];
+        })())"""))
+        width, outer, height, content, top = size
+        if len(text) > 100:
+            assert 0 < height < content and top > 0, size
+        else:
+            assert width == outer and 0 < height == content and top == 0, size
+        js("$('#cancel')[0].click()")
+    choose_theme("win98")
+    print("Modern message box overflow passed")
+
+
+def check_window_focus():
+    # Only the offscreen WebView receives focus. No system input or HWND activation.
+    js("$('#tab-options')[0].click()")
+    for name in ("win98", "winxp", "modern"):
+        choose_theme(name)
+        w.wkeSetFocus(view)
+        for key in ("language", "theme"):
+            assert js("$('#%s')[0].focus();document.activeElement.id" % key) == key
+        pump(.04)
+        assert js("$('html').is('[inactive]')") == "false"
+        box = js("JSON.stringify($('#titlebar')[0].getBoundingClientRect().bottom)")
+        height = int(float(box))
+        def title():
+            return surface().crop((0, 0, 880, height))
+        active = title()
+        w.wkeKillFocus(view)
+        pump(.04)
+        assert js("$('html').is('[inactive]')") == "true"
+        inactive = title()
+        assert active.getpixel((400, 10)) != inactive.getpixel((400, 10)), name
+        w.wkeSetFocus(view)
+        pump(.04)
+        assert js("$('html').is('[inactive]')") == "false"
+        assert title().tobytes() == active.tobytes(), name
+        active.save(shots / (name + "-focused.png"))
+        inactive.save(shots / (name + "-inactive.png"))
+    choose_theme("win98")
+    print("WKE window focus and inactive title colors passed")
 
 
 def check_title_buttons(classic):
@@ -827,6 +877,18 @@ def check_profile_switch():
         return count;
     })()""")
     assert result == "1", ("profile layout passes", result)
+    # Refresh data on entry, but preserve the row when its presentation is unchanged.
+    assert js("""(function(){
+        var row=$("#profile-list .profile-item")[0];
+        $("#tab-options")[0].click();
+        $("#tab-profiles")[0].click();
+        return !!row && row===$("#profile-list .profile-item")[0];
+    })()""") == "true"
+    profiles[0]["windowCount"] = 3
+    js("zapp.refreshProfiles(false)")
+    assert js("$('#profile-list [invoke=edit]').first().text()") == "Sample (3)"
+    del profiles[0]["windowCount"]
+    js("zapp.refreshProfiles(false)")
 
 
 def check_lazy_tabs():
@@ -1032,9 +1094,12 @@ def check():
             pump(.12)
             assert all(n==4 for _,n in tile_metrics("#profile-form"))
             x, y = map(int, json.loads(js("JSON.stringify((function(){var r=document.getElementById('split-divider').getBoundingClientRect();return [r.left+3,r.top+10]})())")))
-            for msg, flags, shift in [(0x200,0,0),(0x201,1,0),(0x200,1,40),(0x202,0,40)]:
+            passes = int(js("ZUI.autolayout.passes"))
+            moves = [(0x200,1,offset) for offset in range(1,41)]
+            for msg, flags, shift in [(0x200,0,0),(0x201,1,0)] + moves + [(0x202,0,40)]:
                 w.wkeFireMouseEvent(view,msg,x+shift,y,flags)
             pump(.05)
+            assert 0 < int(js("ZUI.autolayout.passes")) - passes < len(moves)
             assert js("document.getElementById('profile-list').offsetWidth") == "340"
             assert all(n==3 for _,n in tile_metrics("#profile-form"))
             w.wkeResize(view,880,660)
@@ -1099,6 +1164,8 @@ def check():
         choose_theme("win98")
     check_drag()
     check_dimensions()
+    check_window_focus()
+    check_message_overflow()
     # A missing dependency must not silently select another layout.
     adapter = (root / "bin/zionjs/components/layout/autolayout.js").read_text(encoding="utf8")
     # Keep the missing-solver probe separate from the live layout engine.

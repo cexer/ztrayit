@@ -101,10 +101,22 @@ ZUI 会“借用” HTML 原生属性存放由框架解释的值。WKE 可能在
 ```powershell
 .\build.bat r
 npm run test:all
+```
+
+默认在后台运行上面的检查。只验证业务逻辑可用 `npm run test:domain`。布局和绘制使用离屏 WKE，模拟业务数据，不能据此判定真实焦点、鼠标或托盘激活行为。
+
+- npm test 包含领域测试和 tests/wke-smoke.py。后者加载 bin/wke.dll、真实 LuaJIT 模板和 CSS，业务数据由模拟桥提供。截图在 tmp/wke-smoke，可对比 profiles-four.png、activewin.png、logs.png 和 slider-*.png。
+
+### 桌面验收
+
+下方命令会激活窗口。只在独立测试会话运行，不切换用户桌面。如必须使用当前桌面，先取得用户对本次前台测试的明确同意。没有条件时记录未测项，继续后台检查。用户接管鼠标或焦点时立即停止，不重抢焦点。
+
+`--no-cursor` 只跳过标题栏的真实指针检查，仍会显示、最大化和恢复窗口，验证托盘激活。`--icons-only` 也会显示窗口。隐藏启动器、换一份程序或测试后恢复鼠标都无法保证不干扰用户。
+
+```powershell
 $sha = (Get-FileHash bin/ztrayit.exe).Hash
 python tests/wke-native.py --sha $sha
 ```
 
-- npm test 包含领域测试和 tests/wke-smoke.py。后者加载 bin/wke.dll、真实 LuaJIT 模板和 CSS，业务数据由模拟桥提供。截图在 tmp/wke-smoke，可对比 profiles-four.png、activewin.png、logs.png 和 slider-*.png。
 - tests/wke-native.py 直接启动 bin/ztrayit.exe，使用当前 bin/ui、bin/settings 和 bin/log。会实际切换并切回选项、往返缩放、验证菜单和托盘重开。测试前确认没有其他实例。只操作自己启动的 PID，正常退出并检查托盘清理日志。脚本只为测试子进程设置 ZTRAYIT_PERF_TRACE=1，在 Release 进程采集控件探针。报告与截图分别复用 tmp/wke-native 和 tmp/wke-native-auto。
 - 六个 DLL 和 EXE 位于同一目录。核对 result.json 的 runtime、hoverDiff、interaction、shutdown 和 exit。hoverDiff 为 null 表示两张客户区截图逐像素一致。模拟数据下的列数和墨迹测量与真实窗口输入证据分别报告。

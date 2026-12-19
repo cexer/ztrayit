@@ -2,11 +2,11 @@
 
 // 资源 ID 与版本常量
 
-#define TRAYIT_VERSION_TEXT      L"1.0.0.7"
+#define TRAYIT_VERSION_TEXT      L"1.0.0.8"
 #define TRAYIT_VERSION_MAJOR     1
 #define TRAYIT_VERSION_MINOR     0
 #define TRAYIT_VERSION_BUILD     0
-#define TRAYIT_VERSION_REVISION  7
+#define TRAYIT_VERSION_REVISION  8
 
 #define IDI_TRAYIT_APP           101
 #define IDI_TRAYIT_TRAY          102

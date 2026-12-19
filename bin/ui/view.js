@@ -216,12 +216,17 @@
         flags(panel, draft, false);
         updateButtons();
     }
+    var renderedProfiles = null, renderedList = null;
     function profileList() {
         var list = byId("profile-list");
         if (!list) return;
         var records = z.profiles().map(function (p) {
             return {name:p.name, label:p.name + " (" + (p.windowCount || 0) + ")"};
         });
+        // The host is still queried on entry. Keep mounted rows and scroll
+        // position when their labels, order and selected profile are unchanged.
+        var signature = JSON.stringify([z.selProfile(), records]);
+        if (list === renderedList && signature === renderedProfiles) return;
         function command(action, item) {
             if (action === "edit") z.selectProfile(item.name);
             if (action === "delete") dialog.show(ZT("message.confirm-delete") + " " + item.name, function (command) { if (command === "accept") z.deleteProfile(item.name); });
@@ -231,6 +236,8 @@
             selected:function (item) { return z.selProfile() === item.name; },
             choose:command
         });
+        renderedList = list;
+        renderedProfiles = signature;
     }
     function profiles() {
         byId("new").onclick = function () {
