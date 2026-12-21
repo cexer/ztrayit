@@ -1,0 +1,22 @@
+{
+  "getBootstrap": {
+    "version":"Preview", "language":"zh_CN",
+    "themes":["modern","win98","winxp"],
+    "options":{"uiTheme":"win98","selfTrayIcon":true,"groupIcons":true},
+    "languages":[{"name":"zh_CN","displayName":"简体中文"},{"name":"en_US","displayName":"English"}],
+    "scanIntervalMs":3000, "logLevels":["INFO","DEBUG"], "logLevel":"INFO"
+  },
+  "getProfiles":{"profiles":[
+    {"name":"Editor","appName":"EDITOR.EXE","enabled":true,"windowCount":1},
+    {"name":"Notes","appName":"NOTES.EXE","enabled":true},
+    {"name":"Terminal","appName":"TERMINAL.EXE","enabled":true},
+    {"name":"Calendar","appName":"CALENDAR.EXE","enabled":true},
+    {"name":"Browser","appName":"BROWSER.EXE","enabled":true,"transparency":3}
+  ]},
+  "getActiveWindows":{"windows":[{"title":"Project notes","appName":"EDITOR.EXE","hwnd":42,"className":"Demo","profileName":"Editor","managed":true,"showInTray":true,"x":40,"y":60,"w":820,"h":540}]},
+  "getManagedWindows":{"windows":[{"title":"Project notes","appName":"EDITOR.EXE","hwnd":42,"className":"Demo","profileName":"Editor","managed":true,"showInTray":true,"x":40,"y":60,"w":820,"h":540}]},
+  "getShellIcons":{"icons":[{"iconKey":"preview","tooltip":"Preview"}]},
+  "getLogs":{"lines":["[INFO] Preview started","[DEBUG] Mock responses loaded"]},
+  "setOptions":{"ok":true},
+  "setUiPrefs":{"ok":true}
+}
