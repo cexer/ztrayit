@@ -323,15 +323,17 @@
                   </groupbox>
                   <!-- 数值与其他 -->
                   <groupbox height="auto" label="profile-section.numeric" spacing="4">
-                    <!-- 复杂度过滤阈值：子窗口数达到该值才托管；0 表示不过滤 -->
-                    <hlayout flow="row" spacing="5">
-                      <static label="profile.complexity" width="auto" for="profile-complexity" share="label" />
-                      <editbox id="profile-complexity" field="complexity" />
-                    </hlayout>
-                    <!-- 启动时透明度 0（不透明）- 9（最透明），拖动滑块调整 -->
-                    <hlayout flow="row" spacing="5">
-                      <static label="profile.transparency" width="auto" for="profile-transparency" share="label" />
-                      <slider id="profile-transparency" output="profile-transparency-val" min="0" max="9" step="1" field="transparency" />
+                    <hlayout height="auto" spacing="5">
+                      <!-- 复杂度过滤阈值：子窗口数达到该值才托管；0 表示不过滤 -->
+                      <hlayout flow="row" width="30%" spacing="5">
+                        <static label="profile.complexity" width="auto" for="profile-complexity" share="label" />
+                        <editbox id="profile-complexity" field="complexity" />
+                      </hlayout>
+                      <!-- 启动时透明度 0（不透明）- 9（最透明），拖动滑块调整 -->
+                      <hlayout flow="row" spacing="5">
+                        <static label="profile.transparency" width="auto" for="profile-transparency" share="label" />
+                        <slider id="profile-transparency" output="profile-transparency-val" min="0" max="9" step="1" field="transparency" />
+                      </hlayout>
                     </hlayout>
                   </groupbox>
                 </vlayout>
