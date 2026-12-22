@@ -83,6 +83,10 @@ python -B tools/package.py
 
 Exit ZTrayIt from the tray first. Run `ztrayit.exe --enable-devtools` from the extracted folder to inspect the live ZionJS window. The inspector opens automatically. Press **F12** to reopen it. This session-only option is off by default. Console commands can invoke real application actions. See [Debug & Inspect](https://cexer.github.io/zionjs/zdevtools.html#f12).
 
+In **Sources**, find `view.js`, click line 24 and press **Ctrl+R**. ZTrayIt pauses while binding checkbox tooltips. Compare `key` and `token` in **Locals**. The option `singleClickActivate` becomes `single-click-activate`, which the highlighted line uses to look up `tip.single-click-activate`. This loop runs for each option. Remove the breakpoint and press **F5** to continue.
+
+![ZTrayIt paused at view.js line 24 with the call stack, option key and translation token](docs/images/en/shot_sources.png)
+
 ## Documentation
 
 - [UI template and integration guide](docs/zui-template.md) — how ZTrayIt uses ZionJS: template authoring, component style/theme adaptation, business consumption (`app.js`/`view.js`/`zapp`), bridge and verification boundaries (Chinese; framework reference is bilingual on the ZionJS site).
