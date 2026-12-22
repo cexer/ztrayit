@@ -83,6 +83,10 @@ python -B tools/package.py
 
 Exit ZTrayIt from the tray first. Run `ztrayit.exe --enable-devtools` from the extracted folder to inspect the live ZionJS window. The inspector opens automatically. Press **F12** to reopen it. This session-only option is off by default. Console commands can invoke real application actions. See [Debug & Inspect](https://cexer.github.io/zionjs/zdevtools.html#f12).
 
+In **Elements**, choose **Pick** and click the square beside **Single-click tray icon to activate**. The XML tree selects line 25 of `app.xml`. Run `$0.name` in **Console** to see `singleClickActivate`. In this capture the square is 13 pixels wide, while the full control including its label is 185 pixels wide.
+
+![ZTrayIt Elements view showing the checkbox on line 25, its box model, properties and console results](docs/images/en/shot_inspect.png)
+
 In **Sources**, find `view.js`, click line 24 and press **Ctrl+R**. ZTrayIt pauses while binding checkbox tooltips. Compare `key` and `token` in **Locals**. The option `singleClickActivate` becomes `single-click-activate`, which the highlighted line uses to look up `tip.single-click-activate`. This loop runs for each option. Remove the breakpoint and press **F5** to continue.
 
 ![ZTrayIt paused at view.js line 24 with the call stack, option key and translation token](docs/images/en/shot_sources.png)

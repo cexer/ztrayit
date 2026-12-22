@@ -83,6 +83,10 @@ python -B tools/package.py
 
 先从托盘退出正在运行的 ZTrayIt。在解压目录运行 `ztrayit.exe --enable-devtools`，检查器会随 ZionJS 主窗口自动打开，关闭后按 **F12** 可重开。调试仅对本次启动有效，默认关闭。控制台可以调用真实的应用操作，请只执行可信代码。详见[调试与检查](https://cexer.github.io/zionjs/zh/zdevtools.html#f12)。
 
+在「元素」中点「拾取」，再点「托盘图标单击激活」左侧的小方框。左侧 XML 树会选中 `app.xml` 第 25 行。打开「控制台」执行 `$0.name`，结果为 `singleClickActivate`。图中方框本身宽 13 像素，包含文字的整个控件宽 185 像素。
+
+![ZTrayIt 元素检查，选中第 25 行复选框，查看盒模型、属性和控制台结果](docs/images/zh/shot_inspect.png)
+
 在「源码」中搜索 `view.js`，点第 24 行行号，按 **Ctrl+R**。程序会在为复选框绑定提示时暂停。对照右侧的 `key` 和 `token`，可以看到 `singleClickActivate` 如何转换成 `single-click-activate`，再拼成提示键 `tip.single-click-activate`。这段代码会为每个选项执行一次。取消断点后按 **F5** 继续。
 
 ![ZTrayIt 在 view.js 第 24 行暂停，调用栈和局部变量显示设置项的名称与翻译键](docs/images/zh/shot_sources.png)
