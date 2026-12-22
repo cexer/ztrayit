@@ -79,6 +79,10 @@ python -B tools/package.py
 
 **桌面测试隔离：** 冒烟、打包和原生交互测试会启动桌面窗口；`tests/wke-native.py`、`--no-cursor`、`--icons-only` 等会激活或检查真实窗口。无人值守时使用独立测试会话，避免抢占当前桌面焦点；使用当前桌面须取得本次运行的明确许可，并单独报告未验证的交互。探针方法见[功能追溯](docs/zh_CN/feature_traceability.md)与[拖拽自动测试](docs/zh_CN/drag_autotest.md)。
 
+## 调试与检查
+
+先从托盘退出正在运行的 ZTrayIt。在解压目录运行 `ztrayit.exe --enable-devtools`，检查器会随 ZionJS 主窗口自动打开，关闭后按 **F12** 可重开。调试仅对本次启动有效，默认关闭。控制台可以调用真实的应用操作，请只执行可信代码。详见[调试与检查](https://cexer.github.io/zionjs/zh/zdevtools.html#f12)。
+
 ## 文档
 
 - [UI 模板与接入指南](docs/zui-template.md)：ZTrayIt 如何使用 ZionJS——模板编写、组件样式/主题适配、业务消费（`app.js`/`view.js`/`zapp`）、桥接与验证边界（中文；框架参考见 ZionJS 双语站点）。

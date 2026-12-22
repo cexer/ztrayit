@@ -79,6 +79,10 @@ python -B tools/package.py
 
 **Desktop test isolation:** smoke tests, packaging and native interaction tests launch desktop windows; some commands (`tests/wke-native.py`, `--no-cursor` and `--icons-only`) activate or inspect real windows. For unattended runs use a dedicated test session away from the active desktop, do not move the pointer or take focus without explicit permission for that run, and report unverified interaction separately. See [docs/zh_CN/feature_traceability.md](docs/zh_CN/feature_traceability.md) and [docs/zh_CN/drag_autotest.md](docs/zh_CN/drag_autotest.md) for probe methods.
 
+## Debug & Inspect
+
+Exit ZTrayIt from the tray first. Run `ztrayit.exe --enable-devtools` from the extracted folder to inspect the live ZionJS window. The inspector opens automatically. Press **F12** to reopen it. This session-only option is off by default. Console commands can invoke real application actions. See [Debug & Inspect](https://cexer.github.io/zionjs/zdevtools.html#f12).
+
 ## Documentation
 
 - [UI template and integration guide](docs/zui-template.md) — how ZTrayIt uses ZionJS: template authoring, component style/theme adaptation, business consumption (`app.js`/`view.js`/`zapp`), bridge and verification boundaries (Chinese; framework reference is bilingual on the ZionJS site).

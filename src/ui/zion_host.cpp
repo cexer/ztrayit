@@ -12,7 +12,7 @@ struct ZionHost::State {
     Dispatch dispatch;
     std::function<void()> close;
     std::string reply;
-    bool ready = false, busy = false;
+    bool ready = false, busy = false, firstShow = true;
 
     static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR context) {
         auto& self = *reinterpret_cast<State*>(context);
@@ -98,6 +98,11 @@ bool ZionHost::busy() const { return s->busy; }
 void ZionHost::show(bool visible) {
     if (!visible) ShowWindow(hwnd(),SW_HIDE);
     else if (!zionjsShowWindow(s->window)) ZERROR(L"ZionJS show failed: %hs",zionjsGetLastError());
+    else if (s->firstShow) {
+        s->firstShow = false;
+        if (zionjsIsDevToolsEnabled() && !zionjsOpenDevTools(s->window))
+            ZWARN(L"ZionJS inspector could not open: %hs",zionjsGetLastError());
+    }
 }
 void ZionHost::push(const char* name, const std::string& json) {
     if (!zionjsPostToWeb(s->window,name,json.c_str()))

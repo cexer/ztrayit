@@ -15,6 +15,7 @@
 #include "app/trayit_app.h"
 #include "ui/web_ui.h"
 #include "resource.h"
+#include <zionjs.h>
 
 #include <shellapi.h>
 #include <crtdbg.h>
@@ -69,6 +70,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // 命令行（宽字符）：--log-level=xxx --console
     ZCommandLineW cmdLine;
     bool wke = true;
+    bool enableDevTools = false;
     bool isolatedUi = false;
     {
         ZString cmdlineW;
@@ -83,9 +85,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 {
                     if (wcscmp(argv2[i], L"--engine=webview2") == 0) wke = false;
                     if (wcscmp(argv2[i], L"--engine=wke") == 0) wke = true;
-#ifdef _DEBUG
+                    if (wcscmp(argv2[i], L"--enable-devtools") == 0) enableDevTools = true;
+                    // Release automation also uses the suffix-guarded, isolated test profile.
                     if (wcscmp(argv2[i], L"--test-isolated-ui") == 0) isolatedUi = true;
-#endif
                     if (i > 1)
                         cmdlineW += ZTEXT(" ");
                     cmdlineW += argv2[i];
@@ -143,6 +145,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     ZINFO(ZTEXT("Ztrayit %s starting: config=%s exeDir=%s"),
         TRAYIT_VERSION_TEXT, configPath.c_str(), exeDir.c_str());
     WebUi::selectEngine(wke);
+    if (wke && enableDevTools) zionjsEnableDevTools(1);
     zperf::flush();
     zperf::mark(L"config_and_logger_ready");
 
