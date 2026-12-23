@@ -26,3 +26,7 @@
 .zui-gridbox tbody {
     cursor: default;
 }
+
+.zui-gridrow[tone="success"] {
+    background: #eef8ee;
+}

@@ -1,5 +1,4 @@
 <window buttons="min|max|close" title="ZTrayIt" min="880x660">
-  <style src="style.css"/>
   <script src="app.js"/>
   <script src="view.js"/>
   <vlayout>
@@ -101,7 +100,7 @@
               </hlayout>
               <hlayout flow="row" spacing="5" height="15">
                 <static label="about.home-label" width="156" />
-                <pushbutton id="repo" class="link" width="auto">https://github.com/cexer/ztrayit</pushbutton>
+                <pushbutton id="repo" link="true" width="auto">https://github.com/cexer/ztrayit</pushbutton>
               </hlayout>
               <hlayout flow="row" spacing="5" height="15">
                 <static label="about.re-label" width="156" />
@@ -154,7 +153,7 @@
                   <item title="button.hide-icon" command="toggleShellIcon" visible="eval:!data.hidden" />
                 </menubox>
               </gridbox>
-              <static class="hint" label="hint.shell-icons" height="14" />
+              <static variant="hint" label="hint.shell-icons" height="14" />
             </groupbox>
           </autolayout>
         </panel>
@@ -174,7 +173,7 @@
               <checkbox width="auto" id="finder" title="label.finder" full="true" />
               <pushbutton width="auto" id="refresh-active" label="button.refresh" />
             </hlayout>
-            <static class="hint" label="label.finder-hint" name="hint" />
+            <static variant="hint" label="label.finder-hint" name="hint" />
             <!-- 窗口详情：标题、类名、应用、位置与窗口句柄。 -->
             <gridbox resizable="true" id="active" empty="message.no-active-windows" preferences="awColWidths" name="active">
               <column width="36%" title="column.title" field="title" image="icon" />
@@ -207,10 +206,10 @@
             <!-- 按名称选择窗口配置，查看关联的窗口数量。 -->
             <listbox id="profile-list" width="300" name="list">
               <!-- 单个窗口配置的名称、使用窗口数和删除操作。 -->
-              <item class="profile-item">
+              <item>
                 <hlayout height="27">
-                  <pushbutton class="flat" field="label" command="edit"/>
-                  <pushbutton class="compact remove" width="37" inset="2 4"
+                  <pushbutton variant="flat" field="label" command="edit"/>
+                  <pushbutton variant="compact" tone="danger" width="37" inset="2 4"
                               command="delete" tooltip="button.delete-profile">×</pushbutton>
                 </hlayout>
               </item>
@@ -367,7 +366,7 @@
                   <pushbutton width="auto" id="open-log" label="button.open-log-folder" />
                 </hlayout>
                 <!-- 当前日志级别与日志文件路径。 -->
-                <static id="meta" class="hint" name="meta" />
+                <static id="meta" variant="hint" name="meta" />
                 <editbox multiline="true" readonly="true" id="log-text" mode="lines" name="lines" />
               </autolayout>
             </groupbox>

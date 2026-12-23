@@ -18,3 +18,7 @@
     padding: 0;
     text-align: center;
 }
+
+.zui-pushbutton[tone="danger"]:enabled:hover {
+    color: #a00000;
+}

@@ -28,5 +28,8 @@
       },
       unmount: function (dom) { $(dom).children("input").off(".zioncheckbox"); }
     });
+    ZUI.checkbox.inputs = function (scope) {
+      return $(scope).find(".zui-checkbox > input");
+    };
   </script>
 </zui>

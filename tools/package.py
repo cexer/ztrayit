@@ -23,7 +23,7 @@ def package():
     env.pop("ZTRAYIT_TARGET_NAME", None)
     subprocess.run([str(root/"build.bat"), "r"], cwd=root, env=env, check=True)
     files = {name: home/name for name in ("ztrayit.exe", "ui/app.xml", "ui/app.js",
-                                          "ui/view.js", "ui/style.css")}
+                                          "ui/view.js")}
     for dll in ("zionjs.dll", "lua51.dll", "wke.dll", "msvcp140.dll",
                 "vcruntime140.dll", "vcruntime140_1.dll"):
         if (home/dll).read_bytes() != (sdk/"bin"/dll).read_bytes():

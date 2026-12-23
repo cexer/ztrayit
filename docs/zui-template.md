@@ -64,7 +64,7 @@ ZTrayIt 的界面不是单层页面，而是五层明确分工的协作：
 - 页签：`<tab title="tab.options" target="options"/>` 只负责声明目标；面板以 `<panel id="options">` 声明，无需反向绑定。已有 `tablayout` 中五个面板分别是 options/windows/activewin/profiles/logs。
 - 表格：`gridbox` + `column`（`field`/`title`/`width`/`image`）绑定数据；`menubox` 中的 `item`/`separator` 组成右键菜单；动态菜单用 `visible="eval:data.hasProfile"`、`checked="eval:data.showTray"`，复杂条件用 `call:` 与直属内嵌脚本。
 - 分组与对齐：`groupbox` 用 `label` 翻译键；`tilelayout` 做选项网格；`hlayout`/`vlayout` 显式声明横向/纵向；`share="label"` 让同组标签按当前语言与字体测宽对齐；`autolayout` 只用于确实跨控件的约束（全局页左右栏），纯横竖区域不加载求解器。
-- 样式：`bin/ui/style.css` 只保留业务状态色；`window` 加载框架 CSS 后，各组件 ZUT 显式声明基础样式与主题覆盖。`app.xml` 中的 `<style src="style.css"/>`、`<script src="app.js"/>`、`<script src="view.js"/>` 顺序固定：样式入文档头，业务脚本在框架代码之后依次执行。
+- 样式由标准组件提供。应用使用组件参数和行状态回调，业务脚本按 app.js、view.js 的顺序加载。
 - 限制：模板只允许可信本地开发资源，不是沙箱；最大 64 层、4 MiB 输出计数与指令钩子；缺少模板、递归超限或语法错误会记录错误并终止文档构造。
 
 ## 3. 主题适配：三层样式模型与自定义主题
@@ -77,7 +77,6 @@ ZTrayIt 的界面不是单层页面，而是五层明确分工的协作：
 | 组件基础样式 | `bin/zionjs/components/**/*.css` | 结构、交互状态、各主题共用几何 |
 | 主题公共样式 | `bin/zionjs/themes/*.css`（内置 win98/winxp/modern） | 文档配色、字体、滚动条；主题名 = `<name>.css` 主体 |
 | 组件主题覆盖 | `*.<theme>.css` 与 ZUT 中的 `<style theme="...">` | 某组件在某主题下的皮肤（立体边、页签衔接等） |
-| 应用样式 | `bin/ui/style.css` | 业务状态色与少量应用强调，不写组件定位补丁 |
 
 级联顺序：重置 → 组件基础 → 主题公共 → 当前主题的组件覆盖 → 应用样式；同等优先级后者胜。主题切换由 `body.<theme>` 类驱动，模板不按主题名分支。
 

@@ -743,7 +743,7 @@ def compare_layouts():
                         assert len(gaps)==(6 if page=="profiles" else 1) and set(gaps)=={8+border}, (key,gaps)
                     im=surface(width,height)
                     if page=="activewin":
-                        assert js('$("#active .managed").css("background-color")')=="rgb(238, 248, 238)", key
+                        assert js('$("#active [tone=success]").css("background-color")')=="rgb(238, 248, 238)", key
                     if theme=="modern":
                         left,right,top,bottom = json.loads(js("""JSON.stringify((function(){
                             var tab=$("#tabs .selected")[0].getBoundingClientRect();
@@ -757,7 +757,7 @@ def compare_layouts():
                         assert im.getpixel((width-25,top))==(187,203,214),key
                     if page=="profiles":
                         assert js("""(function(){
-                            var row=$("#profile-list .profile-item").first();
+                            var row=$("#profile-list .zui-listitem").first();
                             var edit=row.find("[invoke=edit]")[0].getBoundingClientRect();
                             var del=row.find("[invoke=delete]")[0].getBoundingClientRect();
                             return edit.width>0 && edit.right<=del.left && del.width===29 &&
@@ -767,6 +767,9 @@ def compare_layouts():
                             var r=$("#profile-list [invoke=delete]")[0].getBoundingClientRect();
                             return [Math.round((r.left+r.right)/2),Math.round((r.top+r.bottom)/2)];
                         })())"""))
+                        w.wkeFireMouseEvent(view,0x200,x,y,0)
+                        assert js("$('#profile-list [invoke=delete]').first().css('color')")=="rgb(160, 0, 0)",key
+                        w.wkeFireMouseEvent(view,0x2a3,0,0,0)
                         # A white cross on a selected row's white button is invisible.
                         assert min(sum(im.getpixel((i,j))) for i in range(x-5,x+5)
                                    for j in range(y-5,y+5)) < 430,key
@@ -879,10 +882,10 @@ def check_profile_switch():
     assert result == "1", ("profile layout passes", result)
     # Refresh data on entry, but preserve the row when its presentation is unchanged.
     assert js("""(function(){
-        var row=$("#profile-list .profile-item")[0];
+        var row=$("#profile-list .zui-listitem")[0];
         $("#tab-options")[0].click();
         $("#tab-profiles")[0].click();
-        return !!row && row===$("#profile-list .profile-item")[0];
+        return !!row && row===$("#profile-list .zui-listitem")[0];
     })()""") == "true"
     profiles[0]["windowCount"] = 3
     js("zapp.refreshProfiles(false)")
@@ -933,6 +936,9 @@ def check():
     w.wkeResize(view, 880, 660)
     ui = root / 'bin/ui'
     window = ET.parse(ui / "app.xml").getroot()
+    assert all(node.tag != "style" and not {"style", "class"}.intersection(node.attrib)
+               for node in window.iter()), "Use component parameters for application presentation"
+    assert not list(ui.glob("*.css"))
     assert window.tag == "window" and [n.get("src") for n in window.findall("script")] == ["app.js","view.js"]
     assert not list(ui.glob("app.*tl")) and not list(ui.glob("app.zut"))
     for node in window.iter():

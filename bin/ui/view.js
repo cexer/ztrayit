@@ -18,7 +18,7 @@
         });
     }
     function flags(parent, values, option) {
-        $(parent).find("input[key]").each(function (_,input) {
+        ZUI.checkbox.inputs(parent).filter("[name]").each(function (_,input) {
             var key = input.name;
             var token = key === "setAttrsOnStart" ? "set-attributes-on-start" : kebab(key);
             if (ZI18N.has("tip." + token)) $(input).attr("title",ZT("tip." + token));
@@ -110,10 +110,7 @@
         });
         $(host).gridbox.rows(records, {
             widths:widths(host), onColumnResize:persistWidth, selectable:true,
-            decorate:function (row,w) {
-                row.setAttribute("window-handle", String(w.hwnd));
-                if (active && w.managed) $(row).addClass("managed");
-            },
+            tone:function (w) { return active && w.managed ? "success" : null; },
             selected:function (w) { return active && w.hwnd === picked; },
             command:function (action,w) { if (action === "restore") z.restoreWindow(w.hwnd); },
             choose:function (action,w) {
@@ -325,7 +322,7 @@
     ZionJS.on("onSwitchPage", function (data) { if (data) show(data.page); });
     window.__probe = function () {
         return JSON.stringify({ok:!!window.__wkeReady,activeTab:z.activeTab(),tabs:byId("tabs").children.length,
-            options:document.querySelectorAll("#options input[type=checkbox]").length,errors:window.__subErrors});
+            options:ZUI.checkbox.inputs("#options").length,errors:window.__subErrors});
     };
     ZionJS.on("probe", function () {
         function center(node) {
@@ -340,8 +337,8 @@
             points: [].map.call(document.querySelectorAll("#tabs button,input[name=singleClickActivate]"), function (el) {
                 return center(el).concat(!!el.checked);
             }),
-            checks: [].map.call(document.querySelectorAll("#checks .zui-checkbox input"), center),
-            active: point("#active tbody tr[window-handle] td"), menu: byId("menu").offsetWidth,
+            checks: ZUI.checkbox.inputs("#checks").get().map(center),
+            active: point("#active tbody tr td"), menu: byId("menu").offsetWidth,
             editor: point(z.activeTab() === "logs" ? "#log-text" : "#filter"), editActions: document.querySelectorAll("#menu button").length,
             autoLayouts: document.querySelectorAll("#page > :not([hidden]) [vfl]").length,
             layoutStats: ZUI.autolayout ? ZUI.autolayout : null,
