@@ -27,6 +27,15 @@
     cursor: default;
 }
 
+.zui-gridbox[density="compact"] > .zui-gridtable {
+    min-width: 240px;
+}
+
+.zui-gridbox[density="compact"] .zui-gridcol,
+.zui-gridbox[density="compact"] .zui-gridcell {
+    padding: 3px 4px;
+}
+
 .zui-gridrow[tone="success"] {
     background: #eef8ee;
 }

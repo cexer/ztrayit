@@ -18,7 +18,7 @@
       if variant == "compact" or variant == "flat" then modifier(variant) end
     }}
     <button type="button" @{root} @{attributes} tone="?{tone}"
-            disabled="?{disabled == 'true'}"
+            symbol="?{symbol}" variant="?{variant}" arrow="?{arrow}" disabled="?{disabled == 'true'}"
             invoke="?{command}" field="?{field}" i18n="?{label}">
       {{ children() }}
     </button>

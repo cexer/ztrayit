@@ -1,0 +1,5 @@
+.modern .zui-segment[role="group"] > .zui-pushbutton.selected {
+    border-color: #1656ac;
+    background: #216bfa;
+    color: #ffffff;
+}
